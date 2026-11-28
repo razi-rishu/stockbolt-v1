@@ -3624,6 +3624,7 @@ export interface DataAdapter {
   openingBalances: OpeningBalancesAPI;
   // Payroll P1 (owner override 2026-06-13)
   employees: EmployeesAPI;
+  leave: LeaveAPI;               // phase165/166 — HRMS H2 leave engine
   staff: StaffAPI;
   team: TeamAPI;
   approvals: ApprovalsAPI;
@@ -3754,7 +3755,7 @@ export type LeaveSalaryRow    = Tables['leave_salary_payments']['Row'];
 export type LeaveSalaryInsert = Omit<Tables['leave_salary_payments']['Insert'], 'id' | 'created_at' | 'updated_at'>;
 
 // phase163 — scanned employee documents (private bucket, payroll rights)
-export type EmployeeDocType = 'emirates_id' | 'passport' | 'visa' | 'labour_card' | 'contract' | 'other';
+export type EmployeeDocType = 'emirates_id' | 'passport' | 'visa' | 'labour_card' | 'contract' | 'other' | 'medical' | 'leave';
 export type EmployeeDocumentRow = Tables['employee_documents']['Row'];
 /** Files accepted for employee photos and documents (the bucket enforces the same). */
 export const EMPLOYEE_FILE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'] as const;
@@ -3772,7 +3773,8 @@ export interface EmployeesAPI {
   /** phase163 — remove the photo from the employee (and its file). */
   removePhoto(employee_id: string, photo_path: string): Promise<void>;
   listDocuments(employee_id: string): Promise<EmployeeDocumentRow[]>;
-  uploadDocument(company_id: string, employee_id: string, doc_type: EmployeeDocType, file: File): Promise<void>;
+  /** phase166 — with leave_request_id the file supports that leave request (the employee may attach to their own). */
+  uploadDocument(company_id: string, employee_id: string, doc_type: EmployeeDocType, file: File, leave_request_id?: string): Promise<void>;
   removeDocument(doc: EmployeeDocumentRow): Promise<void>;
   /** Short-lived link (5 minutes) to a photo or document. */
   fileUrl(storage_path: string): Promise<string>;
@@ -4261,4 +4263,97 @@ export interface AdminAPI {
   companyAccess(id: string): Promise<CompanyAccess | null>;
   extendFreePeriod(id: string, until: string, reason?: string): Promise<CompanyAccess>;
   setBillingExempt(id: string, exempt: boolean, reason?: string): Promise<CompanyAccess>;
+}
+
+// ── phase165/166 — HRMS H2 leave engine ─────────────────────────────────────
+export type LeavePayKind = 'paid' | 'unpaid' | 'partly_paid';
+export type LeaveStatus = 'pending' | 'approved' | 'rejected' | 'returned' | 'cancelled';
+export type LeaveHalf = 'none' | 'first' | 'second';
+export interface LeaveType {
+  id: string; company_id: string; code: string; name: string; name_ar: string | null; pay_kind: LeavePayKind;
+  needs_balance: boolean; requires_document: boolean; allow_half_day: boolean; max_days_per_request: number | null;
+  gender_only: 'male' | 'female' | null; color: string | null; is_active: boolean; sort_order: number;
+}
+export interface LeavePolicy {
+  id: string; company_id: string; leave_type_id: string; name: string;
+  country_code: string | null; branch_id: string | null; employment_type: string | null; department: string | null;
+  accrual: 'annual' | 'monthly' | 'none'; entitlement_days: number; service_bands: { from_month: number; days: number }[] | null;
+  min_service_months: number; probation_allowed: boolean; carry_forward_max: number | null; carry_forward_expiry_months: number | null;
+  max_balance: number | null; allow_negative: boolean; negative_limit: number; count_weekends: boolean; count_holidays: boolean;
+  pay_bands: { days: number; pay_pct: number }[] | null; document_after_days: number | null;
+  needs_verification: boolean; source_note: string | null; is_active: boolean;
+}
+export interface Holiday { id: string; company_id: string; branch_id: string | null; date: string; name: string; name_ar: string | null }
+export interface HrSettings {
+  company_id: string; weekend_days: number[]; leave_year_start_month: number;
+  approval_chain: ('manager' | 'branch_manager' | 'hr')[]; escalate_after_days: number;
+}
+export interface LeaveBalance {
+  as_of: string; policy_id: string | null; policy_name: string | null; accrual: string | null; needs_verification: boolean | null;
+  opening: number; accrued: number; adjusted: number; expired: number; taken: number; encashed: number;
+  balance: number; pending: number; available: number;
+}
+export interface MyLeaveBalance extends LeaveBalance {
+  leave_type_id: string; leave_type: string; leave_type_ar: string | null; code: string; needs_balance: boolean;
+  allow_half_day: boolean; requires_document: boolean; pay_kind: LeavePayKind; max_days_per_request: number | null;
+}
+export interface MyLeaveRequest {
+  id: string; leave_type_id: string; leave_type: string; date_from: string; date_to: string; half_day: LeaveHalf; days: number;
+  status: LeaveStatus; reason: string | null; last_note: string | null;
+}
+export interface MyLeave { employee_id: string | null; balances: MyLeaveBalance[]; requests: MyLeaveRequest[] }
+export interface LeaveInboxRow {
+  id: string; employee_id: string; employee: string; code: string | null; branch: string | null; department: string | null;
+  leave_type: string; leave_type_id: string; date_from: string; date_to: string; half_day: LeaveHalf; days: number;
+  reason: string | null; step: number; steps: number; step_kind: 'manager' | 'branch_manager' | 'hr';
+  waiting_since: string; escalated: boolean; has_document: boolean;
+}
+export interface LeaveCalendarRow {
+  id: string; employee_id: string; employee: string; code: string | null; branch_id: string | null; branch: string | null;
+  department: string | null; leave_type: string; color: string | null; date_from: string; date_to: string;
+  half_day: LeaveHalf; days: number; status: LeaveStatus;
+}
+export interface LeaveRequestRow {
+  id: string; employee_id: string; leave_type_id: string; date_from: string; date_to: string; half_day: LeaveHalf;
+  days: number; reason: string | null; status: LeaveStatus; current_step: number;
+  chain: { kind: string; employee_id: string | null; delegate_id?: string | null }[]; created_at: string; decided_at: string | null;
+}
+export interface LeaveStepRow {
+  id: string; request_id: string; step_no: number; kind: string | null; action: string;
+  by_employee: string | null; to_employee: string | null; note: string | null; created_at: string;
+}
+export interface HrContext { employee_id: string | null; name: string | null; is_manager: boolean; is_hr: boolean; pending_approvals: number; weekend_days: number[] }
+export interface LeaveSubmit { employee_id: string; leave_type_id: string; date_from: string; date_to: string; half_day: LeaveHalf; reason?: string | null }
+
+export interface LeaveAPI {
+  context(): Promise<HrContext>;
+  myLeave(): Promise<MyLeave>;
+  balance(employee_id: string, leave_type_id: string, as_of?: string): Promise<LeaveBalance>;
+  countDays(employee_id: string, leave_type_id: string, from: string, to: string, half: LeaveHalf): Promise<number>;
+  submit(input: LeaveSubmit): Promise<string>;
+  act(request_id: string, action: 'approve' | 'reject' | 'return' | 'delegate', note?: string | null, to_employee_id?: string | null): Promise<{ status: LeaveStatus; step?: number }>;
+  resubmit(request_id: string, from: string, to: string, half: LeaveHalf, reason?: string | null): Promise<void>;
+  cancel(request_id: string, note?: string | null): Promise<void>;
+  /** HR: leave already agreed (paper, history) — approved at once. */
+  record(input: LeaveSubmit): Promise<string>;
+  /** HR: opening balance, +/- adjustment, encashment (days paid out). */
+  adjust(employee_id: string, leave_type_id: string, kind: 'opening' | 'adjustment' | 'encashment', days: number, date: string, note: string): Promise<void>;
+  inbox(): Promise<LeaveInboxRow[]>;
+  calendar(from: string, to: string, branch_id?: string | null): Promise<LeaveCalendarRow[]>;
+  /** HR (payroll.read): requests in a date window, newest first. */
+  listRequests(from: string, to: string): Promise<LeaveRequestRow[]>;
+  steps(request_id: string): Promise<LeaveStepRow[]>;
+  // Configuration (payroll.write)
+  listTypes(): Promise<LeaveType[]>;
+  saveType(row: Partial<LeaveType> & { company_id: string; name: string; code: string }): Promise<void>;
+  listPolicies(): Promise<LeavePolicy[]>;
+  savePolicy(row: Partial<LeavePolicy> & { company_id: string; leave_type_id: string; name: string }): Promise<void>;
+  deletePolicy(id: string): Promise<void>;
+  listHolidays(year: number): Promise<Holiday[]>;
+  addHoliday(row: { company_id: string; date: string; name: string; name_ar?: string | null; branch_id?: string | null }): Promise<void>;
+  deleteHoliday(id: string): Promise<void>;
+  getSettings(): Promise<HrSettings | null>;
+  saveSettings(row: HrSettings): Promise<void>;
+  installTemplate(pack: 'basic' | 'ae_mainland'): Promise<{ types_added: number; policies_added: number }>;
+  setBranchManager(branch_id: string, employee_id: string | null): Promise<void>;
 }

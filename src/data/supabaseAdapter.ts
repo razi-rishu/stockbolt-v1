@@ -338,7 +338,7 @@ export function createSupabaseAdapter(
     return map;
   };
   /** phase163 — upload a photo or document to the private employee bucket. */
-  const uploadEmployeeFile = async (company_id: string, employee_id: string, file: File, kind: 'photo' | 'doc'): Promise<string> => {
+  const uploadEmployeeFile = async (company_id: string, employee_id: string, file: File, kind: 'photo' | 'doc' | 'leave'): Promise<string> => {
     const mime = file.type;
     if (!(EMPLOYEE_FILE_TYPES as readonly string[]).includes(mime) || (kind === 'photo' && mime === 'application/pdf'))
       throw new SupabaseDataError('employee_file_type');
@@ -8060,11 +8060,12 @@ export function createSupabaseAdapter(
         assertNoError(error, 'employees.listDocuments');
         return data ?? [];
       },
-      async uploadDocument(company_id, employee_id, doc_type, file) {
-        const path = await uploadEmployeeFile(company_id, employee_id, file, 'doc');
-        const { error } = await client.from('employee_documents').insert({
+      async uploadDocument(company_id, employee_id, doc_type, file, leave_request_id) {
+        const path = await uploadEmployeeFile(company_id, employee_id, file, leave_request_id ? 'leave' : 'doc');
+        // No .select(): an employee attaching to their own leave may add the row but not read the table.
+        const { error } = await rest('employee_documents').insert({
           company_id, employee_id, doc_type, file_name: file.name.slice(0, 200) || 'file',
-          storage_path: path, mime_type: file.type, file_size: file.size,
+          storage_path: path, mime_type: file.type, file_size: file.size, leave_request_id: leave_request_id ?? null,
         });
         if (error) {
           // Don't leave an unlisted file behind.
@@ -8116,6 +8117,53 @@ export function createSupabaseAdapter(
         return data as import('./adapter').EmployeeImportResult;
       },
     },
+    // phase165/166 — leave engine. Writes go through the database functions.
+    leave: (() => {
+      const call = async <T,>(fn: string, args: Record<string, unknown>, ctx: string): Promise<T> => {
+        const { data, error } = await rpcAny(fn, args);
+        if (error) throw new SupabaseDataError((error as { message: string }).message || ctx);
+        return data as T;
+      };
+      const rows = async <T,>(q: PromiseLike<{ data: unknown; error: { message: string } | null }>, ctx: string): Promise<T[]> => {
+        const { data, error } = await q;
+        if (error) throw new SupabaseDataError(`${ctx}: ${error.message}`);
+        return (data ?? []) as T[];
+      };
+      const ok = async (q: PromiseLike<{ error: { message: string } | null }>, ctx: string) => {
+        const { error } = await q;
+        if (error) throw new SupabaseDataError(`${ctx}: ${error.message}`);
+      };
+      const api: import('./adapter').LeaveAPI = {
+        context: () => call('my_hr_context', {}, 'leave.context'),
+        myLeave: () => call('my_leave', {}, 'leave.myLeave'),
+        balance: (e, t, d) => call('leave_balance', { p_employee: e, p_type: t, ...(d ? { p_as_of: d } : {}) }, 'leave.balance'),
+        countDays: async (e, t, f, to, h) => Number(await call('leave_count_days', { p_employee: e, p_type: t, p_from: f, p_to: to, p_half: h }, 'leave.countDays')),
+        submit: (i) => call('submit_leave', { p_employee: i.employee_id, p_type: i.leave_type_id, p_from: i.date_from, p_to: i.date_to, p_half: i.half_day, p_reason: i.reason ?? null }, 'leave.submit'),
+        act: (id, action, note, to) => call('act_on_leave', { p_request: id, p_action: action, p_note: note ?? null, p_to_employee: to ?? null }, 'leave.act'),
+        resubmit: async (id, f, to, h, r) => { await call('resubmit_leave', { p_request: id, p_from: f, p_to: to, p_half: h, p_reason: r ?? null }, 'leave.resubmit'); },
+        cancel: async (id, note) => { await call('cancel_leave', { p_request: id, p_note: note ?? null }, 'leave.cancel'); },
+        record: (i) => call('record_leave', { p_employee: i.employee_id, p_type: i.leave_type_id, p_from: i.date_from, p_to: i.date_to, p_half: i.half_day, p_reason: i.reason ?? null }, 'leave.record'),
+        adjust: async (e, t, kind, days, date, note) => { await call('adjust_leave_balance', { p_employee: e, p_type: t, p_kind: kind, p_days: days, p_date: date, p_note: note }, 'leave.adjust'); },
+        inbox: () => call('leave_inbox', {}, 'leave.inbox'),
+        calendar: (f, to, b) => call('leave_calendar', { p_from: f, p_to: to, p_branch: b ?? null }, 'leave.calendar'),
+        listRequests: (f, to) => rows(rest('leave_requests').select('id, employee_id, leave_type_id, date_from, date_to, half_day, days, reason, status, current_step, chain, created_at, decided_at')
+          .lte('date_from', to).gte('date_to', f).order('created_at', { ascending: false }).limit(1000), 'leave.listRequests'),
+        steps: (id) => rows(rest('leave_request_steps').select('*').eq('request_id', id).order('created_at'), 'leave.steps'),
+        listTypes: () => rows(rest('leave_types').select('*').order('sort_order').order('name'), 'leave.listTypes'),
+        saveType: async (r) => { await ok(r.id ? rest('leave_types').update({ ...r, updated_at: new Date().toISOString() }).eq('id', r.id) : rest('leave_types').insert(r), 'leave.saveType'); },
+        listPolicies: () => rows(rest('leave_policies').select('*').order('created_at'), 'leave.listPolicies'),
+        savePolicy: async (r) => { await ok(r.id ? rest('leave_policies').update({ ...r, updated_at: new Date().toISOString() }).eq('id', r.id) : rest('leave_policies').insert(r), 'leave.savePolicy'); },
+        deletePolicy: async (id) => { await ok(rest('leave_policies').delete().eq('id', id), 'leave.deletePolicy'); },
+        listHolidays: (y) => rows(rest('holidays').select('*').gte('date', `${y}-01-01`).lte('date', `${y}-12-31`).order('date'), 'leave.listHolidays'),
+        addHoliday: async (r) => { await ok(rest('holidays').insert(r), 'leave.addHoliday'); },
+        deleteHoliday: async (id) => { await ok(rest('holidays').delete().eq('id', id), 'leave.deleteHoliday'); },
+        getSettings: async () => (await rows<import('./adapter').HrSettings>(rest('hr_settings').select('*').limit(1), 'leave.getSettings'))[0] ?? null,
+        saveSettings: async (r) => { await ok(rest('hr_settings').upsert({ ...r, updated_at: new Date().toISOString() }, { onConflict: 'company_id' }), 'leave.saveSettings'); },
+        installTemplate: (pack) => call('install_leave_template', { p_pack: pack }, 'leave.installTemplate'),
+        setBranchManager: async (b, e) => { await ok(rest('branches').update({ manager_employee_id: e }).eq('id', b), 'leave.setBranchManager'); },
+      };
+      return api;
+    })(),
     payroll: {
       async listRuns(company_id) {
         const { data, error } = await client.from('payroll_runs').select('*')

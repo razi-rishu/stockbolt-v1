@@ -1,0 +1,48 @@
+/* Leave (HRMS H2) — Ocean Teal tokens, logical properties for RTL. */
+@import '../payroll/employee-360/employee-360.css';
+
+.sb-leave-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.sb-leave-tabs button { border: 1px solid var(--sb-border); background: var(--sb-surface); color: var(--sb-text); border-radius: 9999px;
+  padding: 7px 14px; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.sb-leave-tabs button.is-active { background: var(--sb-primary); border-color: var(--sb-primary); color: #fff; }
+.sb-leave-badge { background: var(--sb-warning); color: #fff; border-radius: 9999px; font-size: 11px; padding: 1px 7px; }
+.sb-leave-tabs button.is-active .sb-leave-badge { background: #fff; color: var(--sb-primary-dark); }
+
+.sb-leave-balances { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.sb-leave-bal { padding: 14px 16px; }
+.sb-leave-bal-name { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--sb-text-secondary); }
+.sb-leave-bal-num { margin: 0 0 4px; font-size: 26px; font-weight: 700; color: var(--sb-primary-dark); }
+.sb-leave-bal-num span { font-size: 13px; font-weight: 500; color: var(--sb-text-secondary); }
+.sb-leave-note { display: block; font-size: 12px; color: var(--sb-text-secondary); font-style: italic; }
+
+.sb-leave-preview { display: flex; flex-wrap: wrap; gap: 18px; padding: 10px 14px; border-radius: var(--sb-radius-md); background: var(--sb-background); font-size: 14px; }
+.sb-leave-preview .is-short { color: var(--sb-danger); }
+
+.sb-leave-inbox { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; padding: 14px 16px; }
+.sb-leave-inbox.is-late { border-inline-start: 4px solid var(--sb-warning); }
+.sb-leave-inbox-main { min-width: 0; flex: 1 1 280px; }
+.sb-leave-inbox-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+
+.sb-leave-cal-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+.sb-leave-cal-month { font-size: 16px; min-width: 150px; text-align: center; }
+.sb-leave-key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-inline: 8px 4px; }
+.sb-leave-key.is-approved, .sb-leave-cal td.is-approved { background: var(--sb-primary); }
+.sb-leave-key.is-pending, .sb-leave-cal td.is-pending { background: repeating-linear-gradient(45deg, var(--sb-primary-soft), var(--sb-primary-soft) 3px, var(--sb-primary) 3px, var(--sb-primary) 5px); }
+.sb-leave-cal-wrap { overflow-x: auto; }
+.sb-leave-cal { border-collapse: separate; border-spacing: 2px; font-size: 12px; }
+.sb-leave-cal th, .sb-leave-cal td { width: 24px; min-width: 24px; height: 26px; text-align: center; padding: 0; border-radius: 4px; }
+.sb-leave-cal thead th { color: var(--sb-text-secondary); font-weight: 600; }
+.sb-leave-cal td { background: var(--sb-background); }
+.sb-leave-cal .is-weekend { background: color-mix(in srgb, var(--sb-border) 60%, transparent); }
+.sb-leave-cal td.is-half { opacity: .6; }
+.sb-leave-cal .sb-leave-cal-name { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--sb-surface); text-align: start; min-width: 170px; max-width: 220px;
+  padding-inline-end: 8px; font-weight: 600; display: table-cell; }
+.sb-leave-cal tbody .sb-leave-cal-name span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-leave-cal tbody .sb-leave-cal-name span + span { font-weight: 400; font-size: 11px; }
+.sb-leave-cal-count { background: transparent !important; font-weight: 600; color: var(--sb-text-secondary); }
+.sb-leave-cal-count.is-peak { color: var(--sb-danger); }
+.sb-flip-rtl:dir(rtl) { transform: scaleX(-1); }
+
+.sb-leave-hols { list-style: none; margin: 0; padding: 0; }
+.sb-leave-hols li { display: grid; grid-template-columns: 100px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--sb-border); font-size: 13px; }
+.sb-leave-hols li:first-child { border-top: 0; }

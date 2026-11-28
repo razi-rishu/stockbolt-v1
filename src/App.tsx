@@ -228,6 +228,8 @@ const AdminControlCenter              = lazy(() => import('@/modules/admin/contr
 const RequirePlatformAdmin            = lazy(() => import('@/modules/admin/require-platform-admin'));
 // phase133 — Help & Support (every signed-in user; the inbox checks operator rights)
 const SupportHomePage                 = lazy(() => import('@/modules/support/support-home'));
+const LeavePage                       = lazy(() => import('@/modules/leave/leave-page'));
+const LeaveSettingsPage               = lazy(() => import('@/modules/leave/leave-settings'));
 const SupportNewPage                  = lazy(() => import('@/modules/support/support-new'));
 const SupportTicketPage               = lazy(() => import('@/modules/support/support-ticket'));
 const SupportInboxPage                = lazy(() => import('@/modules/support/support-inbox'));
@@ -317,6 +319,8 @@ function AppRoutes() {
               <Route path="/dashboard"                element={<DashboardPage />} />
               {/* phase133 — Help & Support. No module permission: anyone can ask for help.
                   Tickets are private to their author; the server enforces it. */}
+              {/* phase166 — Leave: every signed-in user; the page shows only what they may see */}
+              <Route path="/leave"                    element={<LeavePage />} />
               <Route path="/support"                  element={<SupportHomePage />} />
               <Route path="/approvals"                element={<ApprovalsInboxPage />} />
               <Route path="/support/new/:category"    element={<SupportNewPage />} />
@@ -458,6 +462,7 @@ function AppRoutes() {
                 <Route path="/payroll/runs/:id"                   element={<PayrollRunEditorPage />} />
                 <Route path="/payroll/runs"                       element={<PayrollRunsPage />} />
                 <Route path="/payroll/leave-salary"               element={<LeaveSalaryPage />} />
+                <Route path="/leave/settings"                     element={<LeaveSettingsPage />} />
               </Route>
 
               {/* Phase 5 reports */}

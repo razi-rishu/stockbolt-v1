@@ -8,7 +8,7 @@
 | phase163 | Employee 360 page, documents, private files | Done | E1–E19 pass | Applied 2026-11-26 | Pushed (f409628) | 1.0.29 (code 30) built |
 | H0 | Card opens profile; Edit, Deactivate explicit | Done 2026-11-27, committed a7c1903 | Desktop, tablet, phone: profile has 0 editable fields; Edit → save → profile | No SQL | Not pushed | Next build |
 | H1 | HR foundations: fields, employment history, audit, directory, import/export, 100-employee seed | Done 2026-11-27, committed a7c1903 (phase164) | H1–H16 pass; 100 imported via the app's import; screen: filters, search, paging, transfer + raise → timeline; phone | Not applied | Not pushed | Next build |
-| H2 | Leave engine | Part 1 (database, phase165) done 2026-11-27, uncommitted; part 2 (screens) next | L1–L23 pass | Not applied | — | — |
+| H2 | Leave engine + screens | Part 1 committed 792d6af (phase165); part 2 screens + phase166 done 2026-11-28, uncommitted | L1–L26 pass; screens: employee asks, manager approves, HR approves, calendar, settings, Arabic | Not applied | Not pushed | Next build |
 | H3 | Payroll upgrade + payslips | Waiting (D2, D5) | — | — | — | — |
 | H4 | Self-service | Waiting (D3) | — | — | — | — |
 | H5 | Attendance light | Waiting | — | — | — | — |
@@ -26,6 +26,12 @@
 - Only days already earned can be booked; HR can still record leave or adjust a balance with a reason.
 - UAE template values are installed inactive and marked "needs verification"; nothing is activated automatically (D1).
 - Hourly leave is not supported (half days are).
+
+### H2 notes (part 2)
+- **One Leave page for everyone** (`/leave`): My leave (anyone linked to an employee), Approvals (managers, branch approvers, HR), Calendar (HR all; managers their team), All requests and Settings (payroll users). The menu shows Leave with a badge of waiting approvals. Managers need no payroll rights.
+- Settings: templates, weekend days, leave year, approval chain, overdue days, branch approvers, leave types, policies (template policies switched on only after an explicit "checked" confirmation), holidays.
+- **Bugs found and fixed before commit:** (1) the UAE template carried unused sick and study leave forward without limit (an employee showed 367 sick days); they now lapse yearly. (2) The new document rules called a function ordinary users may not run, which would also have **broken HR uploads on Employee 360** once applied; replaced by a locked-down helper, proven by L24–L26 and the phase163 suite (19/19).
+- Not yet: leave salary page still uses its old formula (moves to H3 with payroll); hourly leave; escalation is a flag (HR can act at any step), not automatic reassignment.
 
 ## Decisions (accepted 2026-11-27 as recommended)
 
