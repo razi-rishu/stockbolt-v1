@@ -9,7 +9,7 @@
 | H0 | Card opens profile; Edit, Deactivate explicit | Done 2026-11-27, committed a7c1903 | Desktop, tablet, phone: profile has 0 editable fields; Edit → save → profile | No SQL | Not pushed | Next build |
 | H1 | HR foundations: fields, employment history, audit, directory, import/export, 100-employee seed | Done 2026-11-27, committed a7c1903 (phase164) | H1–H16 pass; 100 imported via the app's import; screen: filters, search, paging, transfer + raise → timeline; phone | Not applied | Not pushed | Next build |
 | H2 | Leave engine + screens | Part 1 committed 792d6af (phase165); part 2 screens + phase166 done 2026-11-28, uncommitted | L1–L26 pass; screens: employee asks, manager approves, HR approves, calendar, settings, Arabic | Not applied | Not pushed | Next build |
-| H3 | Payroll upgrade + payslips | Waiting (D2, D5) | — | — | — | — |
+| H3 | Payroll upgrade + payslips | Design accepted (P1–P6). Part 1 (phase167: settings, salary history, components, run builder, branch on lines) done 2026-11-28, uncommitted. Next: part 2 loans (Doc 3 P5) + gratuity by country + leave salary from the ledger; part 3 screens + payslips | P0–P16 pass (P10 expectation corrected) | Not applied | — | — |
 | H4 | Self-service | Waiting (D3) | — | — | — | — |
 | H5 | Attendance light | Waiting | — | — | — | — |
 | H6 | Exit workflow | Waiting | — | — | — | — |
