@@ -5815,7 +5815,12 @@
     "gratuity_company": "Gratuity accrual (whole company)",
     "matches_6100": "Matches the {{amount}} these runs posted to Salaries & Wages (6100).",
     "differs_6100": "These runs posted {{posted}} to Salaries & Wages (6100), but this report adds up to {{total}}. Check for runs edited outside payroll.",
-    "branch_cost_hint": "Salary cost = gross pay less deductions; loan repayments do not reduce cost. Draft and void runs, and leave salary paid on its own, are not included. Runs from before branches were recorded on payroll lines show as \"No branch recorded\"."
+    "branch_cost_hint": "Salary cost = gross pay less deductions; loan repayments do not reduce cost. Draft and void runs, and leave salary paid on its own, are not included. Runs from before branches were recorded on payroll lines show as \"No branch recorded\".",
+    "ls_ledger": "Leave balance",
+    "ls_ledger_hint": "Days come from this employee's annual leave balance (leave policy), not the 30-days-a-year formula.",
+    "ls_ledger_pay": "Days come from the annual leave balance. Paying them records them as paid out, so the balance goes down by the same days.",
+    "raise_due": "The salary from {{date}} is now in force. Payroll already uses it, but this employee's record still shows the old figures (used by the WPS file and leave salary).",
+    "update_record": "Update record"
   },
   "payslip": {
     "title": "Payslip",

@@ -6,10 +6,10 @@
 | Phase | Name | Status | Staging tests | Production | Web | Android |
 |---|---|---|---|---|---|---|
 | phase163 | Employee 360 page, documents, private files | Done | E1–E19 pass | Applied 2026-11-26 | Pushed (f409628) | 1.0.29 (code 30) built |
-| H0 | Card opens profile; Edit, Deactivate explicit | Done 2026-11-27, committed a7c1903 | Desktop, tablet, phone: profile has 0 editable fields; Edit → save → profile | No SQL | Not pushed | Next build |
-| H1 | HR foundations: fields, employment history, audit, directory, import/export, 100-employee seed | Done 2026-11-27, committed a7c1903 (phase164) | H1–H16 pass; 100 imported via the app's import; screen: filters, search, paging, transfer + raise → timeline; phone | Not applied | Not pushed | Next build |
-| H2 | Leave engine + screens | Part 1 committed 792d6af (phase165); part 2 screens + phase166 done 2026-11-28, uncommitted | L1–L26 pass; screens: employee asks, manager approves, HR approves, calendar, settings, Arabic | Not applied | Not pushed | Next build |
-| H3 | Payroll upgrade + payslips | Part 1 committed 744194b (phase167). Part 2 (phase168: loans with Doc 3 P5, gratuity by company rule, leave salary ↔ leave ledger) done 2026-11-28, uncommitted. Next: part 3 screens + payslips + branch report | P0–P16, G1–G12 pass | Not applied | — | — |
+| H0 | Card opens profile; Edit, Deactivate explicit | Done 2026-11-27, committed a7c1903 | Desktop, tablet, phone: profile has 0 editable fields; Edit → save → profile | No SQL | Pushed | 1.0.31 (code 32) built |
+| H1 | HR foundations: fields, employment history, audit, directory, import/export, 100-employee seed | Done 2026-11-27, committed a7c1903 (phase164) | H1–H16 pass; 100 imported via the app's import; screen: filters, search, paging, transfer + raise → timeline; phone | phase164 applied 2026-11-28 | Pushed | 1.0.31 (code 32) built |
+| H2 | Leave engine + screens | Done: 792d6af (phase165), 13c5ddc (phase166 + screens) | L1–L26 pass; screens: employee asks, manager approves, HR approves, calendar, settings, Arabic | phase165–166 applied 2026-11-28 | Pushed | 1.0.31 (code 32) built |
+| H3 | Payroll upgrade + payslips | Done except the HR role without salary (needs a decision, see H3 notes). 744194b (phase167), fddc424 (phase168), 6bdee3d, 478be07, de0b8d5 (screens, payslips, branch report) + leave salary from the leave balance and overdue-raise sync | P0–P16, G1–G12, U1–U8, V1–V8, payslip unit tests; 117 payslips = run net; branch report = 6100 to the cent | phase167 applied 2026-11-28; phase168 applied 2026-11-29 after a dry run matched staging | Pushed (de0b8d5) | 1.0.31 (code 32) built |
 | H4 | Self-service | Waiting (D3) | — | — | — | — |
 | H5 | Attendance light | Waiting | — | — | — | — |
 | H6 | Exit workflow | Waiting | — | — | — | — |
@@ -38,6 +38,13 @@
 - UAE companies: gratuity accrual is byte-for-byte the old formula (diff of confirm_payroll_run shows additions only; G4 matches the old figure exactly). **Non-UAE companies stop accruing gratuity on new runs until HR picks a rule** (P5) — before applying phase168 on production, list the non-UAE companies that run payroll so they can be told.
 - Loans: the old stored balance column is no longer used; the balance owed is derived. Recoveries stop at the amount owed (proven over three months).
 - Leave salary paid for days already approved as annual leave is not deducted from the balance a second time.
+- **Production (2026-11-29):** no company outside the UAE had ever run payroll (India: 9 companies, 0 runs), so the P5 change stopped nobody's accrual.
+- **Screens built:** Recalculate and a "How" breakdown per run line; Payroll settings (day-rate rule, unpaid base, gratuity rule, salary components); salary history and raises on the profile; Loans and advances (profile card and page); payslips in English and Arabic (print / PDF, one page per employee, DRAFT marked); Payroll by branch (checked against 6100).
+- **Saving a draft run** now updates lines in place, so each line keeps its branch, breakdown and component lines.
+- **Leave Salary page:** employees covered by an active annual leave policy use their leave balance; everyone else (and every company without leave set up) keeps the 30-days-a-year formula.
+- **Raise dated in the future:** payroll uses it from its date. When the date has passed, the profile offers "Update record" so the record (WPS file, leave salary) shows it too.
+- **Open — HR role without salary (H3.9):** salary is still a column on the employee record, readable by anyone with payroll.read. A role that sees people but not pay needs a design decision (options in the chat of 2026-11-29); nothing built.
+- Payslips are for payroll users only; employees reading their own come with self-service (H4).
 
 ## Decisions (accepted 2026-11-27 as recommended)
 
@@ -54,9 +61,9 @@
 | # | Workflow | State |
 |---|---|---|
 | 1–4 | Create employee, branch directory, card opens profile, update | All pass on staging (H0 + H1) |
-| 5–10 | Leave requests, approvals, balances, medical leave, attendance | Not built (H2, H5) |
-| 11–17 | Payroll with leave, approval, payslip, journals, branch report | Payroll and journals work; leave link, payslip and branch report not built (H2, H3) |
+| 5–10 | Leave requests, approvals, balances, medical leave, attendance | Leave: pass (H2). Attendance: not built (H5) |
+| 11–17 | Payroll with leave, approval, payslip, journals, branch report | Pass on staging: unpaid and partly-paid leave deducted, approval, payslips, journals, branch report reconciled to 6100 |
 | 18–19 | Transfer with history kept | Partly: branch transfer recorded with old/new (H1). Past payroll staying intact after a transfer is tested in H3 |
 | 20–23 | Resignation, final settlement, access removal, history kept | Partial: gratuity settlement and deactivation only (H6) |
 
-**Readiness: not a complete HRMS.** The employee record and monthly payroll posting are solid; leave, payslips, self-service, attendance and exits are missing.
+**Readiness: not a complete HRMS yet.** Employee records, leave, payroll with leave and loans, payslips and branch cost are built and on production. Self-service (H4), attendance (H5), the exit workflow (H6) and the HR dashboard (H7) are not built.

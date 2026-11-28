@@ -133,7 +133,7 @@ export function ProfileView({ draft, emp, refs, service, gcc, idLabel, canManage
         </dl>
       </Card>
 
-      <SalaryCard employeeId={emp.id} canWrite={canWrite} />
+      <SalaryCard employeeId={emp.id} canWrite={canWrite} record={emp} />
       <LoansCard employeeId={emp.id} active={emp.is_active} canWrite={canWrite} />
 
       <Card icon={<CalendarClock size={16} aria-hidden="true" />} title={t('emp360.sec_documents')} testid="e360-profile-docs">

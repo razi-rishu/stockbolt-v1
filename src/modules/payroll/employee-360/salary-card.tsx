@@ -21,13 +21,33 @@ const firstOfNextMonth = () => { const d = new Date(); return new Date(Date.UTC(
 const pkg = (r: Pick<EmployeeSalaryRow, 'basic_salary' | 'housing_allowance' | 'transport_allowance' | 'other_allowance'>) =>
   Number(r.basic_salary) + Number(r.housing_allowance) + Number(r.transport_allowance) + Number(r.other_allowance);
 
-export function SalaryCard({ employeeId, canWrite }: { employeeId: string; canWrite: boolean }) {
+export interface SalaryRecord { basic_salary: number; housing_allowance: number; transport_allowance: number; other_allowance: number }
+
+export function SalaryCard({ employeeId, canWrite, record }: { employeeId: string; canWrite: boolean; record: SalaryRecord }) {
   const { t } = useTranslation();
   const hist = useQuery<EmployeeSalaryRow[]>({ queryKey: ['employee-salary', employeeId], queryFn: () => getAdapter().payroll.salaryHistory(employeeId) });
   const comps = useQuery<SalaryComponent[]>({ queryKey: ['salary-components'], queryFn: () => getAdapter().payroll.listComponents() });
+  const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [syncErr, setSyncErr] = useState<string | null>(null);
   const rows = hist.data ?? [];
   const current = rows.find((r) => r.effective_from <= today());
+  // A raise scheduled for a date that has now passed: payroll already uses it
+  // (it reads the history), but the figures on the employee record — used by
+  // the WPS file, leave salary and the directory — are still the old ones.
+  const stale = !!current && (['basic_salary', 'housing_allowance', 'transport_allowance', 'other_allowance'] as const)
+    .some((k) => Math.abs(Number(current[k]) - Number(record[k])) > 0.004);
+  const sync = useMutation({
+    // Re-saving the same row (same date) replaces it in place and brings the
+    // record up to today's salary; no new history line is added.
+    mutationFn: () => getAdapter().payroll.setSalary({
+      employee_id: employeeId, from: current!.effective_from, basic: Number(current!.basic_salary), housing: Number(current!.housing_allowance),
+      transport: Number(current!.transport_allowance), other: Number(current!.other_allowance),
+      components: current!.components.map((c) => ({ component_id: c.component_id, amount: Number(c.amount) })), note: current!.note,
+    }),
+    onSuccess: () => { setSyncErr(null); for (const k of ['employee-salary', 'employee', 'employees']) qc.invalidateQueries({ queryKey: [k] }); },
+    onError: (e: Error) => setSyncErr(e.message),
+  });
   const compName = (id: string) => comps.data?.find((c) => c.id === id);
   const compText = (r: EmployeeSalaryRow) => r.components.map((c) => {
     const sc = compName(c.component_id);
@@ -40,6 +60,13 @@ export function SalaryCard({ employeeId, canWrite }: { employeeId: string; canWr
         {canWrite && <button type="button" className="sb-e360-link" style={{ marginInlineStart: 'auto' }} onClick={() => setOpen(true)} data-testid="e360-salary-change">
           <Plus size={14} aria-hidden="true" /> {t('payH3.change_salary')}</button>}
       </p>
+      {stale && (
+        <div className="sb-alert sb-alert-warn" style={{ fontWeight: 400, marginBottom: 10 }} data-testid="e360-salary-stale">
+          {t('payH3.raise_due', { date: current!.effective_from })}
+          {canWrite && <> <button type="button" className="sb-e360-link" disabled={sync.isPending} onClick={() => sync.mutate()} data-testid="e360-salary-sync">{t('payH3.update_record')}</button></>}
+          {syncErr && <p className="sb-e360-err" style={{ margin: '6px 0 0' }}>{syncErr}</p>}
+        </div>
+      )}
       {rows.length === 0 ? <p className="sb-e360-muted">{hist.isLoading ? t('common.loading') : t('payH3.no_salary_history')}</p> : (
         <div className="sb-e360-table-wrap">
           <table className="sb-e360-table">

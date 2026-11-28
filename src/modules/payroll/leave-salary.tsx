@@ -13,10 +13,16 @@
  * The page shows a live balance per active employee; "Pay" pre-fills the
  * payable days and amount. Each payment posts Dr 6100 / Cr bank and the
  * days settled reduce the balance.
+ *
+ * HRMS H3.8: when the employee is covered by an active ANNUAL leave policy
+ * (leave engine, phase165), the balance is the leave ledger's available
+ * balance instead of the flat formula, and paying records an encashment in
+ * that ledger (phase168 trigger). Employees without a policy, and every
+ * company that has not set up leave, keep the formula above unchanged.
  */
 import { useEffect, useState } from 'react';
 import { formatDate } from '@/lib/locale';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import { useInvalidateBooks } from '@/hooks/use-invalidate-books';
@@ -30,7 +36,7 @@ import { StatusBadge } from '@/ui/status-badge';
 import { OceanPage } from '@/components/ocean-list';
 import { ReportCard, ReportFigures, ReportMessage, ReportTable, Num, type ReportColumn } from '@/components/ocean-report';
 import { useServiceLabel } from './use-service-label';
-import type { EmployeeRow, BankAccountRow, LeaveSalaryRow, LeaveSalaryInsert } from '@/data/adapter';
+import type { EmployeeRow, BankAccountRow, LeaveSalaryRow, LeaveSalaryInsert, LeaveBalance, LeaveType } from '@/data/adapter';
 
 const ANNUAL_LEAVE_DAYS = 30;
 const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -92,6 +98,22 @@ export default function LeaveSalaryPage() {
   });
   const isIndia = company?.country_code === 'IN';
   const empMap = Object.fromEntries(employees.map(e => [e.id, e]));
+  const activeEmps = employees.filter(e => e.is_active);
+
+  // H3.8 — the annual leave type, if the company has set up leave. Before
+  // phase165 (or without payroll.read on leave) this is simply absent.
+  const { data: annual } = useQuery<LeaveType | null>({
+    queryKey: ['leave-types', 'annual'],
+    queryFn: async () => { try { return (await getAdapter().leave.listTypes()).find(x => x.code === 'annual' && x.is_active && x.needs_balance) ?? null; } catch { return null; } },
+  });
+  const ledgerQ = useQueries({ queries: (annual ? activeEmps : []).map(e => ({
+    queryKey: ['leave-balance', e.id, annual!.id],
+    queryFn: async () => { try { return await getAdapter().leave.balance(e.id, annual!.id); } catch { return null; } },
+  })) });
+  const ledgerOf: Record<string, LeaveBalance | null | undefined> = Object.fromEntries(
+    (annual ? activeEmps : []).map((e, i) => [e.id, ledgerQ[i]?.data]));
+  /** Ledger balance when a policy covers the employee, else undefined (use the formula). */
+  const ledger = (id: string) => { const b = ledgerOf[id]; return b && b.policy_id ? b : undefined; };
 
   // Paid leave days per employee (only PAID records reduce the balance).
   const paidDaysByEmp: Record<string, number> = {};
@@ -100,9 +122,11 @@ export default function LeaveSalaryPage() {
   }
 
   function balanceOf(e: EmployeeRow) {
+    const lb = ledger(e.id);
+    if (lb) return { earned: round1(lb.opening + lb.accrued + lb.adjusted), paid: round1(lb.encashed), balance: round1(Math.max(0, lb.available)), ledger: true };
     const earned = earnedLeaveDays(e.joining_date as string | null);
     const paid = paidDaysByEmp[e.id] ?? 0;
-    return { earned, paid, balance: round1(Math.max(0, earned - paid)) };
+    return { earned, paid, balance: round1(Math.max(0, earned - paid)), ledger: false };
   }
 
   // Auto-recompute the payout amount whenever employee or days change.
@@ -143,12 +167,12 @@ export default function LeaveSalaryPage() {
     onSuccess: async () => {
       await invalidateBooks();
       qc.invalidateQueries({ queryKey: ['leave_salary', company_id] });
+      qc.invalidateQueries({ queryKey: ['leave-balance'] });
       setOpen(false); setError(null);
     },
     onError: (e: Error) => setError(e.message),
   });
 
-  const activeEmps = employees.filter(e => e.is_active);
   const selected = empMap[empId];
   const selBal = selected ? balanceOf(selected) : null;
 
@@ -159,7 +183,8 @@ export default function LeaveSalaryPage() {
 
   const balanceCols: ReportColumn<EmployeeRow>[] = [
     { key: 'emp', header: t('payOcean.col_employee'), cell: e => (
-      <span className="sb-pay-namecode"><span className="strong">{e.name}</span>{e.code && <bdi dir="ltr" className="code">{e.code}</bdi>}</span>
+      <span className="sb-pay-namecode"><span className="strong">{e.name}</span>{e.code && <bdi dir="ltr" className="code">{e.code}</bdi>}
+        {balanceOf(e).ledger && <span className="sb-pill sb-pill-good" title={t('payH3.ls_ledger_hint')}>{t('payH3.ls_ledger')}</span>}</span>
     ) },
     { key: 'service', header: t('payOcean.col_service'), cls: 'muted', cell: e => service(e.joining_date as string | null) },
     { key: 'earned', header: t('payOcean.col_earned_days'), num: true, cls: 'muted', cell: e => balanceOf(e).earned },
@@ -230,6 +255,7 @@ export default function LeaveSalaryPage() {
                 { label: t('payOcean.paid'), value: <Num>{selBal.paid}</Num>, note: t('payOcean.days') },
                 { label: t('payOcean.balance'), value: <Num>{selBal.balance}</Num>, note: t('payOcean.days'), tone: 'brand' },
               ]} />
+              {selBal.ledger && <p className="sb-rpt-hint">{t('payH3.ls_ledger_pay')}</p>}
               <p className="sb-rpt-hint">
                 {t(isIndia ? 'payOcean.wage_india' : 'payOcean.wage_gcc')}{' '}
                 <bdi dir="ltr"><strong>{selected ? fmt(dailyWage(selected, isIndia)) : '—'}</strong></bdi> {t('payOcean.per_day')}
