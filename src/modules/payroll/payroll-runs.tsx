@@ -84,10 +84,16 @@ export default function PayrollRunsPage() {
         transport_allowance: Number(e.transport_allowance),
         other_allowance: Number(e.other_allowance),
       }));
-      return getAdapter().payroll.createRun({
+      const run = await getAdapter().payroll.createRun({
         company_id: company_id!, run_number,
         period_year: year, period_month: month, date,
       }, items);
+      // phase167 — the builder replaces the flat copy with the month's real
+      // figures (salary history, joiners and leavers, unpaid leave,
+      // components). If it fails, the run keeps the flat copy and the editor
+      // offers Recalculate.
+      try { await getAdapter().payroll.buildRun(run.id); } catch (e) { console.error('payroll.buildRun after create', e); }
+      return run;
     },
     onSuccess: (run) => {
       qc.invalidateQueries({ queryKey: ['payroll_runs', company_id] });

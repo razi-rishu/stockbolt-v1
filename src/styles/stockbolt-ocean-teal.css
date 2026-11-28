@@ -1981,6 +1981,23 @@
 .sb-ocean .sb-pay-lines th:first-child, .sb-ocean .sb-pay-lines td:first-child { padding-inline-start: 16px; min-width: 190px; }
 .sb-ocean .sb-pay-lines th:last-child, .sb-ocean .sb-pay-lines td:last-child { padding-inline-end: 16px; }
 .sb-ocean .sb-pay-lines .sb-pay-in { width: 76px; }
+/* phase167 — payroll builder: branch / flags under the name, "how" breakdown */
+.sb-ocean .sb-pay-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 3px; font-size: 12px; color: var(--sb-text-secondary); }
+.sb-ocean .sb-pay-sub .sb-pill { font-size: 11px; padding: 1px 7px; }
+.sb-ocean .sb-pay-why-btn { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; color: var(--sb-primary); cursor: pointer; }
+.sb-ocean .sb-pay-why-btn:hover { text-decoration: underline; }
+.sb-ocean .sb-pay-why-row td { background: var(--sb-primary-soft); padding-block: 10px; }
+.sb-ocean .sb-pay-why { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: flex-start; font-size: 13px;
+  /* the lines table scrolls sideways on phones: keep the breakdown in view */
+  position: sticky; inset-inline-start: 16px; max-width: min(760px, calc(100vw - 72px)); }
+.sb-ocean .sb-pay-why dl { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 0; }
+.sb-ocean .sb-pay-why dt { font-size: 11.5px; color: var(--sb-text-secondary); }
+.sb-ocean .sb-pay-why dd { margin: 0; font-weight: 600; color: var(--sb-text); }
+.sb-ocean .sb-pay-why-comps { list-style: none; margin: 0; padding: 0; min-width: 200px; }
+.sb-ocean .sb-pay-why-comps li { display: flex; justify-content: space-between; gap: 16px; }
+.sb-ocean .sb-pay-why-comps .is-down { color: var(--sb-danger); }
+.sb-ocean .sb-pay-why-note { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--sb-text-secondary); }
+.sb-ocean .sb-pay-why-empty { margin: 0; font-size: 12.5px; color: var(--sb-text-secondary); }
 .sb-ocean.sb-modal-form .sb-rpt-figs, .sb-ocean .sb-modal-form .sb-rpt-figs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .sb-ocean .sb-pay-lines .sb-icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0; width: 32px; height: 32px; color: var(--sb-text-secondary); }
 .sb-ocean .sb-pay-lines .sb-icon-btn:hover { color: var(--sb-danger); background: var(--sb-danger-bg); }

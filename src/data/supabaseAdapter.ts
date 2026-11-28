@@ -8199,11 +8199,18 @@ export function createSupabaseAdapter(
         // Guard client-side; the RPCs guard server-side too.
         const { data: run } = await client.from('payroll_runs').select('status, company_id').eq('id', id).single();
         if (run?.status !== 'draft') throw new Error('Only draft payroll runs can be edited');
-        const { error: eDel } = await client.from('payroll_run_items').delete().eq('run_id', id);
+        // phase167 — update lines in place (one row per employee per run) so the
+        // branch, the builder's breakdown and the component lines stay with them.
+        // Only removed employees' lines are deleted.
+        const keep = items.map(i => i.employee_id);
+        let del = client.from('payroll_run_items').delete().eq('run_id', id);
+        if (keep.length > 0) del = del.not('employee_id', 'in', `(${keep.join(',')})`);
+        const { error: eDel } = await del;
         assertNoError(eDel, 'payroll.updateRun.clear');
         if (items.length > 0) {
-          const withRun = items.map(i => ({ ...i, run_id: id }));
-          const { error: eIns } = await client.from('payroll_run_items').insert(withRun);
+          const withRun = items.map(({ id: _drop, ...i }) => ({ ...i, run_id: id }));
+          const { error: eIns } = await client.from('payroll_run_items')
+            .upsert(withRun as never, { onConflict: 'run_id,employee_id', defaultToNull: false });
           assertNoError(eIns, 'payroll.updateRun.items');
         }
         const { error: eUpd } = await client.from('payroll_runs')
@@ -8239,6 +8246,38 @@ export function createSupabaseAdapter(
         });
         assertNoError(error, 'payroll.getNextRunNumber');
         return data as string;
+      },
+      async buildRun(run_id) {
+        const { data, error } = await rpcAny('build_payroll_run', { p_run_id: run_id });
+        if (error) throw new SupabaseDataError(`payroll.buildRun: ${(error as { message: string }).message}`);
+        return data as import('./adapter').PayrollBuildResult;
+      },
+      async lineComponents(run_id) {
+        const { data: its, error: e1 } = await client.from('payroll_run_items').select('id').eq('run_id', run_id);
+        assertNoError(e1, 'payroll.lineComponents.items');
+        const ids = (its ?? []).map(r => r.id);
+        if (ids.length === 0) return [];
+        const out: import('./adapter').PayrollLineComponent[] = [];
+        for (let i = 0; i < ids.length; i += 150) {   // keep the URL short
+          const { data, error } = await (client.from as unknown as (t: string) => ReturnType<typeof client.from>)('payroll_line_components')
+            .select('id, run_item_id, component_id, code, name, kind, amount').in('run_item_id', ids.slice(i, i + 150));
+          if (error) throw new SupabaseDataError(`payroll.lineComponents: ${error.message}`);
+          out.push(...((data ?? []) as unknown as import('./adapter').PayrollLineComponent[]));
+        }
+        return out;
+      },
+      async listComponents() {
+        const { data, error } = await (client.from as unknown as (t: string) => ReturnType<typeof client.from>)('salary_components')
+          .select('*').order('sort_order').order('name');
+        if (error) throw new SupabaseDataError(`payroll.listComponents: ${error.message}`);
+        return (data ?? []) as unknown as import('./adapter').SalaryComponent[];
+      },
+      async saveComponent(row) {
+        const q = (client.from as unknown as (t: string) => ReturnType<typeof client.from>)('salary_components');
+        const { error } = row.id
+          ? await q.update({ ...row, updated_at: new Date().toISOString() } as never).eq('id', row.id)
+          : await q.insert(row as never);
+        if (error) throw new SupabaseDataError(`payroll.saveComponent: ${error.message}`);
       },
       async settleGratuity(employee_id, amount, bank_account_id, opts) {
         const { data, error } = await client.rpc('settle_gratuity' as never, {

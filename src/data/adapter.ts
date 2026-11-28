@@ -3739,8 +3739,30 @@ export type EmployeeRow       = Tables['employees']['Row'];
 export type EmployeeInsert    = Omit<Tables['employees']['Insert'], 'id' | 'created_at' | 'updated_at'>;
 export type PayrollRunRow     = Tables['payroll_runs']['Row'];
 export type PayrollRunInsert  = Omit<Tables['payroll_runs']['Insert'], 'id' | 'created_at' | 'updated_at'>;
-export type PayrollRunItemRow    = Tables['payroll_run_items']['Row'];
-export type PayrollRunItemInsert = Omit<Tables['payroll_run_items']['Insert'], 'id' | 'created_at'>;
+// phase167 — branch kept on each line and how the builder made it (calc).
+export type PayrollRunItemRow    = Tables['payroll_run_items']['Row'] & { branch_id?: string | null; calc?: PayrollLineCalc | null };
+export type PayrollRunItemInsert = Omit<Tables['payroll_run_items']['Insert'], 'id' | 'created_at'> & { id?: string };
+
+/** phase167 — written by build_payroll_run on each line; read-only for the app. */
+export interface PayrollLineCalc {
+  basis: PayDayBasis; unpaid_base: UnpaidBase; paid_from: string; paid_to: string; full_month: boolean;
+  daily_rate: number; unpaid_days: number; unpaid_amount: number;
+  partly_paid_days: number; partly_paid_amount: number;
+  leave: { type: string; request_id: string; days?: number; pay_pct?: number; banded?: boolean }[];
+  component_earnings: number; component_deductions: number;
+}
+export type PayDayBasis = 'thirty' | 'calendar' | 'working';
+export type UnpaidBase = 'gross' | 'basic';
+export type GratuityRule = 'uae' | 'india' | 'none';
+export interface PayrollLineComponent {
+  id: string; run_item_id: string; component_id: string | null; code: string; name: string;
+  kind: 'earning' | 'deduction'; amount: number;
+}
+export interface SalaryComponent {
+  id: string; company_id: string; code: string; name: string; name_ar: string | null;
+  kind: 'earning' | 'deduction'; calc: 'fixed' | 'percent_basic'; prorate: boolean; is_active: boolean; sort_order: number;
+}
+export interface PayrollBuildResult { run_id: string; employees: number; basis: PayDayBasis; unpaid_base: UnpaidBase }
 
 export interface PayrollConfirmResult {
   run_id: string; je_id: string; entry_number: string;
@@ -3956,6 +3978,12 @@ export interface PayrollAPI {
   /** phase131 — reverse a confirmed/paid run at its own voucher dates. */
   voidRun(run_id: string, reason: string): Promise<void>;
   getNextRunNumber(company_id: string): Promise<string>;
+  /** phase167 — rebuild a DRAFT run's lines (salary history, part months, leave, components). */
+  buildRun(run_id: string): Promise<PayrollBuildResult>;
+  /** phase167 — component lines of a run (for the breakdown and the payslip). */
+  lineComponents(run_id: string): Promise<PayrollLineComponent[]>;
+  listComponents(): Promise<SalaryComponent[]>;
+  saveComponent(row: Partial<SalaryComponent> & { company_id: string }): Promise<void>;
 
   // ── P3a: gratuity settlement ──
   /** End-of-service payout: Dr 2360 / Cr bank, optionally deactivate. */
@@ -4287,6 +4315,8 @@ export interface Holiday { id: string; company_id: string; branch_id: string | n
 export interface HrSettings {
   company_id: string; weekend_days: number[]; leave_year_start_month: number;
   approval_chain: ('manager' | 'branch_manager' | 'hr')[]; escalate_after_days: number;
+  // phase167 — payroll rules (P1, P2; gratuity_rule read by phase168). NULL rule = by country.
+  pay_day_basis?: PayDayBasis; unpaid_base?: UnpaidBase; gratuity_rule?: GratuityRule | null;
 }
 export interface LeaveBalance {
   as_of: string; policy_id: string | null; policy_name: string | null; accrual: string | null; needs_verification: boolean | null;

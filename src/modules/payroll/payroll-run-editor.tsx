@@ -14,14 +14,14 @@
  */
 import { ApprovalPanel } from '@/components/approvals/approval-panel';
 import { useApprovalGate, useDocApproval } from '@/components/approvals/use-approval';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import { useInvalidateBooks } from '@/hooks/use-invalidate-books';
 import { useTranslation } from 'react-i18next';
-import { Ban, CheckCircle2, Download, Landmark, Save, Trash2, X } from 'lucide-react';
+import { Ban, CheckCircle2, ChevronDown, Download, Landmark, RefreshCw, Save, Trash2, X } from 'lucide-react';
 import { Button } from '@/ui/button';
 import { BackButton } from '@/ui/back-button';
 import { Modal } from '@/ui/modal';
@@ -31,17 +31,22 @@ import { StatusBadge } from '@/ui/status-badge';
 import { ReportFigures, ReportTableWrap, Num } from '@/components/ocean-report';
 import '@/styles/stockbolt-ocean-teal.css';
 import { buildSif, downloadSif, type SifResult } from './wps-sif';
+import { LineBreakdown } from './run-line-breakdown';
 import type {
   PayrollRunRow, PayrollRunItemRow, PayrollRunItemInsert,
-  EmployeeRow, BankAccountRow,
+  EmployeeRow, BankAccountRow, BranchRow, PayrollLineCalc, PayrollLineComponent,
 } from '@/data/adapter';
 
 const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+type NumKey = 'basic' | 'housing' | 'transport' | 'other' | 'overtime' | 'bonus' | 'deductions' | 'loan';
 
 interface LineState {
   employee_id: string;
   basic: string; housing: string; transport: string; other: string;
   overtime: string; bonus: string; deductions: string; loan: string;
+  // phase167 — kept from the builder; saving updates the line in place.
+  item_id?: string; branch_id?: string | null; calc?: PayrollLineCalc | null;
 }
 
 function toLine(i: PayrollRunItemRow): LineState {
@@ -51,6 +56,7 @@ function toLine(i: PayrollRunItemRow): LineState {
     transport: String(i.transport_allowance), other: String(i.other_allowance),
     overtime: String(i.overtime), bonus: String(i.bonus),
     deductions: String(i.deductions), loan: String(i.loan_repayment),
+    item_id: i.id, branch_id: i.branch_id ?? null, calc: i.calc ?? null,
   };
 }
 
@@ -85,6 +91,9 @@ export default function PayrollRunEditorPage() {
   const [wpsMolId, setWpsMolId] = useState('');
   const [wpsRouting, setWpsRouting] = useState('');
   const [wpsResult, setWpsResult] = useState<SifResult | null>(null);
+  // phase167 — Recalculate + "how was this worked out".
+  const [recalcOpen, setRecalcOpen] = useState(false);
+  const [openWhy, setOpenWhy] = useState<string | null>(null);
 
   const { data: run } = useQuery<PayrollRunRow | null>({
     queryKey: ['payroll_run', id],
@@ -104,6 +113,16 @@ export default function PayrollRunEditorPage() {
   const { data: banks = [] } = useQuery<BankAccountRow[]>({
     queryKey: ['bank_accounts', company_id],
     queryFn: () => getAdapter().bankAccounts.list(company_id!),
+    enabled: !!company_id,
+  });
+  const { data: comps = [] } = useQuery<PayrollLineComponent[]>({
+    queryKey: ['payroll_line_components', id],
+    queryFn: () => getAdapter().payroll.lineComponents(id!),
+    enabled: !!id,
+  });
+  const { data: branches = [] } = useQuery<BranchRow[]>({
+    queryKey: ['e360-branches', company_id],
+    queryFn: () => getAdapter().branches.list(company_id!),
     enabled: !!company_id,
   });
   // P2 — employer WPS identifiers live on the company record.
@@ -145,7 +164,18 @@ export default function PayrollRunEditorPage() {
     qc.invalidateQueries({ queryKey: ['payroll_run', id] });
     qc.invalidateQueries({ queryKey: ['payroll_run_items', id] });
     qc.invalidateQueries({ queryKey: ['payroll_runs', company_id] });
+    qc.invalidateQueries({ queryKey: ['payroll_line_components', id] });
   };
+
+  // Saves what HR typed first: the builder keeps overtime, bonus, loan and notes.
+  const recalcMutation = useMutation({
+    mutationFn: async () => {
+      await getAdapter().payroll.updateRun(id!, buildInserts());
+      return getAdapter().payroll.buildRun(id!);
+    },
+    onSuccess: () => { refresh(); setRecalcOpen(false); setError(null); },
+    onError: (e: Error) => { setRecalcOpen(false); setError(e.message); },
+  });
 
   const saveMutation = useMutation({
     mutationFn: () => getAdapter().payroll.updateRun(id!, buildInserts()),
@@ -198,15 +228,16 @@ export default function PayrollRunEditorPage() {
     },
     { gross: 0, ded: 0, loan: 0, net: 0 },
   );
-  const busy = saveMutation.isPending || confirmMutation.isPending || payMutation.isPending || deleteMutation.isPending || voidMutation.isPending;
+  const branchName = (b?: string | null) => (b ? branches.find(x => x.id === b)?.name ?? null : null);
+  const busy = recalcMutation.isPending || saveMutation.isPending || confirmMutation.isPending || payMutation.isPending || deleteMutation.isPending || voidMutation.isPending;
 
   // Column totals for the foot of the lines table (same lines as the strip).
-  const FIELDS: Array<[keyof LineState, string]> = [
+  const FIELDS: Array<[NumKey, string]> = [
     ['basic', t('payOcean.col_basic')], ['housing', t('payOcean.f_housing')], ['transport', t('payOcean.f_transport')],
     ['other', t('payOcean.f_other')], ['overtime', t('payOcean.col_overtime')], ['bonus', t('payOcean.col_bonus')],
     ['deductions', t('payOcean.col_deductions')], ['loan', t('payOcean.col_loan')],
   ];
-  const colSum = (key: keyof LineState) => lines.reduce((s, l) => s + (parseFloat(l[key]) || 0), 0);
+  const colSum = (key: NumKey) => lines.reduce((s, l) => s + (parseFloat(l[key]) || 0), 0);
 
   const paidFrom = (() => {
     if (!run.payment_journal_entry_id) return null;
@@ -231,6 +262,9 @@ export default function PayrollRunEditorPage() {
             <>
               <Button variant="ghost" size="sm" onClick={() => deleteMutation.mutate()} disabled={busy}>
                 <Trash2 size={15} aria-hidden="true" /> {t('payOcean.delete_draft')}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setRecalcOpen(true)} disabled={busy || appr.pending} data-testid="pay-recalc">
+                <RefreshCw size={15} aria-hidden="true" /> {recalcMutation.isPending ? t('payH3.recalculating') : t('payH3.recalculate')}
               </Button>
               <Button variant="secondary" size="sm" onClick={() => saveMutation.mutate()} disabled={busy || appr.pending}>
                 <Save size={15} aria-hidden="true" /> {saveMutation.isPending ? t('common.saving') : t('common.save')}
@@ -310,12 +344,24 @@ export default function PayrollRunEditorPage() {
               {lines.map((l, idx) => {
                 const emp = empMap[l.employee_id];
                 const m = lineMath(l);
+                const why = openWhy === l.employee_id;
+                const br = branchName(l.branch_id);
                 return (
-                  <tr key={l.employee_id}>
+                  <Fragment key={l.employee_id}>
+                  <tr>
                     <td>
                       <span className="sb-pay-namecode">
                         <span className="strong">{emp?.name ?? l.employee_id}</span>
                         {emp?.code && <bdi dir="ltr" className="code">{emp.code}</bdi>}
+                      </span>
+                      <span className="sb-pay-sub">
+                        {br && <span>{br}</span>}
+                        {l.calc && !l.calc.full_month && <span className="sb-pill sb-pill-warn">{t('payH3.part_month')}</span>}
+                        {l.calc && (l.calc.unpaid_days > 0 || l.calc.partly_paid_amount > 0) && <span className="sb-pill sb-pill-warn">{t('payH3.leave_deducted')}</span>}
+                        <button type="button" className="sb-pay-why-btn" aria-expanded={why}
+                          onClick={() => setOpenWhy(why ? null : l.employee_id)} data-testid="pay-why-toggle">
+                          {t('payH3.how')} <ChevronDown size={12} aria-hidden="true" style={{ transform: why ? 'rotate(180deg)' : undefined }} />
+                        </button>
                       </span>
                     </td>
                     {FIELDS.map(([key]) => (
@@ -341,6 +387,14 @@ export default function PayrollRunEditorPage() {
                       </td>
                     )}
                   </tr>
+                  {why && (
+                    <tr className="sb-pay-why-row">
+                      <td colSpan={FIELDS.length + (isDraft ? 3 : 2)}>
+                        <LineBreakdown calc={l.calc} components={comps.filter(c => c.run_item_id === l.item_id)} />
+                      </td>
+                    </tr>
+                  )}
+                  </Fragment>
                 );
               })}
             </tbody>
@@ -361,6 +415,18 @@ export default function PayrollRunEditorPage() {
           </p>
         )}
       </div>
+
+      <Modal open={recalcOpen} onClose={() => setRecalcOpen(false)} title={t('payH3.recalc_title')}>
+        <div className="sb-ocean sb-modal-form flex flex-col gap-4">
+          <p className="sb-info-note" style={{ fontSize: 13 }}>{t('payH3.recalc_body')}</p>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setRecalcOpen(false)} disabled={recalcMutation.isPending}>{t('common.cancel')}</Button>
+            <Button onClick={() => recalcMutation.mutate()} disabled={recalcMutation.isPending} data-testid="pay-recalc-go">
+              <RefreshCw size={15} aria-hidden="true" /> {recalcMutation.isPending ? t('payH3.recalculating') : t('payH3.recalculate')}
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       {/* ── Pay modal ── */}
       <Modal open={voidOpen} onClose={() => setVoidOpen(false)} title={t('staff.void_run_title', { run: run.run_number })}>
