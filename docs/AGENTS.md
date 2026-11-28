@@ -256,6 +256,8 @@ export type SourceType =
                               // pay:     Dr 2350 / Cr bank
   | 'gratuity_settlement'      // Dr 2360 / Cr bank        (gratuity paid out)
   | 'leave_salary'             // Dr 6100 / Cr bank        (leave salary paid)
+  // phase168 — Doc 3 P5 (decision P4, 2026-11-28).
+  | 'employee_loan'            // Dr 1450 / Cr bank        (loan / salary advance given)
   // Accepted by the constraint and used by nothing: no row has ever carried
   // it. Kept only so widening the constraint stayed additive.
   | 'advance_refund'

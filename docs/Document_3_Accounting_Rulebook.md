@@ -1576,6 +1576,8 @@ Dr  6100 Salaries & Benefits      [leave salary]
     Cr  Bank / Cash                    [same]
 ```
 
+**Gratuity accrual (phase168, decision P5):** the accrual line follows the company gratuity rule (`hr_settings.gratuity_rule`; when not set: UAE for companies in the UAE, none elsewhere). UAE = 21 days of basic per year for the first five years, 30 after (unchanged). India = 15/26 of monthly basic per year, accrued monthly (Payment of Gratuity Act — to be verified by the company). None = no accrual line. Only new confirmations follow the rule; posted runs are never recalculated.
+
 ## P4. Gratuity Settlement (end of service)
 
 **Source type:** `gratuity_settlement` (engine `settle_gratuity`)
@@ -1584,6 +1586,19 @@ Dr  6100 Salaries & Benefits      [leave salary]
 Dr  2360 Gratuity Provision       [amount settled]
     Cr  Bank / Cash                    [same]
 ```
+
+## P5. Employee Loan / Salary Advance Given
+
+**Trigger:** HR gives an employee a loan or a salary advance (phase168, decision P4, 2026-11-28).
+
+**Source type:** `employee_loan` (engine `give_employee_loan`; `void_employee_loan` reverses it while nothing has been recovered)
+
+```
+Dr  1450 Employee Advances        [amount]
+    Cr  Bank / Cash                    [same]
+```
+
+Recovery is not a separate entry: the monthly instalment is the line's loan repayment in the payroll run, credited to 1450 by P1. The balance owed is derived (loans given − recoveries in confirmed runs), never stored.
 
 ---
 

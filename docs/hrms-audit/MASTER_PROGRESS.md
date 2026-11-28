@@ -9,7 +9,7 @@
 | H0 | Card opens profile; Edit, Deactivate explicit | Done 2026-11-27, committed a7c1903 | Desktop, tablet, phone: profile has 0 editable fields; Edit → save → profile | No SQL | Not pushed | Next build |
 | H1 | HR foundations: fields, employment history, audit, directory, import/export, 100-employee seed | Done 2026-11-27, committed a7c1903 (phase164) | H1–H16 pass; 100 imported via the app's import; screen: filters, search, paging, transfer + raise → timeline; phone | Not applied | Not pushed | Next build |
 | H2 | Leave engine + screens | Part 1 committed 792d6af (phase165); part 2 screens + phase166 done 2026-11-28, uncommitted | L1–L26 pass; screens: employee asks, manager approves, HR approves, calendar, settings, Arabic | Not applied | Not pushed | Next build |
-| H3 | Payroll upgrade + payslips | Design accepted (P1–P6). Part 1 (phase167: settings, salary history, components, run builder, branch on lines) done 2026-11-28, uncommitted. Next: part 2 loans (Doc 3 P5) + gratuity by country + leave salary from the ledger; part 3 screens + payslips | P0–P16 pass (P10 expectation corrected) | Not applied | — | — |
+| H3 | Payroll upgrade + payslips | Part 1 committed 744194b (phase167). Part 2 (phase168: loans with Doc 3 P5, gratuity by company rule, leave salary ↔ leave ledger) done 2026-11-28, uncommitted. Next: part 3 screens + payslips + branch report | P0–P16, G1–G12 pass | Not applied | — | — |
 | H4 | Self-service | Waiting (D3) | — | — | — | — |
 | H5 | Attendance light | Waiting | — | — | — | — |
 | H6 | Exit workflow | Waiting | — | — | — | — |
@@ -32,6 +32,12 @@
 - Settings: templates, weekend days, leave year, approval chain, overdue days, branch approvers, leave types, policies (template policies switched on only after an explicit "checked" confirmation), holidays.
 - **Bugs found and fixed before commit:** (1) the UAE template carried unused sick and study leave forward without limit (an employee showed 367 sick days); they now lapse yearly. (2) The new document rules called a function ordinary users may not run, which would also have **broken HR uploads on Employee 360** once applied; replaced by a locked-down helper, proven by L24–L26 and the phase163 suite (19/19).
 - Not yet: leave salary page still uses its old formula (moves to H3 with payroll); hourly leave; escalation is a flag (HR can act at any step), not automatic reassignment.
+
+### H3 notes
+- Decisions P1–P6 accepted 2026-11-28 (document 04).
+- UAE companies: gratuity accrual is byte-for-byte the old formula (diff of confirm_payroll_run shows additions only; G4 matches the old figure exactly). **Non-UAE companies stop accruing gratuity on new runs until HR picks a rule** (P5) — before applying phase168 on production, list the non-UAE companies that run payroll so they can be told.
+- Loans: the old stored balance column is no longer used; the balance owed is derived. Recoveries stop at the amount owed (proven over three months).
+- Leave salary paid for days already approved as annual leave is not deducted from the balance a second time.
 
 ## Decisions (accepted 2026-11-27 as recommended)
 
