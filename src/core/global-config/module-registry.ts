@@ -51,7 +51,7 @@ export const MODULES: readonly ModuleDefinition[] = [
   { key: 'projects', name: 'Projects & Job Costing', name_ar: 'المشاريع وتكاليف الأعمال', essential: false, depends_on: ['sales'], legacy_flag: 'projects_enabled',
     areas: ['/projects', '/reports/project-profitability'] },
   { key: 'payroll', name: 'Payroll', name_ar: 'الرواتب', essential: false, depends_on: ['banking'],
-    areas: ['/payroll/employees', '/payroll/runs', '/payroll/leave-salary', '/payroll/settings'] },
+    areas: ['/payroll/employees', '/payroll/runs', '/payroll/leave-salary', '/payroll/settings', '/payroll/loans'] },
   { key: 'fixed_assets', name: 'Fixed Assets & Depreciation', name_ar: 'الأصول الثابتة والإهلاك', essential: false, depends_on: ['accounting'],
     areas: ['/accounting/fixed-assets'] },
   { key: 'amortization', name: 'Prepaid & Deferred Amortization', name_ar: 'إطفاء المدفوعات المقدمة والمؤجلة', essential: false, depends_on: ['accounting'],

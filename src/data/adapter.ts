@@ -3763,6 +3763,26 @@ export interface SalaryComponent {
   kind: 'earning' | 'deduction'; calc: 'fixed' | 'percent_basic'; prorate: boolean; is_active: boolean; sort_order: number;
 }
 export interface PayrollBuildResult { run_id: string; employees: number; basis: PayDayBasis; unpaid_base: UnpaidBase }
+/** phase167 — one salary from a date (raises are new rows). */
+export interface EmployeeSalaryRow {
+  id: string; employee_id: string; effective_from: string;
+  basic_salary: number; housing_allowance: number; transport_allowance: number; other_allowance: number;
+  components: { component_id: string; amount: number }[]; note: string | null; created_at: string;
+}
+export interface SetSalaryArgs {
+  employee_id: string; from: string; basic: number; housing: number; transport: number; other: number;
+  components: { component_id: string; amount: number }[]; note?: string | null;
+}
+/** phase168 — Doc 3 P5. The amount owed is derived (loanBalance), never stored. */
+export interface EmployeeLoanRow {
+  id: string; company_id: string; employee_id: string; date: string; amount: number; monthly_installment: number;
+  status: 'active' | 'settled' | 'written_off' | 'void'; kind: 'loan' | 'advance'; bank_account_id: string | null;
+  journal_entry_id: string | null; notes: string | null; created_at: string;
+}
+export interface GiveLoanArgs {
+  employee_id: string; amount: number; installment: number; date: string; bank_account_id: string;
+  kind: 'loan' | 'advance'; note?: string | null;
+}
 
 export interface PayrollConfirmResult {
   run_id: string; je_id: string; entry_number: string;
@@ -3984,6 +4004,15 @@ export interface PayrollAPI {
   lineComponents(run_id: string): Promise<PayrollLineComponent[]>;
   listComponents(): Promise<SalaryComponent[]>;
   saveComponent(row: Partial<SalaryComponent> & { company_id: string }): Promise<void>;
+  /** phase167 — salary history, newest first; setSalary records one from a date. */
+  salaryHistory(employee_id: string): Promise<EmployeeSalaryRow[]>;
+  setSalary(a: SetSalaryArgs): Promise<string>;
+  /** phase168 — loans and salary advances. */
+  listLoans(employee_id?: string): Promise<EmployeeLoanRow[]>;
+  loanBalance(employee_id: string): Promise<number>;
+  giveLoan(a: GiveLoanArgs): Promise<{ loan_id: string; je_id: string; entry_number: string }>;
+  voidLoan(loan_id: string, reason: string): Promise<void>;
+  setLoanInstallment(loan_id: string, installment: number): Promise<void>;
 
   // ── P3a: gratuity settlement ──
   /** End-of-service payout: Dr 2360 / Cr bank, optionally deactivate. */

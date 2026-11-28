@@ -149,6 +149,7 @@ const PayrollRunsPage      = lazy(() => import('@/modules/payroll/payroll-runs')
 const PayrollRunEditorPage = lazy(() => import('@/modules/payroll/payroll-run-editor'));
 const LeaveSalaryPage      = lazy(() => import('@/modules/payroll/leave-salary'));
 const PayrollSettingsPage  = lazy(() => import('@/modules/payroll/payroll-settings'));
+const LoansPage            = lazy(() => import('@/modules/payroll/loans-page'));
 
 // Phase 5 reports
 const APAgingPage            = lazy(() => import('@/modules/reports/ap-aging'));
@@ -464,6 +465,7 @@ function AppRoutes() {
                 <Route path="/payroll/runs"                       element={<PayrollRunsPage />} />
                 <Route path="/payroll/leave-salary"               element={<LeaveSalaryPage />} />
                 <Route path="/payroll/settings"                   element={<PayrollSettingsPage />} />
+                <Route path="/payroll/loans"                      element={<LoansPage />} />
                 <Route path="/leave/settings"                     element={<LeaveSettingsPage />} />
               </Route>
 

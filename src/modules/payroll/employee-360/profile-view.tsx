@@ -14,6 +14,8 @@ import { personLabel } from '../../settings/team/team-lists';
 import { daysUntil, expiryState, packageOf, type Draft } from './draft';
 import { roleNameOf, type EmployeeRefs } from './refs';
 import { Timeline } from './timeline';
+import { SalaryCard } from './salary-card';
+import { LoansCard } from './loans-card';
 
 const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const mask = (v: string) => (v.length > 4 ? `•••• ${v.slice(-4)}` : v);
@@ -37,8 +39,8 @@ function Card({ icon, title, children, testid }: { icon: React.ReactNode; title:
   );
 }
 
-export function ProfileView({ draft, emp, refs, service, gcc, idLabel, canManage }: {
-  draft: Draft; emp: EmployeeRow; refs: EmployeeRefs; service: string; gcc: boolean; idLabel: string; canManage: boolean;
+export function ProfileView({ draft, emp, refs, service, gcc, idLabel, canManage, canWrite }: {
+  draft: Draft; emp: EmployeeRow; refs: EmployeeRefs; service: string; gcc: boolean; idLabel: string; canManage: boolean; canWrite: boolean;
 }) {
   const { t } = useTranslation();
   const payQ = useQuery<EmployeePayLine[]>({
@@ -130,6 +132,9 @@ export function ProfileView({ draft, emp, refs, service, gcc, idLabel, canManage
           {gcc && <Field label={t('payOcean.f_mol_id')} value={draft.mol_id} ltr />}
         </dl>
       </Card>
+
+      <SalaryCard employeeId={emp.id} canWrite={canWrite} />
+      <LoansCard employeeId={emp.id} active={emp.is_active} canWrite={canWrite} />
 
       <Card icon={<CalendarClock size={16} aria-hidden="true" />} title={t('emp360.sec_documents')} testid="e360-profile-docs">
         <ul className="sb-e360-doclist">

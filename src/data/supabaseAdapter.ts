@@ -8279,6 +8279,51 @@ export function createSupabaseAdapter(
           : await q.insert(row as never);
         if (error) throw new SupabaseDataError(`payroll.saveComponent: ${error.message}`);
       },
+      async salaryHistory(employee_id) {
+        const { data, error } = await (client.from as unknown as (t: string) => ReturnType<typeof client.from>)('employee_salary')
+          .select('*').eq('employee_id' as never, employee_id as never).order('effective_from', { ascending: false });
+        if (error) throw new SupabaseDataError(`payroll.salaryHistory: ${error.message}`);
+        return (data ?? []) as unknown as import('./adapter').EmployeeSalaryRow[];
+      },
+      async setSalary(a) {
+        const { data, error } = await rpcAny('set_employee_salary', {
+          p_employee: a.employee_id, p_from: a.from, p_basic: a.basic, p_housing: a.housing, p_transport: a.transport,
+          p_other: a.other, p_components: a.components, p_note: a.note ?? null,
+        });
+        if (error) throw new SupabaseDataError((error as { message: string }).message);
+        return data as string;
+      },
+      async listLoans(employee_id) {
+        let q = (client.from as unknown as (t: string) => ReturnType<typeof client.from>)('employee_loans')
+          .select('id, company_id, employee_id, date, amount, monthly_installment, status, kind, bank_account_id, journal_entry_id, notes, created_at')
+          .order('date', { ascending: false });
+        if (employee_id) q = q.eq('employee_id' as never, employee_id as never);
+        const { data, error } = await q;
+        if (error) throw new SupabaseDataError(`payroll.listLoans: ${error.message}`);
+        return (data ?? []) as unknown as import('./adapter').EmployeeLoanRow[];
+      },
+      async loanBalance(employee_id) {
+        const { data, error } = await rpcAny('employee_loan_balance', { p_employee: employee_id });
+        if (error) throw new SupabaseDataError((error as { message: string }).message);
+        return Number(data ?? 0);
+      },
+      async giveLoan(a) {
+        const { data, error } = await rpcAny('give_employee_loan', {
+          p_employee: a.employee_id, p_amount: a.amount, p_installment: a.installment, p_date: a.date,
+          p_bank_account_id: a.bank_account_id, p_kind: a.kind, p_note: a.note ?? null,
+        });
+        if (error) throw new SupabaseDataError((error as { message: string }).message);
+        return data as { loan_id: string; je_id: string; entry_number: string };
+      },
+      async voidLoan(loan_id, reason) {
+        const { error } = await rpcAny('void_employee_loan', { p_loan: loan_id, p_reason: reason });
+        if (error) throw new SupabaseDataError((error as { message: string }).message);
+      },
+      async setLoanInstallment(loan_id, installment) {
+        const { error } = await (client.from as unknown as (t: string) => ReturnType<typeof client.from>)('employee_loans')
+          .update({ monthly_installment: installment, updated_at: new Date().toISOString() } as never).eq('id', loan_id);
+        if (error) throw new SupabaseDataError(`payroll.setLoanInstallment: ${error.message}`);
+      },
       async settleGratuity(employee_id, amount, bank_account_id, opts) {
         const { data, error } = await client.rpc('settle_gratuity' as never, {
           p_employee_id: employee_id, p_amount: amount, p_bank_account_id: bank_account_id,

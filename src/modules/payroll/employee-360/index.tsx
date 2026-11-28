@@ -209,7 +209,7 @@ export default function Employee360Page() {
         </aside>
         {!editing && emp ? (
           <ProfileView draft={draft} emp={emp} refs={refs} service={service(draft.joining_date || null)}
-            gcc={gcc} idLabel={idLabel} canManage={canManage} />
+            gcc={gcc} idLabel={idLabel} canManage={canManage} canWrite={canWrite} />
         ) : (
           <div className="sb-e360-main">
             <IdentitySection draft={draft} set={set} readOnly={readOnly} arabicOn={arabicOn} />
