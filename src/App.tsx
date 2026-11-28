@@ -150,6 +150,8 @@ const PayrollRunEditorPage = lazy(() => import('@/modules/payroll/payroll-run-ed
 const LeaveSalaryPage      = lazy(() => import('@/modules/payroll/leave-salary'));
 const PayrollSettingsPage  = lazy(() => import('@/modules/payroll/payroll-settings'));
 const LoansPage            = lazy(() => import('@/modules/payroll/loans-page'));
+const BranchCostPage       = lazy(() => import('@/modules/payroll/branch-cost'));
+const PayslipPrintPage     = lazy(() => import('@/modules/payroll/payslips/payslip-print'));
 
 // Phase 5 reports
 const APAgingPage            = lazy(() => import('@/modules/reports/ap-aging'));
@@ -466,6 +468,7 @@ function AppRoutes() {
                 <Route path="/payroll/leave-salary"               element={<LeaveSalaryPage />} />
                 <Route path="/payroll/settings"                   element={<PayrollSettingsPage />} />
                 <Route path="/payroll/loans"                      element={<LoansPage />} />
+                <Route path="/payroll/branch-cost"                element={<BranchCostPage />} />
                 <Route path="/leave/settings"                     element={<LeaveSettingsPage />} />
               </Route>
 
@@ -559,6 +562,10 @@ function AppRoutes() {
           {/* ── Print routes — authenticated + onboarded, NO AppLayout ──── */}
           <Route element={<RequireOnboarded />}>
             <Route path="/print/:docType/:id"                   element={<PrintPage />} />
+            {/* HRMS H3.4 — payslips: payroll users only (own payslips are self-service, H4). */}
+            <Route element={<RequirePermission perm="payroll.read" />}>
+              <Route path="/print/payslips/:runId"               element={<PayslipPrintPage />} />
+            </Route>
           </Route>
         </Route>
 

@@ -21,7 +21,7 @@ import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import { useInvalidateBooks } from '@/hooks/use-invalidate-books';
 import { useTranslation } from 'react-i18next';
-import { Ban, CheckCircle2, ChevronDown, Download, Landmark, RefreshCw, Save, Trash2, X } from 'lucide-react';
+import { Ban, CheckCircle2, ChevronDown, Download, FileText, Landmark, RefreshCw, Save, Trash2, X } from 'lucide-react';
 import { Button } from '@/ui/button';
 import { BackButton } from '@/ui/back-button';
 import { Modal } from '@/ui/modal';
@@ -276,6 +276,11 @@ export default function PayrollRunEditorPage() {
               )}
             </>
           )}
+          {lines.length > 0 && (
+            <Button variant="ghost" size="sm" disabled={busy} onClick={() => navigate(`/print/payslips/${run.id}`)} data-testid="pay-payslips">
+              <FileText size={15} aria-hidden="true" /> {t('payH3.payslips')}
+            </Button>
+          )}
           {(run.status === 'confirmed' || run.status === 'paid') && (
             <Button variant="secondary" size="sm" onClick={() => {
               setWpsMolId(company?.mol_establishment_id ?? '');
@@ -390,7 +395,7 @@ export default function PayrollRunEditorPage() {
                   {why && (
                     <tr className="sb-pay-why-row">
                       <td colSpan={FIELDS.length + (isDraft ? 3 : 2)}>
-                        <LineBreakdown calc={l.calc} components={comps.filter(c => c.run_item_id === l.item_id)} />
+                        <LineBreakdown calc={l.calc} components={comps.filter(c => c.run_item_id === l.item_id)} payslipTo={`/print/payslips/${run.id}?employee=${l.employee_id}`} />
                       </td>
                     </tr>
                   )}

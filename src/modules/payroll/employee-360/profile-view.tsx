@@ -176,7 +176,8 @@ export function ProfileView({ draft, emp, refs, service, gcc, idLabel, canManage
                     return (
                       <tr key={l.id}>
                         <td><bdi dir="ltr">{`${l.period_year}-${String(l.period_month).padStart(2, '0')}`}</bdi></td>
-                        <td><Link to={`/payroll/runs/${l.run_id}`} className="sb-e360-link"><bdi dir="ltr">{l.run_number}</bdi></Link></td>
+                        <td><Link to={`/payroll/runs/${l.run_id}`} className="sb-e360-link"><bdi dir="ltr">{l.run_number}</bdi></Link>{' · '}
+                          <Link to={`/print/payslips/${l.run_id}?employee=${emp.id}`} className="sb-e360-link" data-testid="e360-payslip">{t('payH3.payslip')}</Link></td>
                         <td className="is-num"><bdi dir="ltr">{fmt(gross)}</bdi></td>
                         <td className="is-num"><bdi dir="ltr">{fmt(ded)}</bdi></td>
                         <td className="is-num"><bdi dir="ltr">{fmt(gross - ded)}</bdi></td>

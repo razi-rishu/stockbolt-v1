@@ -5,15 +5,17 @@
  * A line HR typed by hand (or from before the builder) has no calc.
  */
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { Num } from '@/components/ocean-report';
 import type { PayrollLineCalc, PayrollLineComponent } from '@/data/adapter';
 
 const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const days = (n: number) => (Math.round(n * 100) / 100).toString();
 
-export function LineBreakdown({ calc, components }: { calc: PayrollLineCalc | null | undefined; components: PayrollLineComponent[] }) {
+export function LineBreakdown({ calc, components, payslipTo }: { calc: PayrollLineCalc | null | undefined; components: PayrollLineComponent[]; payslipTo: string }) {
   const { t } = useTranslation();
-  if (!calc) return <p className="sb-pay-why-empty">{t('payH3.no_calc')}</p>;
+  const slip = <Link to={payslipTo} className="sb-pay-why-btn" data-testid="pay-line-payslip">{t('payH3.payslip')}</Link>;
+  if (!calc) return <p className="sb-pay-why-empty">{t('payH3.no_calc')} {slip}</p>;
   const rows: Array<[string, React.ReactNode]> = [
     [t('payH3.paid_days'), calc.full_month
       ? t('payH3.full_month')
@@ -38,7 +40,7 @@ export function LineBreakdown({ calc, components }: { calc: PayrollLineCalc | nu
           ))}
         </ul>
       )}
-      <p className="sb-pay-why-note">{t('payH3.where_shown')}</p>
+      <p className="sb-pay-why-note">{t('payH3.where_shown')} {slip}</p>
     </div>
   );
 }
