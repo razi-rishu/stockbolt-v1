@@ -27,6 +27,7 @@ const ROLE_NAME_KEY: Record<string, string> = {
   sales: 'global_config.branches.role.sales',
   counter: 'global_config.branches.role.counter',
   viewer: 'global_config.branches.role.viewer',
+  hr: 'global_config.branches.role.hr',
 };
 const ROLE_DESC_KEY: Record<string, string> = {
   admin: 'inviteOcean.desc_admin',
@@ -34,6 +35,7 @@ const ROLE_DESC_KEY: Record<string, string> = {
   sales: 'inviteOcean.desc_sales',
   counter: 'inviteOcean.desc_counter',
   viewer: 'inviteOcean.desc_viewer',
+  hr: 'inviteOcean.desc_hr',
 };
 
 export default function AcceptInvitePage() {

@@ -686,6 +686,9 @@ export function createSelfHostedAdapter(): DataAdapter {
       fileUrl: () => notImplemented('employees.fileUrl'),
       payrollHistory: () => notImplemented('employees.payrollHistory'),
       history: () => notImplemented('employees.history'),
+      listHr: () => notImplemented('employees.listHr'),
+      getHr: () => notImplemented('employees.getHr'),
+      hrSave: () => notImplemented('employees.hrSave'),
       importRows: () => notImplemented('employees.importRows'),
     },
     legal: {

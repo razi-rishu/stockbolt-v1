@@ -27,8 +27,8 @@ function usePhotoUrl(path: string | null) {
   return url;
 }
 
-export function IdCard({ draft, place, service, photoPath, canEditPhoto, savedYet, busy, onPhoto, onRemovePhoto }: {
-  draft: Draft; place: string; service: string; photoPath: string | null;
+export function IdCard({ draft, place, service, photoPath, canEditPhoto, savedYet, busy, onPhoto, onRemovePhoto, showPay = true }: {
+  draft: Draft; place: string; service: string; photoPath: string | null; showPay?: boolean;
   canEditPhoto: boolean; savedYet: boolean; busy: boolean;
   onPhoto: (file: File) => void; onRemovePhoto: () => void;
 }) {
@@ -77,7 +77,7 @@ export function IdCard({ draft, place, service, photoPath, canEditPhoto, savedYe
       </span>
       <dl className="sb-e360-facts">
         <div><dt>{t('payOcean.col_service')}</dt><dd>{service || '—'}</dd></div>
-        <div><dt>{t('payOcean.package_month')}</dt><dd><bdi dir="ltr">{fmt(packageOf(draft))}</bdi></dd></div>
+        {showPay && <div><dt>{t('payOcean.package_month')}</dt><dd><bdi dir="ltr">{fmt(packageOf(draft))}</bdi></dd></div>}
       </dl>
     </div>
   );

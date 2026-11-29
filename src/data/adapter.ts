@@ -216,7 +216,7 @@ export interface ProfilesAPI {
 }
 
 // ── Users & Roles (Phase 22) ───────────────────────────────────────────────
-export type AppRole = 'admin' | 'accountant' | 'sales' | 'counter' | 'viewer';
+export type AppRole = 'admin' | 'accountant' | 'sales' | 'counter' | 'viewer' | 'hr';
 
 /** phase140 — what an invite link shows before sign-in. */
 export interface InvitePreview { company_name: string; role_key: string; role_name: string; email: string }
@@ -3824,6 +3824,11 @@ export interface EmployeesAPI {
   payrollHistory(employee_id: string): Promise<EmployeePayLine[]>;
   /** phase164 — employment history (newest first). Written only by the database. */
   history(employee_id: string): Promise<EmployeeEventRow[]>;
+  /** phase169 — HR without payroll: employees with every pay and bank field empty. */
+  listHr(includeInactive?: boolean): Promise<EmployeeRow[]>;
+  getHr(id: string): Promise<EmployeeRow | null>;
+  /** phase169 — HR save: only non-pay fields are written (the database ignores the rest). Returns the id. */
+  hrSave(id: string | null, fields: Record<string, unknown>): Promise<string>;
   /** phase164 — validated, all-or-nothing import. */
   importRows(rows: Record<string, string>[]): Promise<EmployeeImportResult>;
 }

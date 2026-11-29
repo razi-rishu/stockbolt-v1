@@ -459,17 +459,20 @@ function AppRoutes() {
               <Route path="/purchasing/expenses/:id"            element={<PurchasingExpenseEditorPage />} />
               <Route path="/purchasing/expenses"                element={<PurchasingExpensesPage />} />
 
-              {/* Payroll — require payroll.read (Phase 22) */}
-              <Route element={<RequirePermission perm="payroll.read" />}>
+              {/* phase169 — people and leave settings: HR (admins pass every check). */}
+              <Route element={<RequirePermission perm="hr.read" />}>
                 <Route path="/payroll/employees"                  element={<EmployeesPage />} />
                 <Route path="/payroll/employees/:id"              element={<Employee360Page />} />
+                <Route path="/leave/settings"                     element={<LeaveSettingsPage />} />
+              </Route>
+              {/* Payroll — require payroll.read (Phase 22) */}
+              <Route element={<RequirePermission perm="payroll.read" />}>
                 <Route path="/payroll/runs/:id"                   element={<PayrollRunEditorPage />} />
                 <Route path="/payroll/runs"                       element={<PayrollRunsPage />} />
                 <Route path="/payroll/leave-salary"               element={<LeaveSalaryPage />} />
                 <Route path="/payroll/settings"                   element={<PayrollSettingsPage />} />
                 <Route path="/payroll/loans"                      element={<LoansPage />} />
                 <Route path="/payroll/branch-cost"                element={<BranchCostPage />} />
-                <Route path="/leave/settings"                     element={<LeaveSettingsPage />} />
               </Route>
 
               {/* Phase 5 reports */}

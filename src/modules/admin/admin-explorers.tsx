@@ -18,7 +18,7 @@ const PAGE = 50;
 const ROLE_KEY: Record<string, string> = {
   admin: 'global_config.branches.role.admin', accountant: 'global_config.branches.role.accountant',
   sales: 'global_config.branches.role.sales', counter: 'global_config.branches.role.counter',
-  viewer: 'global_config.branches.role.viewer',
+  viewer: 'global_config.branches.role.viewer', hr: 'global_config.branches.role.hr',
 };
 const PLAN_KEY: Record<string, string> = {
   trialing: 'adminOcean.p_trialing', active: 'adminOcean.p_active', past_due: 'adminOcean.p_at_risk',

@@ -279,17 +279,18 @@ function useNavSections(t: (k: string) => string): NavSection[] {
     {
       label: t('navOcean.payroll'),
       icon: <PayrollIcon />,
-      perm: 'payroll.read',
-      groups: [{
-        items: [
-          { to: '/payroll/runs', label: t('navOcean.payroll_runs') },
-          { to: '/payroll/employees', label: t('navOcean.employees') },
+      // phase169 — an HR officer (hr.read, no payroll) sees only Employees here.
+      perm: 'hr.read',
+      groups: [
+        { perm: 'payroll.read', items: [{ to: '/payroll/runs', label: t('navOcean.payroll_runs') }] },
+        { items: [{ to: '/payroll/employees', label: t('navOcean.employees') }] },
+        { perm: 'payroll.read', items: [
           { to: '/payroll/leave-salary', label: t('navOcean.leave_salary') },
           { to: '/payroll/loans', label: t('payH3.loans') },
           { to: '/payroll/branch-cost', label: t('payH3.branch_cost') },
           { to: '/payroll/settings', label: t('payH3.nav_settings') },
-        ],
-      }],
+        ] },
+      ],
     },
 
     {

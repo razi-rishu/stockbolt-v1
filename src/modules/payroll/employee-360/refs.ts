@@ -22,7 +22,7 @@ export interface EmployeeRefs {
   salesRoleOf: (employee_id: string) => SalespersonRow | undefined;
 }
 
-export function useEmployeeRefs(company_id: string | null, canManage: boolean): EmployeeRefs {
+export function useEmployeeRefs(company_id: string | null, canManage: boolean, canPay = true): EmployeeRefs {
   const on = !!company_id;
   const a = getAdapter;
   const branches = useQuery<BranchRow[]>({ queryKey: ['e360-branches', company_id], queryFn: () => a().branches.list(company_id!), enabled: on });
@@ -36,8 +36,9 @@ export function useEmployeeRefs(company_id: string | null, canManage: boolean): 
     queryFn: () => a().salespeople.list(company_id!, { include_inactive: true }), enabled: on,
   });
   const staff = useQuery<EmployeeRow[]>({
-    queryKey: ['employees', company_id, true],
-    queryFn: () => a().employees.list(company_id!, { includeInactive: true }), enabled: on,
+    // phase169 — HR without payroll: the list without pay or bank fields.
+    queryKey: ['employees', company_id, true, canPay],
+    queryFn: () => (canPay ? a().employees.list(company_id!, { includeInactive: true }) : a().employees.listHr(true)), enabled: on,
   });
   const salesRows = sales.data ?? [];
   const bankNames = [...new Set((staff.data ?? []).map((e) => (e.bank_name ?? '').trim()).filter(Boolean))].sort();
@@ -63,7 +64,7 @@ export function roleNameOf(t: TFunction, user_id: string, refs: EmployeeRefs): s
 const amt = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 0 });
 
 export function buildConnections(t: TFunction, d: Draft, refs: EmployeeRefs, selfId: string | null,
-  canManage: boolean, gcc: boolean): Connection[] {
+  canManage: boolean, gcc: boolean, canPay = true): Connection[] {
   const out: Connection[] = [];
   const add = (key: string, label: string, value: string, state: Connection['state']) => out.push({ key, label, value, state });
 
@@ -93,10 +94,13 @@ export function buildConnections(t: TFunction, d: Draft, refs: EmployeeRefs, sel
   add('purchasing', t('staff.role_purchasing'), d.is_purchaser ? t('emp360.on') : t('emp360.off'), d.is_purchaser ? 'on' : 'off');
 
   // Payroll
+  // Payroll status needs the pay and bank fields: not shown to HR without payroll (phase169).
+  if (canPay) {
   if (!d.is_active || !d.include_in_payroll) add('payroll', t('emp360.conn_payroll'), t('emp360.off'), 'off');
   else if (gcc && d.pay_method === 'wps' && (!d.iban.trim() || !d.mol_id.trim()))
     add('payroll', t('emp360.conn_payroll'), t('emp360.wps_missing'), 'warn');
   else add('payroll', t('emp360.conn_payroll'), d.pay_method ? t(`emp360.pm_${d.pay_method}`) : t('emp360.on'), 'on');
+  }
 
   // Approvals (admins see who can approve)
   if (canManage && refs.authorities && selfId) {

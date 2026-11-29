@@ -8,7 +8,7 @@
  * Roles are fixed (5), so a typed constant is simpler and faster than fetching.
  * Keep the two in sync if the matrix changes.
  */
-export type AppRole = 'admin' | 'accountant' | 'sales' | 'counter' | 'viewer';
+export type AppRole = 'admin' | 'accountant' | 'sales' | 'counter' | 'viewer' | 'hr';
 
 export type Permission =
   | 'sales.read' | 'sales.write'
@@ -16,6 +16,8 @@ export type Permission =
   | 'inventory.read' | 'inventory.write'
   | 'accounting.read' | 'accounting.write'
   | 'payroll.read' | 'payroll.write'
+  // phase169 — people and leave without pay; grantable (not admin-only).
+  | 'hr.read' | 'hr.write'
   | 'reports.read'
   | 'settings.read' | 'settings.write'
   | 'users.manage';
@@ -23,7 +25,7 @@ export type Permission =
 const ALL: Permission[] = [
   'sales.read', 'sales.write', 'purchasing.read', 'purchasing.write',
   'inventory.read', 'inventory.write', 'accounting.read', 'accounting.write',
-  'payroll.read', 'payroll.write', 'reports.read', 'settings.read',
+  'payroll.read', 'payroll.write', 'hr.read', 'hr.write', 'reports.read', 'settings.read',
   'settings.write', 'users.manage',
 ];
 
@@ -39,6 +41,8 @@ export const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
     'sales.read', 'purchasing.read', 'inventory.read', 'accounting.read',
     'reports.read', 'settings.read',
   ],
+  // phase169 (R3) — HR officer: employees without pay, documents, leave.
+  hr: ['hr.read', 'hr.write'],
 };
 
 export const ROLE_LABELS: Record<AppRole, string> = {
@@ -47,6 +51,7 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   sales: 'Salesperson',
   counter: 'Counter / Cashier',
   viewer: 'Viewer',
+  hr: 'HR officer',
 };
 
 export const ROLE_DESCRIPTIONS: Record<AppRole, string> = {
@@ -55,9 +60,10 @@ export const ROLE_DESCRIPTIONS: Record<AppRole, string> = {
   sales: 'Quotes, invoices, customers, payments and POS. Read-only inventory.',
   counter: 'POS / counter sales only. Read-only products.',
   viewer: 'Read-only across all modules. Cannot create or edit anything.',
+  hr: 'Employees, documents and leave. Never sees salaries, bank details or payroll.',
 };
 
-export const ASSIGNABLE_ROLES: AppRole[] = ['admin', 'accountant', 'sales', 'counter', 'viewer'];
+export const ASSIGNABLE_ROLES: AppRole[] = ['admin', 'accountant', 'sales', 'counter', 'viewer', 'hr'];
 
 export function permsForRole(role: string | null | undefined): Permission[] {
   if (!role) return [];

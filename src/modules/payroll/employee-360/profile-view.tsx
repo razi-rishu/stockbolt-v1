@@ -39,17 +39,19 @@ function Card({ icon, title, children, testid }: { icon: React.ReactNode; title:
   );
 }
 
-export function ProfileView({ draft, emp, refs, service, gcc, idLabel, canManage, canWrite }: {
-  draft: Draft; emp: EmployeeRow; refs: EmployeeRefs; service: string; gcc: boolean; idLabel: string; canManage: boolean; canWrite: boolean;
+export function ProfileView({ draft, emp, refs, service, gcc, idLabel, canManage, canWrite, canPay = true }: {
+  draft: Draft; emp: EmployeeRow; refs: EmployeeRefs; service: string; gcc: boolean; idLabel: string; canManage: boolean; canWrite: boolean; canPay?: boolean;
 }) {
   const { t } = useTranslation();
   const payQ = useQuery<EmployeePayLine[]>({
     queryKey: ['employee-pay', emp.id],
     queryFn: () => getAdapter().employees.payrollHistory(emp.id),
+    enabled: canPay,
   });
   const leaveQ = useQuery<LeaveSalaryRow[]>({
     queryKey: ['leave_salary', emp.company_id],
     queryFn: () => getAdapter().payroll.listLeaveSalary(emp.company_id),
+    enabled: canPay,
   });
   const leave = (leaveQ.data ?? []).filter((l) => l.employee_id === emp.id);
 
@@ -119,6 +121,8 @@ export function ProfileView({ draft, emp, refs, service, gcc, idLabel, canManage
         </dl>
       </Card>
 
+      {/* phase169 — pay, salary history, loans and payroll history: payroll users only. */}
+      {canPay && <>
       <Card icon={<Banknote size={16} aria-hidden="true" />} title={t('emp360.sec_pay')} testid="e360-profile-pay">
         <dl className="sb-e360-dl">
           <Field label={t('payOcean.col_basic')} value={fmt(Number(draft.basic_salary) || 0)} ltr />
@@ -135,6 +139,7 @@ export function ProfileView({ draft, emp, refs, service, gcc, idLabel, canManage
 
       <SalaryCard employeeId={emp.id} canWrite={canWrite} record={emp} />
       <LoansCard employeeId={emp.id} active={emp.is_active} canWrite={canWrite} />
+      </>}
 
       <Card icon={<CalendarClock size={16} aria-hidden="true" />} title={t('emp360.sec_documents')} testid="e360-profile-docs">
         <ul className="sb-e360-doclist">
@@ -158,6 +163,7 @@ export function ProfileView({ draft, emp, refs, service, gcc, idLabel, canManage
         <p className="sb-e360-muted">{t('emp360.files_in_edit')}</p>
       </Card>
 
+      {canPay && <>
       <Card icon={<Wallet size={16} aria-hidden="true" />} title={t('emp360.sec_payroll_history')} testid="e360-profile-payroll">
         {(payQ.data ?? []).length === 0
           ? <p className="sb-e360-muted">{payQ.isLoading ? t('common.loading') : t('emp360.payroll_none')}</p>
@@ -217,6 +223,7 @@ export function ProfileView({ draft, emp, refs, service, gcc, idLabel, canManage
           )}
         <p className="sb-e360-muted">{t('emp360.leave_note')}</p>
       </Card>
+      </>}
 
       <Timeline employeeId={emp.id} refs={refs} />
 

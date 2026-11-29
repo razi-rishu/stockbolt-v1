@@ -34,7 +34,7 @@ import { useCompanyCountry } from '@/hooks/use-company-currency';
 import { useHasPermission } from '@/hooks/use-permissions';
 import { downloadCSV, downloadXLSX } from '@/lib/io-export';
 import { EMPLOYMENT_TYPES } from './employee-360/draft';
-import { DirectoryFilter, emptyFilter, docState, filterEmployees, IMPORT_COLUMNS, PAGE_SIZE, toExportRows } from './employee-directory';
+import { DirectoryFilter, emptyFilter, docState, filterEmployees, IMPORT_COLUMNS, PAGE_SIZE, PAY_COLUMNS, toExportRows } from './employee-directory';
 import { EmployeeImportModal } from './employee-import-modal';
 import './employee-360/employee-360.css';
 
@@ -45,7 +45,10 @@ export default function EmployeesPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { company_id } = useAuthStore();
-  const canWrite = useHasPermission('payroll.write');
+  const canWrite = useHasPermission('hr.write');
+  // phase169 — an HR officer (no payroll) gets the list without pay or bank
+  // fields from the database, and no pay columns, totals or export.
+  const canPay = useHasPermission('payroll.read');
   const gcc = GCC.includes(useCompanyCountry() ?? 'AE');
   const [filter, setFilter] = useState<DirectoryFilter>(emptyFilter);
   const [page, setPage] = useState(1);
@@ -54,8 +57,8 @@ export default function EmployeesPage() {
 
   // All employees once (filters are instant); inactive included for the status filter.
   const { data: employees = [], isLoading } = useQuery<EmployeeRow[]>({
-    queryKey: ['employees', company_id, true],
-    queryFn: () => getAdapter().employees.list(company_id!, { includeInactive: true }),
+    queryKey: ['employees', company_id, true, canPay],
+    queryFn: () => (canPay ? getAdapter().employees.list(company_id!, { includeInactive: true }) : getAdapter().employees.listHr(true)),
     enabled: !!company_id,
   });
   const { data: branches = [] } = useQuery<BranchRow[]>({
@@ -101,7 +104,7 @@ export default function EmployeesPage() {
     const codeOf = (id: string | null) => employees.find(x => x.id === id)?.code ?? '';
     const whName = (id: string | null) => warehouses.find(w => w.id === id)?.name ?? '';
     const rows = toExportRows(shown, branchName, whName, codeOf);
-    const headers = [...IMPORT_COLUMNS, 'status'];
+    const headers = [...IMPORT_COLUMNS.filter(h => canPay || !PAY_COLUMNS.includes(h)), 'status'];
     const name = `employees-${new Date().toISOString().slice(0, 10)}`;
     if (kind === 'csv') downloadCSV(rows, headers, `${name}.csv`); else void downloadXLSX(rows, headers, `${name}.xlsx`);
   }
@@ -127,8 +130,10 @@ export default function EmployeesPage() {
       </span>
     ) },
     { key: 'service', header: t('payOcean.col_service'), render: e => service(e.joining_date as string | null) },
-    { key: 'package', header: t('payOcean.col_package'), align: 'end', render: e => <bdi dir="ltr" className="sb-dash-num">{fmt(totalPackage(e))}</bdi> },
-    { key: 'gratuity', header: t('payOcean.col_gratuity'), align: 'end', render: e => <bdi dir="ltr" className="sb-dash-num" style={{ color: 'var(--sb-primary-dark)' }}>{fmt(gratuityOf(e))}</bdi> },
+    ...(canPay ? [
+      { key: 'package', header: t('payOcean.col_package'), align: 'end' as const, render: (e: EmployeeRow) => <bdi dir="ltr" className="sb-dash-num">{fmt(totalPackage(e))}</bdi> },
+      { key: 'gratuity', header: t('payOcean.col_gratuity'), align: 'end' as const, render: (e: EmployeeRow) => <bdi dir="ltr" className="sb-dash-num" style={{ color: 'var(--sb-primary-dark)' }}>{fmt(gratuityOf(e))}</bdi> },
+    ] : []),
     { key: 'status', header: '', render: e => {
       const ds = e.is_active ? docState(e, gcc) : null;
       return (
@@ -182,8 +187,10 @@ export default function EmployeesPage() {
           <div className="sb-card sb-rpt-card">
             <ReportFigures figures={[
               { label: t('payOcean.fig_active'), value: <bdi dir="ltr">{active.length}</bdi> },
-              { label: t('payOcean.fig_monthly'), value: <bdi dir="ltr">{fmt(monthlyPackage)}</bdi>, tone: 'brand' },
-              { label: t('payOcean.fig_gratuity'), value: <bdi dir="ltr">{fmt(gratuityTotal)}</bdi>, note: t('payOcean.fig_gratuity_note') },
+              ...(canPay ? [
+                { label: t('payOcean.fig_monthly'), value: <bdi dir="ltr">{fmt(monthlyPackage)}</bdi>, tone: 'brand' as const },
+                { label: t('payOcean.fig_gratuity'), value: <bdi dir="ltr">{fmt(gratuityTotal)}</bdi>, note: t('payOcean.fig_gratuity_note') },
+              ] : []),
               ...(docAlerts > 0 ? [{ label: t('emp360.fig_doc_alerts'), value: <bdi dir="ltr">{docAlerts}</bdi>, note: t('emp360.fig_doc_alerts_note') }] : []),
             ]} />
           </div>

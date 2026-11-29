@@ -23,7 +23,9 @@ export default function LeaveSettingsPage() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { company_id } = useAuthStore();
-  const canWrite = useHasPermission('payroll.write');
+  const canWrite = useHasPermission('hr.write');
+  // Branch approvers are stored on the branch, which needs settings rights.
+  const canBranches = useHasPermission('settings.write');
   const ctx = useHrContext();
   const types = useQuery<LeaveType[]>({ queryKey: ['leave-types'], queryFn: () => getAdapter().leave.listTypes() });
   const policies = useQuery<LeavePolicy[]>({ queryKey: ['leave-policies'], queryFn: () => getAdapter().leave.listPolicies() });
@@ -51,7 +53,7 @@ export default function LeaveSettingsPage() {
           </section>
         )}
         <RulesCard canWrite={canWrite} weekendDefault={ctx.data?.weekend_days ?? [0, 6]} />
-        <BranchApproversCard canWrite={canWrite} />
+        <BranchApproversCard canWrite={canWrite && canBranches} />
         <TypesCard types={types.data ?? []} canWrite={canWrite} />
         <PoliciesCard types={types.data ?? []} policies={policies.data ?? []} branches={branches.data ?? []} canWrite={canWrite} />
         <HolidaysCard branches={branches.data ?? []} canWrite={canWrite} />

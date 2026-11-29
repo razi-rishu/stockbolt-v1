@@ -2347,7 +2347,7 @@
       "warehouse_branch": "Branch",
       "users": "Users",
       "user_branches": "Assigned branches",
-      "role": { "admin": "Admin", "accountant": "Accountant", "sales": "Salesperson", "counter": "Counter / Cashier", "viewer": "Viewer" },
+      "role": { "admin": "Admin", "accountant": "Accountant", "sales": "Salesperson", "counter": "Counter / Cashier", "viewer": "Viewer", "hr": "HR officer" },
       "saved": "Saved",
       "not_restricted": "Branch assignments are recorded for each user. They don't limit access yet: every user keeps company-wide access until branch restriction is enabled.",
       "invite": "Invite people in Settings → Users & Roles.",
@@ -3020,7 +3020,7 @@
       "share_more": "More…",
       "share_subject": "Join {{company}} on StockBolt",
       "share_message": "You're invited to join {{company}} on StockBolt as {{role}}. Open this link to join: {{link}}",
-      "sys": {"admin": "Admin", "accountant": "Accountant", "sales": "Salesperson", "counter": "Counter / Cashier", "viewer": "Viewer"},
+      "sys": {"admin": "Admin", "accountant": "Accountant", "sales": "Salesperson", "counter": "Counter / Cashier", "viewer": "Viewer", "hr": "HR officer"},
       "subtitle": "Invite teammates, assign roles, and define what each role can access.",
       "invited": "Invitation created for {{email}}. Ask them to sign up with this email.",
       "invite_title": "Invite a teammate",
@@ -3085,7 +3085,8 @@
         "accounting": "Accounting and banking",
         "payroll": "Payroll",
         "reports": "Reports",
-        "settings": "Settings"
+        "settings": "Settings",
+        "hr": "HR (no salaries)"
       }
     },
     "dev": {
@@ -4951,7 +4952,8 @@
     "desc_accountant": "Books, banking, purchasing and reports. No user management.",
     "desc_sales": "Quotes, invoices, customers, payments and POS. Read-only inventory.",
     "desc_counter": "POS / counter sales only. Read-only products.",
-    "desc_viewer": "Read-only across all modules. Cannot create or edit anything."
+    "desc_viewer": "Read-only across all modules. Cannot create or edit anything.",
+    "desc_hr": "Employees, documents and leave. Never sees salaries, bank details or payroll."
   },
   "actOcean": {
     "title": "Activity",

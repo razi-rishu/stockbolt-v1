@@ -22,7 +22,8 @@ export function HrRequestsTab({ types }: { types: LeaveType[] }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { company_id } = useAuthStore();
-  const canWrite = useHasPermission('payroll.write');
+  const canWrite = useHasPermission('hr.write');
+  const canPay = useHasPermission('payroll.read');
   const y = new Date().getFullYear();
   const [from, setFrom] = useState(`${y}-01-01`);
   const [to, setTo] = useState(`${y}-12-31`);
@@ -34,8 +35,9 @@ export function HrRequestsTab({ types }: { types: LeaveType[] }) {
   const [adjusting, setAdjusting] = useState(false);
 
   const emps = useQuery<EmployeeRow[]>({
-    queryKey: ['employees', company_id, true],
-    queryFn: () => getAdapter().employees.list(company_id!, { includeInactive: true }), enabled: !!company_id,
+    queryKey: ['employees', company_id, true, canPay],
+    // phase169 — HR without payroll: the list without pay or bank fields.
+    queryFn: () => (canPay ? getAdapter().employees.list(company_id!, { includeInactive: true }) : getAdapter().employees.listHr(true)), enabled: !!company_id,
   });
   const q = useQuery<LeaveRequestRow[]>({ queryKey: ['leave-requests', from, to], queryFn: () => getAdapter().leave.listRequests(from, to) });
   const empOf = (id: string) => (emps.data ?? []).find((e) => e.id === id);

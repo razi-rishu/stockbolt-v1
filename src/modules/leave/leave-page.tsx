@@ -28,7 +28,7 @@ export default function LeavePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
-  const isHrReader = useHasPermission('payroll.read');
+  const isHrReader = useHasPermission('hr.read');
   const ctx = useHrContext();
   const c = ctx.data;
   const types = useQuery<LeaveType[]>({ queryKey: ['leave-types'], queryFn: () => getAdapter().leave.listTypes(), enabled: isHrReader });

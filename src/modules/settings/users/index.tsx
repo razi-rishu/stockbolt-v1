@@ -34,6 +34,8 @@ const PERM_GROUPS: { module: string; read: string; write: string | null }[] = [
   { module: 'Accounting & Banking', read: 'accounting.read', write: 'accounting.write' },
   // Payroll is not grantable: it is admin-only (phase131 — salaries and bank
   // details). has_perm() refuses payroll.* to every non-admin.
+  // phase169 — HR: employees without pay, documents and leave.
+  { module: 'HR (no salaries)',    read: 'hr.read',         write: 'hr.write' },
   { module: 'Reports',             read: 'reports.read',    write: null },
   { module: 'Settings',            read: 'settings.read',   write: 'settings.write' },
 ];

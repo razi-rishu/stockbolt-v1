@@ -55,19 +55,23 @@ export default function Employee360Page() {
   };
   const qc = useQueryClient();
   const { company_id } = useAuthStore();
-  const canWrite = useHasPermission('payroll.write');
+  const canWrite = useHasPermission('hr.write');
   const canManage = useHasPermission('users.manage');
+  // phase169 — HR officers (hr.*) work on people without seeing pay; payroll
+  // users keep everything. Admins pass both.
+  const canPay = useHasPermission('payroll.read');
+  const canPayWrite = useHasPermission('payroll.write');
   const country = useCompanyCountry() ?? 'AE';
   const gcc = GCC.includes(country);
   const arabicOn = useArabicEnabled();
   const service = useServiceLabel();
 
   const empQ = useQuery<EmployeeRow | null>({
-    queryKey: ['employee', routeId],
-    queryFn: () => getAdapter().employees.get(routeId!),
+    queryKey: ['employee', routeId, canPay],
+    queryFn: () => (canPay ? getAdapter().employees.get(routeId!) : getAdapter().employees.getHr(routeId!)),
     enabled: !isNew,
   });
-  const refs = useEmployeeRefs(company_id, canManage);
+  const refs = useEmployeeRefs(company_id, canManage, canPay);
   const emp = empQ.data ?? null;
 
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -100,7 +104,7 @@ export default function Employee360Page() {
   const set = (key: keyof Draft, value: string | boolean) => setDraft((d) => (d ? { ...d, [key]: value } : d));
 
   const save = useMutation({
-    mutationFn: () => saveEmployee({ draft: draft!, before: emp, company_id: company_id!, canManage, refs }),
+    mutationFn: () => saveEmployee({ draft: draft!, before: emp, company_id: company_id!, canManage, refs, canPay }),
     onSuccess: (savedId) => {
       for (const k of ['employees', 'employee', 'employee-history', 'salespeople', 'staff', 'team']) qc.invalidateQueries({ queryKey: [k] });
       setError(null);
@@ -122,7 +126,7 @@ export default function Employee360Page() {
   });
 
   const activeToggle = useMutation({
-    mutationFn: (on: boolean) => getAdapter().employees.update(emp!.id, { is_active: on }),
+    mutationFn: async (on: boolean) => { if (canPay) await getAdapter().employees.update(emp!.id, { is_active: on }); else await getAdapter().employees.hrSave(emp!.id, { is_active: on }); },
     onSuccess: () => { for (const k of ['employees', 'employee', 'employee-history', 'team', 'salespeople']) qc.invalidateQueries({ queryKey: [k] }); setError(null); },
     onError: (e: Error) => setError(e.message),
   });
@@ -132,13 +136,13 @@ export default function Employee360Page() {
       if (file) await getAdapter().employees.uploadPhoto(company_id!, emp!.id, file);
       else if (emp?.photo_path) await getAdapter().employees.removePhoto(emp.id, emp.photo_path);
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['employee', routeId] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['employee'] }),
     onError: (e: Error) => setError(e.message === 'employee_file_type' ? t('emp360.photo_type')
       : e.message === 'employee_file_size' ? t('emp360.file_size') : e.message),
   });
 
-  const connections = useMemo(() => (draft ? buildConnections(t, draft, refs, emp?.id ?? null, canManage, gcc) : []),
-    [t, draft, refs, emp?.id, canManage, gcc]);
+  const connections = useMemo(() => (draft ? buildConnections(t, draft, refs, emp?.id ?? null, canManage, gcc, canPay) : []),
+    [t, draft, refs, emp?.id, canManage, gcc, canPay]);
 
   if (!isNew && empQ.isFetched && !emp) {
     return <div className="sb-ocean sb-card sb-empty">{t('emp360.not_found')}</div>;
@@ -161,7 +165,7 @@ export default function Employee360Page() {
         </div>
         {canWrite && !editing && emp && (
           <div className="sb-doc-bar-actions" data-testid="e360-view-actions">
-            {draft.is_active && (
+            {draft.is_active && canPayWrite && (
               <Button size="sm" variant="ghost" disabled={busy} title={t('payOcean.settle_hint')} onClick={() => setSettling(true)}>
                 <UserRoundCheck size={15} aria-hidden="true" /> {t('payOcean.final_settlement')}
               </Button>
@@ -170,10 +174,12 @@ export default function Employee360Page() {
               onClick={() => { if (window.confirm(draft.is_active ? t('emp360.confirm_deactivate', { name: draft.name }) : t('emp360.confirm_reactivate', { name: draft.name }))) activeToggle.mutate(!draft.is_active); }}>
               <Power size={15} aria-hidden="true" /> {draft.is_active ? t('emp360.deactivate') : t('emp360.reactivate')}
             </Button>
+            {canPayWrite && (
             <Button size="sm" variant="ghost" style={{ color: 'var(--sb-danger)' }} disabled={busy} title={t('staff.delete_hint')}
               onClick={() => { if (window.confirm(t('staff.confirm_delete', { name: draft.name }))) { setError(null); remove.mutate(); } }}>
               <Trash2 size={15} aria-hidden="true" /> {t('common.delete')}
             </Button>
+            )}
             <Button size="sm" variant="primary" disabled={busy} onClick={() => setEditing(true)} data-testid="e360-edit">
               <Pencil size={15} aria-hidden="true" /> {t('common.edit')}
             </Button>
@@ -204,20 +210,22 @@ export default function Employee360Page() {
           <IdCard draft={draft} place={[branchName, whName].filter(Boolean).join(' · ')}
             service={service(draft.joining_date || null)} photoPath={emp?.photo_path ?? null}
             canEditPhoto={canWrite && editing} savedYet={!!emp} busy={busy}
-            onPhoto={(f) => photo.mutate(f)} onRemovePhoto={() => photo.mutate(null)} />
+            onPhoto={(f) => photo.mutate(f)} onRemovePhoto={() => photo.mutate(null)} showPay={canPay} />
           <Connections items={connections} />
         </aside>
         {!editing && emp ? (
           <ProfileView draft={draft} emp={emp} refs={refs} service={service(draft.joining_date || null)}
-            gcc={gcc} idLabel={idLabel} canManage={canManage} canWrite={canWrite} />
+            gcc={gcc} idLabel={idLabel} canManage={canManage} canWrite={canPayWrite} canPay={canPay} />
         ) : (
           <div className="sb-e360-main">
             <IdentitySection draft={draft} set={set} readOnly={readOnly} arabicOn={arabicOn} />
             <PlacementSection draft={draft} set={set} readOnly={readOnly} branches={refs.branches} warehouses={refs.warehouses}
               team={refs.team} selfId={emp?.id ?? null} canManage={canManage} />
-            <AccessSection draft={draft} set={set} readOnly={readOnly} users={refs.users} team={refs.team}
-              selfId={emp?.id ?? null} canManage={canManage} roleName={roleNameOf(t, draft.user_id, refs)} />
-            <PaySection draft={draft} set={set} readOnly={readOnly} gcc={gcc} banks={refs.bankNames} />
+            {(canPay || canManage) && (
+              <AccessSection draft={draft} set={set} readOnly={readOnly} users={refs.users} team={refs.team}
+                selfId={emp?.id ?? null} canManage={canManage} roleName={roleNameOf(t, draft.user_id, refs)} />
+            )}
+            {canPay && <PaySection draft={draft} set={set} readOnly={readOnly} gcc={gcc} banks={refs.bankNames} />}
             <DocumentsCard draft={draft} set={set} idLabel={idLabel} gcc={gcc} employeeId={emp?.id ?? null}
               companyId={company_id!} canWrite={canWrite} readOnly={readOnly} />
             <StatusSection draft={draft} set={set} readOnly={readOnly} />

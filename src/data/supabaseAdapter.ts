@@ -308,6 +308,17 @@ export function createSupabaseAdapter(
   // functions). Mirrors the cast used for save_expense_with_items.
   const rpcAny = (fn: string, args: Record<string, unknown>) =>
     (client.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>)(fn, args);
+  // phase169 — the photo goes through hr_save_employee so HR officers (who
+  // cannot update the employees table) can change it too. Before phase169
+  // the function does not exist: update the row as before.
+  const setEmployeePhoto = async (employee_id: string, path: string | null, ctx: string) => {
+    const r = await rpcAny('hr_save_employee', { p_id: employee_id, p_fields: { photo_path: path } });
+    if (!r.error) return;
+    const msg = String((r.error as { message?: string }).message ?? '');
+    if (!/hr_save_employee|PGRST202|schema cache/i.test(msg + String((r.error as { code?: string }).code ?? ''))) throw new SupabaseDataError(`${ctx}: ${msg}`);
+    const { error } = await client.from('employees').update({ photo_path: path, updated_at: new Date().toISOString() }).eq('id', employee_id);
+    assertNoError(error, ctx);
+  };
   // Tables newer than the generated types (phase155 packs).
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const rest = (table: string) => (client as any).from(table);
@@ -8041,15 +8052,11 @@ export function createSupabaseAdapter(
       // <company>/<employee>/<random>.<ext>: no user-chosen names in paths.
       async uploadPhoto(company_id, employee_id, file) {
         const path = await uploadEmployeeFile(company_id, employee_id, file, 'photo');
-        const { error } = await client.from('employees')
-          .update({ photo_path: path, updated_at: new Date().toISOString() }).eq('id', employee_id);
-        assertNoError(error, 'employees.uploadPhoto');
+        await setEmployeePhoto(employee_id, path, 'employees.uploadPhoto');
         return path;
       },
       async removePhoto(employee_id, photo_path) {
-        const { error } = await client.from('employees')
-          .update({ photo_path: null, updated_at: new Date().toISOString() }).eq('id', employee_id);
-        assertNoError(error, 'employees.removePhoto');
+        await setEmployeePhoto(employee_id, null, 'employees.removePhoto');
         // The record no longer points at it; a leftover file is harmless, so don't fail on it.
         const rm = await client.storage.from('employee-files').remove([photo_path]);
         if (rm.error) console.warn('employees.removePhoto: file not removed', rm.error.message);
@@ -8101,15 +8108,41 @@ export function createSupabaseAdapter(
         })).sort((a, b) => (b.period_year - a.period_year) || (b.period_month - a.period_month));
       },
       async history(employee_id) {
-        const { data, error } = await client.from('employee_events').select('*')
-          .eq('employee_id', employee_id).order('created_at', { ascending: false }).limit(500);
-        // Before phase164 the table does not exist: an empty history, not an error.
-        if (error && isMissingRelation(error)) return [];
-        assertNoError(error, 'employees.history');
+        // phase169 — through employee_history(): HR without payroll gets the
+        // history with salary events and figures removed. Before phase169 the
+        // function does not exist: read the table as before.
+        const viaFn = await rpcAny('employee_history', { p_employee: employee_id });
+        let data: import('./adapter').EmployeeEventRow[] | null = null;
+        if (!viaFn.error) data = (viaFn.data ?? []) as import('./adapter').EmployeeEventRow[];
+        else if (!/employee_history|PGRST202|schema cache/i.test(String((viaFn.error as { message?: string; code?: string }).message ?? '') + String((viaFn.error as { code?: string }).code ?? ''))) {
+          throw new SupabaseDataError(`employees.history: ${(viaFn.error as { message: string }).message}`);
+        } else {
+          const { data: rows, error } = await client.from('employee_events').select('*')
+            .eq('employee_id', employee_id).order('created_at', { ascending: false }).limit(500);
+          // Before phase164 the table does not exist: an empty history, not an error.
+          if (error && isMissingRelation(error)) return [];
+          assertNoError(error, 'employees.history');
+          data = rows as import('./adapter').EmployeeEventRow[];
+        }
         // Same-moment rows (an import sets the manager right after joining):
         // the start of the history always comes last.
         const first = (t: string) => (t === 'joined' || t === 'baseline' ? 1 : 0);
         return (data ?? []).slice().sort((a, b) => b.created_at.localeCompare(a.created_at) || first(a.event_type) - first(b.event_type));
+      },
+      async listHr(includeInactive) {
+        const { data, error } = await rpcAny('hr_employees', { p_id: null, p_include_inactive: includeInactive ?? false });
+        if (error) throw new SupabaseDataError(`employees.listHr: ${(error as { message: string }).message}`);
+        return (data ?? []) as import('./adapter').EmployeeRow[];
+      },
+      async getHr(id) {
+        const { data, error } = await rpcAny('hr_employees', { p_id: id, p_include_inactive: true });
+        if (error) throw new SupabaseDataError(`employees.getHr: ${(error as { message: string }).message}`);
+        return ((data ?? []) as import('./adapter').EmployeeRow[])[0] ?? null;
+      },
+      async hrSave(id, fields) {
+        const { data, error } = await rpcAny('hr_save_employee', { p_id: id, p_fields: fields });
+        if (error) throw new SupabaseDataError((error as { message: string }).message);
+        return data as string;
       },
       async importRows(rows) {
         const { data, error } = await rpcAny('import_employees', { p_rows: rows });
