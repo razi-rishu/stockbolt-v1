@@ -1605,6 +1605,8 @@
 .sb-ocean .sb-side-group { display: flex; flex-direction: column; gap: 2px; }
 .sb-ocean .sb-side-group-label { margin: 8px 0 2px; padding: 0 10px; font-size: 11px; font-weight: 700; color: var(--sb-text-secondary); letter-spacing: .02em; }
 .sb-ocean .sb-side-item { position: relative; display: block; padding: 7px 10px; border-radius: 10px; font-size: 13.5px; color: var(--sb-text-secondary); text-decoration: none; transition: background .15s, color .15s; }
+/* HR menu — a link with a count (Leave: requests waiting for you). */
+.sb-ocean .sb-side-item:has(.sb-support-count) { display: flex; align-items: center; gap: 6px; }
 .sb-ocean .sb-side-item:hover { background: var(--sb-background); color: var(--sb-text); }
 .sb-ocean .sb-side-item.active { background: var(--sb-primary-light); color: var(--sb-primary-dark); font-weight: 700; }
 .sb-ocean .sb-side-item.active::before { content: ''; position: absolute; top: 50%; inset-inline-start: -15px; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--sb-primary); box-shadow: 0 0 0 3px var(--sb-surface); }

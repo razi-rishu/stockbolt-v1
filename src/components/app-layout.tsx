@@ -42,6 +42,12 @@ import '@/styles/stockbolt-ocean-teal.css';
 interface NavItem {
   to: string;
   label: string;
+  /** Hide this one link unless the user has this permission (HR menu). */
+  perm?: Permission;
+  /** Count shown on the link (leave requests waiting for the user). */
+  badge?: number;
+  /** Active only on this exact path (so /leave is not lit on /leave/settings). */
+  end?: boolean;
 }
 
 interface NavGroup {
@@ -81,7 +87,6 @@ const SalesIcon      = () => icn(<><rect x="5" y="3" width="14" height="18" rx="
 const PurchasingIcon = () => icn(<><circle cx="9" cy="20" r="1.4" /><circle cx="18" cy="20" r="1.4" /><path d="M2 3h3l2.5 12.5a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L21 7H6" /></>);
 const InventoryIcon  = () => icn(<><path d="M21 8 12 3 3 8v8l9 5 9-5V8z" /><path d="M3 8l9 5 9-5M12 13v8" /></>);
 const AccountingIcon = () => icn(<><rect x="4" y="2.5" width="16" height="19" rx="2" /><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h4.01" /></>);
-const LeaveIcon      = () => icn(<><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /><path d="m9 14.5 2 2 4-4" /></>);
 const PayrollIcon    = () => icn(<><circle cx="9" cy="8.5" r="3.2" /><path d="M3.5 19.5c.9-3 3-4.5 5.5-4.5s4.6 1.5 5.5 4.5" /><circle cx="17" cy="9.5" r="2.4" /><path d="M16 14.6c2.3.2 3.9 1.6 4.6 4" /></>);
 // A bank front: columns under a pediment. Deliberately not a card or a
 // wallet — those read as payment, and this section is the institution.
@@ -275,16 +280,22 @@ function useNavSections(t: (k: string) => string): NavSection[] {
       }],
     },
 
-    // Payroll P1 (owner override 2026-06-13)
+    // HR (2026-11-30) — one section for people, leave and payroll. Same pages
+    // and addresses as before; each group and link keeps its own permission:
+    // People for HR users, Leave for anyone linked to an employee (own leave,
+    // team approvals) and HR, Payroll for payroll users (admins) only.
     {
-      label: t('navOcean.payroll'),
+      label: t('hrNav.hr'),
       icon: <PayrollIcon />,
-      // phase169 — an HR officer (hr.read, no payroll) sees only Employees here.
-      perm: 'hr.read',
+      badge: leaveOn ? (hrCtx?.pending_approvals ?? 0) : 0,
       groups: [
-        { perm: 'payroll.read', items: [{ to: '/payroll/runs', label: t('navOcean.payroll_runs') }] },
-        { items: [{ to: '/payroll/employees', label: t('navOcean.employees') }] },
-        { perm: 'payroll.read', items: [
+        { label: t('hrNav.people'), perm: 'hr.read', items: [{ to: '/payroll/employees', label: t('navOcean.employees') }] },
+        ...(leaveOn ? [{ label: t('hrNav.leave'), items: [
+          { to: '/leave', label: t('leave.nav'), end: true, badge: hrCtx?.pending_approvals ?? 0 },
+          { to: '/leave/settings', label: t('hrNav.leave_settings'), perm: 'hr.read' as Permission },
+        ] }] : []),
+        { label: t('hrNav.payroll'), perm: 'payroll.read', items: [
+          { to: '/payroll/runs', label: t('navOcean.payroll_runs') },
           { to: '/payroll/leave-salary', label: t('navOcean.leave_salary') },
           { to: '/payroll/loans', label: t('payH3.loans') },
           { to: '/payroll/branch-cost', label: t('payH3.branch_cost') },
@@ -292,6 +303,7 @@ function useNavSections(t: (k: string) => string): NavSection[] {
         ] },
       ],
     },
+
 
     {
       label: t('nav.reports'),
@@ -384,10 +396,6 @@ function useNavSections(t: (k: string) => string): NavSection[] {
       ],
     },
 
-    ...(leaveOn
-      ? [{ label: t('leave.nav'), to: '/leave', icon: <LeaveIcon />, badge: hrCtx?.pending_approvals ?? 0 } as NavSection]
-      : []),
-
     ...(approvalsOn
       ? [{ label: t('apprOcean.nav'), to: '/approvals', icon: <ApprovalsIcon />, badge: apprWaiting.length } as NavSection]
       : []),
@@ -441,6 +449,7 @@ function SidebarSection({
       >
         <span className="sb-side-ico">{section.icon}</span>
         <span className="sb-side-label">{section.label}</span>
+        {!!section.badge && <span className="sb-support-count" aria-label={String(section.badge)}>{section.badge}</span>}
         <span className="sb-side-chev"><ChevronDownIcon className={open ? 'rotate-180' : ''} /></span>
       </button>
       {open && (
@@ -452,10 +461,12 @@ function SidebarSection({
                 <NavLink
                   key={it.to}
                   to={it.to}
+                  end={it.end}
                   onClick={onNavigate}
                   className={({ isActive }) => `sb-side-item ${isActive ? 'active' : ''}`}
                 >
                   {it.label}
+                  {!!it.badge && <span className="sb-support-count" aria-label={String(it.badge)} style={{ marginInlineStart: 'auto' }}>{it.badge}</span>}
                 </NavLink>
               ))}
             </div>
@@ -689,7 +700,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     .map((s) => s.groups
       ? { ...s, groups: s.groups
           .filter((g) => !g.perm || hasPerm(role, permissions, g.perm))
-          .map((g) => ({ ...g, items: g.items.filter((it) => linkOn(it.to)) }))
+          .map((g) => ({ ...g, items: g.items.filter((it) => linkOn(it.to) && (!it.perm || hasPerm(role, permissions, it.perm))) }))
           .filter((g) => g.items.length > 0) }
       : s)
     .filter((s) => s.to || (s.groups != null && s.groups.length > 0));

@@ -5862,5 +5862,12 @@
     "employee_sign": "Employee signature",
     "employer_sign": "For the company",
     "generated": "Computer-generated payslip"
+  },
+  "hrNav": {
+    "hr": "HR",
+    "people": "People",
+    "leave": "Leave",
+    "payroll": "Payroll",
+    "leave_settings": "Leave settings"
   }
 }

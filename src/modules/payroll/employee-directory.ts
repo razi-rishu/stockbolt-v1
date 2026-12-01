@@ -39,10 +39,10 @@ export function filterEmployees(rows: EmployeeRow[], f: DirectoryFilter, gcc: bo
   });
 }
 
-/** Columns shared by export and the import template, in this order. */
 /** Pay columns: left out of the export for HR users without payroll (phase169). */
 export const PAY_COLUMNS = ['basic_salary', 'housing_allowance', 'transport_allowance', 'other_allowance'];
 
+/** Columns shared by export and the import template, in this order. */
 export const IMPORT_COLUMNS = [
   'code', 'name', 'name_ar', 'phone', 'email', 'designation', 'department', 'branch', 'warehouse',
   'employment_type', 'joining_date', 'gender', 'nationality',
