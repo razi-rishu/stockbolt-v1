@@ -67,3 +67,16 @@
 | 20–23 | Resignation, final settlement, access removal, history kept | Partial: gratuity settlement and deactivation only (H6) |
 
 **Readiness: not a complete HRMS yet.** Employee records, leave, payroll with leave and loans, payslips and branch cost are built and on production. Self-service (H4), attendance (H5), the exit workflow (H6) and the HR dashboard (H7) are not built.
+
+## HR quality audit (2026-11-30) — `docs/hr-quality-audit/`
+| Item | State |
+|---|---|
+| HR menu (People · Leave · Payroll in one HR section, badge) | Built on staging, uncommitted |
+| Fresh 100-employee company (HO 20 / A 30 / B 25 / C 25, 8 departments) | Created on local staging |
+| Suites on the fresh company | H1 16/16, L 26/26, P 16/17 (P14 test assumed the 28th; corrected), G 12/12, U 8/8, V 8/8, R 15/15, F 4/4 |
+| New probes | X1–X11 (6 pass, 4 real failures), Y1–Y7 (6 pass, Y5 fails), S1–S2 (both fail) |
+| Open issues | PR-01, LS-01, LOAN-01, EMP-01, EMP-02 (P1), LS-02, LOAN-02, LOAN-03, PR-02, MB-01 (P2), 13 × P3 |
+| SEC-01 | phase170 built + staging matrix 9/9 + production read-only dry run passed (0 employee pay rows on production; 3 payroll-run rows) — **applied + verified on production 2026-12-01** (true/1/false; 304 rows kept, 3 hidden); commit pending |
+| phase171 | PR-01, LS-01, LS-02, LOAN-01 warning — built 2026-12-01, staging 14/14 (TB 0); **applied on production 2026-12-01**, fingerprints match staging; uncommitted |
+| Next | commit phase171 + web deploy + Android 1.0.32; decisions L1, L2, D4, D3; H6 exit workflow |
+

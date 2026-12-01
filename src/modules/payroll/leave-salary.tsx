@@ -19,6 +19,11 @@
  * balance instead of the flat formula, and paying records an encashment in
  * that ledger (phase168 trigger). Employees without a policy, and every
  * company that has not set up leave, keep the formula above unchanged.
+ *
+ * phase171: paying more days than the leave balance is refused by the
+ * database (LS-01) — the draft created for that attempt is removed again so
+ * no orphan row is left. A paid row can be voided (LS-02): the payment entry
+ * is reversed at its own date and the days go back to the balance.
  */
 import { useEffect, useState } from 'react';
 import { formatDate } from '@/lib/locale';
@@ -75,6 +80,9 @@ export default function LeaveSalaryPage() {
   const [bankId, setBankId] = useState('');
   const [date, setDate] = useState(today);
   const [error, setError] = useState<string | null>(null);
+  const [voidRow, setVoidRow] = useState<LeaveSalaryRow | null>(null);
+  const [voidReason, setVoidReason] = useState('');
+  const [voidError, setVoidError] = useState<string | null>(null);
 
   const { data: rows = [], isLoading } = useQuery<LeaveSalaryRow[]>({
     queryKey: ['leave_salary', company_id],
@@ -162,7 +170,13 @@ export default function LeaveSalaryPage() {
         days: d, amount: amt, bank_account_id: bankId, date, status: 'draft',
       };
       const created = await getAdapter().payroll.createLeaveSalary(row);
-      await getAdapter().payroll.payLeaveSalary(created.id);
+      try {
+        await getAdapter().payroll.payLeaveSalary(created.id);
+      } catch (e) {
+        // The draft only existed for this payment; do not leave it behind.
+        await getAdapter().payroll.removeLeaveSalary(created.id).catch(() => undefined);
+        throw e;
+      }
     },
     onSuccess: async () => {
       await invalidateBooks();
@@ -171,6 +185,20 @@ export default function LeaveSalaryPage() {
       setOpen(false); setError(null);
     },
     onError: (e: Error) => setError(e.message),
+  });
+
+  const voidMutation = useMutation({
+    mutationFn: async () => {
+      if (!voidRow || !voidReason.trim()) return;   // the button stays disabled without a reason
+      await getAdapter().payroll.voidLeaveSalary(voidRow.id, voidReason.trim());
+    },
+    onSuccess: async () => {
+      await invalidateBooks();
+      qc.invalidateQueries({ queryKey: ['leave_salary', company_id] });
+      qc.invalidateQueries({ queryKey: ['leave-balance'] });
+      setVoidRow(null); setVoidReason(''); setVoidError(null);
+    },
+    onError: (e: Error) => setVoidError(e.message),
   });
 
   const selected = empMap[empId];
@@ -204,6 +232,11 @@ export default function LeaveSalaryPage() {
     { key: 'date', header: t('payOcean.col_date_paid'), cls: 'muted', cell: r => <Num>{formatDate(r.date)}</Num> },
     { key: 'amount', header: t('common.amount'), num: true, cls: 'strong', cell: r => fmt(Number(r.amount)) },
     { key: 'status', header: '', cell: r => <StatusBadge status={r.status} /> },
+    { key: 'void', header: '', cell: r => r.status === 'paid' ? (
+      <Button size="sm" variant="ghost" onClick={() => { setVoidRow(r); setVoidReason(''); setVoidError(null); }}>
+        {t('payH3.ls_void')}
+      </Button>
+    ) : null },
   ];
 
   return (
@@ -238,7 +271,7 @@ export default function LeaveSalaryPage() {
             ? <ReportMessage>{t('common.loading')}</ReportMessage>
             : rows.length === 0
               ? <ReportMessage>{t('payOcean.no_payments')}</ReportMessage>
-              : <ReportTable columns={paymentCols} rows={rows} rowKey={r => r.id} minWidth={560} />}
+              : <ReportTable columns={paymentCols} rows={rows} rowKey={r => r.id} minWidth={640} />}
         </ReportCard>
       </div>
 
@@ -280,6 +313,26 @@ export default function LeaveSalaryPage() {
             <Button variant="ghost" onClick={() => setOpen(false)} disabled={payMutation.isPending}>{t('common.cancel')}</Button>
             <Button onClick={() => payMutation.mutate()} disabled={payMutation.isPending || !empId || !bankId || !(parseFloat(amount) > 0)}>
               {payMutation.isPending ? t('payOcean.posting') : t('payOcean.record_pay')}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* ── Void modal (phase171, LS-02) ── */}
+      <Modal open={!!voidRow} onClose={() => setVoidRow(null)}
+        title={t('payH3.ls_void_title', { name: voidRow ? (empMap[voidRow.employee_id]?.name ?? '') : '' })}>
+        <div className="sb-ocean sb-modal-form flex flex-col gap-4">
+          {voidError && <p className="sb-alert sb-alert-danger" role="alert">{voidError}</p>}
+          {voidRow && (
+            <p className="sb-info-note" style={{ fontSize: 13 }}>
+              {t('payH3.ls_void_body', { date: formatDate(voidRow.date), days: Number(voidRow.days) })}
+            </p>
+          )}
+          <Input label={t('payH3.ls_void_reason')} required value={voidReason} onChange={e => setVoidReason(e.target.value)} />
+          <div className="flex justify-end gap-2 pt-1">
+            <Button variant="ghost" onClick={() => setVoidRow(null)} disabled={voidMutation.isPending}>{t('common.cancel')}</Button>
+            <Button variant="danger" onClick={() => voidMutation.mutate()} disabled={voidMutation.isPending || !voidReason.trim()}>
+              {voidMutation.isPending ? t('payH3.ls_voiding') : t('payH3.ls_void_confirm')}
             </Button>
           </div>
         </div>

@@ -8361,6 +8361,7 @@ export function createSupabaseAdapter(
         const { data, error } = await client.rpc('settle_gratuity' as never, {
           p_employee_id: employee_id, p_amount: amount, p_bank_account_id: bank_account_id,
           p_date: opts?.date ?? null, p_deactivate: opts?.deactivate ?? true,
+          p_loan_ack: opts?.loan_ack ?? false,
         } as never);
         assertNoError(error, 'payroll.settleGratuity');
         return data as unknown as { je_id: string; entry_number: string };
@@ -8380,6 +8381,10 @@ export function createSupabaseAdapter(
         const { data, error } = await client.rpc('pay_leave_salary' as never, { p_id: id } as never);
         assertNoError(error, 'payroll.payLeaveSalary');
         return data as unknown as { je_id: string; entry_number: string };
+      },
+      async voidLeaveSalary(id, reason) {
+        const { error } = await rpcAny('void_leave_salary', { p_id: id, p_reason: reason });
+        if (error) throw new SupabaseDataError((error as { message: string }).message);
       },
       async removeLeaveSalary(id) {
         const { data: row } = await client.from('leave_salary_payments').select('status').eq('id', id).single();

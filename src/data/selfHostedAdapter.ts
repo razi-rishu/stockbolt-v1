@@ -777,6 +777,7 @@ export function createSelfHostedAdapter(): DataAdapter {
       listLeaveSalary:   () => notImplemented('payroll.listLeaveSalary'),
       createLeaveSalary: () => notImplemented('payroll.createLeaveSalary'),
       payLeaveSalary:    () => notImplemented('payroll.payLeaveSalary'),
+      voidLeaveSalary:   () => notImplemented('payroll.voidLeaveSalary'),
       removeLeaveSalary: () => notImplemented('payroll.removeLeaveSalary'),
     },
   };

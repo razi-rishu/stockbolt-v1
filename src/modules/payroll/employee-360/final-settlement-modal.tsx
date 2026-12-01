@@ -2,6 +2,10 @@
  * Final settlement (gratuity payout) — moved unchanged from the employee list
  * (Payroll P3a). Posts Dr 2360 / Cr bank through payroll.settleGratuity and
  * makes the employee inactive.
+ *
+ * phase171 (LOAN-01): when the employee still owes on loans or advances the
+ * amount is shown and must be acknowledged before settling. Nothing is
+ * recovered here — that needs a Document 3 rule (decision L1).
  */
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -30,10 +34,16 @@ export function FinalSettlementModal({ employee, onClose, onDone }: {
   const [bankId, setBankId] = useState('');
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [error, setError] = useState<string | null>(null);
+  const [loanAck, setLoanAck] = useState(false);
   const bank = bankId || banks[0]?.id || '';
+  const { data: owed = 0 } = useQuery<number>({
+    queryKey: ['loan-balance', employee.id],
+    queryFn: () => getAdapter().payroll.loanBalance(employee.id),
+  });
+  const needsAck = owed > 0;
 
   const settle = useMutation({
-    mutationFn: () => getAdapter().payroll.settleGratuity(employee.id, parseFloat(amount) || 0, bank, { date, deactivate: true }),
+    mutationFn: () => getAdapter().payroll.settleGratuity(employee.id, parseFloat(amount) || 0, bank, { date, deactivate: true, loan_ack: loanAck }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['employees'] });
       qc.invalidateQueries({ queryKey: ['employee'] });
@@ -49,6 +59,17 @@ export function FinalSettlementModal({ employee, onClose, onDone }: {
         <p className="sb-info-note" style={{ fontSize: 13 }}>
           {t('payOcean.settle_body')} <strong><bdi dir="ltr">Dr 2360 / Cr {t('payOcean.bank')}</bdi></strong>. {t('payOcean.settle_adjust')}
         </p>
+        {needsAck && (
+          <div className="sb-alert sb-alert-warn" role="alert">
+            <p style={{ margin: 0 }}>
+              {t('payH3.settle_loan_owed', { amount: owed.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}
+            </p>
+            <label className="flex items-start gap-2" style={{ marginTop: 8, fontSize: 13 }}>
+              <input type="checkbox" checked={loanAck} onChange={(e) => setLoanAck(e.target.checked)} />
+              <span>{t('payH3.settle_loan_ack')}</span>
+            </label>
+          </div>
+        )}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Input label={t('payOcean.f_gratuity_amount')} dir="ltr" type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
           <Input label={t('payOcean.f_settle_date')} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
@@ -59,7 +80,7 @@ export function FinalSettlementModal({ employee, onClose, onDone }: {
         </div>
         <div className="flex justify-end gap-2 pt-1">
           <Button variant="ghost" onClick={onClose} disabled={settle.isPending}>{t('common.cancel')}</Button>
-          <Button onClick={() => settle.mutate()} disabled={settle.isPending || !bank || !(parseFloat(amount) > 0)}>
+          <Button onClick={() => settle.mutate()} disabled={settle.isPending || !bank || !(parseFloat(amount) > 0) || (needsAck && !loanAck)}>
             {settle.isPending ? t('payOcean.posting') : t('payOcean.pay_and_leave')}
           </Button>
         </div>

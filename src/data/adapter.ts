@@ -4021,13 +4021,16 @@ export interface PayrollAPI {
 
   // ── P3a: gratuity settlement ──
   /** End-of-service payout: Dr 2360 / Cr bank, optionally deactivate. */
-  settleGratuity(employee_id: string, amount: number, bank_account_id: string, opts?: { date?: string; deactivate?: boolean }): Promise<{ je_id: string; entry_number: string }>;
+  /** phase171 (LOAN-01): refused while a loan is owed unless loan_ack is true. */
+  settleGratuity(employee_id: string, amount: number, bank_account_id: string, opts?: { date?: string; deactivate?: boolean; loan_ack?: boolean }): Promise<{ je_id: string; entry_number: string }>;
 
   // ── P3a: leave salary (standalone) ──
   listLeaveSalary(company_id: string): Promise<LeaveSalaryRow[]>;
   createLeaveSalary(row: LeaveSalaryInsert): Promise<LeaveSalaryRow>;
   /** Posts Dr 6100 / Cr bank and marks the record paid. */
   payLeaveSalary(id: string): Promise<{ je_id: string; entry_number: string }>;
+  /** phase171 (LS-02): reverses the payment at its date and gives the days back. */
+  voidLeaveSalary(id: string, reason: string): Promise<void>;
   removeLeaveSalary(id: string): Promise<void>;
 }
 
