@@ -427,7 +427,7 @@ export default function QuoteEditorPage() {
            it's better to surface this NOW than after conversion to invoice. */}
       {overCreditLimit && selectedCustomer && (
         <div className="sb-alert sb-alert-warn" style={{ fontWeight: 400 }} role="status">
-          <p style={{ margin: 0, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <p style={{ margin: 0, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
             <AlertTriangle size={16} aria-hidden="true" /> {t('invOcean.over_limit')}
           </p>
           <p style={{ margin: '4px 0 0' }}>

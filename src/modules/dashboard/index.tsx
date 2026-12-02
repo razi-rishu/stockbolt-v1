@@ -2,7 +2,7 @@
  * Dashboard — owner 360 view, Ocean Teal (UI v1.1).
  *
  * Layout (top-down):
- *  1. Teal greeting band: logo (or initials), time-of-day greeting, company,
+ *  1. Teal band: logo (or initials), company,
  *     date · currency · fiscal year, and "Sales vs purchases" for the period
  *     (sales minus purchases as shown on the two KPI cards — deliberately not
  *     called profit: it ignores cost of goods and expenses)
@@ -32,7 +32,7 @@ import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
 } from 'recharts';
 import {
-  TrendingUp, ShoppingCart, Wallet, Barcode, ArrowDownLeft, ArrowUpRight, CalendarDays,
+  TrendingUp, CalendarDays,
   FileText, Banknote, Receipt, FileSignature, Truck, Package, ClipboardList, CreditCard,
   AlertTriangle, Box, ChevronRight, Loader2,
 } from 'lucide-react';
@@ -65,37 +65,24 @@ function deltaPct(current: number, prev: number): number | null {
 const TEAL = '#008F87';
 const AMBER = '#E08A00';
 
-// ── Sparkline (tiny trend line inside a KPI card) ───────────────────────────
-function Sparkline({ values, color }: { values: number[]; color: string }) {
-  if (values.length < 2 || values.every(v => v === 0)) return null;
-  const mx = Math.max(...values), mn = Math.min(...values);
-  const span = mx - mn || 1;
-  const pts = values.map((v, i) => `${((i * 60) / (values.length - 1)).toFixed(1)},${(20 - ((v - mn) / span) * 16 - 2).toFixed(1)}`).join(' ');
-  return (
-    <svg viewBox="0 0 60 20" width="64" height="22" aria-hidden="true" className="sb-dash-spark">
-      <polyline points={pts} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 // ── KPI card ─────────────────────────────────────────────────────────────────
-function KpiCard({ label, value, sub, delta, icon, href, spark }: {
-  label: string; value: string; sub: string; delta: number | null;
-  icon: React.ReactNode; href: string; spark?: React.ReactNode;
+function KpiCard({ label, value, sub, delta, href }: {
+  label: string; value: string; sub: string; delta: number | null; href: string;
 }) {
+  const { t } = useTranslation();
   const positive = (delta ?? 0) >= 0;
+  // unslop 2026-12: a stat card is a label, a figure and a change with what it
+  // compares to. No icon tile, sparkline or empty "—" pill.
   return (
     <Link to={href} className="sb-card sb-dash-kpi">
-      <span className="sb-dash-kpi-top">
-        <span className="sb-dash-ico" aria-hidden="true">{icon}</span>
-        {spark}
-      </span>
       <span className="sb-dash-kpi-label">{label}</span>
       <bdi dir="ltr" className="sb-dash-kpi-value">{value}</bdi>
       <span className="sb-dash-kpi-foot">
-        {delta === null
-          ? <span className="sb-pill sb-pill-muted sb-dash-delta">—</span>
-          : <span className={`sb-pill ${positive ? 'sb-pill-good' : 'sb-pill-bad'} sb-dash-delta`}><bdi dir="ltr">{positive ? '↑' : '↓'} {Math.abs(delta).toFixed(1)}%</bdi></span>}
+        {delta !== null && (
+          <span className={`sb-dash-delta ${positive ? 'is-up' : 'is-down'}`}>
+            <bdi dir="ltr">{positive ? '+' : '−'}{Math.abs(delta).toFixed(1)}%</bdi> {t('dashboardOcean.vs_prev')}
+          </span>
+        )}
         <span className="sb-dash-kpi-sub">{sub}</span>
       </span>
     </Link>
@@ -274,8 +261,6 @@ export default function DashboardPage() {
   // Sales vs purchases for the period: exactly the two KPI figures, subtracted.
   const salesVsPurchases = ps.sales - ps.purchases;
 
-  const hour = new Date().getHours();
-  const greet = hour < 12 ? t('dashboardOcean.greet_morning') : hour < 17 ? t('dashboardOcean.greet_afternoon') : t('dashboardOcean.greet_evening');
   const today = new Date().toLocaleDateString(i18n.language === 'ar' ? 'ar' : undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   // Fiscal-year span in the UI language (same months as fiscalYearLabel).
   const fyStart = (() => { const m = /^\d{4}-(\d{2})/.exec(company?.fiscal_year_start ?? ''); const i = m ? parseInt(m[1], 10) - 1 : 0; return i >= 0 && i < 12 ? i : 0; })();
@@ -312,7 +297,7 @@ export default function DashboardPage() {
               : <span aria-hidden="true">{initials}</span>}
           </span>
           <span style={{ minWidth: 0 }}>
-            <span className="sb-dash-greet">{greet}</span>
+            {/* unslop 2026-12: no time-of-day greeting; the company name heads the band. */}
             <h1 className="sb-dash-company">{greetName || 'StockBolt'}</h1>
             <span className="sb-dash-meta">
               <CalendarDays size={14} aria-hidden="true" /> {today}
@@ -345,14 +330,12 @@ export default function DashboardPage() {
 
         {/* ── 3. KPI cards (2 up on a phone, 3 on a tablet, 6 on wide) ───── */}
         <div className="sb-dash-kpis">
-          <KpiCard label={t('dashboardOcean.kpi_sales', { period: periodWord })} value={formatCurrency(ps.sales, currency)} sub={t('dashboard.revenue_excl_tax', { tax: taxName })} delta={dSales} icon={<TrendingUp size={18} />} href="/sales/invoices"
-            spark={<Sparkline values={trendData.map(d => d.sales)} color={TEAL} />} />
-          <KpiCard label={t('dashboardOcean.kpi_purchases', { period: periodWord })} value={formatCurrency(ps.purchases, currency)} sub={t('dashboard.bills_excl_tax', { tax: taxName })} delta={dPurchases} icon={<ShoppingCart size={18} />} href="/purchasing/bills"
-            spark={<Sparkline values={trendData.map(d => d.purchases)} color={AMBER} />} />
-          <KpiCard label={t('dashboardOcean.inventory_value')} value={formatCurrency(data.inventory_value, currency)} sub={t('dashboardOcean.asset_value')} delta={dInventory} icon={<Wallet size={18} />} href="/reports/stock-valuation" />
-          <KpiCard label={t('dashboardOcean.sku_count')} value={fmtInt(data.sku_count)} sub={t('dashboardOcean.unique_parts')} delta={dSku} icon={<Barcode size={18} />} href="/products" />
-          <KpiCard label={t('dashboardOcean.receivables')} value={formatCurrency(data.outstanding_ar, currency)} sub={t('dashboardOcean.outstanding')} delta={dAR} icon={<ArrowDownLeft size={18} />} href="/reports/ar-aging" />
-          <KpiCard label={t('dashboardOcean.payables')} value={formatCurrency(data.outstanding_ap, currency)} sub={t('dashboardOcean.outstanding')} delta={dAP} icon={<ArrowUpRight size={18} />} href="/reports/ap-aging" />
+          <KpiCard label={t('dashboardOcean.kpi_sales', { period: periodWord })} value={formatCurrency(ps.sales, currency)} sub={t('dashboard.revenue_excl_tax', { tax: taxName })} delta={dSales} href="/sales/invoices" />
+          <KpiCard label={t('dashboardOcean.kpi_purchases', { period: periodWord })} value={formatCurrency(ps.purchases, currency)} sub={t('dashboard.bills_excl_tax', { tax: taxName })} delta={dPurchases} href="/purchasing/bills" />
+          <KpiCard label={t('dashboardOcean.inventory_value')} value={formatCurrency(data.inventory_value, currency)} sub={t('dashboardOcean.asset_value')} delta={dInventory} href="/reports/stock-valuation" />
+          <KpiCard label={t('dashboardOcean.sku_count')} value={fmtInt(data.sku_count)} sub={t('dashboardOcean.unique_parts')} delta={dSku} href="/products" />
+          <KpiCard label={t('dashboardOcean.receivables')} value={formatCurrency(data.outstanding_ar, currency)} sub={t('dashboardOcean.outstanding')} delta={dAR} href="/reports/ar-aging" />
+          <KpiCard label={t('dashboardOcean.payables')} value={formatCurrency(data.outstanding_ap, currency)} sub={t('dashboardOcean.outstanding')} delta={dAP} href="/reports/ap-aging" />
         </div>
 
         {/* ── 4. Sales trend + Cash position ─────────────────────────────── */}

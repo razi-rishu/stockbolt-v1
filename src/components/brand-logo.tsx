@@ -84,8 +84,8 @@ export function BrandLogo({
       <span
         style={{
           fontSize: text,
-          fontWeight: 800,
-          letterSpacing: '0.1em',
+          fontWeight: 600,
+          letterSpacing: 0,
           lineHeight: 1,
           color: tone === 'white' ? '#FFFFFF' : BRAND_NAVY,
         }}

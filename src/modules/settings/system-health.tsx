@@ -297,7 +297,7 @@ export default function SystemHealthPage() {
 
           {!allPass && (
             <div className="sb-alert sb-alert-danger" style={{ fontWeight: 400 }}>
-              <p style={{ margin: 0, fontWeight: 700 }}>{t('settings.health_fail_action')}</p>
+              <p style={{ margin: 0, fontWeight: 600 }}>{t('settings.health_fail_action')}</p>
               <p style={{ margin: '4px 0 0' }}>{t('settings.health_fail_desc')}</p>
             </div>
           )}

@@ -92,8 +92,7 @@ export function StmtLabel({ children, style }: { children: ReactNode; style?: Re
       fontSize: '10.5px',
       fontWeight: 600,
       color: stmt.inkMuted,
-      textTransform: 'uppercase',
-      letterSpacing: '0.08em',
+      letterSpacing: 0,
       ...style,
     }}>{children}</div>
   );
@@ -146,7 +145,7 @@ export function RelationshipHeader({
               display: 'inline-block', padding: '2px 8px',
               fontSize: '10.5px', fontWeight: 600, borderRadius: '999px',
               background: stmt.brandSoft, color: stmt.brand,
-              letterSpacing: '0.02em',
+              letterSpacing: 0,
             }}>{statusLabel}</span>
           </>}
         </div>
@@ -309,7 +308,7 @@ export function BalanceStrip({
                   display: 'inline-block', width: '8px', height: '8px',
                   borderRadius: '999px', background: b.color,
                 }} />
-                <span style={{ fontSize: '11px', fontWeight: 600, color: stmt.inkBody, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <span style={{ fontSize: '11px', fontWeight: 600, color: stmt.inkBody, letterSpacing: 0 }}>
                   {b.label}
                 </span>
               </div>
@@ -574,8 +573,7 @@ export function TransactionSpine({
                 fontSize: '10.5px',
                 fontWeight: 600,
                 color: stmt.inkMuted,
-                textTransform: 'uppercase',
-                letterSpacing: '0.06em',
+                letterSpacing: 0,
               }}>Period totals</td>
               <td style={{ padding: '8px 14px', textAlign: 'right', fontSize: '12px', fontWeight: 600, color: stmt.inkBody }}>
                 {fmt(periodDebits)}
@@ -627,8 +625,7 @@ function ThCell({
       fontSize: '10.5px',
       fontWeight: 600,
       color: stmt.inkMuted,
-      textTransform: 'uppercase',
-      letterSpacing: '0.06em',
+      letterSpacing: 0,
       borderLeft: accent ? `1px solid ${stmt.hairline}` : undefined,
     }}>{children}</th>
   );

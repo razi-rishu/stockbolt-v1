@@ -191,7 +191,7 @@ export default function ResetDataPage() {
 
       {error && (
         <div className="sb-alert sb-alert-danger sb-reset-error" role="alert">
-          <p style={{ margin: 0, fontWeight: 700 }}>{t('settingsPages.reset.failed')}</p>
+          <p style={{ margin: 0, fontWeight: 600 }}>{t('settingsPages.reset.failed')}</p>
           <pre dir="ltr">{error}</pre>
           <p style={{ margin: 0, fontWeight: 400, fontSize: 13 }}>{t('settingsPages.reset.failed_hint')} <code dir="ltr">reset_company_data</code></p>
         </div>

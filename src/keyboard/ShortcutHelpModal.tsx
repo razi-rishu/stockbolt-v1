@@ -27,7 +27,7 @@ export function ShortcutHelpModal({ open, onClose }: { open: boolean; onClose: (
       <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2" aria-label="Keyboard shortcuts">
         {SHORTCUT_GROUPS.map(group => (
           <section key={group.title} aria-label={group.title}>
-            <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-ink-tertiary">{group.title}</h3>
+            <h3 className="mb-2 text-[11px] font-semibold text-ink-tertiary">{group.title}</h3>
             <ul className="flex flex-col gap-1.5">
               {group.items.map((item, i) => (
                 <li key={i} className="flex items-center justify-between gap-3">

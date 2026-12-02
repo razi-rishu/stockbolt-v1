@@ -114,7 +114,7 @@ export default function UsersRolesPage() {
   const memberCols: Column<Profile>[] = [
     {
       key: 'name', header: t('settingsPages.users.name'),
-      render: (u) => <span style={{ fontWeight: 700 }}>{u.full_name}{u.id === user_id && <span className="sb-fx-name"> ({t('settingsPages.users.you')})</span>}</span>,
+      render: (u) => <span style={{ fontWeight: 600 }}>{u.full_name}{u.id === user_id && <span className="sb-fx-name"> ({t('settingsPages.users.you')})</span>}</span>,
     },
     { key: 'email', header: t('settingsPages.users.email'), render: (u) => <bdi dir="ltr" className="sb-fx-name">{u.email}</bdi> },
     {
@@ -181,7 +181,7 @@ export default function UsersRolesPage() {
   ];
 
   const inviteCols: Column<CompanyInviteRow>[] = [
-    { key: 'email', header: t('settingsPages.users.email'), render: (inv) => <bdi dir="ltr" style={{ fontWeight: 700 }}>{inv.email}</bdi> },
+    { key: 'email', header: t('settingsPages.users.email'), render: (inv) => <bdi dir="ltr" style={{ fontWeight: 600 }}>{inv.email}</bdi> },
     { key: 'role', header: t('settingsPages.users.role'), render: (inv) => roleName(inv.role) },
     { key: 'date', header: t('settingsPages.users.invited_on'), render: (inv) => <bdi dir="ltr">{formatDate(inv.created_at)}</bdi> },
     {

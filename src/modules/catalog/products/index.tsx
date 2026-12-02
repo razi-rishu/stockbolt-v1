@@ -98,7 +98,7 @@ export default function ProductsListPage() {
             type="button"
             onClick={(e) => { e.stopPropagation(); navigate(`/products/${r.id}?tab=stock`); }}
             className="sb-row-link"
-            style={{ color, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}
+            style={{ color, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}
             title={t('prodOcean.stock_link_title')}
           >
             <bdi dir="ltr">{fmtQty(qty)}</bdi>

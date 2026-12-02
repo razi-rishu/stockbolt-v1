@@ -137,7 +137,7 @@ export default function SignatureTemplateGallery() {
           }}>
             <div style={{
               fontSize: '11px', fontWeight: 700, color: theme.inkMuted,
-              textTransform: 'uppercase', letterSpacing: '.06em',
+              letterSpacing: 0,
               padding: '4px 6px 8px',
             }}>Templates</div>
             {TEMPLATES.map((t) => {
@@ -181,7 +181,7 @@ export default function SignatureTemplateGallery() {
                           border: `1px solid ${theme.warnBorder}`,
                           padding: '1px 6px',
                           borderRadius: '999px',
-                          textTransform: 'uppercase', letterSpacing: '.05em',
+                          letterSpacing: 0,
                         }}>Soon</span>
                       )}
                     </div>
@@ -202,7 +202,7 @@ export default function SignatureTemplateGallery() {
           }}>
             <div style={{
               fontSize: '11px', fontWeight: 700, color: theme.inkMuted,
-              textTransform: 'uppercase', letterSpacing: '.06em',
+              letterSpacing: 0,
               marginBottom: '8px',
             }}>Preview zoom</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -234,7 +234,7 @@ export default function SignatureTemplateGallery() {
           }}>
             <div style={{
               fontSize: '11px', fontWeight: 700, color: theme.inkMuted,
-              textTransform: 'uppercase', letterSpacing: '.06em',
+              letterSpacing: 0,
               display: 'flex', alignItems: 'center', gap: '6px',
               marginBottom: '8px',
             }}>
@@ -294,7 +294,7 @@ function ComingSoonPage({ meta }: { meta: TemplateMeta }) {
       }} />
       <div style={{
         fontSize: '11px', fontWeight: 700, color: tokens.inkMuted,
-        textTransform: 'uppercase', letterSpacing: '.12em',
+        letterSpacing: 0,
       }}>Signature template</div>
       <div style={{ fontSize: '28px', fontWeight: 700, color: tokens.ink, letterSpacing: '-.02em' }}>
         {meta.label}

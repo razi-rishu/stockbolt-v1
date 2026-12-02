@@ -35,23 +35,23 @@
  * unaffected) so the frosted effect actually reads.
  */
 :root {
-  --glass-bg:           rgba(255, 255, 255, 0.62);
-  --glass-border:       rgba(255, 255, 255, 0.55);
-  --glass-blur:         16px;
-  --glass-shadow:       0 8px 32px rgba(31, 38, 135, 0.10);
-  --glass-shadow-hover: 0 12px 40px rgba(31, 38, 135, 0.16);
+  --glass-bg:           #FFFFFF;
+  --glass-border:       #E1E9ED;
+  --glass-blur:         0px;
+  --glass-shadow:       0 1px 3px rgba(13, 25, 53, 0.05);
+  --glass-shadow-hover: 0 3px 12px rgba(13, 25, 53, 0.07);
 }
 
 /* Soft backdrop for the content area so glass panels read as glass. */
 .bg-surface-page {
-  background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 50%, #e0f2fe 100%);
+  /* unslop 2026-12: flat page colour (was a lavender-to-sky gradient left
+     over from the indigo theme). Same value as --sb-background. */
+  background: #F6FAFC;
 }
 
 /* Reusable frosted container. */
 .glass-card {
   background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
   border-radius: 16px;
@@ -76,22 +76,19 @@
   line-height: 1;
   color: #475569;                       /* slate-600 */
   background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur)) saturate(150%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
   border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  box-shadow: var(--glass-shadow);
   cursor: pointer;
   user-select: none;
   transition: transform .18s cubic-bezier(.2,.7,.3,1), box-shadow .18s ease, color .18s ease, background .18s ease;
 }
 .sb-back-btn:hover {
-  color: #6d28d9;                       /* violet-700 */
-  background: rgba(255, 255, 255, 0.80);
-  transform: translateY(-1px);
-  box-shadow: var(--glass-shadow-hover), 0 6px 18px rgba(124, 58, 237, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  color: #006A65;
+  background: #EFFAF8;
+  box-shadow: var(--glass-shadow-hover);
 }
 .sb-back-btn:active { transform: translateY(0) scale(.98); }
-.sb-back-btn:focus-visible { outline: 2px solid rgba(124, 58, 237, .5); outline-offset: 2px; }
+.sb-back-btn:focus-visible { outline: 2px solid rgba(0, 143, 135, .5); outline-offset: 2px; }
 .sb-back-btn svg { width: 16px; height: 16px; flex-shrink: 0; transition: transform .18s cubic-bezier(.2,.7,.3,1); }
 .sb-back-btn:hover svg { transform: translateX(-3px); }
 [dir="rtl"] .sb-back-btn svg { transform: scaleX(-1); }
@@ -127,7 +124,7 @@
 h1.text-xl.font-semibold.text-ink-primary,
 h1.text-2xl.font-bold.text-slate-800 {
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
   color: #1e293b;
   letter-spacing: -0.01em;
 }
@@ -152,10 +149,9 @@ h1.text-2xl.font-bold.text-slate-800 {
 .rounded-lg.border.border-border.bg-surface-card > h2.text-sm.font-semibold.text-ink-primary,
 [style*="border-radius: 12px"] > h2.text-sm.font-semibold.text-ink-primary {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
   margin-bottom: 12px;
 }
 
@@ -171,8 +167,7 @@ label.mb-1.block.text-sm.font-medium.text-ink-primary {
   font-size: 11px !important;
   font-weight: 600;
   color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0;
   margin-bottom: 4px;
 }
 
@@ -195,9 +190,9 @@ label.mb-1.block.text-sm.font-medium.text-ink-primary {
 /* ── Vendor-bill / PO / GRN / expense status pills (Tailwind combos) ─── */
 .bg-blue-100.text-blue-700,
 .bg-blue-100.text-blue-800 {
-  background: #f5f3ff !important;
-  color: #6d28d9 !important;
-  border: 1px solid #ddd6fe !important;
+  background: #EFFAF8 !important;
+  color: #006A65 !important;
+  border: 1px solid #BFE9E4 !important;
   border-radius: 999px;
   padding: 3px 9px;
   font-size: 11px;
@@ -233,8 +228,7 @@ thead.bg-slate-50 th {
   font-size: 11px;
   font-weight: 600;
   color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
 }
 
 /* Table row dividers */
@@ -287,9 +281,9 @@ tbody.divide-y.divide-slate-100 > tr:hover {
 }
 .bg-purple-100.text-purple-700,
 .bg-violet-100.text-violet-700 {
-  background: #f5f3ff;
-  color: #6d28d9;
-  border: 1px solid #ddd6fe;
+  background: #EFFAF8;
+  color: #006A65;
+  border: 1px solid #BFE9E4;
   border-radius: 999px;
   padding: 3px 9px;
   font-size: 11px;
@@ -335,16 +329,16 @@ a.text-blue-600.hover\:underline,
 
 /* Legacy "primary" buttons created with raw class strings (btn-primary CSS class) */
 .btn-primary {
-  background: #7c3aed;
+  background: #008F87;
   color: #fff;
-  border: 1px solid #7c3aed;
+  border: 1px solid #008F87;
   border-radius: 7px;
   font-weight: 600;
   font-size: 13px;
   transition: background-color .15s;
 }
 .btn-primary:hover:not(:disabled) {
-  background: #6d28d9;
+  background: #006A65;
 }
 .btn-primary:disabled {
   opacity: 0.5;
@@ -364,8 +358,8 @@ a.text-blue-600.hover\:underline,
   transition: border-color .15s, box-shadow .15s;
 }
 .input-field:focus {
-  border-color: #7c3aed;
-  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.10);
+  border-color: #008F87;
+  box-shadow: 0 0 0 3px rgba(0, 143, 135, 0.15);
 }
 
 /* Page subheader paragraphs */
@@ -519,7 +513,7 @@ h1.text-xl.font-semibold.text-ink-primary + p.text-sm.text-ink-secondary {
     border-radius: 14px;
     box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
   }
-  html.app-shell table[data-phone-cards] > tfoot > tr { background: #f5f3ff; border-color: #ddd6fe; }
+  html.app-shell table[data-phone-cards] > tfoot > tr { background: #EFFAF8; border-color: #BFE9E4; }
   html.app-shell table[data-phone-cards] > * > tr > td,
   html.app-shell table[data-phone-cards] > * > tr > th {
     display: block;
@@ -543,7 +537,7 @@ h1.text-xl.font-semibold.text-ink-primary + p.text-sm.text-ink-secondary {
     margin-bottom: 2px;
     font-size: 11px;
     font-weight: 500;
-    letter-spacing: 0.02em;
+    letter-spacing: 0;
     color: #9ca3af;
     font-family: 'SB Currency', 'Inter', system-ui, sans-serif;
   }

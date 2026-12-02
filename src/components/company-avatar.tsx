@@ -54,7 +54,7 @@ export function CompanyAvatar({
       style={{
         ...common,
         background: theme.brand, color: '#fff',
-        fontSize: Math.round(size * 0.4), fontWeight: 700, letterSpacing: '.02em',
+        fontSize: Math.round(size * 0.4), fontWeight: 600, letterSpacing: 0,
       }}
     >
       {initialsFrom(company?.name, fallbackText ?? '')}

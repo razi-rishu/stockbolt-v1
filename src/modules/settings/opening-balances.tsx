@@ -961,7 +961,7 @@ export default function OpeningBalancesPage() {
       <div className="rounded-card border border-border-subtle bg-surface-card px-5 py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="text-[10.5px] font-semibold text-ink-tertiary uppercase tracking-wider">
+            <div className="text-[10.5px] font-semibold text-ink-tertiary ">
               3010 Opening Balance Equity — migration check
             </div>
             <div className="mt-1 flex items-baseline gap-3">
@@ -1045,10 +1045,10 @@ export default function OpeningBalancesPage() {
               border: `1px solid ${meta.border}`, background: meta.tint, color: meta.text,
               borderRadius: '12px', padding: '12px 14px',
             }}>
-              <div style={{ fontSize: '10.5px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              <div style={{ fontSize: '10.5px', fontWeight: 600, letterSpacing: 0 }}>
                 {meta.short}
               </div>
-              <div style={{ marginTop: '4px', fontSize: '17px', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+              <div style={{ marginTop: '4px', fontSize: '17px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                 {ccyLabel(companyCurrency)} {fmt(val)}
               </div>
               <div style={{ marginTop: '2px', fontSize: '10.5px', opacity: 0.85 }}>
@@ -1058,13 +1058,13 @@ export default function OpeningBalancesPage() {
           );
         })}
         <div style={{
-          border: '1px solid #7c3aed', background: '#f5f3ff', color: '#3730A3',
+          border: '1px solid #008F87', background: '#EFFAF8', color: '#006A65',
           borderRadius: '12px', padding: '12px 14px',
         }}>
-          <div style={{ fontSize: '10.5px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+          <div style={{ fontSize: '10.5px', fontWeight: 600, letterSpacing: 0 }}>
             Subsidiary net (this batch)
           </div>
-          <div style={{ marginTop: '4px', fontSize: '17px', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ marginTop: '4px', fontSize: '17px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
             {-totals.subsidiaryNet3010 >= 0 ? '+' : '−'}{ccyLabel(companyCurrency)} {fmt(Math.abs(totals.subsidiaryNet3010))}
           </div>
           <div style={{ marginTop: '2px', fontSize: '10.5px', opacity: 0.85 }}>
@@ -1237,7 +1237,7 @@ export default function OpeningBalancesPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-5 py-3">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-ink-primary">General ledger balances</h2>
-            <span className="rounded-pill bg-surface-muted px-2 py-0.5 text-[10.5px] font-semibold text-ink-secondary uppercase tracking-wider">
+            <span className="rounded-pill bg-surface-muted px-2 py-0.5 text-[10.5px] font-semibold text-ink-secondary ">
               Fixed · Long-term · Capital
             </span>
           </div>
@@ -1291,7 +1291,7 @@ export default function OpeningBalancesPage() {
                           })}
                           style={{
                             padding: '3px 8px',
-                            background: r.target === 'coa' ? '#f5f3ff' : '#FFF',
+                            background: r.target === 'coa' ? '#EFFAF8' : '#FFF',
                             color:      r.target === 'coa' ? '#3730A3' : '#64748B',
                             cursor: isDone || isPosting ? 'not-allowed' : 'pointer',
                           }}
@@ -1459,7 +1459,7 @@ export default function OpeningBalancesPage() {
               {/* Sum row */}
               {glDraftRows.length > 0 && (
                 <tr className="bg-surface-muted">
-                  <td className="px-3 py-2 text-xs uppercase tracking-wider text-ink-tertiary font-semibold" colSpan={2}>
+                  <td className="px-3 py-2 text-xs text-ink-tertiary font-semibold" colSpan={2}>
                     GL openings — this batch
                   </td>
                   <td className="px-3 py-2 text-xs text-ink-secondary">
@@ -1492,7 +1492,7 @@ export default function OpeningBalancesPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-5 py-3">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-ink-primary">Opening Inventory</h2>
-            <span className="rounded-pill bg-emerald-50 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700 uppercase tracking-wider">
+            <span className="rounded-pill bg-emerald-50 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700 ">
               Stock · COGS
             </span>
           </div>
@@ -1702,7 +1702,7 @@ export default function OpeningBalancesPage() {
               {/* Totals footer */}
               {postableInv.length > 0 && (
                 <tr className="bg-surface-muted border-t-2 border-border-subtle">
-                  <td colSpan={4} className="px-3 py-2 text-xs font-semibold text-ink-tertiary uppercase tracking-wider">
+                  <td colSpan={4} className="px-3 py-2 text-xs font-semibold text-ink-tertiary ">
                     {postableInv.length} item{postableInv.length === 1 ? '' : 's'} — inventory total
                   </td>
                   <td />
@@ -1719,7 +1719,7 @@ export default function OpeningBalancesPage() {
         {/* Already-posted inventory sub-panel */}
         <div className="border-t border-border-subtle">
           <div className="flex items-center justify-between px-5 py-3 bg-surface-muted/50">
-            <span className="text-xs font-semibold text-ink-secondary uppercase tracking-wider">
+            <span className="text-xs font-semibold text-ink-secondary ">
               Already posted — inventory
             </span>
             <span className="text-xs text-ink-tertiary">

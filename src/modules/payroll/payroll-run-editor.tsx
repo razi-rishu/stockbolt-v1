@@ -478,7 +478,7 @@ export default function PayrollRunEditorPage() {
 
           {wpsResult && (
             <div className={`sb-alert ${wpsResult.skipped.length > 0 ? 'sb-alert-warn' : 'sb-alert-good'}`}>
-              <p style={{ margin: 0, fontWeight: 700 }}>
+              <p style={{ margin: 0, fontWeight: 600 }}>
                 {t('payOcean.wps_done', { file: wpsResult.fileName, count: wpsResult.edrCount })}{' '}
                 <bdi dir="ltr">AED {wpsResult.total.toLocaleString('en-US', { minimumFractionDigits: 2 })}</bdi>
               </p>

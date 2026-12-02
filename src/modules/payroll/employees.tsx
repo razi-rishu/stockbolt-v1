@@ -112,7 +112,7 @@ export default function EmployeesPage() {
   const columns: Column<EmployeeRow>[] = [
     { key: 'name', header: t('payOcean.col_name'), render: e => (
       <span className="sb-pay-namecode">
-        <span style={{ fontWeight: 700 }}>{e.name}</span>
+        <span style={{ fontWeight: 600 }}>{e.name}</span>
         {e.code && <bdi dir="ltr" className="sb-acct-code">{e.code}</bdi>}
       </span>
     ) },

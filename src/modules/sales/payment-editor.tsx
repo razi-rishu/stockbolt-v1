@@ -1046,10 +1046,10 @@ export default function PaymentEditorPage() {
             borderRadius: 'var(--sb-radius-md)',
           }}>
             <div>
-              <div style={{ fontSize: '10.5px', fontWeight: 600, color: '#047857', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              <div style={{ fontSize: '10.5px', fontWeight: 600, color: '#047857', letterSpacing: 0 }}>
                 {t('rcptOcean.available_credit')}
               </div>
-              <div style={{ marginTop: '2px', fontSize: '17px', fontWeight: 700, color: '#065f46', fontVariantNumeric: 'tabular-nums' }}>
+              <div style={{ marginTop: '2px', fontSize: '17px', fontWeight: 600, color: '#065f46', fontVariantNumeric: 'tabular-nums' }}>
                 {ccyLabel(header.currency || 'AED')} {fmt(availableCredit)}
               </div>
               <div style={{ fontSize: '10.5px', color: '#059669' }}>
@@ -1059,10 +1059,10 @@ export default function PaymentEditorPage() {
               </div>
             </div>
             <div>
-              <div style={{ fontSize: '10.5px', fontWeight: 600, color: '#047857', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              <div style={{ fontSize: '10.5px', fontWeight: 600, color: '#047857', letterSpacing: 0 }}>
                 {t('rcptOcean.invoice_outstanding')}
               </div>
-              <div style={{ marginTop: '2px', fontSize: '17px', fontWeight: 700, color: selectedInvoice ? '#065f46' : '#94a3b8', fontVariantNumeric: 'tabular-nums' }}>
+              <div style={{ marginTop: '2px', fontSize: '17px', fontWeight: 600, color: selectedInvoice ? '#065f46' : '#94a3b8', fontVariantNumeric: 'tabular-nums' }}>
                 {selectedInvoice
                   ? `${ccyLabel(selectedInvoice.currency)} ${fmt(selectedInvoice.outstanding)}`
                   : '—'}

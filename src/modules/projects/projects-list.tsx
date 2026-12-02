@@ -176,7 +176,7 @@ export default function ProjectsListPage() {
   const columns: Column<ProjectRow>[] = [
     { key: 'name', header: t('projects.name'), render: p => (
       <span className="sb-pay-namecode">
-        <span style={{ fontWeight: 700 }}>{p.name}</span>
+        <span style={{ fontWeight: 600 }}>{p.name}</span>
         {p.name_ar && <span dir="rtl" style={{ fontSize: 13, color: 'var(--sb-text-secondary)' }}>{p.name_ar}</span>}
       </span>
     ) },

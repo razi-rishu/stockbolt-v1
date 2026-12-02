@@ -501,7 +501,7 @@ export default function POSScreen() {
               <span>{t('sales.round_off')}</span><span>{roundOff > 0 ? '+' : '−'}{fmt(Math.abs(roundOff))}</span>
             </div>
           )}
-          <div className="flex justify-between font-bold text-ink-primary text-base border-t border-border-subtle pt-2 mt-1">
+          <div className="flex justify-between font-semibold text-ink-primary text-base border-t border-border-subtle pt-2 mt-1">
             <span>{t('pos.total')}</span><span>{fmt(roundedTotal)}</span>
           </div>
         </div>
@@ -527,19 +527,19 @@ export default function POSScreen() {
           <button
             disabled={cart.length === 0 || saleMutation.isPending}
             onClick={() => askPay('cash')}
-            className="rounded-card border-2 border-green-500 bg-green-50 py-3 text-sm font-bold text-green-700 hover:bg-green-100 disabled:opacity-40 transition-colors">
+            className="rounded-card border-2 border-green-500 bg-green-50 py-3 text-sm font-semibold text-green-700 hover:bg-green-100 disabled:opacity-40 transition-colors">
             💵 {t('pos.cash')}
           </button>
           <button
             disabled={cart.length === 0 || saleMutation.isPending}
             onClick={() => askPay('card')}
-            className="rounded-card border-2 border-blue-500 bg-blue-50 py-3 text-sm font-bold text-blue-700 hover:bg-blue-100 disabled:opacity-40 transition-colors">
+            className="rounded-card border-2 border-blue-500 bg-blue-50 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-40 transition-colors">
             💳 {t('pos.card')}
           </button>
           <button
             disabled={cart.length === 0 || saleMutation.isPending}
             onClick={() => askPay('credit')}
-            className="col-span-2 rounded-card border-2 border-orange-500 bg-orange-50 py-3 text-sm font-bold text-orange-700 hover:bg-orange-100 disabled:opacity-40 transition-colors">
+            className="col-span-2 rounded-card border-2 border-orange-500 bg-orange-50 py-3 text-sm font-semibold text-orange-700 hover:bg-orange-100 disabled:opacity-40 transition-colors">
             📋 {t('pos.credit')} (F4)
           </button>
         </div>
@@ -561,7 +561,7 @@ export default function POSScreen() {
               </div>
               <div className="bg-surface-muted rounded p-3">
                 <p className="text-xs text-ink-tertiary">{t('pos.total')}</p>
-                <p className="font-bold text-lg text-ink-primary">{fmt(totals.total_amount)}</p>
+                <p className="font-semibold text-lg text-ink-primary">{fmt(totals.total_amount)}</p>
               </div>
             </div>
             {paymentModal === 'credit' && customerId && (

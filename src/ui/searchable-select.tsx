@@ -64,6 +64,12 @@ interface Props {
     noun: string;
     onClick: (query: string) => void;
   };
+  /**
+   * 'sm' (default) is the compact control for table lines. 'md' matches the
+   * 44px form fields, for pickers that sit in a document header next to
+   * normal inputs (unslop 2026-12).
+   */
+  size?: 'sm' | 'md';
 }
 
 export function SearchableSelect({
@@ -76,6 +82,7 @@ export function SearchableSelect({
   panelWidth,
   panelMinWidth = 288,
   addNew,
+  size = 'sm',
 }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -174,7 +181,7 @@ export function SearchableSelect({
         type="button"
         disabled={disabled}
         onClick={() => !disabled && setOpen((o) => !o)}
-        className="flex w-full items-center justify-between gap-1 rounded border border-border-strong bg-surface-subtle px-2 py-1 text-start text-xs text-ink-primary disabled:cursor-not-allowed disabled:opacity-60 hover:bg-surface-card focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+        className={`flex w-full items-center justify-between gap-1 border border-border-strong text-start text-ink-primary disabled:cursor-not-allowed ${size === 'md' ? 'h-11 rounded-[10px] bg-surface-card px-3 text-sm' : 'rounded bg-surface-subtle px-2 py-1 text-xs'} disabled:opacity-60 hover:bg-surface-card focus:outline-none focus:ring-2 focus:ring-brand-500/40`}
       >
         <span className={`truncate ${selected ? '' : 'text-ink-tertiary'}`}>
           {selected ? selected.label : placeholder}

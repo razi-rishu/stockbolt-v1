@@ -71,7 +71,7 @@ const S = {
     background: 'var(--sb-background)',
     borderBottom: '1px solid var(--sb-border)',
     fontSize: '15px',
-    fontWeight: 700,
+    fontWeight: 600,
     color: 'var(--sb-text)',
   } as React.CSSProperties,
   body: {

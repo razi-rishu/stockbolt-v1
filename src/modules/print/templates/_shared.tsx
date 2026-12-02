@@ -118,7 +118,7 @@ export function PrintLineTable({ items, accentColor, type }: LineTableProps) {
   return (
     <table className="w-full border-collapse text-sm">
       <thead>
-        <tr className="text-left text-xs font-semibold uppercase text-white" style={{ backgroundColor: accentColor }}>
+        <tr className="text-left text-xs font-semibold text-white" style={{ backgroundColor: accentColor }}>
           <th className="px-3 py-2 w-8">#</th>
           <th className="px-3 py-2">Description</th>
           <th className="px-3 py-2 text-right w-16">Qty</th>

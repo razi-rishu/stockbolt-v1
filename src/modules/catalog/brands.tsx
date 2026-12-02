@@ -137,7 +137,7 @@ export default function BrandsPage() {
         <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-card border border-border-subtle bg-surface-muted">
           {r.logo_url
             ? <img src={r.logo_url} alt={r.name} className="h-full w-full object-contain" />
-            : <span className="text-xs font-bold text-ink-tertiary">{r.name[0]}</span>}
+            : <span className="text-xs font-semibold text-ink-tertiary">{r.name[0]}</span>}
         </div>
       ),
     },

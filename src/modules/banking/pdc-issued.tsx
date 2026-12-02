@@ -135,7 +135,7 @@ export default function PDCIssuedPage() {
       key: 'due', header: t('banking.due_date'),
       render: (r) => {
         const late = (r.status === 'pending' || r.status === 'deposited') && r.due_date < todayIso;
-        return <bdi dir="ltr" style={late ? { color: 'var(--sb-danger)', fontWeight: 700 } : undefined}>{formatDate(r.due_date)}</bdi>;
+        return <bdi dir="ltr" style={late ? { color: 'var(--sb-danger)', fontWeight: 600 } : undefined}>{formatDate(r.due_date)}</bdi>;
       },
     },
     {

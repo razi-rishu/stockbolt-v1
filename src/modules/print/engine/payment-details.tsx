@@ -31,8 +31,8 @@ export function PaymentDetailsSection({ data, colors, baseFont, money, labelStyl
   if (!rows || (rows.length === 0 && !data.payment_details_note)) return null;
 
   const th: CSSProperties = {
-    padding: '5px 6px', fontSize: baseFont * 0.72, fontWeight: 700, letterSpacing: '.04em',
-    textTransform: 'uppercase', color: colors.muted, borderBottom: `1px solid ${colors.hairline}`, textAlign: 'start',
+    padding: '5px 6px', fontSize: baseFont * 0.72, fontWeight: 700, letterSpacing: 0,
+    color: colors.muted, borderBottom: `1px solid ${colors.hairline}`, textAlign: 'start',
   };
   const td: CSSProperties = {
     padding: '6px', fontSize: baseFont * 0.84, color: colors.text, borderBottom: `1px solid ${colors.hairline}`,
@@ -42,7 +42,7 @@ export function PaymentDetailsSection({ data, colors, baseFont, money, labelStyl
 
   return (
     <div className="payment-details" data-testid="payment-details" style={{ marginTop: 16, breakInside: 'avoid' }}>
-      <div style={labelStyle ?? { fontSize: baseFont * 0.75, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: colors.muted }}>
+      <div style={labelStyle ?? { fontSize: baseFont * 0.75, fontWeight: 700, letterSpacing: 0, color: colors.muted }}>
         Payment Details
       </div>
       {rows.length === 0 ? (

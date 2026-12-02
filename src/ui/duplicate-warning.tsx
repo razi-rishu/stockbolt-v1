@@ -51,7 +51,7 @@ export function DuplicateWarning({
         <line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
       </svg>
       <div style={{ minWidth: 0, flex: 1 }}>
-        <div style={{ fontSize: '12px', fontWeight: 700, color: tone.text, marginBottom: '3px' }}>
+        <div style={{ fontSize: '12px', fontWeight: 600, color: tone.text, marginBottom: '3px' }}>
           {blocking ? t('duplicates.blocked_title') : t('duplicates.warning_title')}
         </div>
         <ul style={{ margin: 0, paddingInlineStart: '16px', display: 'flex', flexDirection: 'column', gap: '2px' }}>

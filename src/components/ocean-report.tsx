@@ -40,7 +40,7 @@ export function OceanReport({ title, subtitle, controls, testid, children }: Oce
   return (
     <>
       {company?.name && (
-        <p data-print-only className="hidden" style={{ margin: '0 0 6px', fontSize: '13pt', fontWeight: 700 }}>{company.name}</p>
+        <p data-print-only className="hidden" style={{ margin: '0 0 6px', fontSize: '13pt', fontWeight: 600 }}>{company.name}</p>
       )}
       <OceanPage
         testid={testid}

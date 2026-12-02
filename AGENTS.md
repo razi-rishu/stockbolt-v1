@@ -373,10 +373,10 @@ When stopping, your response template:
 ### 7.1 — UI Rules
 
 - Use Tailwind for styling. Use the design tokens defined in `tailwind.config.js`.
-- **Color palette is locked** (light theme, indigo primary — derived from approved Phase 0 screenshots). Do not introduce new accent colors without approval. Tailwind token names in parentheses.
-  - Primary indigo: `#5B5BD6` (`brand-500`) — buttons, active nav, logo, FAB
-  - Brand scale: `brand-50`…`brand-900` available for hover/pressed/disabled states
-  - Page background: `#FFFFFF` (`surface-page`)
+- **Color palette is locked** (light theme, **Ocean Teal** primary — approved as UI v1.1, 2026-11; the earlier indigo/violet palette is retired). Do not introduce new accent colors without approval. Tailwind token names in parentheses.
+  - Primary teal: `#008F87` (`brand-500`, CSS `--sb-primary`) — buttons, active nav, selection. Text and links on white use `brand-600` `#007A73`
+  - Brand scale: `brand-50`…`brand-900` (teal) for hover/pressed/disabled states. No hue gradients, glows or glass on chrome (unslop pass, 2026-12)
+  - Page background: `#F6FAFC` (`surface-page`, CSS `--sb-background`), flat
   - Card background: `#FFFFFF` (`surface-card`) with `border-border-subtle` (`#E5E7EB`) and `shadow-card`
   - Muted surface: `#F3F4F6` (`surface-muted`) — nav pills, search input background
   - Subtle surface: `#F9FAFB` (`surface-subtle`) — table stripes, hover rows
@@ -386,7 +386,7 @@ When stopping, your response template:
   - Success: `#22C55E` (`success-500`); Danger: `#EF4444` (`danger-500`); Warning: `#F59E0B` (`warning-500`)
   - KPI accent backgrounds (pastel): `kpi-mint`, `kpi-lavender`, `kpi-peach`, `kpi-rose`, `kpi-slate`, `kpi-sky`
 - **Shape language is locked.** Buttons and inputs use `rounded-pill` (full pill, `9999px`). Cards use `rounded-card` (`16px`).
-- Typography: **DM Sans** for Latin (`font-sans`), **Tajawal** for Arabic (`font-arabic`). Loaded via Google Fonts in `index.html`. The `font-arabic` family applies automatically when `<html dir="rtl">` is set (handled in `src/index.css`).
+- Typography: **Inter** for Latin (CSS `--sb-font`, self-hosted, with the SB Currency font for currency signs), **Tajawal** for Arabic. Weights 400–600 only; sentence case labels, no uppercase tracked labels.
 - Every UI string goes through i18n. Never hardcode user-facing English. (Internal labels in JSDoc are fine.)
 - Every form has explicit save/cancel buttons. Auto-save is forbidden in v1 (it caused issues last build).
 - Forms with unsaved changes show a confirmation modal on navigation away (use `useUnsavedChangesGuard`).

@@ -50,8 +50,8 @@ export function ListFilters({
     outline: 'none',
   };
   const labelStyle: React.CSSProperties = {
-    fontSize: '10px', fontWeight: 700, color: theme.inkFaint,
-    textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: '3px',
+    fontSize: '12px', fontWeight: 600, color: theme.inkFaint,
+    letterSpacing: 0, marginBottom: '3px',
   };
 
   return (

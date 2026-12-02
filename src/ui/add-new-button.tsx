@@ -52,7 +52,7 @@ export function AddNewButton({ noun, query = '', onClick, style }: AddNewButtonP
         textAlign: 'start',
         ...style,
       }}
-      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = '#f5f3ff'; }}
+      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = '#EFFAF8'; }}
       onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
     >
       <span style={{
@@ -62,7 +62,7 @@ export function AddNewButton({ noun, query = '', onClick, style }: AddNewButtonP
         width: '16px',
         height: '16px',
         borderRadius: '999px',
-        background: '#7c3aed',
+        background: '#008F87',
         color: '#fff',
         fontSize: '11px',
         lineHeight: 1,

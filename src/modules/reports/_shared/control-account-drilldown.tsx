@@ -77,7 +77,7 @@ export function ControlAccountDrillDown({
   return (
     <>
       <tr className="sb-rpt-drill sb-rpt-drill-head bg-surface-muted/30">
-        <td colSpan={colSpan} className="indent px-10 pt-2 pb-1 text-[10px] uppercase tracking-wide text-ink-tertiary">
+        <td colSpan={colSpan} className="indent px-10 pt-2 pb-1 text-[10px] text-ink-tertiary">
           {t('rptOcean.drill_head', { count: data.length })}
         </td>
       </tr>

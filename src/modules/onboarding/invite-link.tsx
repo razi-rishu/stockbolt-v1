@@ -83,7 +83,7 @@ export default function InviteLinkPage() {
             </div>
             <div className="sb-invite-rolebox">
               <span className="sb-invite-rolebox-name">{t('inviteLink.for_email')}</span>
-              <bdi dir="ltr" className="sb-invite-rolebox-desc" style={{ fontWeight: 700, color: 'var(--sb-text)' }} data-testid="invite-email">{invite.email}</bdi>
+              <bdi dir="ltr" className="sb-invite-rolebox-desc" style={{ fontWeight: 600, color: 'var(--sb-text)' }} data-testid="invite-email">{invite.email}</bdi>
               <span className="sb-invite-rolebox-desc">{t('inviteLink.use_this_email')}</span>
             </div>
 

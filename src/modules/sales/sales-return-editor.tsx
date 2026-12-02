@@ -382,7 +382,7 @@ export default function SalesReturnEditorPage() {
           style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}
         >
           <BackButton to="/sales/returns" label={t('returns.sales_returns_title') || 'Sales Returns'} />
-          <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: '#1e293b', letterSpacing: '-.01em' }}>
+          <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 600, color: '#1e293b', letterSpacing: '-.01em' }}>
             {existing.return_number}
           </h1>
           <span style={{
@@ -472,7 +472,7 @@ export default function SalesReturnEditorPage() {
   return (
     <div className="space-y-6 max-w-6xl">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-ink-primary">
+        <h1 className="text-2xl font-semibold text-ink-primary">
           {isNew ? t('returns.new_return') : `${t('returns.return_number')}: ${existing?.return_number}`}
         </h1>
         <div className="flex gap-2">

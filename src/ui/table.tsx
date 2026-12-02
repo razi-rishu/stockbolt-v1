@@ -44,8 +44,7 @@ export function Table<T>({ columns, rows, keyFn, onRowClick, emptyMessage = 'No 
                 style={{
                   fontSize: '11px',
                   color: '#64748b',
-                  textTransform: 'uppercase',
-                  letterSpacing: '.06em',
+                  letterSpacing: 0,
                   textAlign: col.align === 'end' ? 'end' : col.align === 'center' ? 'center' : 'start',
                   width: col.width,
                   whiteSpace: 'nowrap',

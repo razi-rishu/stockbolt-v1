@@ -87,7 +87,7 @@ export default function DeveloperSettingsPage() {
   };
 
   const keyCols: Column<ApiKeyRow>[] = [
-    { key: 'name', header: t('settingsPages.dev.name'), render: (k) => <span style={{ fontWeight: 700 }}>{k.name}</span> },
+    { key: 'name', header: t('settingsPages.dev.name'), render: (k) => <span style={{ fontWeight: 600 }}>{k.name}</span> },
     { key: 'key', header: t('settingsPages.dev.key'), render: (k) => <bdi dir="ltr" className="sb-mono sb-fx-name">{k.key_prefix}…</bdi> },
     { key: 'scopes', header: t('settingsPages.dev.scopes'), render: (k) => <bdi dir="ltr" className="sb-fx-name">{k.scopes.join(', ')}</bdi> },
     { key: 'created', header: t('settingsPages.dev.created'), render: (k) => <bdi dir="ltr">{fmtDate(k.created_at)}</bdi> },

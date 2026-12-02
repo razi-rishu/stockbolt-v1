@@ -572,7 +572,7 @@ function Stat({ label, value, good, bad }: { label: string; value: number; good?
   return (
     <div className="sb-stat">
       <div className="sb-info-label">{label}</div>
-      <div style={{ marginTop: '2px', fontSize: '20px', fontWeight: 700, color, fontVariantNumeric: 'tabular-nums' }}>
+      <div style={{ marginTop: '2px', fontSize: '20px', fontWeight: 600, color, fontVariantNumeric: 'tabular-nums' }}>
         {value}
       </div>
     </div>

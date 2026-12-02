@@ -166,7 +166,7 @@ export function AuthShell({ marketing, topQuestion, topLinkLabel, topLinkTo, chi
             <WebsiteLogo />
           </Link>
 
-          <h1 className="mt-12 text-[34px] font-extrabold leading-[1.2] tracking-tight text-ink-primary">
+          <h1 className="mt-12 text-[34px] font-semibold leading-[1.2] tracking-tight text-ink-primary">
             {marketing.line1}
             <br />
             {marketing.line2_pre}
@@ -225,7 +225,7 @@ function WebsiteLogo() {
   return (
     <span className="inline-flex items-center gap-2.5" dir="ltr">
       <BrandMark size={36} color="#008F87" />
-      <span className="text-[16px] font-extrabold leading-none tracking-[0.1em] text-ink-primary">STOCKBOLT</span>
+      <span className="text-[16px] font-semibold leading-none text-ink-primary">STOCKBOLT</span>
     </span>
   );
 }
@@ -298,7 +298,7 @@ export function OrDivider({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-4" aria-hidden="true">
       <span className="h-px flex-1 bg-border-subtle" />
-      <span className="text-xs font-medium tracking-[0.12em] text-ink-tertiary">{label}</span>
+      <span className="text-xs font-medium text-ink-tertiary">{label}</span>
       <span className="h-px flex-1 bg-border-subtle" />
     </div>
   );

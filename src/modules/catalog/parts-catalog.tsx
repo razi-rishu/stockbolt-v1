@@ -158,7 +158,7 @@ export default function PartsCatalogPage() {
                 )}
               </div>
               <div>
-                <div style={{ fontWeight: 700, color: 'var(--sb-text)' }}>{p.name}</div>
+                <div style={{ fontWeight: 600, color: 'var(--sb-text)' }}>{p.name}</div>
                 {p.name_ar && <div className="text-xs text-ink-tertiary" dir="rtl">{p.name_ar}</div>}
               </div>
               {p.oe_number && (

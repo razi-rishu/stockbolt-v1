@@ -114,7 +114,7 @@ export default function PayrollRunsPage() {
   const columns: Column<PayrollRunRow>[] = [
     { key: 'period', header: t('payOcean.col_period'), render: r => (
       <span className="sb-pay-namecode">
-        <span style={{ fontWeight: 700 }}>{monthName(r.period_month)} <bdi dir="ltr">{r.period_year}</bdi></span>
+        <span style={{ fontWeight: 600 }}>{monthName(r.period_month)} <bdi dir="ltr">{r.period_year}</bdi></span>
         <bdi dir="ltr" className="sb-acct-code">{r.run_number}</bdi>
       </span>
     ) },

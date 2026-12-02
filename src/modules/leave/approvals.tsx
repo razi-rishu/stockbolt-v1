@@ -51,7 +51,7 @@ export function ApprovalsTab({ isHr }: { isHr: boolean }) {
       {rows.length === 0 ? <div className="sb-card sb-empty">{t('leave.inbox_empty')}</div> : rows.map((r) => (
         <div key={r.id} className={`sb-card sb-leave-inbox${r.escalated ? ' is-late' : ''}`} data-testid="leave-inbox-row">
           <div className="sb-leave-inbox-main">
-            <p style={{ margin: 0, fontWeight: 700 }}>{r.employee} {r.code && <bdi dir="ltr" className="sb-acct-code">{r.code}</bdi>}</p>
+            <p style={{ margin: 0, fontWeight: 600 }}>{r.employee} {r.code && <bdi dir="ltr" className="sb-acct-code">{r.code}</bdi>}</p>
             <p className="sb-e360-muted" style={{ margin: 0 }}>{[r.branch, r.department].filter(Boolean).join(' · ')}</p>
             <p style={{ margin: '6px 0 0' }}>
               <strong>{r.leave_type}</strong> · <bdi dir="ltr">{r.date_from}</bdi>{r.date_to !== r.date_from && <> → <bdi dir="ltr">{r.date_to}</bdi></>}

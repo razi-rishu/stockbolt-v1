@@ -86,7 +86,7 @@ export function ContactPicker({
             </div>
             {Number(row.credit_limit) > 0 && (
               <div className="flex-none text-end">
-                <div className={`text-[10px] uppercase tracking-wide ${subCls}`}>
+                <div className={`text-[10px] ${subCls}`}>
                   Credit Limit
                 </div>
                 <div className={`text-sm font-semibold ${limitCls}`}>

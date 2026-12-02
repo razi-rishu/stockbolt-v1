@@ -478,7 +478,7 @@ export default function FixedAssetsPage() {
               {selected.status === 'disposed' && (
                 <div className="sb-info-note" style={{ fontSize: 13 }}>
                   <p style={{ margin: 0 }}>{t('fa.disposed_on')} <bdi dir="ltr">{selected.disposal_date}</bdi> · {t('fa.proceeds')} <bdi dir="ltr">{MONEY(Number(selected.disposal_proceeds ?? 0))}</bdi></p>
-                  <p style={{ margin: 0, fontWeight: 700, color: Number(selected.disposal_gain_loss) >= 0 ? 'var(--sb-success)' : 'var(--sb-danger)' }}>
+                  <p style={{ margin: 0, fontWeight: 600, color: Number(selected.disposal_gain_loss) >= 0 ? 'var(--sb-success)' : 'var(--sb-danger)' }}>
                     {Number(selected.disposal_gain_loss) >= 0 ? t('fa.gain') : t('fa.loss')}{' '}
                     {MONEY(Math.abs(Number(selected.disposal_gain_loss ?? 0)))}
                     {selected.disposal_je_id && <> · <DocLink type="journal_entry" id={selected.disposal_je_id} /></>}
@@ -488,7 +488,7 @@ export default function FixedAssetsPage() {
 
               {selected.status === 'void' && (
                 <div className="sb-info-note" style={{ fontSize: 13 }}>
-                  <p style={{ margin: 0, fontWeight: 700 }}>{t('fa.voided_on')} <bdi dir="ltr">{(selected.voided_at ?? '').slice(0, 10)}</bdi></p>
+                  <p style={{ margin: 0, fontWeight: 600 }}>{t('fa.voided_on')} <bdi dir="ltr">{(selected.voided_at ?? '').slice(0, 10)}</bdi></p>
                   {selected.void_reason && <p style={{ margin: 0 }}>{selected.void_reason}</p>}
                 </div>
               )}
@@ -774,7 +774,7 @@ export default function FixedAssetsPage() {
                 <p style={{ margin: 0 }}>{t('fa.disposed_share', { cost: MONEY(disposedCost), acc: MONEY(disposedAcc) })}</p>
               )}
               <p style={{ margin: 0 }}>{t('fa.col_book_value')}: <bdi dir="ltr">{MONEY(disposedBook)}</bdi></p>
-              <p style={{ margin: 0, fontWeight: 700, color: disposalGainLoss >= 0 ? 'var(--sb-success)' : 'var(--sb-danger)' }}>
+              <p style={{ margin: 0, fontWeight: 600, color: disposalGainLoss >= 0 ? 'var(--sb-success)' : 'var(--sb-danger)' }}>
                 {disposalGainLoss >= 0 ? t('fa.gain_to_4250') : t('fa.loss_to_6910')}: {MONEY(Math.abs(disposalGainLoss))}
               </p>
             </div>

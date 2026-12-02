@@ -107,7 +107,7 @@ export function ElegantDocTemplate({ data, template, settings: s }: Props) {
 
   // ── Small building blocks ────────────────────────────────────────────────
   const tracked = (size: number, color: string, spacing = '0.32em'): CSSProperties => ({
-    fontSize: size, letterSpacing: spacing, textTransform: 'uppercase', color, fontWeight: 700,
+    fontSize: size, letterSpacing: spacing, color, fontWeight: 700,
   });
   const bar = <div style={{ width: '12mm', height: 2, background: C.accent, margin: '3mm 0' }} />;
   const iconCircle = (Icon: typeof User, size = '9mm') => (
@@ -155,7 +155,7 @@ export function ElegantDocTemplate({ data, template, settings: s }: Props) {
           ? <img src={data.company.logo_url} alt="logo" style={{ maxHeight: '19mm', maxWidth: '70mm', objectFit: 'contain', display: 'block' }} />
           : <div style={{ fontFamily: SERIF, fontSize: base * 2, fontWeight: 700, color: C.primary }}>{data.company.name}</div>}
         {s.tagline && <div style={{ ...tracked(base * 0.62, C.muted), fontWeight: 400, marginTop: '3mm', whiteSpace: 'pre' }}>{s.tagline}</div>}
-        <div style={{ fontFamily: SERIF, fontWeight: 700, fontSize: titleSize, color: C.primary, textTransform: 'uppercase', lineHeight: 1.05, marginTop: '6mm' }}>{title}</div>
+        <div style={{ fontFamily: SERIF, fontWeight: 700, fontSize: titleSize, color: C.primary, lineHeight: 1.05, marginTop: '6mm' }}>{title}</div>
         {s.subtitle && <div style={{ ...tracked(base * 0.72, C.text, '0.42em'), fontWeight: 400, marginTop: '3mm' }}>{s.subtitle}</div>}
         {data.company.trn && (
           <div style={{ fontSize: base * 0.8, color: C.text, marginTop: '2mm' }}>

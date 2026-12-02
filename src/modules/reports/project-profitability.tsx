@@ -138,7 +138,7 @@ export default function ProjectProfitabilityPage() {
                     <td className="num muted"><Num>{fmt(r.estimated_cost)}</Num></td>
                     <td className="num"><Num>{fmt(r.revenue)}</Num></td>
                     <td className="num"><Num>{fmt(r.cost)}</Num></td>
-                    <td className={`num ${Number(r.margin) >= 0 ? '' : 'is-down'}`} style={{ fontWeight: 700 }}>
+                    <td className={`num ${Number(r.margin) >= 0 ? '' : 'is-down'}`} style={{ fontWeight: 600 }}>
                       <Num>{neg(Number(r.margin))}</Num>
                       {Number(r.revenue) !== 0 && <span className="muted" style={{ marginInlineStart: 6, fontSize: 12, fontWeight: 400 }}><Num>({marginPct(r)}%)</Num></span>}
                     </td>

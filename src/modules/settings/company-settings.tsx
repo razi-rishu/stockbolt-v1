@@ -374,7 +374,7 @@ export default function CompanySettingsPage() {
             </div>
             <div>
               <div className="sb-info-label">{t('settings.company.costing_method')}</div>
-              <div className="sb-info-value" style={{ textTransform: 'uppercase' }}><bdi dir="ltr">{company?.costing_method ?? 'MAC'}</bdi></div>
+              <div className="sb-info-value" style={{ }}><bdi dir="ltr">{company?.costing_method ?? 'MAC'}</bdi></div>
             </div>
           </div>
         </section>

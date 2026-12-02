@@ -151,7 +151,7 @@ export function CoaQuickCreate({
         <div className="flex flex-col gap-1">
           <label style={{
             fontSize: '11px', fontWeight: 600, color: theme.inkMuted,
-            textTransform: 'uppercase', letterSpacing: '.05em',
+            letterSpacing: 0,
           }}>Type <span style={{ color: theme.danger }}>*</span></label>
           <select
             value={preset}

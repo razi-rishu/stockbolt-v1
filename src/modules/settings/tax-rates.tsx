@@ -98,7 +98,7 @@ export default function TaxRatesSettingsPage() {
   const activeRates = rates.filter(r => r.is_active);
 
   const columns: Column<TaxRateRow>[] = [
-    { key: 'name', header: t('settingsPages.tax.name'), render: (r) => <span style={{ fontWeight: 700 }}>{r.name}</span> },
+    { key: 'name', header: t('settingsPages.tax.name'), render: (r) => <span style={{ fontWeight: 600 }}>{r.name}</span> },
     { key: 'cat', header: t('settingsPages.tax.category'), render: (r) => catLabel(r.tax_type) },
     { key: 'rate', header: t('settingsPages.tax.rate'), align: 'end', render: (r) => <bdi dir="ltr" className="sb-mono">{Number(r.rate).toFixed(2)}%</bdi> },
     { key: 'status', header: '', render: (r) => <span className={`sb-pill ${r.is_active ? 'sb-pill-good' : 'sb-pill-muted'}`}>{r.is_active ? t('common.active') : t('common.inactive')}</span> },

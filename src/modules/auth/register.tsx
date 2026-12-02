@@ -158,7 +158,7 @@ export default function RegisterPage() {
       topLinkLabel={t('auth.register.signin_link')}
       topLinkTo="/login"
     >
-      <h2 className="text-center text-[26px] font-extrabold tracking-tight text-ink-primary">
+      <h2 className="text-center text-[26px] font-semibold tracking-tight text-ink-primary">
         {t('auth.register.title')}
       </h2>
       <p className="mt-1.5 text-center text-sm text-ink-secondary">{t('auth.register.subtitle')}</p>

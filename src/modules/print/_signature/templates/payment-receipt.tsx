@@ -118,12 +118,12 @@ export function PaymentReceiptTemplate({ data, paidTo = false }: PaymentReceiptT
           }}>
             <thead>
               <tr style={{ borderBottom: `1px solid ${tokens.hairline}` }}>
-                <th style={{ padding: '8px 6px', textAlign: 'left',  color: tokens.inkMuted, fontWeight: tokens.wSemi, textTransform: 'uppercase', fontSize: tokens.fsSectionLabel, letterSpacing: tokens.trkLabel }}>
+                <th style={{ padding: '8px 6px', textAlign: 'left',  color: tokens.inkMuted, fontWeight: tokens.wSemi, fontSize: tokens.fsSectionLabel, letterSpacing: tokens.trkLabel }}>
                   {paidTo ? 'Bill #' : 'Invoice #'}
                 </th>
-                <th style={{ padding: '8px 6px', textAlign: 'left',  color: tokens.inkMuted, fontWeight: tokens.wSemi, textTransform: 'uppercase', fontSize: tokens.fsSectionLabel, letterSpacing: tokens.trkLabel }}>Date</th>
-                <th style={{ padding: '8px 6px', textAlign: 'right', color: tokens.inkMuted, fontWeight: tokens.wSemi, textTransform: 'uppercase', fontSize: tokens.fsSectionLabel, letterSpacing: tokens.trkLabel }}>Outstanding</th>
-                <th style={{ padding: '8px 6px', textAlign: 'right', color: tokens.inkMuted, fontWeight: tokens.wSemi, textTransform: 'uppercase', fontSize: tokens.fsSectionLabel, letterSpacing: tokens.trkLabel }}>Applied</th>
+                <th style={{ padding: '8px 6px', textAlign: 'left',  color: tokens.inkMuted, fontWeight: tokens.wSemi, fontSize: tokens.fsSectionLabel, letterSpacing: tokens.trkLabel }}>Date</th>
+                <th style={{ padding: '8px 6px', textAlign: 'right', color: tokens.inkMuted, fontWeight: tokens.wSemi, fontSize: tokens.fsSectionLabel, letterSpacing: tokens.trkLabel }}>Outstanding</th>
+                <th style={{ padding: '8px 6px', textAlign: 'right', color: tokens.inkMuted, fontWeight: tokens.wSemi, fontSize: tokens.fsSectionLabel, letterSpacing: tokens.trkLabel }}>Applied</th>
               </tr>
             </thead>
             <tbody>
@@ -140,7 +140,7 @@ export function PaymentReceiptTemplate({ data, paidTo = false }: PaymentReceiptT
                 </tr>
               ))}
               <tr>
-                <td colSpan={3} style={{ padding: '10px 6px', textAlign: 'right', color: tokens.inkMuted, fontSize: tokens.fsBodySmall, textTransform: 'uppercase', letterSpacing: tokens.trkLabel, fontWeight: tokens.wSemi }}>
+                <td colSpan={3} style={{ padding: '10px 6px', textAlign: 'right', color: tokens.inkMuted, fontSize: tokens.fsBodySmall, letterSpacing: tokens.trkLabel, fontWeight: tokens.wSemi }}>
                   Total applied
                 </td>
                 <td style={{ padding: '10px 6px', textAlign: 'right', color: tokens.brand, fontWeight: tokens.wBold }}>

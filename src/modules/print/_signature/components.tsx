@@ -72,7 +72,6 @@ export function SectionLabel({ children, style }: { children: ReactNode; style?:
       fontSize: tokens.fsSectionLabel,
       fontWeight: tokens.wBold,
       color: tokens.inkMuted,
-      textTransform: 'uppercase',
       letterSpacing: tokens.trkLabel,
       ...style,
     }}>{children}</div>
@@ -156,7 +155,6 @@ export function StampCard({
         fontSize: tokens.fsTitleStamp,
         fontWeight: tokens.wBold,
         letterSpacing: tokens.trkTitle,
-        textTransform: 'uppercase',
         color: tokens.stampInk,
         opacity: 0.85,
       }}>{title}</div>
@@ -291,7 +289,6 @@ export function ItemsTable({
                 fontSize: tokens.fsSectionLabel,
                 fontWeight: tokens.wBold,
                 color: tokens.ink,
-                textTransform: 'uppercase',
                 letterSpacing: tokens.trkLabel,
                 textAlign: alignOf[c],
                 width: widthOf[c],
@@ -390,7 +387,6 @@ export function AnchorTotal({ amount, currency, label = 'TOTAL' }: {
         fontSize: tokens.fsSectionLabel,
         fontWeight: tokens.wBold,
         color: tokens.brand,
-        textTransform: 'uppercase',
         letterSpacing: tokens.trkLabel,
       }}>{label}</div>
       <div style={{
@@ -433,7 +429,7 @@ export function VATBreakdownTable({
               <th key={h} style={{
                 padding: '4px 8px', borderBottom: `1px solid ${tokens.hairline}`,
                 fontSize: tokens.fsBodyMicro, fontWeight: tokens.wSemi,
-                color: tokens.inkMuted, textTransform: 'uppercase', letterSpacing: tokens.trkLabel,
+                color: tokens.inkMuted, letterSpacing: tokens.trkLabel,
                 textAlign: i === 0 ? 'start' : 'end',
               }}>{h}</th>
             ))}
@@ -614,7 +610,7 @@ export function Watermark({ text }: { text: string }) {
         fontWeight: 800,
         color: tokens.hairline,
         opacity: 0.5,
-        letterSpacing: '0.18em',
+        letterSpacing: 0,
         pointerEvents: 'none',
         userSelect: 'none',
       }}

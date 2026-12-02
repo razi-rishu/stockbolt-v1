@@ -105,7 +105,7 @@ export function RefundedPill({
       title={t('refund.refunded_pill_hint')}
       style={{
         display: 'inline-block', padding: '3px 9px', borderRadius: '999px',
-        fontSize: '11px', fontWeight: 700, letterSpacing: '.02em',
+        fontSize: '11px', fontWeight: 600, letterSpacing: 0,
         background: '#d1fae5', color: '#065f46', border: '1px solid #a7f3d0',
       }}
     >

@@ -695,7 +695,7 @@ export default function ExpenseEditorPage() {
                       onChange={e => setLine(line._key, { tax_rate: e.target.value })}
                       style={{ height: '34px', padding: '0 10px', fontSize: '12px', border: '1px solid var(--sb-border)', borderRadius: '8px', outline: 'none', textAlign: 'end', background: !isDraft ? 'var(--sb-background)' : '#fff' }} dir="ltr"
                     />
-                    <div className="font-mono" dir="ltr" style={{ textAlign: 'end', fontSize: '13px', fontWeight: 700, color: 'var(--sb-text)' }}>
+                    <div className="font-mono" dir="ltr" style={{ textAlign: 'end', fontSize: '13px', fontWeight: 600, color: 'var(--sb-text)' }}>
                       {fmt(c.line_total)}
                     </div>
                     {isDraft && lines.length > 1 ? (

@@ -279,7 +279,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
             <div className="flex w-full flex-col gap-1">
               <label
                 htmlFor="contact-currency"
-                style={{ fontSize: '11px', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '.05em', display: 'flex', gap: '3px', alignItems: 'center' }}
+                style={{ fontSize: '11px', fontWeight: 600, color: '#64748b', letterSpacing: 0, display: 'flex', gap: '3px', alignItems: 'center' }}
               >
                 {t('contacts.currency')}<span style={{ color: '#ef4444' }}>*</span>
               </label>
@@ -336,7 +336,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
               panel proposes on a confirmed bill. */}
           {watchCountry === 'IN' && (watchedType === 'supplier' || watchedType === 'both') && (
             <div className="rounded-card border border-border-subtle p-3">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-tertiary">
+              <p className="mb-2 text-xs font-semibold text-ink-tertiary">
                 {t('tds.vendor_config')}
               </p>
               <div className="grid grid-cols-2 gap-4">
@@ -380,7 +380,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
           )}
 
           <div className="border-t border-border-subtle pt-3">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-ink-tertiary">{t('contacts.address')}</p>
+            <p className="mb-3 text-xs font-semibold text-ink-tertiary">{t('contacts.address')}</p>
             <div className="grid grid-cols-2 gap-4">
               <Input label={t('contacts.address_street')} {...register('address_street')} />
               <Input label={t('contacts.address_city')} {...register('address_city')} />
@@ -415,7 +415,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
           </div>
 
           <div className="border-t border-border-subtle pt-3">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-ink-tertiary">{t('contacts.contact_person')}</p>
+            <p className="mb-3 text-xs font-semibold text-ink-tertiary">{t('contacts.contact_person')}</p>
             <div className="grid grid-cols-2 gap-4">
               <Input label={t('contacts.contact_person_name')} {...register('contact_person_name')} />
               <Input label={t('contacts.contact_person_phone')} {...register('contact_person_phone')} />
@@ -423,7 +423,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
           </div>
 
           <div className="border-t border-border-subtle pt-3">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-ink-tertiary">{t('contacts.financial')}</p>
+            <p className="mb-3 text-xs font-semibold text-ink-tertiary">{t('contacts.financial')}</p>
             <div className="grid grid-cols-2 gap-4">
               <Input label={t('contacts.credit_limit')} type="number" step="0.01" {...register('credit_limit')} />
               <Input label={t('contacts.payment_terms_days')} type="number" {...register('payment_terms_days')} />

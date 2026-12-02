@@ -199,6 +199,7 @@ export function StaffPicker({ role, options, value, onChange, disabled, placehol
         onChange={onChange}
         placeholder={placeholder}
         panelWidth={panelWidth}
+        size="md"
         addNew={!disabled && canAdd ? {
           noun: role === 'sales' ? t('staff.noun_salesperson') : t('staff.noun_purchaser'),
           onClick: (q) => { setSeed(q); setQcOpen(true); },

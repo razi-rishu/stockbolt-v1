@@ -103,7 +103,7 @@ export default function SalesReturnsPage() {
                 ].map((c, i) => (
                   <th key={i} className="px-4 py-3" style={{
                     fontSize: '11px', fontWeight: 600, color: theme.inkMuted,
-                    textTransform: 'uppercase', letterSpacing: '.06em',
+                    letterSpacing: 0,
                     textAlign: c.a, whiteSpace: 'nowrap',
                   }}>{c.l}</th>
                 ))}

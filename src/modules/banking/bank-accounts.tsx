@@ -603,7 +603,7 @@ export default function BankAccountsPage() {
                 {!obLoading && existingBankOb && (
                   <div className="sb-ba-ob">
                     <div>
-                      <span style={{ fontWeight: 700 }}>{t('baOcean.ob_posted', { number: existingBankOb.doc_number })}</span>
+                      <span style={{ fontWeight: 600 }}>{t('baOcean.ob_posted', { number: existingBankOb.doc_number })}</span>
                       <bdi dir="ltr" style={{ marginInlineStart: 8, color: 'var(--sb-text-secondary)' }}>
                         {existingBankOb.date} · {fmt(existingBankOb.amount)}
                       </bdi>

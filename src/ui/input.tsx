@@ -13,7 +13,7 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
  *   - 11px uppercase tracking-wide slate-500 label
  *   - 36px tall, 7px radius, slate-200 border, white background
  *   - 13px text, 8/10 padding
- *   - indigo focus ring (rgba(124,58,237,.10))
+ *   - teal focus ring (rgba(0,143,135,.15))
  *
  * Any className passed in (e.g. "w-40") is preserved for sizing/layout.
  */
@@ -21,18 +21,17 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ label, error, hint, id, className = '', onFocus, onBlur, ...rest }, ref) => {
     const inputId = id ?? label?.toLowerCase().replace(/\s+/g, '-');
     const [focused, setFocused] = useState(false);
-    const borderColor = error ? '#dc2626' : focused ? '#7c3aed' : '#e2e8f0';
+    const borderColor = error ? '#dc2626' : focused ? '#008F87' : '#e2e8f0';
     return (
       <div className={`flex flex-col gap-1 ${className.includes('w-') ? '' : 'w-full'}`}>
         {label && (
           <label
             htmlFor={inputId}
             style={{
-              fontSize: '11px',
+              fontSize: '12px',
               fontWeight: 600,
               color: '#64748b',
-              textTransform: 'uppercase',
-              letterSpacing: '.05em',
+              letterSpacing: 0,
               display: 'flex',
               gap: '3px',
               alignItems: 'center',
@@ -59,14 +58,14 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             cursor: rest.disabled ? 'not-allowed' : undefined,
             outline: 'none',
             transition: 'border-color .15s, box-shadow .15s',
-            boxShadow: focused ? '0 0 0 3px rgba(124,58,237,.10)' : 'none',
+            boxShadow: focused ? '0 0 0 3px rgba(0,143,135,.15)' : 'none',
           }}
           onFocus={(e) => { setFocused(true); onFocus?.(e); }}
           onBlur={(e)  => { setFocused(false); onBlur?.(e); }}
           {...rest}
         />
-        {error && <p style={{ fontSize: '11px', color: '#dc2626', margin: 0 }}>{error}</p>}
-        {hint && !error && <p style={{ fontSize: '11px', color: '#94a3b8', margin: 0 }}>{hint}</p>}
+        {error && <p style={{ fontSize: '12px', color: '#dc2626', margin: 0 }}>{error}</p>}
+        {hint && !error && <p style={{ fontSize: '12px', color: '#94a3b8', margin: 0 }}>{hint}</p>}
       </div>
     );
   },

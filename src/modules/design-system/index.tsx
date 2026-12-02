@@ -24,10 +24,9 @@ function SectionHeader({ children }: { children: React.ReactNode }) {
     <h2 style={{
       margin: '32px 0 12px',
       fontSize: '11px',
-      fontWeight: 700,
+      fontWeight: 600,
       color: theme.inkMuted,
-      textTransform: 'uppercase',
-      letterSpacing: '.08em',
+      letterSpacing: 0,
       paddingBottom: '6px',
       borderBottom: `1px solid ${theme.border}`,
     }}>{children}</h2>
@@ -120,7 +119,7 @@ export default function DesignSystemPage() {
         <Swatch label="border"         value={theme.border} />
       </Grid>
 
-      <h3 style={{ marginTop: '20px', marginBottom: '8px', fontSize: '12px', fontWeight: 700, color: theme.inkMuted, textTransform: 'uppercase', letterSpacing: '.06em' }}>Status palette</h3>
+      <h3 style={{ marginTop: '20px', marginBottom: '8px', fontSize: '12px', fontWeight: 600, color: theme.inkMuted, letterSpacing: 0 }}>Status palette</h3>
       <Grid cols={4}>
         <Swatch label="success"        value={theme.success}      text="#fff" />
         <Swatch label="successSoft"    value={theme.successSoft} />
@@ -137,9 +136,9 @@ export default function DesignSystemPage() {
       {/* ── TYPOGRAPHY ───────────────────────────────────────────────── */}
       <SectionHeader>2 · Typography</SectionHeader>
       <div style={{ background: theme.card, border: `1px solid ${theme.border}`, borderRadius: '12px', boxShadow: theme.shadowSm, padding: '16px 20px' }}>
-        <TypoRow label="22px / 700 / -.01em"  style={{ fontSize: '22px',  fontWeight: 700, color: theme.ink, letterSpacing: '-.01em' }} sample="Page heading — H1" />
-        <TypoRow label="14px / 700"           style={{ fontSize: '14px',  fontWeight: 700, color: theme.ink }} sample="Card / section title — H2" />
-        <TypoRow label="11px UPPERCASE .06em" style={{ fontSize: '11px',  fontWeight: 700, color: theme.inkMuted, textTransform: 'uppercase', letterSpacing: '.06em' }} sample="Panel strip header" />
+        <TypoRow label="22px / 700 / -.01em"  style={{ fontSize: '22px',  fontWeight: 600, color: theme.ink, letterSpacing: '-.01em' }} sample="Page heading — H1" />
+        <TypoRow label="14px / 700"           style={{ fontSize: '14px',  fontWeight: 600, color: theme.ink }} sample="Card / section title — H2" />
+        <TypoRow label="11px UPPERCASE .06em" style={{ fontSize: '11px',  fontWeight: 600, color: theme.inkMuted, letterSpacing: 0 }} sample="Panel strip header" />
         <TypoRow label="13px regular ink"     style={{ fontSize: '13px',  color: theme.ink }} sample="Body text — slate-900" />
         <TypoRow label="12px / inkMuted"      style={{ fontSize: '12px',  color: theme.inkMuted }} sample="Secondary text — slate-500" />
         <TypoRow label="11px / inkFaint"      style={{ fontSize: '11px',  color: theme.inkFaint }} sample="Tertiary / placeholder — slate-400" />
@@ -196,7 +195,7 @@ export default function DesignSystemPage() {
           <Badge color="slate">Neutral</Badge>
         </div>
         <div style={{ height: '1px', background: theme.border, margin: '4px 0' }} />
-        <p style={{ fontSize: '11px', fontWeight: 600, color: theme.inkMuted, textTransform: 'uppercase', letterSpacing: '.05em', margin: 0 }}>
+        <p style={{ fontSize: '11px', fontWeight: 600, color: theme.inkMuted, letterSpacing: 0, margin: 0 }}>
           Document-status pills (used on invoice, payment, quote, return tables)
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
@@ -247,7 +246,7 @@ export default function DesignSystemPage() {
               {['Document #', 'Date', 'Customer', 'Total', 'Status'].map((c, i) => (
                 <th key={i} className="px-4 py-3" style={{
                   fontSize: '11px', fontWeight: 600, color: theme.inkMuted,
-                  textTransform: 'uppercase', letterSpacing: '.06em',
+                  letterSpacing: 0,
                   textAlign: i === 3 ? 'end' : 'start', whiteSpace: 'nowrap',
                 }}>{c}</th>
               ))}
@@ -292,19 +291,19 @@ export default function DesignSystemPage() {
       <SectionHeader>10 · Radii, shadows & spacing</SectionHeader>
       <Grid cols={4}>
         <div style={{ padding: '20px', background: '#fff', border: `1px solid ${theme.border}`, borderRadius: theme.radius,    boxShadow: theme.shadowSm }}>
-          <div style={{ fontSize: '11px', color: theme.inkMuted, textTransform: 'uppercase' }}>radius</div>
+          <div style={{ fontSize: '11px', color: theme.inkMuted, }}>radius</div>
           <div style={{ fontFamily: theme.fontMono, fontSize: '13px' }}>{theme.radius}</div>
         </div>
         <div style={{ padding: '20px', background: '#fff', border: `1px solid ${theme.border}`, borderRadius: theme.radiusLg,  boxShadow: theme.shadowSm }}>
-          <div style={{ fontSize: '11px', color: theme.inkMuted, textTransform: 'uppercase' }}>radiusLg</div>
+          <div style={{ fontSize: '11px', color: theme.inkMuted, }}>radiusLg</div>
           <div style={{ fontFamily: theme.fontMono, fontSize: '13px' }}>{theme.radiusLg}</div>
         </div>
         <div style={{ padding: '20px', background: '#fff', border: `1px solid ${theme.border}`, borderRadius: theme.radiusXl,  boxShadow: theme.shadowMd }}>
-          <div style={{ fontSize: '11px', color: theme.inkMuted, textTransform: 'uppercase' }}>radiusXl + shadowMd</div>
+          <div style={{ fontSize: '11px', color: theme.inkMuted, }}>radiusXl + shadowMd</div>
           <div style={{ fontFamily: theme.fontMono, fontSize: '13px' }}>{theme.radiusXl}</div>
         </div>
         <div style={{ padding: '20px', background: '#fff', border: `1px solid ${theme.border}`, borderRadius: theme.radiusPill, boxShadow: theme.shadowLg }}>
-          <div style={{ fontSize: '11px', color: theme.inkMuted, textTransform: 'uppercase' }}>radiusPill + shadowLg</div>
+          <div style={{ fontSize: '11px', color: theme.inkMuted, }}>radiusPill + shadowLg</div>
           <div style={{ fontFamily: theme.fontMono, fontSize: '13px' }}>{theme.radiusPill}</div>
         </div>
       </Grid>

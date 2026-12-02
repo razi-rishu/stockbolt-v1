@@ -135,7 +135,7 @@ export default function DocumentNumberingPage() {
       key: 'doc', header: t('settingsPages.numbering.document'),
       render: (doc) => (
         <span className="sb-num-doc">
-          <span style={{ fontWeight: 700 }}>{docLabel(doc)}</span>
+          <span style={{ fontWeight: 600 }}>{docLabel(doc)}</span>
           <bdi dir="ltr" className="sb-wh-code">{doc.prefix}</bdi>
         </span>
       ),

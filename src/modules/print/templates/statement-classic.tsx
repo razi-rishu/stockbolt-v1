@@ -30,7 +30,7 @@ export function StatementClassicTemplate({ company, printConfig, statement, cont
           </div>
         </div>
         <div className="text-right text-sm">
-          <div className="text-xs font-semibold uppercase text-gray-500">Account</div>
+          <div className="text-xs font-semibold text-gray-500">Account</div>
           <div className="font-semibold">{contact?.name ?? statement.contact_name}</div>
           {contact?.name_ar && <div className="text-gray-600 text-xs">{contact.name_ar}</div>}
           {contact?.tax_id && <div className="text-gray-600 text-xs">{registrationName}: {contact.tax_id}</div>}
@@ -46,7 +46,7 @@ export function StatementClassicTemplate({ company, printConfig, statement, cont
       {/* Transactions */}
       <table className="mt-3 w-full border-collapse text-sm">
         <thead>
-          <tr className="text-left text-xs font-semibold uppercase text-white" style={{ backgroundColor: printConfig.accent_color }}>
+          <tr className="text-left text-xs font-semibold text-white" style={{ backgroundColor: printConfig.accent_color }}>
             <th className="px-3 py-2">Date</th>
             <th className="px-3 py-2">Type</th>
             <th className="px-3 py-2">Reference</th>

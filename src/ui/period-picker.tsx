@@ -217,12 +217,12 @@ export function PeriodPicker({
             <div className="flex flex-col gap-1.5 border-t border-border-subtle px-2.5 pb-2 pt-1.5">
               {mode === 'range' && (
                 <label className="flex flex-col gap-1">
-                  <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-tertiary">{t('rptOcean.from')}</span>
+                  <span className="text-[10px] font-semibold text-ink-tertiary">{t('rptOcean.from')}</span>
                   <input type="date" value={draftFrom} onChange={(e) => setDraftFrom(e.target.value)} className={dateField} />
                 </label>
               )}
               <label className="flex flex-col gap-1">
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-tertiary">
+                <span className="text-[10px] font-semibold text-ink-tertiary">
                   {mode === 'range' ? t('rptOcean.to') : t('rptOcean.as_of')}
                 </span>
                 <input type="date" value={draftTo} onChange={(e) => setDraftTo(e.target.value)} className={dateField} />

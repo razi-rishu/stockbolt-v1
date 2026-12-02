@@ -142,7 +142,7 @@ export default function SalespeoplePage() {
       key: 'name', header: t('settingsPages.sales.name'),
       render: (r) => (
         <span>
-          <span style={{ fontWeight: 700 }}>{r.name}</span>
+          <span style={{ fontWeight: 600 }}>{r.name}</span>
           {r.name_ar && <span className="sb-fx-name" style={{ display: 'block' }}><bdi>{r.name_ar}</bdi></span>}
         </span>
       ),

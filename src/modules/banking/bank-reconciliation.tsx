@@ -344,7 +344,7 @@ export default function BankReconciliationPage() {
                       <td className="px-4 py-2 text-end"><bdi dir="ltr">{fmt(Number(r.statement_closing_balance))}</bdi></td>
                       <td className="px-4 py-2 text-end"><bdi dir="ltr">{fmt(Number(r.reconciled_book_balance))}</bdi></td>
                       <td className="px-4 py-2 text-end">
-                        <bdi dir="ltr" style={{ fontWeight: 700, color: Math.abs(Number(r.outstanding_amount)) > 0.005 ? 'var(--sb-warning)' : 'var(--sb-success)' }}>
+                        <bdi dir="ltr" style={{ fontWeight: 600, color: Math.abs(Number(r.outstanding_amount)) > 0.005 ? 'var(--sb-warning)' : 'var(--sb-success)' }}>
                           {fmt(Number(r.outstanding_amount))}
                         </bdi>
                       </td>

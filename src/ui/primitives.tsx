@@ -232,8 +232,8 @@ export function Panel({
         }}>
           {icon && <span style={{ fontSize: '15px', lineHeight: 1 }}>{icon}</span>}
           <span style={{
-            fontSize: '10px', fontWeight: 700, color: theme.inkMuted,
-            textTransform: 'uppercase', letterSpacing: '.07em',
+            fontSize: '10px', fontWeight: 600, color: theme.inkMuted,
+            letterSpacing: 0,
             whiteSpace: 'nowrap',
           }}>{title}</span>
         </div>
@@ -269,8 +269,8 @@ export function Panel({
       }}>
         {icon && <span style={{ fontSize: theme.fontMd }}>{icon}</span>}
         <span style={{
-          fontSize: theme.fontXs, fontWeight: 700, color: theme.inkMuted,
-          textTransform: 'uppercase', letterSpacing: '.06em',
+          fontSize: theme.fontXs, fontWeight: 600, color: theme.inkMuted,
+          letterSpacing: 0,
         }}>{title}</span>
         {right && <div style={{ marginInlineStart: 'auto' }}>{right}</div>}
       </div>
@@ -328,7 +328,7 @@ export function PageHeader({
           <h1 style={{
             margin: 0,
             fontSize: '22px',
-            fontWeight: 700,
+            fontWeight: 600,
             color: theme.ink,
             letterSpacing: '-.01em',
           }}>{title}</h1>
@@ -369,10 +369,9 @@ export function Stat({
         fontSize: theme.fontXs,
         fontWeight: 600,
         color: theme.inkMuted,
-        textTransform: 'uppercase',
-        letterSpacing: '.05em',
+        letterSpacing: 0,
       }}>{label}</div>
-      <div style={{ fontSize: '20px', fontWeight: 700, color: valueColor }}>{value}</div>
+      <div style={{ fontSize: '20px', fontWeight: 600, color: valueColor }}>{value}</div>
       {hint && (
         <div style={{ fontSize: theme.fontXs, color: theme.inkFaint }}>{hint}</div>
       )}

@@ -126,9 +126,9 @@ export default function PendingJournalPage() {
             </tbody>
             <tfoot>
               <tr>
-                <td colSpan={3} className="text-end" style={{ fontWeight: 700 }}>{t('apprOcean.je_total')}</td>
-                <td className="text-end" style={{ fontWeight: 700 }}><bdi dir="ltr">{fmt(totalDr)}</bdi></td>
-                <td className="text-end" style={{ fontWeight: 700 }}><bdi dir="ltr">{fmt(totalCr)}</bdi></td>
+                <td colSpan={3} className="text-end" style={{ fontWeight: 600 }}>{t('apprOcean.je_total')}</td>
+                <td className="text-end" style={{ fontWeight: 600 }}><bdi dir="ltr">{fmt(totalDr)}</bdi></td>
+                <td className="text-end" style={{ fontWeight: 600 }}><bdi dir="ltr">{fmt(totalCr)}</bdi></td>
               </tr>
             </tfoot>
           </table>

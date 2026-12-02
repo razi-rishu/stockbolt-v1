@@ -416,7 +416,7 @@ export function SmartEntitySearch<T>(props: SmartEntitySearchProps<T>) {
           <div className="max-h-[420px] overflow-y-auto">
             {/* Subtle header label — only shown when there's results context to label */}
             {(isShowingRecent || loading) && (
-              <div className="sticky top-0 z-10 border-b border-border-subtle bg-surface-card px-4 py-2 text-[10px] uppercase tracking-wide text-ink-tertiary">
+              <div className="sticky top-0 z-10 border-b border-border-subtle bg-surface-card px-4 py-2 text-[10px] text-ink-tertiary">
                 {loading ? 'Searching…' : 'Recent'}
               </div>
             )}

@@ -4,26 +4,26 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Primary indigo — aligned with the inventory-wizard sample palette
-        // (Phase 12.30 design-system pass). brand.500 == #6366f1 is the indigo
-        // accent reused inline across primitives.
+        // Primary — Ocean Teal (UI v1.1, unslop pass 2026-12). The violet
+        // scale this replaced was left over from before Ocean Teal, so older
+        // screens still showed purple links, rings and buttons.
         brand: {
-          50: '#F5F3FF',
-          100: '#EDE9FE',
-          200: '#DDD6FE',
-          300: '#C4B5FD',
-          400: '#A78BFA',
-          500: '#7C3AED', // Primary — buttons, active nav, logo (violet-600)
-          600: '#6D28D9',
-          700: '#5B21B6',
-          800: '#4C1D95',
-          900: '#3B0764',
+          50: '#EFFAF8',
+          100: '#D7F4F1',
+          200: '#A8E6DF',
+          300: '#6FD2C8',
+          400: '#2FB5AA',
+          500: '#008F87', // Primary — buttons, active nav (== --sb-primary)
+          600: '#007A73', // text and links on white (5.2:1)
+          700: '#006A65',
+          800: '#005450',
+          900: '#00403D',
         },
         // Surfaces
         // surface.page is a very subtle off-white so cards (#FFFFFF) lift off
         // the page with a hint of elevation. Matches the new dashboard design.
         surface: {
-          page: '#F8FAFC',
+          page: '#F6FAFC',
           card: '#FFFFFF',
           muted: '#F3F4F6', // Nav pill background, search input bg
           subtle: '#F9FAFB',
@@ -54,7 +54,7 @@ export default {
         // KPI accent backgrounds (from dashboard screenshot pastel chips)
         kpi: {
           mint: '#D1FAE5',
-          lavender: '#EDE9FE',
+          lavender: '#E6F0F2',
           peach: '#FED7AA',
           rose: '#FCE7F3',
           slate: '#E5E7EB',

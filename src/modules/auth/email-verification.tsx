@@ -28,7 +28,7 @@ export default function EmailVerificationPage() {
           <path d="M76 80.5l5.5 5.5L93 75" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
 
-        <h2 className="mb-2 text-2xl font-bold text-ink-primary">
+        <h2 className="mb-2 text-2xl font-semibold text-ink-primary">
           {t('auth.verification.title')}
         </h2>
         <p className="text-sm text-ink-secondary">{t('auth.verification.description')}</p>

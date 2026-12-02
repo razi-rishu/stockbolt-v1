@@ -186,7 +186,7 @@ export default function StockLedgerPage() {
                           <td className="px-4 py-2 font-mono" dir="ltr" style={{ textAlign: 'end', color: 'var(--sb-danger)' }}>
                             {isOut ? fmtQty2(row.quantity) : '—'}
                           </td>
-                          <td className="px-4 py-2 font-mono" dir="ltr" style={{ textAlign: 'end', color: 'var(--sb-text)', fontWeight: 700 }}>
+                          <td className="px-4 py-2 font-mono" dir="ltr" style={{ textAlign: 'end', color: 'var(--sb-text)', fontWeight: 600 }}>
                             {fmtQty2(row.running_qty)}
                           </td>
                           <td className="px-4 py-2 font-mono" dir="ltr" style={{ textAlign: 'end', color: 'var(--sb-text-secondary)' }}>
