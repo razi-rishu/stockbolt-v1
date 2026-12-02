@@ -32,7 +32,7 @@ import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
 } from 'recharts';
 import {
-  TrendingUp, CalendarDays,
+  TrendingUp, ShoppingCart, Wallet, Barcode, ArrowDownLeft, ArrowUpRight, CalendarDays,
   FileText, Banknote, Receipt, FileSignature, Truck, Package, ClipboardList, CreditCard,
   AlertTriangle, Box, ChevronRight, Loader2,
 } from 'lucide-react';
@@ -66,15 +66,20 @@ const TEAL = '#008F87';
 const AMBER = '#E08A00';
 
 // ── KPI card ─────────────────────────────────────────────────────────────────
-function KpiCard({ label, value, sub, delta, href }: {
-  label: string; value: string; sub: string; delta: number | null; href: string;
+function KpiCard({ label, value, sub, delta, icon, href }: {
+  label: string; value: string; sub: string; delta: number | null;
+  icon: React.ReactNode; href: string;
 }) {
   const { t } = useTranslation();
   const positive = (delta ?? 0) >= 0;
-  // unslop 2026-12: a stat card is a label, a figure and a change with what it
-  // compares to. No icon tile, sparkline or empty "—" pill.
+  // A stat card is an icon, a label, a figure and a change with what it
+  // compares to. No sparkline or empty "—" pill (unslop 2026-12); the icon
+  // tile came back 2026-12-03 at the owner's request.
   return (
     <Link to={href} className="sb-card sb-dash-kpi">
+      <span className="sb-dash-kpi-top">
+        <span className="sb-dash-ico" aria-hidden="true">{icon}</span>
+      </span>
       <span className="sb-dash-kpi-label">{label}</span>
       <bdi dir="ltr" className="sb-dash-kpi-value">{value}</bdi>
       <span className="sb-dash-kpi-foot">
@@ -330,12 +335,12 @@ export default function DashboardPage() {
 
         {/* ── 3. KPI cards (2 up on a phone, 3 on a tablet, 6 on wide) ───── */}
         <div className="sb-dash-kpis">
-          <KpiCard label={t('dashboardOcean.kpi_sales', { period: periodWord })} value={formatCurrency(ps.sales, currency)} sub={t('dashboard.revenue_excl_tax', { tax: taxName })} delta={dSales} href="/sales/invoices" />
-          <KpiCard label={t('dashboardOcean.kpi_purchases', { period: periodWord })} value={formatCurrency(ps.purchases, currency)} sub={t('dashboard.bills_excl_tax', { tax: taxName })} delta={dPurchases} href="/purchasing/bills" />
-          <KpiCard label={t('dashboardOcean.inventory_value')} value={formatCurrency(data.inventory_value, currency)} sub={t('dashboardOcean.asset_value')} delta={dInventory} href="/reports/stock-valuation" />
-          <KpiCard label={t('dashboardOcean.sku_count')} value={fmtInt(data.sku_count)} sub={t('dashboardOcean.unique_parts')} delta={dSku} href="/products" />
-          <KpiCard label={t('dashboardOcean.receivables')} value={formatCurrency(data.outstanding_ar, currency)} sub={t('dashboardOcean.outstanding')} delta={dAR} href="/reports/ar-aging" />
-          <KpiCard label={t('dashboardOcean.payables')} value={formatCurrency(data.outstanding_ap, currency)} sub={t('dashboardOcean.outstanding')} delta={dAP} href="/reports/ap-aging" />
+          <KpiCard label={t('dashboardOcean.kpi_sales', { period: periodWord })} value={formatCurrency(ps.sales, currency)} sub={t('dashboard.revenue_excl_tax', { tax: taxName })} delta={dSales} icon={<TrendingUp size={18} />} href="/sales/invoices" />
+          <KpiCard label={t('dashboardOcean.kpi_purchases', { period: periodWord })} value={formatCurrency(ps.purchases, currency)} sub={t('dashboard.bills_excl_tax', { tax: taxName })} delta={dPurchases} icon={<ShoppingCart size={18} />} href="/purchasing/bills" />
+          <KpiCard label={t('dashboardOcean.inventory_value')} value={formatCurrency(data.inventory_value, currency)} sub={t('dashboardOcean.asset_value')} delta={dInventory} icon={<Wallet size={18} />} href="/reports/stock-valuation" />
+          <KpiCard label={t('dashboardOcean.sku_count')} value={fmtInt(data.sku_count)} sub={t('dashboardOcean.unique_parts')} delta={dSku} icon={<Barcode size={18} />} href="/products" />
+          <KpiCard label={t('dashboardOcean.receivables')} value={formatCurrency(data.outstanding_ar, currency)} sub={t('dashboardOcean.outstanding')} delta={dAR} icon={<ArrowDownLeft size={18} />} href="/reports/ar-aging" />
+          <KpiCard label={t('dashboardOcean.payables')} value={formatCurrency(data.outstanding_ap, currency)} sub={t('dashboardOcean.outstanding')} delta={dAP} icon={<ArrowUpRight size={18} />} href="/reports/ap-aging" />
         </div>
 
         {/* ── 4. Sales trend + Cash position ─────────────────────────────── */}
