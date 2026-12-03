@@ -1,0 +1,72 @@
+/**
+ * Light / dark theme (dark mode part 1, 2026-12-03).
+ *
+ * The user picks System, Light or Dark; System follows the phone or computer.
+ * The choice is kept per device in localStorage (a convenience, like the
+ * language). The theme is applied as `html.dark` + `data-theme`; the colours
+ * live in src/styles/theme-tokens.css.
+ *
+ * The public website, sign-in and legal pages always stay light: they are
+ * designed and photographed in light, and a visitor has no settings yet.
+ *
+ * index.html runs a tiny copy of applyTheme() before React loads, so a dark
+ * user never sees a white flash. Keep LIGHT_ONLY_EXACT / LIGHT_ONLY_PREFIXES in
+ * step with that script; tests/unit/theme.test.ts checks they match.
+ */
+
+export type ThemePref = 'system' | 'light' | 'dark';
+export type Theme = 'light' | 'dark';
+
+export const THEME_STORAGE_KEY = 'sb-theme';
+
+/** Pages that are always light, matched exactly. */
+export const LIGHT_ONLY_EXACT = ['/', '/contact'];
+/** Pages that are always light, matched as a path prefix. */
+export const LIGHT_ONLY_PREFIXES = [
+  '/landing', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email',
+  '/auth/', '/invite/', '/accept-invite', '/setup', '/legal/', '/terms', '/privacy',
+  '/delete-account', '/refund-policy', '/dev/',
+  // Print pages show the paper exactly as it prints.
+  '/print/', '/print-templates',
+];
+
+export function isLightOnlyPath(path: string): boolean {
+  return LIGHT_ONLY_EXACT.includes(path) || LIGHT_ONLY_PREFIXES.some(p => path.startsWith(p));
+}
+
+export function readThemePref(): ThemePref {
+  try {
+    const v = localStorage.getItem(THEME_STORAGE_KEY);
+    return v === 'light' || v === 'dark' ? v : 'system';
+  } catch {
+    return 'system';
+  }
+}
+
+export function saveThemePref(pref: ThemePref): void {
+  try {
+    if (pref === 'system') localStorage.removeItem(THEME_STORAGE_KEY);
+    else localStorage.setItem(THEME_STORAGE_KEY, pref);
+  } catch {
+    // Private mode or blocked storage: the choice lasts for this visit only.
+  }
+}
+
+export function systemPrefersDark(): boolean {
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+}
+
+export function resolveTheme(pref: ThemePref, path: string): Theme {
+  if (isLightOnlyPath(path)) return 'light';
+  if (pref === 'system') return systemPrefersDark() ? 'dark' : 'light';
+  return pref;
+}
+
+/** Paints the page in the given theme (class, data attribute, browser bar colour). */
+export function applyTheme(theme: Theme): void {
+  const root = document.documentElement;
+  root.classList.toggle('dark', theme === 'dark');
+  root.dataset.theme = theme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#0E1619' : '#008F87');
+}

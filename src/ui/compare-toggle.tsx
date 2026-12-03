@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import type { CompareBasis } from '@/lib/comparative';
 
 const selectCls =
-  'h-8 rounded-lg border border-border-subtle bg-white px-2 text-xs font-semibold text-ink-secondary focus:outline-none focus:ring-2 focus:ring-brand-500';
+  'h-8 rounded-lg border border-border-subtle bg-surface-card px-2 text-xs font-semibold text-ink-secondary focus:outline-none focus:ring-2 focus:ring-brand-500';
 
 export function CompareToggle({
   on, basis, onToggle, onBasis,

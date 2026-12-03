@@ -237,7 +237,7 @@ export default function DesignSystemPage() {
       {/* ── TABLES ───────────────────────────────────────────────────── */}
       <SectionHeader>8 · Tables</SectionHeader>
       <div
-        className="overflow-x-auto bg-white"
+        className="overflow-x-auto bg-surface-card"
         style={{ border: `1px solid ${theme.border}`, borderRadius: '12px', boxShadow: theme.shadowSm }}
       >
         <table className="w-full text-sm">

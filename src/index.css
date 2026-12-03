@@ -1,3 +1,6 @@
+/* Light + dark colour tokens: must load before Tailwind reads them. */
+@import './styles/theme-tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -46,8 +49,19 @@
 .bg-surface-page {
   /* unslop 2026-12: flat page colour (was a lavender-to-sky gradient left
      over from the indigo theme). Same value as --sb-background. */
-  background: #F6FAFC;
+  background: rgb(var(--c-surface-page));
 }
+
+/* ── Theme switch: System / Light / Dark (dark mode part 1, 2026-12-03) ── */
+.sb-theme-options { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: rgb(var(--c-surface-muted)); }
+.sb-theme-option {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--sb-text-secondary); font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer;
+}
+.sb-theme-option:hover { color: var(--sb-text); }
+.sb-theme-option.is-on { background: rgb(var(--c-surface-card)); color: var(--sb-text); box-shadow: 0 1px 2px rgba(13, 25, 53, 0.12); }
+.sb-theme-option:focus-visible { outline: 2px solid var(--sb-primary); outline-offset: 2px; }
 
 /* Reusable frosted container. */
 .glass-card {
@@ -74,7 +88,7 @@
   font-size: 13px;
   font-weight: 600;
   line-height: 1;
-  color: #475569;                       /* slate-600 */
+  color: var(--sb-text-secondary);
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
@@ -83,8 +97,8 @@
   transition: transform .18s cubic-bezier(.2,.7,.3,1), box-shadow .18s ease, color .18s ease, background .18s ease;
 }
 .sb-back-btn:hover {
-  color: #006A65;
-  background: #EFFAF8;
+  color: var(--sb-primary-dark);
+  background: var(--sb-primary-soft);
   box-shadow: var(--glass-shadow-hover);
 }
 .sb-back-btn:active { transform: translateY(0) scale(.98); }
@@ -190,8 +204,8 @@ label.mb-1.block.text-sm.font-medium.text-ink-primary {
 /* ── Vendor-bill / PO / GRN / expense status pills (Tailwind combos) ─── */
 .bg-blue-100.text-blue-700,
 .bg-blue-100.text-blue-800 {
-  background: #EFFAF8 !important;
-  color: #006A65 !important;
+  background: var(--sb-primary-soft) !important;
+  color: var(--sb-primary-dark) !important;
   border: 1px solid #BFE9E4 !important;
   border-radius: 999px;
   padding: 3px 9px;
@@ -212,7 +226,7 @@ label.mb-1.block.text-sm.font-medium.text-ink-primary {
   border-radius: 12px;
   border-color: #e2e8f0;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-  background: #ffffff;
+  background: var(--sb-surface);
 }
 
 /* Inline table header strips */
@@ -281,8 +295,8 @@ tbody.divide-y.divide-slate-100 > tr:hover {
 }
 .bg-purple-100.text-purple-700,
 .bg-violet-100.text-violet-700 {
-  background: #EFFAF8;
-  color: #006A65;
+  background: var(--sb-primary-soft);
+  color: var(--sb-primary-dark);
   border: 1px solid #BFE9E4;
   border-radius: 999px;
   padding: 3px 9px;
@@ -352,7 +366,7 @@ a.text-blue-600.hover\:underline,
   font-size: 13px;
   border: 1px solid #e2e8f0;
   border-radius: 7px;
-  background: #fff;
+  background: var(--sb-surface);
   color: #1e293b;
   outline: none;
   transition: border-color .15s, box-shadow .15s;
@@ -411,7 +425,7 @@ h1.text-xl.font-semibold.text-ink-primary + p.text-sm.text-ink-secondary {
   }
 
   body {
-    background: white !important;
+    background: var(--sb-surface) !important;
     color: black !important;
     font-size: 11pt;
   }
@@ -508,12 +522,12 @@ h1.text-xl.font-semibold.text-ink-primary + p.text-sm.text-ink-secondary {
     gap: 8px 14px;
     margin: 0 0 10px;
     padding: 12px 14px;
-    background: #fff;
+    background: var(--sb-surface);
     border: 1px solid #e5e7eb;
     border-radius: 14px;
     box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
   }
-  html.app-shell table[data-phone-cards] > tfoot > tr { background: #EFFAF8; border-color: #BFE9E4; }
+  html.app-shell table[data-phone-cards] > tfoot > tr { background: var(--sb-primary-soft); border-color: #BFE9E4; }
   html.app-shell table[data-phone-cards] > * > tr > td,
   html.app-shell table[data-phone-cards] > * > tr > th {
     display: block;

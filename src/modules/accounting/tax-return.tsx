@@ -166,7 +166,7 @@ export default function TaxReturnPage() {
                 <button
                   type="button" disabled={!ret} title={t('accounting.tr_export_csv')}
                   onClick={() => downloadCSV(exportRows, exportHeaders, `${exportName}.csv`)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-white px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-border-strong hover:text-ink-primary disabled:pointer-events-none disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-card px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-border-strong hover:text-ink-primary disabled:pointer-events-none disabled:opacity-50"
                 ><FileDown size={14} aria-hidden="true" /> {t('acctOcean.csv')}</button>
                 {canWrite && (
                   <Button size="sm" onClick={() => { setFileResult(null); setReference(''); fileMutation.reset(); setShowFile(true); }} disabled={alreadyFiled || !periodEnded}>

@@ -19,6 +19,7 @@ import { useBackHandler } from '@/navigation/use-back-handler';
 import { usePhoneTables } from './use-phone-tables';
 import { useTranslation } from 'react-i18next';
 import '@/styles/stockbolt-ocean-teal.css';
+import { ThemeOptions } from '@/components/theme/theme-switch';
 
 export interface ShellNavItem { to: string; label: string }
 export interface ShellNavGroup { label?: string; items: ShellNavItem[] }
@@ -320,6 +321,12 @@ function MenuSheet({
               </div>
             );
           })}
+        </div>
+
+        {/* Dark mode part 1 (2026-12-03): System / Light / Dark. */}
+        <div className="sb-menu-card mt-3 p-3">
+          <p className="mb-2 px-1 text-xs text-ink-tertiary">{tr('theme.title')}</p>
+          <ThemeOptions />
         </div>
 
         <div className="sb-menu-card mt-3 overflow-hidden">

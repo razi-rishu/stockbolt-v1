@@ -27,7 +27,7 @@ interface TableProps<T> {
 export function Table<T>({ columns, rows, keyFn, onRowClick, emptyMessage = 'No records found.' }: TableProps<T>) {
   return (
     <div
-      className="overflow-x-auto bg-white"
+      className="overflow-x-auto bg-surface-card"
       style={{
         border: '1px solid #e2e8f0',
         borderRadius: '12px',

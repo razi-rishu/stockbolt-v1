@@ -86,7 +86,7 @@ export default function SalesReturnsPage() {
         <p style={{ padding: '48px 0', textAlign: 'center', fontSize: '13px', color: theme.inkFaint }}>{t('returns.no_sales_returns')}</p>
       ) : (
         <div
-          className="overflow-x-auto bg-white"
+          className="overflow-x-auto bg-surface-card"
           style={{ border: `1px solid ${theme.border}`, borderRadius: '12px', boxShadow: theme.shadowSm }}
         >
           <table className="w-full text-sm">

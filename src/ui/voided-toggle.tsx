@@ -36,7 +36,7 @@ export function VoidedToggle({
       className={
         'inline-flex h-[30px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ' +
         (hideVoided
-          ? 'border-border-subtle bg-white text-ink-secondary hover:border-border-strong hover:text-ink-primary'
+          ? 'border-border-subtle bg-surface-card text-ink-secondary hover:border-border-strong hover:text-ink-primary'
           : 'border-border-strong bg-surface-muted text-ink-primary')
       }
     >

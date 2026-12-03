@@ -8,45 +8,50 @@
  */
 
 export const theme = {
-  // Brand & accent — violet
-  brand: '#7c3aed',          // violet-600
-  brandDeep: '#6d28d9',      // violet-700 (hover / active)
-  brandSoft: '#f5f3ff',      // violet-50 (chip fill / hover bg)
-  brandSoftText: '#5b21b6',  // violet-800 (chip text)
-  brandRing: 'rgba(124,58,237,.10)', // focus ring
-  brandGradient: 'linear-gradient(90deg, #7c3aed, #a78bfa)', // top progress bar
+  // Colours are CSS variables (src/styles/theme-tokens.css) so inline styles
+  // follow light and dark mode (2026-12-03). The brand was still the retired
+  // violet here; it is Ocean Teal like the rest of the app.
+  // Never append hex alpha to these (`${theme.brand}33`): they are var() strings.
+
+  // Brand & accent — Ocean Teal
+  brand: 'var(--sb-primary)',
+  brandDeep: 'var(--sb-primary-hover)',
+  brandSoft: 'var(--sb-primary-soft)',
+  brandSoftText: 'var(--sb-primary-dark)',
+  brandRing: 'rgba(0,143,135,.15)',
+  brandGradient: 'var(--sb-primary)', // flat (unslop: no gradients on chrome)
 
   // Surfaces
-  page:       '#f8fafc',     // slate-50  — page bg
-  card:       '#ffffff',     // surface card
-  muted:      '#f1f5f9',     // slate-100 — hover / chip
-  panelHead:  '#f8fafc',     // slate-50  — panel header strip
+  page:       'var(--sb-background)',
+  card:       'var(--sb-surface)',
+  muted:      'rgb(var(--c-surface-muted))',
+  panelHead:  'rgb(var(--c-surface-subtle))',
 
   // Text
-  ink:        '#1e293b',     // slate-900 (primary text)
-  inkMuted:   '#64748b',     // slate-500 (secondary text / labels)
-  inkFaint:   '#94a3b8',     // slate-400 (placeholder / tertiary)
+  ink:        'var(--sb-text)',
+  inkMuted:   'var(--sb-text-secondary)',
+  inkFaint:   'rgb(var(--c-ink-tertiary))',
 
   // Borders
-  border:     '#e2e8f0',     // slate-200
-  borderStrong: '#cbd5e1',   // slate-300
+  border:     'var(--t-input-border)',
+  borderStrong: 'rgb(var(--c-border-strong))',
 
   // Status
-  success:    '#15803d',
-  successSoft:'#f0fdf4',
-  successBorder:'#bbf7d0',
-  warn:       '#b45309',
-  warnSoft:   '#fffbeb',
-  warnBorder: '#fde68a',
-  danger:     '#dc2626',
-  dangerSoft: '#fef2f2',
-  dangerBorder:'#fecaca',
-  info:       '#1d4ed8',
-  infoSoft:   '#eff6ff',
-  infoBorder: '#bfdbfe',
-  purple:     '#6d28d9',
-  purpleSoft: '#f5f3ff',
-  purpleBorder:'#ddd6fe',
+  success:    'var(--sb-success)',
+  successSoft:'var(--t-success-soft)',
+  successBorder:'var(--t-success-border)',
+  warn:       'var(--t-warn)',
+  warnSoft:   'var(--t-warn-soft)',
+  warnBorder: 'var(--t-warn-border)',
+  danger:     'var(--sb-danger)',
+  dangerSoft: 'var(--t-danger-soft)',
+  dangerBorder:'var(--t-danger-border)',
+  info:       'var(--t-info)',
+  infoSoft:   'var(--t-info-soft)',
+  infoBorder: 'var(--t-info-border)',
+  purple:     'var(--t-purple)',
+  purpleSoft: 'var(--t-purple-soft)',
+  purpleBorder:'var(--t-purple-border)',
 
   // Radii
   radius:     '7px',
@@ -83,7 +88,7 @@ export const inputBaseStyle: React.CSSProperties = {
   fontSize: theme.fontBase,
   border: `1px solid ${theme.border}`,
   borderRadius: theme.radius,
-  background: '#fff',
+  background: 'var(--t-input-bg)',
   color: theme.ink,
   outline: 'none',
   transition: 'border-color .15s, box-shadow .15s',

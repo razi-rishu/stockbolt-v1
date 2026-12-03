@@ -1,70 +1,24 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
+  // dark: variants follow html.dark (src/lib/theme.ts), not the OS directly,
+  // so the user's System / Light / Dark choice wins.
+  darkMode: 'class',
   theme: {
     extend: {
+      // Every colour reads a CSS variable from src/styles/theme-tokens.css, so
+      // the same class works in light and dark (dark mode, 2026-12-03). Light
+      // values: Ocean Teal (UI v1.1, unslop pass 2026-12) — brand-500 #008F87,
+      // surface-page #F6FAFC, card #FFFFFF, ink #111827 / #6B7280 / #9CA3AF.
       colors: {
-        // Primary — Ocean Teal (UI v1.1, unslop pass 2026-12). The violet
-        // scale this replaced was left over from before Ocean Teal, so older
-        // screens still showed purple links, rings and buttons.
-        brand: {
-          50: '#EFFAF8',
-          100: '#D7F4F1',
-          200: '#A8E6DF',
-          300: '#6FD2C8',
-          400: '#2FB5AA',
-          500: '#008F87', // Primary — buttons, active nav (== --sb-primary)
-          600: '#007A73', // text and links on white (5.2:1)
-          700: '#006A65',
-          800: '#005450',
-          900: '#00403D',
-        },
-        // Surfaces
-        // surface.page is a very subtle off-white so cards (#FFFFFF) lift off
-        // the page with a hint of elevation. Matches the new dashboard design.
-        surface: {
-          page: '#F6FAFC',
-          card: '#FFFFFF',
-          muted: '#F3F4F6', // Nav pill background, search input bg
-          subtle: '#F9FAFB',
-        },
-        // Text
-        ink: {
-          primary: '#111827',
-          secondary: '#6B7280',
-          tertiary: '#9CA3AF',
-          inverse: '#FFFFFF',
-        },
-        // Semantic
-        success: {
-          50: '#ECFDF5',
-          500: '#22C55E',
-          600: '#16A34A',
-        },
-        danger: {
-          50: '#FEF2F2',
-          500: '#EF4444',
-          600: '#DC2626',
-        },
-        warning: {
-          50: '#FFFBEB',
-          500: '#F59E0B',
-          600: '#D97706',
-        },
-        // KPI accent backgrounds (from dashboard screenshot pastel chips)
-        kpi: {
-          mint: '#D1FAE5',
-          lavender: '#E6F0F2',
-          peach: '#FED7AA',
-          rose: '#FCE7F3',
-          slate: '#E5E7EB',
-          sky: '#DBEAFE',
-        },
-        // Borders
-        border: {
-          subtle: '#E5E7EB',
-          strong: '#D1D5DB',
-        },
+        brand: { 50: 'rgb(var(--c-brand-50) / <alpha-value>)', 100: 'rgb(var(--c-brand-100) / <alpha-value>)', 200: 'rgb(var(--c-brand-200) / <alpha-value>)', 300: 'rgb(var(--c-brand-300) / <alpha-value>)', 400: 'rgb(var(--c-brand-400) / <alpha-value>)', 500: 'rgb(var(--c-brand-500) / <alpha-value>)', 600: 'rgb(var(--c-brand-600) / <alpha-value>)', 700: 'rgb(var(--c-brand-700) / <alpha-value>)', 800: 'rgb(var(--c-brand-800) / <alpha-value>)', 900: 'rgb(var(--c-brand-900) / <alpha-value>)' },
+        surface: { page: 'rgb(var(--c-surface-page) / <alpha-value>)', card: 'rgb(var(--c-surface-card) / <alpha-value>)', muted: 'rgb(var(--c-surface-muted) / <alpha-value>)', subtle: 'rgb(var(--c-surface-subtle) / <alpha-value>)' },
+        ink: { primary: 'rgb(var(--c-ink-primary) / <alpha-value>)', secondary: 'rgb(var(--c-ink-secondary) / <alpha-value>)', tertiary: 'rgb(var(--c-ink-tertiary) / <alpha-value>)', inverse: 'rgb(var(--c-ink-inverse) / <alpha-value>)' },
+        success: { 50: 'rgb(var(--c-success-50) / <alpha-value>)', 500: 'rgb(var(--c-success-500) / <alpha-value>)', 600: 'rgb(var(--c-success-600) / <alpha-value>)' },
+        danger: { 50: 'rgb(var(--c-danger-50) / <alpha-value>)', 500: 'rgb(var(--c-danger-500) / <alpha-value>)', 600: 'rgb(var(--c-danger-600) / <alpha-value>)' },
+        warning: { 50: 'rgb(var(--c-warning-50) / <alpha-value>)', 500: 'rgb(var(--c-warning-500) / <alpha-value>)', 600: 'rgb(var(--c-warning-600) / <alpha-value>)' },
+        kpi: { mint: 'rgb(var(--c-kpi-mint) / <alpha-value>)', lavender: 'rgb(var(--c-kpi-lavender) / <alpha-value>)', peach: 'rgb(var(--c-kpi-peach) / <alpha-value>)', rose: 'rgb(var(--c-kpi-rose) / <alpha-value>)', slate: 'rgb(var(--c-kpi-slate) / <alpha-value>)', sky: 'rgb(var(--c-kpi-sky) / <alpha-value>)' },
+        border: { subtle: 'rgb(var(--c-border-subtle) / <alpha-value>)', strong: 'rgb(var(--c-border-strong) / <alpha-value>)' },
       },
       fontFamily: {
         sans: ['"SB Currency"', '"Inter"', 'system-ui', 'sans-serif'],

@@ -18,7 +18,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   ({ label, error, options, id, className = '', onFocus, onBlur, ...rest }, ref) => {
     const selectId = id ?? label?.toLowerCase().replace(/\s+/g, '-');
     const [focused, setFocused] = useState(false);
-    const borderColor = error ? '#dc2626' : focused ? '#008F87' : '#e2e8f0';
+    const borderColor = error ? 'var(--sb-danger)' : focused ? 'var(--sb-primary)' : 'var(--t-input-border)';
     return (
       <div className={`flex flex-col gap-1 ${className.includes('w-') ? '' : 'w-full'}`}>
         {label && (
@@ -27,7 +27,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             style={{
               fontSize: '12px',
               fontWeight: 600,
-              color: '#64748b',
+              color: 'var(--sb-text-secondary)',
               letterSpacing: 0,
               display: 'flex',
               gap: '3px',
@@ -35,7 +35,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             }}
           >
             {label}
-            {rest.required && <span style={{ color: '#ef4444' }}>*</span>}
+            {rest.required && <span style={{ color: 'var(--sb-danger)' }}>*</span>}
           </label>
         )}
         <select
@@ -48,8 +48,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             fontSize: '13px',
             border: `1px solid ${borderColor}`,
             borderRadius: '7px',
-            background: '#fff',
-            color: '#1e293b',
+            background: 'var(--t-input-bg)',
+            color: 'var(--sb-text)',
             outline: 'none',
             transition: 'border-color .15s, box-shadow .15s',
             boxShadow: focused ? '0 0 0 3px rgba(0,143,135,.15)' : 'none',
@@ -69,7 +69,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             </option>
           ))}
         </select>
-        {error && <p style={{ fontSize: '12px', color: '#dc2626', margin: 0 }}>{error}</p>}
+        {error && <p style={{ fontSize: '12px', color: 'var(--sb-danger)', margin: 0 }}>{error}</p>}
       </div>
     );
   },

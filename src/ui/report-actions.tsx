@@ -27,7 +27,7 @@ interface ReportActionsProps {
 }
 
 const btn =
-  'sb-ra-btn inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-white px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-border-strong hover:text-ink-primary disabled:pointer-events-none disabled:opacity-50';
+  'sb-ra-btn inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-card px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-border-strong hover:text-ink-primary disabled:pointer-events-none disabled:opacity-50';
 
 export function ReportActions({ rows, headers, filename, disabled }: ReportActionsProps) {
   const { t } = useTranslation();

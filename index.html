@@ -37,6 +37,27 @@
     <meta name="twitter:image" content="https://www.stockbolt.online/og-image.png" />
 
     <!-- Fonts are self-hosted (src/styles/fonts.ts); nothing is loaded from Google. -->
+
+    <!-- Theme before first paint, so a dark-mode user never sees a white flash.
+         A copy of resolveTheme()/applyTheme() in src/lib/theme.ts: keep the
+         two page lists the same (tests/unit/theme.test.ts checks). -->
+    <script>
+      (function () {
+        try {
+          var p = location.pathname;
+          var exact = ['/', '/contact'];
+          var prefixes = ['/landing', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/auth/', '/invite/', '/accept-invite', '/setup', '/legal/', '/terms', '/privacy', '/delete-account', '/refund-policy', '/dev/', '/print/', '/print-templates'];
+          var light = exact.indexOf(p) >= 0 || prefixes.some(function (x) { return p.indexOf(x) === 0; });
+          var pref = null;
+          try { pref = localStorage.getItem('sb-theme'); } catch (e) {}
+          var dark = !light && (pref === 'dark' || (pref !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches));
+          if (dark) {
+            document.documentElement.classList.add('dark');
+            document.documentElement.setAttribute('data-theme', 'dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

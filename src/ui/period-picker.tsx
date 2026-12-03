@@ -46,7 +46,7 @@ function presetLabel(t: (k: string, o?: Record<string, unknown>) => string, key:
 const MENU_W = 172;
 
 const dateField =
-  'h-7 w-full rounded-md border border-border-subtle bg-white px-2 text-xs text-ink-primary outline-none focus:border-brand-400';
+  'h-7 w-full rounded-md border border-border-subtle bg-surface-card px-2 text-xs text-ink-primary outline-none focus:border-brand-400';
 
 /**
  * One row style for every option, so the spacing cannot drift between the
@@ -154,7 +154,7 @@ export function PeriodPicker({
         aria-haspopup="listbox"
         aria-expanded={open}
         title={t('rptOcean.change_period')}
-        className="sb-period-trigger inline-flex h-7 max-w-[220px] items-center gap-1 rounded-md border border-border-subtle bg-white px-2.5 text-xs font-medium text-ink-secondary hover:border-border-strong hover:text-ink-primary"
+        className="sb-period-trigger inline-flex h-7 max-w-[220px] items-center gap-1 rounded-md border border-border-subtle bg-surface-card px-2.5 text-xs font-medium text-ink-secondary hover:border-border-strong hover:text-ink-primary"
       >
         {/* The calendar glyph was decoration: the label already says the
             period, and every one of these sits in a filter bar. */}
@@ -169,7 +169,7 @@ export function PeriodPicker({
           ref={menuRef}
           role="listbox"
           style={{ position: 'fixed', top: pos.top, left: pos.left, width: MENU_W, zIndex: 1000 }}
-          className={`rounded-lg border border-border-subtle bg-white py-1 shadow-md ${inOcean ? 'sb-ocean sb-period-menu' : ''}`}
+          className={`rounded-lg border border-border-subtle bg-surface-card py-1 shadow-md ${inOcean ? 'sb-ocean sb-period-menu' : ''}`}
         >
           {/* All time is a preset like any other, so it is spaced like one.
               The divider that used to follow it made the menu read as three

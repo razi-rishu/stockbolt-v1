@@ -21,7 +21,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ label, error, hint, id, className = '', onFocus, onBlur, ...rest }, ref) => {
     const inputId = id ?? label?.toLowerCase().replace(/\s+/g, '-');
     const [focused, setFocused] = useState(false);
-    const borderColor = error ? '#dc2626' : focused ? '#008F87' : '#e2e8f0';
+    const borderColor = error ? 'var(--sb-danger)' : focused ? 'var(--sb-primary)' : 'var(--t-input-border)';
     return (
       <div className={`flex flex-col gap-1 ${className.includes('w-') ? '' : 'w-full'}`}>
         {label && (
@@ -30,7 +30,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             style={{
               fontSize: '12px',
               fontWeight: 600,
-              color: '#64748b',
+              color: 'var(--sb-text-secondary)',
               letterSpacing: 0,
               display: 'flex',
               gap: '3px',
@@ -38,7 +38,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             }}
           >
             {label}
-            {rest.required && <span style={{ color: '#ef4444' }}>*</span>}
+            {rest.required && <span style={{ color: 'var(--sb-danger)' }}>*</span>}
           </label>
         )}
         <input
@@ -53,8 +53,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             borderRadius: '7px',
             // A disabled field must look locked (same muted surface as Select),
             // or users take a read-only value for an editable one.
-            background: rest.disabled ? '#f3f4f6' : '#fff',
-            color: rest.disabled ? '#6b7280' : '#1e293b',
+            background: rest.disabled ? 'var(--t-input-disabled-bg)' : 'var(--t-input-bg)',
+            color: rest.disabled ? 'rgb(var(--c-ink-secondary))' : 'var(--sb-text)',
             cursor: rest.disabled ? 'not-allowed' : undefined,
             outline: 'none',
             transition: 'border-color .15s, box-shadow .15s',
@@ -64,8 +64,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           onBlur={(e)  => { setFocused(false); onBlur?.(e); }}
           {...rest}
         />
-        {error && <p style={{ fontSize: '12px', color: '#dc2626', margin: 0 }}>{error}</p>}
-        {hint && !error && <p style={{ fontSize: '12px', color: '#94a3b8', margin: 0 }}>{hint}</p>}
+        {error && <p style={{ fontSize: '12px', color: 'var(--sb-danger)', margin: 0 }}>{error}</p>}
+        {hint && !error && <p style={{ fontSize: '12px', color: 'rgb(var(--c-ink-tertiary))', margin: 0 }}>{hint}</p>}
       </div>
     );
   },

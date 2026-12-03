@@ -5926,5 +5926,11 @@
       "employees": "Employees",
       "settings": "Settings"
     }
+  },
+  "theme": {
+    "title": "Appearance",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
   }
 }

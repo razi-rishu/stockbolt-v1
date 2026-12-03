@@ -1,0 +1,235 @@
+/* Colour tokens, light and dark (dark mode part 1, 2026-12-03).
+ *
+ * Tailwind's colours (tailwind.config.js) read these channels, so every
+ * bg-surface-card / text-ink-primary / border-border-subtle class follows the
+ * theme. The --sb-* Ocean Teal variables are re-declared for dark below.
+ *
+ * Dark applies only on screen (html.dark, set by src/lib/theme.ts and the
+ * inline script in index.html). Printing always uses the light values, so
+ * invoices, statements and payslips print on white. Public pages (website,
+ * sign-in, legal) never get html.dark.
+ *
+ * Dark is a deep blue-grey tinted toward the teal, not pure black; the light
+ * end of each scale becomes a dark tint and the dark end becomes light, so a
+ * class like "bg-brand-50 text-brand-700" stays readable in both themes.
+ * Generated table: edit values here and in tailwind.config.js together.
+ */
+:root {
+  color-scheme: light;
+  --c-brand-50: 239 250 248;
+  --c-brand-100: 215 244 241;
+  --c-brand-200: 168 230 223;
+  --c-brand-300: 111 210 200;
+  --c-brand-400: 47 181 170;
+  --c-brand-500: 0 143 135;
+  --c-brand-600: 0 122 115;
+  --c-brand-700: 0 106 101;
+  --c-brand-800: 0 84 80;
+  --c-brand-900: 0 64 61;
+  --c-surface-page: 246 250 252;
+  --c-surface-card: 255 255 255;
+  --c-surface-muted: 243 244 246;
+  --c-surface-subtle: 249 250 251;
+  --c-ink-primary: 17 24 39;
+  --c-ink-secondary: 107 114 128;
+  --c-ink-tertiary: 156 163 175;
+  --c-ink-inverse: 255 255 255;
+  --c-success-50: 236 253 245;
+  --c-success-500: 34 197 94;
+  --c-success-600: 22 163 74;
+  --c-danger-50: 254 242 242;
+  --c-danger-500: 239 68 68;
+  --c-danger-600: 220 38 38;
+  --c-warning-50: 255 251 235;
+  --c-warning-500: 245 158 11;
+  --c-warning-600: 217 119 6;
+  --c-kpi-mint: 209 250 229;
+  --c-kpi-lavender: 230 240 242;
+  --c-kpi-peach: 254 215 170;
+  --c-kpi-rose: 252 231 243;
+  --c-kpi-slate: 229 231 235;
+  --c-kpi-sky: 219 234 254;
+  --c-border-subtle: 229 231 235;
+  --c-border-strong: 209 213 219;
+  --sb-warning-bg: #FEF3C7;
+  /* src/ui/theme.ts status and field colours */
+  --t-success-soft: #f0fdf4;
+  --t-success-border: #bbf7d0;
+  --t-warn: #b45309;
+  --t-warn-soft: #fffbeb;
+  --t-warn-border: #fde68a;
+  --t-danger-soft: #fef2f2;
+  --t-danger-border: #fecaca;
+  --t-info: #1d4ed8;
+  --t-info-soft: #eff6ff;
+  --t-info-border: #bfdbfe;
+  --t-purple: #6d28d9;
+  --t-purple-soft: #f5f3ff;
+  --t-purple-border: #ddd6fe;
+  --t-input-bg: #ffffff;
+  --t-input-disabled-bg: #f3f4f6;
+  --t-input-border: #e2e8f0;
+}
+
+@media screen {
+  html.dark {
+    color-scheme: dark;
+    --c-brand-50: 15 42 41;
+    --c-brand-100: 18 54 52;
+    --c-brand-200: 26 75 71;
+    --c-brand-300: 35 114 107;
+    --c-brand-400: 47 181 170;
+    --c-brand-500: 10 149 140;
+    --c-brand-600: 60 196 185;
+    --c-brand-700: 95 211 200;
+    --c-brand-800: 139 224 216;
+    --c-brand-900: 189 239 234;
+    --c-surface-page: 14 22 25;
+    --c-surface-card: 21 32 36;
+    --c-surface-muted: 28 42 47;
+    --c-surface-subtle: 24 37 42;
+    --c-ink-primary: 230 238 240;
+    --c-ink-secondary: 157 176 182;
+    --c-ink-tertiary: 113 135 142;
+    --c-ink-inverse: 255 255 255;
+    --c-success-50: 15 42 28;
+    --c-success-500: 34 197 94;
+    --c-success-600: 74 222 128;
+    --c-danger-50: 58 23 23;
+    --c-danger-500: 239 68 68;
+    --c-danger-600: 248 113 113;
+    --c-warning-50: 51 38 15;
+    --c-warning-500: 245 158 11;
+    --c-warning-600: 251 191 36;
+    --c-kpi-mint: 18 48 42;
+    --c-kpi-lavender: 26 42 48;
+    --c-kpi-peach: 58 42 24;
+    --c-kpi-rose: 54 32 44;
+    --c-kpi-slate: 34 46 51;
+    --c-kpi-sky: 23 42 61;
+    --c-border-subtle: 38 54 59;
+    --c-border-strong: 51 70 76;
+    --sb-primary: #0A958C;
+    --sb-primary-hover: #0BAA9F;
+    --sb-primary-dark: #5FD3C8;
+    --sb-primary-light: #133A37;
+    --sb-primary-soft: #102B2A;
+    --sb-background: #0E1619;
+    --sb-surface: #152024;
+    --sb-text: #E6EEF0;
+    --sb-text-secondary: #9DB0B6;
+    --sb-border: #26363B;
+    --sb-success: #4ADE80;
+    --sb-success-bg: #11301E;
+    --sb-danger: #F87171;
+    --sb-danger-bg: #3A1717;
+    --sb-warning: #FBBF24;
+    --glass-bg: #152024;
+    --glass-border: #26363B;
+    --sb-warning-bg: #33260F;
+    /* src/ui/theme.ts status and field colours */
+    --t-success-soft: #0F2A1C;
+    --t-success-border: #1E4D33;
+    --t-warn: #FBBF24;
+    --t-warn-soft: #33260F;
+    --t-warn-border: #5C4415;
+    --t-danger-soft: #3A1717;
+    --t-danger-border: #5E2626;
+    --t-info: #93C5FD;
+    --t-info-soft: #172A3D;
+    --t-info-border: #1E3A5F;
+    --t-purple: #C4B5FD;
+    --t-purple-soft: #2A2340;
+    --t-purple-border: #43386B;
+    --t-input-bg: #101B1F;
+    --t-input-disabled-bg: #1C2A2F;
+    --t-input-border: #33464C;
+    --sb-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.25);
+    --glass-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    --glass-shadow-hover: 0 3px 12px rgba(0, 0, 0, 0.4);
+  }
+}
+
+/* Paper stays paper: print previews and document templates shown on screen
+   keep the light colours inside .sb-force-light even when the app is dark.
+   .signature-canvas is the A4 document shown inside every document view. */
+.sb-force-light,
+.signature-canvas {
+  color-scheme: light;
+  --c-brand-50: 239 250 248;
+  --c-brand-100: 215 244 241;
+  --c-brand-200: 168 230 223;
+  --c-brand-300: 111 210 200;
+  --c-brand-400: 47 181 170;
+  --c-brand-500: 0 143 135;
+  --c-brand-600: 0 122 115;
+  --c-brand-700: 0 106 101;
+  --c-brand-800: 0 84 80;
+  --c-brand-900: 0 64 61;
+  --c-surface-page: 246 250 252;
+  --c-surface-card: 255 255 255;
+  --c-surface-muted: 243 244 246;
+  --c-surface-subtle: 249 250 251;
+  --c-ink-primary: 17 24 39;
+  --c-ink-secondary: 107 114 128;
+  --c-ink-tertiary: 156 163 175;
+  --c-ink-inverse: 255 255 255;
+  --c-success-50: 236 253 245;
+  --c-success-500: 34 197 94;
+  --c-success-600: 22 163 74;
+  --c-danger-50: 254 242 242;
+  --c-danger-500: 239 68 68;
+  --c-danger-600: 220 38 38;
+  --c-warning-50: 255 251 235;
+  --c-warning-500: 245 158 11;
+  --c-warning-600: 217 119 6;
+  --c-kpi-mint: 209 250 229;
+  --c-kpi-lavender: 230 240 242;
+  --c-kpi-peach: 254 215 170;
+  --c-kpi-rose: 252 231 243;
+  --c-kpi-slate: 229 231 235;
+  --c-kpi-sky: 219 234 254;
+  --c-border-subtle: 229 231 235;
+  --c-border-strong: 209 213 219;
+  --sb-warning-bg: #FEF3C7;
+  /* src/ui/theme.ts status and field colours */
+  --t-success-soft: #f0fdf4;
+  --t-success-border: #bbf7d0;
+  --t-warn: #b45309;
+  --t-warn-soft: #fffbeb;
+  --t-warn-border: #fde68a;
+  --t-danger-soft: #fef2f2;
+  --t-danger-border: #fecaca;
+  --t-info: #1d4ed8;
+  --t-info-soft: #eff6ff;
+  --t-info-border: #bfdbfe;
+  --t-purple: #6d28d9;
+  --t-purple-soft: #f5f3ff;
+  --t-purple-border: #ddd6fe;
+  --t-input-bg: #ffffff;
+  --t-input-disabled-bg: #f3f4f6;
+  --t-input-border: #e2e8f0;
+  --sb-primary: #008F87;
+  --sb-primary-hover: #00776F;
+  --sb-primary-dark: #006A65;
+  --sb-primary-light: #D7F4F1;
+  --sb-primary-soft: #EFFAF8;
+  --sb-background: #F6FAFC;
+  --sb-surface: #FFFFFF;
+  --sb-text: #0D1935;
+  --sb-text-secondary: #607185;
+  --sb-border: #E1E9ED;
+  --sb-success: #15803D;
+  --sb-success-bg: #DCFCE7;
+  --sb-danger: #DC2626;
+  --sb-danger-bg: #FEE2E2;
+  --sb-warning: #B45309;
+  --glass-bg: #FFFFFF;
+  --glass-border: #E1E9ED;
+  color: #111827;
+}
+
+/* In dark mode the white page floats on the dark app instead of a light desk. */
+@media screen {
+  html.dark .signature-canvas { background: transparent; }
+}

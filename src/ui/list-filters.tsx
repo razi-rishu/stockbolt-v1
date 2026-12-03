@@ -46,7 +46,7 @@ export function ListFilters({
     padding: '7px 10px',
     fontSize: '13px',
     color: theme.ink,
-    background: '#fff',
+    background: 'var(--t-input-bg)',
     outline: 'none',
   };
   const labelStyle: React.CSSProperties = {

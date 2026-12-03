@@ -218,7 +218,7 @@ export function Panel({
         border: `1px solid ${theme.border}`,
         borderRadius: '10px',
         overflow: 'hidden',
-        background: '#fff',
+        background: theme.card,
         minHeight: '50px',
       }}>
         {/* Label chip — left side */}
@@ -392,9 +392,9 @@ export function Button({
 }) {
   const v: Record<string, CSSProperties> = {
     primary:   { background: theme.brand,    color: '#fff',          border: `1px solid ${theme.brand}` },
-    secondary: { background: '#fff',         color: theme.ink,       border: `1px solid ${theme.border}` },
+    secondary: { background: theme.card,     color: theme.ink,       border: `1px solid ${theme.border}` },
     ghost:     { background: 'transparent',  color: theme.inkMuted,  border: '1px solid transparent' },
-    danger:    { background: theme.danger,   color: '#fff',          border: `1px solid ${theme.danger}` },
+    danger:    { background: '#DC2626',      color: '#fff',          border: '1px solid #DC2626' },
   };
   return (
     <button

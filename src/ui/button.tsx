@@ -11,7 +11,7 @@ const base = 'inline-flex items-center justify-center gap-2 font-medium transiti
 // Primary uses brand-600 to match the dashboard's CTAs and FAB.
 const variants = {
   primary: 'bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800',
-  secondary: 'border border-border-strong text-ink-primary bg-white hover:bg-surface-subtle',
+  secondary: 'border border-border-strong text-ink-primary bg-surface-card hover:bg-surface-subtle',
   ghost: 'text-ink-secondary hover:bg-surface-muted hover:text-ink-primary',
   danger: 'bg-danger-500 text-white hover:bg-danger-600',
 };

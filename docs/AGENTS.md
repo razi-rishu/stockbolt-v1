@@ -373,7 +373,7 @@ When stopping, your response template:
 ### 7.1 — UI Rules
 
 - Use Tailwind for styling. Use the design tokens defined in `tailwind.config.js`.
-- **Color palette is locked** (light theme, **Ocean Teal** primary — approved as UI v1.1, 2026-11; the earlier indigo/violet palette is retired). Do not introduce new accent colors without approval. Tailwind token names in parentheses.
+- **Color palette is locked** (light theme with an optional dark theme, **Ocean Teal** primary — approved as UI v1.1, 2026-11; the earlier indigo/violet palette is retired). Do not introduce new accent colors without approval. Tailwind token names in parentheses.
   - Primary teal: `#008F87` (`brand-500`, CSS `--sb-primary`) — buttons, active nav, selection. Text and links on white use `brand-600` `#007A73`
   - Brand scale: `brand-50`…`brand-900` (teal) for hover/pressed/disabled states. No hue gradients, glows or glass on chrome (unslop pass, 2026-12)
   - Page background: `#F6FAFC` (`surface-page`, CSS `--sb-background`), flat
@@ -385,6 +385,10 @@ When stopping, your response template:
   - Text tertiary: `#9CA3AF` (`ink-tertiary`)
   - Success: `#22C55E` (`success-500`); Danger: `#EF4444` (`danger-500`); Warning: `#F59E0B` (`warning-500`)
   - KPI accent backgrounds (pastel): `kpi-mint`, `kpi-lavender`, `kpi-peach`, `kpi-rose`, `kpi-slate`, `kpi-sky`
+- **Dark theme** (approved 2026-12-03). The user picks System / Light / Dark (top bar, and Menu in the Android app); System follows the device. Every colour above is a CSS variable in `src/styles/theme-tokens.css` with a light and a dark value, and Tailwind classes read those variables, so **use the tokens (`bg-surface-card`, `text-ink-primary`, `var(--sb-text)`, `theme.*` from `src/ui/theme.ts`), never a fixed hex or `bg-white`** in app screens.
+  - Dark values: page `#0E1619`, card `#152024`, muted `#1C2A2F`, text `#E6EEF0` / `#9DB0B6` / `#71878E`, border `#26363B`, primary `#0A958C` — a teal-tinted blue-grey, never pure black
+  - Always light: printing (dark applies on screen only), print pages, the document paper inside views (`.signature-canvas`), and the public website, sign-in and legal pages (`src/lib/theme.ts`)
+  - White text sits on a fixed strong colour (`#DC2626` for danger buttons), because the dark `--sb-danger` is a light red meant for text
 - **Shape language is locked.** Buttons and inputs use `rounded-pill` (full pill, `9999px`). Cards use `rounded-card` (`16px`).
 - Typography: **Inter** for Latin (CSS `--sb-font`, self-hosted, with the SB Currency font for currency signs), **Tajawal** for Arabic. Weights 400–600 only; sentence case labels, no uppercase tracked labels.
 - Every UI string goes through i18n. Never hardcode user-facing English. (Internal labels in JSDoc are fine.)

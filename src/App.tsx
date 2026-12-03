@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { ThemeController } from '@/components/theme/theme-controller';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
 import { useAuthInit } from '@/hooks/use-auth-init';
 import { useAuthStore } from '@/store/auth';
@@ -279,6 +280,8 @@ function AppRoutes() {
       <UnsavedNavGuard />
       {/* phase143 — company currency display (code / symbol), app-wide incl. print. */}
       <CurrencyDisplaySync />
+      {/* Dark mode: System / Light / Dark; public pages stay light. */}
+      <ThemeController />
       {/* Android app only — hardware Back closes dialogs, then navigates back. */}
       {isNative() && <BackButtonHandler />}
       {isNative() && <NativeBridge />}

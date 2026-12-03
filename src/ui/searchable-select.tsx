@@ -210,7 +210,7 @@ export function SearchableSelect({
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Search…"
-              className="w-full rounded border border-border-strong bg-white px-2 py-1 text-xs text-ink-primary focus:border-brand-500 focus:outline-none"
+              className="w-full rounded border border-border-strong bg-surface-card px-2 py-1 text-xs text-ink-primary focus:border-brand-500 focus:outline-none"
             />
           </div>
           <ul ref={listRef} className="max-h-48 overflow-y-auto py-1">

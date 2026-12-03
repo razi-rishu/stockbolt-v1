@@ -19,6 +19,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/auth';
 import { getAdapter } from '@/data/index';
 import { LanguageToggle } from '@/components/language-toggle';
+import { ThemeMenuButton } from '@/components/theme/theme-switch';
 import { hasPerm, type Permission } from '@/lib/permissions';
 import { navLinkEnabled } from '@/core/global-config';
 import { useEnabledModules } from '@/hooks/use-enabled-modules';
@@ -822,6 +823,7 @@ export function AppLayout({ children }: AppLayoutProps) {
 
           <div className="ms-auto flex items-center gap-1.5">
             <LanguageToggle />
+            <ThemeMenuButton />
             <NotificationsBell />
             {/* Hidden on phones to fit the bar — Settings stays in the menu drawer and user menu. */}
             <Link

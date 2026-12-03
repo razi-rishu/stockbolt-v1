@@ -21,7 +21,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           ref={ref}
           id={areaId}
           rows={3}
-          className={`w-full rounded-card border bg-surface-subtle px-4 py-2.5 text-sm text-ink-primary placeholder:text-ink-tertiary focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 resize-y ${
+          className={`w-full rounded-card border bg-surface-subtle px-4 py-2.5 text-sm text-ink-primary placeholder:text-ink-tertiary focus:border-brand-500 focus:bg-surface-card focus:outline-none focus:ring-2 focus:ring-brand-500/20 resize-y ${
             error ? 'border-danger-500' : 'border-border-strong'
           } ${className}`}
           {...rest}
