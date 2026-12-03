@@ -123,7 +123,7 @@ export function ProductStockTab({
         <div className="sb-exp-kpi">
           <div className="sb-exp-kpi-txt">
             <span className="sb-exp-kpi-label">{t('prodOcean.received')}</span>
-            <bdi dir="ltr" className="sb-exp-kpi-val" style={{ color: '#067647' }}>+{fmtQty2(stats.totalIn)}</bdi>
+            <bdi dir="ltr" className="sb-exp-kpi-val" style={{ color: 'var(--sb-success)' }}>+{fmtQty2(stats.totalIn)}</bdi>
             <span className="sb-exp-kpi-sub">{t('prodOcean.received_sub')}</span>
           </div>
         </div>

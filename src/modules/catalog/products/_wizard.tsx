@@ -563,7 +563,7 @@ function Step1({
 
         <label style={{
           display: 'flex', alignItems: 'center', gap: '8px',
-          fontSize: '13px', color: '#475569', cursor: 'pointer',
+          fontSize: '13px', color: 'var(--sb-text-secondary)', cursor: 'pointer',
         }}>
           <input
             type="checkbox"
@@ -605,8 +605,8 @@ function Step2({
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '10px' }}>
           {[
             { label: t('pwOcean.selling_price'), value: `${ccyLabel(companyCurrency)} ${selling.toFixed(2)}`, color: 'var(--sb-primary-dark)' },
-            { label: t('pwOcean.gross_margin'),  value: `${margin}%`, color: (margin as number) > 20 ? '#067647' : '#B45309' },
-            { label: t('pwOcean.markup'),        value: `${markup}%`, color: '#0369A1' },
+            { label: t('pwOcean.gross_margin'),  value: `${margin}%`, color: (margin as number) > 20 ? 'var(--sb-success)' : 'var(--t-warn)' },
+            { label: t('pwOcean.markup'),        value: `${markup}%`, color: 'var(--t-info)' },
           ].map((s) => (
             <div key={s.label} className="sb-card sb-pw-stat">
               <div className="sb-pw-stat-label">{s.label}</div>

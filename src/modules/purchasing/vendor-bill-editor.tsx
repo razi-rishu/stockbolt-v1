@@ -1001,7 +1001,7 @@ export default function VendorBillEditorPage() {
                 onClick={() => { setPricesInclusive(v => !v); setDirty(true); }}
                 style={{
                   width: '36px', height: '20px', borderRadius: '999px', cursor: 'pointer',
-                  background: pricesInclusive ? 'var(--sb-primary)' : '#cbd5e1',
+                  background: pricesInclusive ? 'var(--sb-primary)' : 'rgb(var(--c-border-strong))',
                   position: 'relative', transition: 'background 0.2s',
                 }}
               >
@@ -1009,7 +1009,7 @@ export default function VendorBillEditorPage() {
                   position: 'absolute', top: '2px',
                   left: pricesInclusive ? '18px' : '2px',
                   width: '16px', height: '16px', borderRadius: '50%',
-                  background: '#fff', transition: 'left 0.2s',
+                  background: 'var(--sb-surface)', transition: 'left 0.2s',
                   boxShadow: '0 1px 2px rgba(0,0,0,.2)',
                 }} />
               </div>

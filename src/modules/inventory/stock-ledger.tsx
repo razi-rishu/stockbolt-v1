@@ -180,7 +180,7 @@ export default function StockLedgerPage() {
                                   className="text-brand-600 hover:underline" />
                               : <span style={{ color: 'var(--sb-text-secondary)' }}>{'—'}</span>}
                           </td>
-                          <td className="px-4 py-2 font-mono" dir="ltr" style={{ textAlign: 'end', color: '#067647' }}>
+                          <td className="px-4 py-2 font-mono" dir="ltr" style={{ textAlign: 'end', color: 'var(--sb-success)' }}>
                             {isIn ? fmtQty2(row.quantity) : '—'}
                           </td>
                           <td className="px-4 py-2 font-mono" dir="ltr" style={{ textAlign: 'end', color: 'var(--sb-danger)' }}>

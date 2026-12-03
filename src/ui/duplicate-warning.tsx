@@ -28,7 +28,7 @@ export function DuplicateWarning({
 
   const blocking = hits.some(h => h.blocking);
   const tone = blocking
-    ? { bg: theme.dangerSoft, border: '#fecaca', text: theme.danger }
+    ? { bg: theme.dangerSoft, border: 'var(--t-danger-border)', text: theme.danger }
     : { bg: theme.warnSoft,   border: theme.warnBorder, text: theme.warn };
 
   return (

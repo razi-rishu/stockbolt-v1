@@ -29,21 +29,21 @@ export function Table<T>({ columns, rows, keyFn, onRowClick, emptyMessage = 'No 
     <div
       className="overflow-x-auto bg-surface-card"
       style={{
-        border: '1px solid #e2e8f0',
+        border: '1px solid var(--sb-border)',
         borderRadius: '12px',
         boxShadow: '0 1px 2px rgba(15,23,42,.04)',
       }}
     >
       <table className="w-full text-sm">
         <thead>
-          <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
+          <tr style={{ background: 'rgb(var(--c-surface-subtle))', borderBottom: '1px solid var(--sb-border)' }}>
             {columns.map((col) => (
               <th
                 key={col.key}
                 className="px-4 py-3 font-semibold"
                 style={{
                   fontSize: '11px',
-                  color: '#64748b',
+                  color: 'var(--sb-text-secondary)',
                   letterSpacing: 0,
                   textAlign: col.align === 'end' ? 'end' : col.align === 'center' ? 'center' : 'start',
                   width: col.width,
@@ -58,7 +58,7 @@ export function Table<T>({ columns, rows, keyFn, onRowClick, emptyMessage = 'No 
         <tbody>
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={columns.length} className="px-4 py-10 text-center" style={{ color: '#94a3b8', fontSize: '13px' }}>
+              <td colSpan={columns.length} className="px-4 py-10 text-center" style={{ color: 'rgb(var(--c-ink-tertiary))', fontSize: '13px' }}>
                 {emptyMessage}
               </td>
             </tr>
@@ -84,7 +84,7 @@ export function Table<T>({ columns, rows, keyFn, onRowClick, emptyMessage = 'No 
                     key={col.key}
                     className="px-4 py-3"
                     style={{
-                      color: '#1e293b',
+                      color: 'var(--sb-text)',
                       fontSize: '13px',
                       textAlign: col.align === 'end' ? 'end' : col.align === 'center' ? 'center' : 'start',
                     }}

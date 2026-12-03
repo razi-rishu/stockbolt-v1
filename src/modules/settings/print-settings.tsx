@@ -342,7 +342,7 @@ export default function PrintSettingsPage() {
                     const active = tpl.settings.layout !== 'elegant' && tpl.template_style === style;
                     return (
                       <button key={style} type="button" onClick={() => chooseStyle(style)} className="rounded-card border p-3 text-start transition"
-                        style={{ borderColor: active ? preset.defaultColors.accent : '#e2e8f0', boxShadow: active ? `0 0 0 2px ${preset.defaultColors.accent}` : 'none', background: active ? '#fff' : 'transparent' }}>
+                        style={{ borderColor: active ? preset.defaultColors.accent : 'var(--sb-border)', boxShadow: active ? `0 0 0 2px ${preset.defaultColors.accent}` : 'none', background: active ? '#fff' : 'transparent' }}>
                         <div style={{ display: 'flex', gap: 4, marginBottom: 6 }}>
                           {[preset.defaultColors.primary, preset.defaultColors.accent, preset.defaultColors.secondary].map((c, i) => (
                             <span key={i} style={{ width: 14, height: 14, borderRadius: 3, background: c, border: '1px solid rgba(0,0,0,.08)' }} />
@@ -357,7 +357,7 @@ export default function PrintSettingsPage() {
                     const active = tpl.settings.layout === 'elegant';
                     return (
                       <button type="button" onClick={chooseElegant} className="rounded-card border p-3 text-start transition"
-                        style={{ borderColor: active ? ELEGANT_COLORS.accent : '#e2e8f0', boxShadow: active ? `0 0 0 2px ${ELEGANT_COLORS.accent}` : 'none', background: active ? '#fff' : 'transparent' }}>
+                        style={{ borderColor: active ? ELEGANT_COLORS.accent : 'var(--sb-border)', boxShadow: active ? `0 0 0 2px ${ELEGANT_COLORS.accent}` : 'none', background: active ? '#fff' : 'transparent' }}>
                         <div style={{ display: 'flex', gap: 4, marginBottom: 6 }}>
                           {[ELEGANT_COLORS.primary, ELEGANT_COLORS.accent, ELEGANT_COLORS.secondary].map((c, i) => (
                             <span key={i} style={{ width: 14, height: 14, borderRadius: 3, background: c, border: '1px solid rgba(0,0,0,.08)' }} />
@@ -376,7 +376,7 @@ export default function PrintSettingsPage() {
                   <h2 className="sb-print-h2">{t('settingsPages.print.elegant_layout')}</h2>
                   <p className="sb-print-hint">{t('settingsPages.print.elegant_hint')}</p>
                   <div className="flex flex-wrap items-center gap-4">
-                    <div style={{ width: 120, height: 84, border: `1px dashed ${theme.border}`, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', background: '#fff' }}>
+                    <div style={{ width: 120, height: 84, border: `1px dashed ${theme.border}`, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', background: '#fff' /* logo / signature preview stays white */ }}>
                       {tpl.settings.heroImageUrl
                         ? <img src={tpl.settings.heroImageUrl} alt="header" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                         : <span className="px-1 text-center text-[11px] text-ink-tertiary">{t('settingsPages.print.no_hero')}</span>}
@@ -448,7 +448,7 @@ export default function PrintSettingsPage() {
                 <h2 className="sb-print-h2">{t('settingsPages.print.logo')}</h2>
                 <p className="sb-print-hint">{t('settingsPages.print.logo_hint')} <button type="button" className="sb-row-link text-brand-600" style={{ minHeight: 0, padding: 0 }} onClick={() => navigate('/settings/company')}>{t('settingsNav.items.company.title')}</button></p>
                 <div className="flex items-center gap-4">
-                  <div style={{ width: 96, height: 64, border: `1px dashed ${theme.border}`, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', background: '#fff' }}>
+                  <div style={{ width: 96, height: 64, border: `1px dashed ${theme.border}`, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', background: '#fff' /* logo / signature preview stays white */ }}>
                     {company?.logo_url
                       ? <img src={company.logo_url} alt="logo" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
                       : <span className="text-[11px] text-ink-tertiary">{t('settingsPages.print.no_logo')}</span>}
@@ -465,7 +465,7 @@ export default function PrintSettingsPage() {
                 <h2 className="sb-print-h2">{t('settingsPages.print.letterhead')}</h2>
                 <p className="sb-print-hint">{t('settingsPages.print.letterhead_hint')}</p>
                 <div className="flex flex-wrap items-center gap-4">
-                  <div style={{ width: 84, height: 119, border: `1px dashed ${theme.border}`, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', background: '#fff' }}>
+                  <div style={{ width: 84, height: 119, border: `1px dashed ${theme.border}`, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', background: '#fff' /* logo / signature preview stays white */ }}>
                     {tpl.settings.letterheadUrl
                       ? <img src={tpl.settings.letterheadUrl} alt="letterhead" style={{ width: '100%', height: '100%', objectFit: 'fill' }} />
                       : <span className="px-1 text-center text-[11px] text-ink-tertiary">{t('settingsPages.print.no_letterhead')}</span>}
@@ -567,7 +567,7 @@ export default function PrintSettingsPage() {
                   <span className="sb-print-label" style={{ margin: 0 }}>{t('settingsPages.print.live_preview')}</span>
                   <span className="rounded-pill bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand-700">{tpl.name}</span>
                 </div>
-                <div style={{ border: `1px solid ${theme.border}`, borderRadius: 10, overflow: 'hidden', background: '#F8FAFC', height: 660 }}>
+                <div style={{ border: `1px solid ${theme.border}`, borderRadius: 10, overflow: 'hidden', background: 'rgb(var(--c-surface-subtle))', height: 660 }}>
                   <div style={{ transform: 'scale(0.54)', transformOrigin: 'top left', width: '210mm' }}>
                     <ConfigurableDocTemplate data={{
                       ...SAMPLE_TAX_INVOICE,

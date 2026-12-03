@@ -244,7 +244,7 @@ export default function AdjustmentEditorPage() {
         <div className="sb-exp-kpi">
           <div className="sb-exp-kpi-txt">
             <span className="sb-exp-kpi-label">{t('inventory.total_gain')}</span>
-            <bdi dir="ltr" className="sb-exp-kpi-val" style={{ color: '#067647' }}>{fmt(totals.gain)}</bdi>
+            <bdi dir="ltr" className="sb-exp-kpi-val" style={{ color: 'var(--sb-success)' }}>{fmt(totals.gain)}</bdi>
           </div>
         </div>
         <div className="sb-exp-kpi">
@@ -256,7 +256,7 @@ export default function AdjustmentEditorPage() {
         <div className="sb-exp-kpi">
           <div className="sb-exp-kpi-txt">
             <span className="sb-exp-kpi-label">{t('inventory.net_change')}</span>
-            <bdi dir="ltr" className="sb-exp-kpi-val" style={{ color: totals.net >= 0 ? '#067647' : 'var(--sb-danger)' }}>
+            <bdi dir="ltr" className="sb-exp-kpi-val" style={{ color: totals.net >= 0 ? 'var(--sb-success)' : 'var(--sb-danger)' }}>
               {totals.net > 0 ? '+' : ''}{totals.net}
             </bdi>
           </div>

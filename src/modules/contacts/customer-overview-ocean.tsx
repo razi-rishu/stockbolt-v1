@@ -181,10 +181,10 @@ export function CustomerOverviewOcean(p: CustomerOverviewOceanProps) {
   const net = p.outstandingTotal - p.advanceCredit;
 
   const agingSegs = [
-    { key: 'current', label: t('customer360.aging_current'), value: p.aging.current,  color: '#15803D' },
+    { key: 'current', label: t('customer360.aging_current'), value: p.aging.current,  color: 'var(--sb-success)' },
     { key: '31-60',   label: '31–60',                         value: p.aging.d31_60,   color: '#EAB308' },
     { key: '61-90',   label: '61–90',                         value: p.aging.d61_90,   color: '#F97316' },
-    { key: '90+',     label: '90+',                           value: p.aging.d90_plus, color: '#DC2626' },
+    { key: '90+',     label: '90+',                           value: p.aging.d90_plus, color: 'var(--sb-danger)' },
   ];
 
   return (

@@ -50,7 +50,7 @@ function monthLabel(yyyymm: string, locale: string) {
 
 const TEAL = '#008F87';
 const SLATE = '#94A3B8';
-const TOOLTIP = { borderRadius: 12, border: '1px solid #E1E9ED', fontSize: 12, boxShadow: '0 6px 18px rgba(13,25,53,.08)' };
+const TOOLTIP = { borderRadius: 12, border: '1px solid var(--sb-border)', fontSize: 12, boxShadow: '0 6px 18px rgba(13,25,53,.08)' };
 
 // ── Card shell ───────────────────────────────────────────────────────────
 function Card({ icon, title, hint, children, right }: {

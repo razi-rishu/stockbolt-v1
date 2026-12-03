@@ -382,13 +382,13 @@ export default function SalesReturnEditorPage() {
           style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}
         >
           <BackButton to="/sales/returns" label={t('returns.sales_returns_title') || 'Sales Returns'} />
-          <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 600, color: '#1e293b', letterSpacing: '-.01em' }}>
+          <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 600, color: 'var(--sb-text)', letterSpacing: '-.01em' }}>
             {existing.return_number}
           </h1>
           <span style={{
             display: 'inline-block', padding: '3px 9px', borderRadius: '999px',
             fontSize: '11px', fontWeight: 600, textTransform: 'capitalize',
-            background: '#f1f5f9', color: '#64748b', border: '1px solid #e2e8f0',
+            background: 'rgb(var(--c-surface-muted))', color: 'var(--sb-text-secondary)', border: '1px solid var(--sb-border)',
           }}>{existing.status}</span>
           <div style={{ marginInlineStart: 'auto', display: 'flex', gap: '8px' }}>
             {isDraft && existing?.id && (
@@ -443,7 +443,7 @@ export default function SalesReturnEditorPage() {
           </div>
         </div>
         {(confirmMutation.error || voidMutation.error || deleteMutation.error) && (
-          <div data-print-hide style={{ color: '#b91c1c', fontSize: '13px', padding: '10px 14px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '10px' }}>
+          <div data-print-hide style={{ color: 'var(--sb-danger)', fontSize: '13px', padding: '10px 14px', background: 'var(--t-danger-soft)', border: '1px solid var(--t-danger-border)', borderRadius: '10px' }}>
             {String((confirmMutation.error as Error)?.message || (voidMutation.error as Error)?.message || (deleteMutation.error as Error)?.message || confirmMutation.error || voidMutation.error || deleteMutation.error)}
           </div>
         )}

@@ -467,7 +467,7 @@ export default function ProductDetailPage() {
 
             {/* Purchase */}
             <div style={S.card}>
-              <div style={{ ...S.head, background: '#ECFDF3', color: '#067647' }}>
+              <div style={{ ...S.head, background: 'var(--t-success-soft)', color: 'var(--sb-success)' }}>
                 {t('prodOcean.sec_purchase')}
               </div>
               <div style={S.body}>

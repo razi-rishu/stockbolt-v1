@@ -9,62 +9,68 @@ import { useTranslation } from 'react-i18next';
  *   <StatusBadge status={row.status} />
  */
 
-const palette: Record<string, { bg: string; text: string; border: string; dot: string; label?: string }> = {
+type Tone = 'neutral' | 'success' | 'warn' | 'danger' | 'info';
+
+// Each tone is a set of CSS variables with light and dark values
+// (src/styles/theme-tokens.css, --st-*). A status maps to a tone, plus an
+// optional English fallback label.
+const palette: Record<string, Tone | [Tone, string]> = {
   // Document lifecycle
-  draft:     { bg: '#f4f4f5', text: '#71717a', border: '#d4d4d8', dot: '#a1a1aa' },
-  confirmed: { bg: '#f0fdf4', text: '#15803d', border: '#bbf7d0', dot: '#16a34a' },
-  posted:    { bg: '#f0fdf4', text: '#15803d', border: '#bbf7d0', dot: '#16a34a' },
-  approved:  { bg: '#f0fdf4', text: '#15803d', border: '#bbf7d0', dot: '#16a34a' },
-  received:  { bg: '#f0fdf4', text: '#15803d', border: '#bbf7d0', dot: '#16a34a' },
-  void:      { bg: '#f4f4f5', text: '#71717a', border: '#d4d4d8', dot: '#a1a1aa' },
-  voided:    { bg: '#f4f4f5', text: '#71717a', border: '#d4d4d8', dot: '#a1a1aa' },
-  cancelled: { bg: '#f4f4f5', text: '#71717a', border: '#d4d4d8', dot: '#a1a1aa' },
+  draft:     'neutral',
+  confirmed: 'success',
+  posted:    'success',
+  approved:  'success',
+  received:  'success',
+  void:      'neutral',
+  voided:    'neutral',
+  cancelled: 'neutral',
 
   // Payment states
-  paid:      { bg: '#f0fdf4', text: '#15803d', border: '#bbf7d0', dot: '#16a34a' },
-  partial:   { bg: '#fffbeb', text: '#b45309', border: '#fde68a', dot: '#d97706' },
-  overdue:   { bg: '#fff1f2', text: '#be123c', border: '#fecdd3', dot: '#be123c' },
-  unpaid:    { bg: '#eff6ff', text: '#1d4ed8', border: '#bfdbfe', dot: '#2563eb' },
+  paid:      'success',
+  partial:   'warn',
+  overdue:   'danger',
+  unpaid:    'info',
 
   // Inventory / purchasing
-  open:      { bg: '#eff6ff', text: '#1d4ed8', border: '#bfdbfe', dot: '#2563eb' },
-  closed:    { bg: '#f0fdf4', text: '#15803d', border: '#bbf7d0', dot: '#16a34a' },
-  pending:   { bg: '#fffbeb', text: '#b45309', border: '#fde68a', dot: '#d97706' },
-  partial_received: { bg: '#fffbeb', text: '#b45309', border: '#fde68a', dot: '#d97706', label: 'Partial' },
+  open:      'info',
+  closed:    'success',
+  pending:   'warn',
+  partial_received: ['warn', 'Partial'],
 
   // Banking
-  reconciled:   { bg: '#f0fdf4', text: '#15803d', border: '#bbf7d0', dot: '#16a34a' },
-  unreconciled: { bg: '#fffbeb', text: '#b45309', border: '#fde68a', dot: '#d97706' },
-  cleared:      { bg: '#f0fdf4', text: '#15803d', border: '#bbf7d0', dot: '#16a34a' },
-  bounced:      { bg: '#fff1f2', text: '#be123c', border: '#fecdd3', dot: '#be123c' },
+  reconciled:   'success',
+  unreconciled: 'warn',
+  cleared:      'success',
+  bounced:      'danger',
 
   // Projects / jobs (phase104)
-  planned:   { bg: '#eff6ff', text: '#1d4ed8', border: '#bfdbfe', dot: '#2563eb' },
-  completed: { bg: '#f0fdf4', text: '#15803d', border: '#bbf7d0', dot: '#16a34a' },
+  planned:   'info',
+  completed: 'success',
 
   // Boolean-ish
-  active:   { bg: '#f0fdf4', text: '#15803d', border: '#bbf7d0', dot: '#16a34a' },
-  inactive: { bg: '#f4f4f5', text: '#71717a', border: '#d4d4d8', dot: '#a1a1aa' },
+  active:   'success',
+  inactive: 'neutral',
 };
 
-const DEFAULT = { bg: '#f4f4f5', text: '#71717a', border: '#d4d4d8', dot: '#a1a1aa' };
+const DEFAULT: Tone = 'neutral';
 
 export function StatusBadge({ status }: { status: string }) {
   const { t } = useTranslation();
   const key = (status ?? '').toLowerCase().replace(/\s+/g, '_');
-  const p = palette[key] ?? DEFAULT;
+  const entry = palette[key] ?? DEFAULT;
+  const [tone, fixedLabel] = Array.isArray(entry) ? entry : [entry, undefined];
   // English label stays the fallback; `docStatus.<key>` translates it.
-  const fallback = p.label ?? (status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, ' '));
+  const fallback = fixedLabel ?? (status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, ' '));
   const label = t(`docStatus.${key}`, { defaultValue: fallback });
   return (
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: '5px',
       padding: '3px 9px', borderRadius: '999px',
       fontSize: '11px', fontWeight: 600,
-      background: p.bg, color: p.text, border: `1px solid ${p.border}`,
+      background: `var(--st-${tone}-bg)`, color: `var(--st-${tone}-text)`, border: `1px solid var(--st-${tone}-border)`,
       whiteSpace: 'nowrap',
     }}>
-      <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: p.dot, flexShrink: 0 }} />
+      <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: `var(--st-${tone}-dot)`, flexShrink: 0 }} />
       {label}
     </span>
   );

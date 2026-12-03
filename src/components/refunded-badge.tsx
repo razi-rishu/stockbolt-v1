@@ -106,7 +106,7 @@ export function RefundedPill({
       style={{
         display: 'inline-block', padding: '3px 9px', borderRadius: '999px',
         fontSize: '11px', fontWeight: 600, letterSpacing: 0,
-        background: '#d1fae5', color: '#065f46', border: '1px solid #a7f3d0',
+        background: 'var(--t-success-soft)', color: 'var(--sb-success)', border: '1px solid var(--t-success-border)',
       }}
     >
       {t('refund.refunded_pill')}

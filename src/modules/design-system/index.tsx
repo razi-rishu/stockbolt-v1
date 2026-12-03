@@ -199,14 +199,14 @@ export default function DesignSystemPage() {
           Document-status pills (used on invoice, payment, quote, return tables)
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-          <PillRow label="draft"     tone={{ bg: '#fffbeb', text: '#b45309', border: '#fde68a' }} />
-          <PillRow label="sent"      tone={{ bg: '#eff6ff', text: '#1d4ed8', border: '#bfdbfe' }} />
-          <PillRow label="confirmed" tone={{ bg: '#f0fdf4', text: '#15803d', border: '#bbf7d0' }} />
-          <PillRow label="partial"   tone={{ bg: '#fffbeb', text: '#b45309', border: '#fde68a' }} />
+          <PillRow label="draft"     tone={{ bg: 'var(--t-warn-soft)', text: 'var(--t-warn)', border: 'var(--t-warn-border)' }} />
+          <PillRow label="sent"      tone={{ bg: 'var(--t-info-soft)', text: 'var(--t-info)', border: 'var(--t-info-border)' }} />
+          <PillRow label="confirmed" tone={{ bg: 'var(--t-success-soft)', text: 'var(--sb-success)', border: 'var(--t-success-border)' }} />
+          <PillRow label="partial"   tone={{ bg: 'var(--t-warn-soft)', text: 'var(--t-warn)', border: 'var(--t-warn-border)' }} />
           <PillRow label="advance"   tone={{ bg: theme.purpleSoft, text: theme.purple, border: theme.purpleBorder }} />
-          <PillRow label="reconciled" tone={{ bg: '#ecfdf5', text: '#059669', border: '#a7f3d0' }} />
+          <PillRow label="reconciled" tone={{ bg: '#ecfdf5', text: 'var(--sb-success)', border: 'var(--t-success-border)' }} />
           <PillRow label="expired"   tone={{ bg: '#fff7ed', text: '#c2410c', border: '#fed7aa' }} />
-          <PillRow label="void"      tone={{ bg: '#fef2f2', text: '#dc2626', border: '#fecaca' }} />
+          <PillRow label="void"      tone={{ bg: 'var(--t-danger-soft)', text: 'var(--sb-danger)', border: 'var(--t-danger-border)' }} />
         </div>
       </Panel>
 
@@ -264,9 +264,9 @@ export default function DesignSystemPage() {
                 <td className="px-4 py-3" style={{ color: theme.ink, fontSize: '13px' }}>{r.name}</td>
                 <td className="px-4 py-3 font-mono" style={{ textAlign: 'end', color: theme.ink, fontSize: '13px' }}>{r.total}</td>
                 <td className="px-4 py-3"><PillRow label={r.status} tone={
-                  r.status === 'confirmed' ? { bg: '#f0fdf4', text: '#15803d', border: '#bbf7d0' } :
-                  r.status === 'draft'     ? { bg: '#fffbeb', text: '#b45309', border: '#fde68a' } :
-                                             { bg: '#fef2f2', text: '#dc2626', border: '#fecaca' }
+                  r.status === 'confirmed' ? { bg: 'var(--t-success-soft)', text: 'var(--sb-success)', border: 'var(--t-success-border)' } :
+                  r.status === 'draft'     ? { bg: 'var(--t-warn-soft)', text: 'var(--t-warn)', border: 'var(--t-warn-border)' } :
+                                             { bg: 'var(--t-danger-soft)', text: 'var(--sb-danger)', border: 'var(--t-danger-border)' }
                 } /></td>
               </tr>
             ))}
@@ -290,19 +290,19 @@ export default function DesignSystemPage() {
       {/* ── RADII + SHADOWS ─────────────────────────────────────────── */}
       <SectionHeader>10 · Radii, shadows & spacing</SectionHeader>
       <Grid cols={4}>
-        <div style={{ padding: '20px', background: '#fff', border: `1px solid ${theme.border}`, borderRadius: theme.radius,    boxShadow: theme.shadowSm }}>
+        <div style={{ padding: '20px', background: 'var(--sb-surface)', border: `1px solid ${theme.border}`, borderRadius: theme.radius,    boxShadow: theme.shadowSm }}>
           <div style={{ fontSize: '11px', color: theme.inkMuted, }}>radius</div>
           <div style={{ fontFamily: theme.fontMono, fontSize: '13px' }}>{theme.radius}</div>
         </div>
-        <div style={{ padding: '20px', background: '#fff', border: `1px solid ${theme.border}`, borderRadius: theme.radiusLg,  boxShadow: theme.shadowSm }}>
+        <div style={{ padding: '20px', background: 'var(--sb-surface)', border: `1px solid ${theme.border}`, borderRadius: theme.radiusLg,  boxShadow: theme.shadowSm }}>
           <div style={{ fontSize: '11px', color: theme.inkMuted, }}>radiusLg</div>
           <div style={{ fontFamily: theme.fontMono, fontSize: '13px' }}>{theme.radiusLg}</div>
         </div>
-        <div style={{ padding: '20px', background: '#fff', border: `1px solid ${theme.border}`, borderRadius: theme.radiusXl,  boxShadow: theme.shadowMd }}>
+        <div style={{ padding: '20px', background: 'var(--sb-surface)', border: `1px solid ${theme.border}`, borderRadius: theme.radiusXl,  boxShadow: theme.shadowMd }}>
           <div style={{ fontSize: '11px', color: theme.inkMuted, }}>radiusXl + shadowMd</div>
           <div style={{ fontFamily: theme.fontMono, fontSize: '13px' }}>{theme.radiusXl}</div>
         </div>
-        <div style={{ padding: '20px', background: '#fff', border: `1px solid ${theme.border}`, borderRadius: theme.radiusPill, boxShadow: theme.shadowLg }}>
+        <div style={{ padding: '20px', background: 'var(--sb-surface)', border: `1px solid ${theme.border}`, borderRadius: theme.radiusPill, boxShadow: theme.shadowLg }}>
           <div style={{ fontSize: '11px', color: theme.inkMuted, }}>radiusPill + shadowLg</div>
           <div style={{ fontFamily: theme.fontMono, fontSize: '13px' }}>{theme.radiusPill}</div>
         </div>

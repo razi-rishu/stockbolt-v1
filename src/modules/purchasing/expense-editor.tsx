@@ -141,7 +141,7 @@ function fld(editable: boolean): React.CSSProperties {
     // (which render compact at py-1 text-xs) so each Details row aligns.
     width: '100%', height: '38px', padding: '0 12px', fontSize: '14px',
     border: '1px solid var(--sb-border)', borderRadius: '10px', outline: 'none',
-    background: editable ? '#fff' : 'var(--sb-background)', color: 'var(--sb-text)',
+    background: editable ? 'var(--t-input-bg)' : 'var(--sb-background)', color: 'var(--sb-text)',
   };
 }
 // Labelled field cell for the details grid.
@@ -675,25 +675,25 @@ export default function ExpenseEditorPage() {
                       type="text" placeholder={t('expOcean.memo')} value={line.description}
                       disabled={!isDraft}
                       onChange={e => setLine(line._key, { description: e.target.value })}
-                      style={{ height: '34px', padding: '0 10px', fontSize: '12px', border: '1px solid var(--sb-border)', borderRadius: '8px', outline: 'none', background: !isDraft ? 'var(--sb-background)' : '#fff' }}
+                      style={{ height: '34px', padding: '0 10px', fontSize: '12px', border: '1px solid var(--sb-border)', borderRadius: '8px', outline: 'none', background: !isDraft ? 'var(--sb-background)' : 'var(--t-input-bg)' }}
                     />
                     <input
                       type="number" min="0" step="0.01" placeholder={t('expOcean.qty')} value={line.quantity}
                       disabled={!isDraft}
                       onChange={e => setLine(line._key, { quantity: e.target.value })}
-                      style={{ height: '34px', padding: '0 10px', fontSize: '12px', border: '1px solid var(--sb-border)', borderRadius: '8px', outline: 'none', textAlign: 'end', background: !isDraft ? 'var(--sb-background)' : '#fff' }} dir="ltr"
+                      style={{ height: '34px', padding: '0 10px', fontSize: '12px', border: '1px solid var(--sb-border)', borderRadius: '8px', outline: 'none', textAlign: 'end', background: !isDraft ? 'var(--sb-background)' : 'var(--t-input-bg)' }} dir="ltr"
                     />
                     <input
                       type="number" min="0" step="0.01" placeholder={t('expOcean.unit')} value={line.unit_amount}
                       disabled={!isDraft}
                       onChange={e => setLine(line._key, { unit_amount: e.target.value })}
-                      style={{ height: '34px', padding: '0 10px', fontSize: '12px', border: '1px solid var(--sb-border)', borderRadius: '8px', outline: 'none', textAlign: 'end', background: !isDraft ? 'var(--sb-background)' : '#fff' }} dir="ltr"
+                      style={{ height: '34px', padding: '0 10px', fontSize: '12px', border: '1px solid var(--sb-border)', borderRadius: '8px', outline: 'none', textAlign: 'end', background: !isDraft ? 'var(--sb-background)' : 'var(--t-input-bg)' }} dir="ltr"
                     />
                     <input
                       type="number" min="0" max="100" step="0.01" placeholder={t('expOcean.tax_pct')} value={line.tax_rate}
                       disabled={!isDraft}
                       onChange={e => setLine(line._key, { tax_rate: e.target.value })}
-                      style={{ height: '34px', padding: '0 10px', fontSize: '12px', border: '1px solid var(--sb-border)', borderRadius: '8px', outline: 'none', textAlign: 'end', background: !isDraft ? 'var(--sb-background)' : '#fff' }} dir="ltr"
+                      style={{ height: '34px', padding: '0 10px', fontSize: '12px', border: '1px solid var(--sb-border)', borderRadius: '8px', outline: 'none', textAlign: 'end', background: !isDraft ? 'var(--sb-background)' : 'var(--t-input-bg)' }} dir="ltr"
                     />
                     <div className="font-mono" dir="ltr" style={{ textAlign: 'end', fontSize: '13px', fontWeight: 600, color: 'var(--sb-text)' }}>
                       {fmt(c.line_total)}

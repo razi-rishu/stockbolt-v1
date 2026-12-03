@@ -279,14 +279,14 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
             <div className="flex w-full flex-col gap-1">
               <label
                 htmlFor="contact-currency"
-                style={{ fontSize: '11px', fontWeight: 600, color: '#64748b', letterSpacing: 0, display: 'flex', gap: '3px', alignItems: 'center' }}
+                style={{ fontSize: '11px', fontWeight: 600, color: 'var(--sb-text-secondary)', letterSpacing: 0, display: 'flex', gap: '3px', alignItems: 'center' }}
               >
-                {t('contacts.currency')}<span style={{ color: '#ef4444' }}>*</span>
+                {t('contacts.currency')}<span style={{ color: 'var(--sb-danger)' }}>*</span>
               </label>
               <select
                 id="contact-currency"
                 {...register('currency')}
-                style={{ width: '100%', padding: '8px 10px', fontSize: '13px', border: '1px solid #e2e8f0', borderRadius: '7px', background: '#fff', color: '#1e293b', outline: 'none' }}
+                style={{ width: '100%', padding: '8px 10px', fontSize: '13px', border: '1px solid var(--sb-border)', borderRadius: '7px', background: 'var(--sb-surface)', color: 'var(--sb-text)', outline: 'none' }}
               >
                 {/* Keep an existing non-standard value selectable so editing a
                     contact never silently rewrites its stored currency. */}

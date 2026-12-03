@@ -52,6 +52,27 @@
   --c-border-subtle: 229 231 235;
   --c-border-strong: 209 213 219;
   --sb-warning-bg: #FEF3C7;
+  /* status badges (src/ui/status-badge.tsx) */
+  --st-neutral-bg: #f4f4f5;
+  --st-neutral-text: #71717a;
+  --st-neutral-border: #d4d4d8;
+  --st-neutral-dot: #a1a1aa;
+  --st-success-bg: #f0fdf4;
+  --st-success-text: #15803d;
+  --st-success-border: #bbf7d0;
+  --st-success-dot: #16a34a;
+  --st-warn-bg: #fffbeb;
+  --st-warn-text: #b45309;
+  --st-warn-border: #fde68a;
+  --st-warn-dot: #d97706;
+  --st-danger-bg: #fff1f2;
+  --st-danger-text: #be123c;
+  --st-danger-border: #fecdd3;
+  --st-danger-dot: #be123c;
+  --st-info-bg: #eff6ff;
+  --st-info-text: #1d4ed8;
+  --st-info-border: #bfdbfe;
+  --st-info-dot: #2563eb;
   /* src/ui/theme.ts status and field colours */
   --t-success-soft: #f0fdf4;
   --t-success-border: #bbf7d0;
@@ -69,6 +90,64 @@
   --t-input-bg: #ffffff;
   --t-input-disabled-bg: #f3f4f6;
   --t-input-border: #e2e8f0;
+  /* --dk-*: fixed colours from the shared stylesheets; light = the original
+     value, dark = derived from its role and hue (dark mode part 2). */
+  --dk-bg-c4ede8: #C4EDE8;
+  --dk-bg-cbd5dc: #CBD5DC;
+  --dk-bg-cbd5e1: #CBD5E1;
+  --dk-bg-cdf3df: #CDF3DF;
+  --dk-bg-e8faf0: #E8FAF0;
+  --dk-bg-ecfdf3: #ECFDF3;
+  --dk-bg-ecfeff: #ECFEFF;
+  --dk-bg-eef2f5: #EEF2F5;
+  --dk-bg-eef2f7: #EEF2F7;
+  --dk-bg-eff6ff: #EFF6FF;
+  --dk-bg-f0fdf4: #F0FDF4;
+  --dk-bg-f1f5f9: #F1F5F9;
+  --dk-bg-f3f4f6: #F3F4F6;
+  --dk-bg-f8fafc: #F8FAFC;
+  --dk-bg-f8fbfc: #F8FBFC;
+  --dk-bg-f9fafb: #F9FAFB;
+  --dk-bg-fef2f2: #FEF2F2;
+  --dk-bg-fff7ed: #FFF7ED;
+  --dk-bg-fffbeb: #FFFBEB;
+  --dk-bg-fffbf2: #FFFBF2;
+  --dk-border-a5f3fc: #A5F3FC;
+  --dk-border-abefc6: #ABEFC6;
+  --dk-border-b8e9cf: #B8E9CF;
+  --dk-border-bbf7d0: #BBF7D0;
+  --dk-border-bfdbfe: #BFDBFE;
+  --dk-border-bfe9e4: #BFE9E4;
+  --dk-border-cbd5e1: #CBD5E1;
+  --dk-border-ccc: #CCCCCC;
+  --dk-border-e2e8f0: #E2E8F0;
+  --dk-border-e5e7eb: #E5E7EB;
+  --dk-border-f1f5f9: #F1F5F9;
+  --dk-border-f59e0b: #F59E0B;
+  --dk-border-fca5a5: #FCA5A5;
+  --dk-border-fcd9a3: #FCD9A3;
+  --dk-border-fde68a: #FDE68A;
+  --dk-border-fecaca: #FECACA;
+  --dk-border-fecdd3: #FECDD3;
+  --dk-border-fed7aa: #FED7AA;
+  --dk-text-00675f: #00675F;
+  --dk-text-008f87: #008F87;
+  --dk-text-067647: #067647;
+  --dk-text-0e7490: #0E7490;
+  --dk-text-111827: #111827;
+  --dk-text-15803d: #15803D;
+  --dk-text-1d4ed8: #1D4ED8;
+  --dk-text-1e293b: #1E293B;
+  --dk-text-5b21b6: #5B21B6;
+  --dk-text-64748b: #64748B;
+  --dk-text-6b7280: #6B7280;
+  --dk-text-7f1d1d: #7F1D1D;
+  --dk-text-8a5300: #8A5300;
+  --dk-text-92400e: #92400E;
+  --dk-text-b45309: #B45309;
+  --dk-text-b91c1c: #B91C1C;
+  --dk-text-c2410c: #C2410C;
+  --dk-text-dc2626: #DC2626;
 }
 
 @media screen {
@@ -127,6 +206,27 @@
     --glass-bg: #152024;
     --glass-border: #26363B;
     --sb-warning-bg: #33260F;
+    /* status badges (src/ui/status-badge.tsx) */
+    --st-neutral-bg: #1F2A2E;
+    --st-neutral-text: #A1B1B6;
+    --st-neutral-border: #33464C;
+    --st-neutral-dot: #71878E;
+    --st-success-bg: #0F2A1C;
+    --st-success-text: #86EFAC;
+    --st-success-border: #1E4D33;
+    --st-success-dot: #22C55E;
+    --st-warn-bg: #33260F;
+    --st-warn-text: #FCD34D;
+    --st-warn-border: #5C4415;
+    --st-warn-dot: #F59E0B;
+    --st-danger-bg: #3A1720;
+    --st-danger-text: #FDA4AF;
+    --st-danger-border: #5E2633;
+    --st-danger-dot: #F43F5E;
+    --st-info-bg: #172A3D;
+    --st-info-text: #93C5FD;
+    --st-info-border: #1E3A5F;
+    --st-info-dot: #3B82F6;
     /* src/ui/theme.ts status and field colours */
     --t-success-soft: #0F2A1C;
     --t-success-border: #1E4D33;
@@ -144,6 +244,63 @@
     --t-input-bg: #101B1F;
     --t-input-disabled-bg: #1C2A2F;
     --t-input-border: #33464C;
+    /* --dk-*: see :root */
+    --dk-bg-c4ede8: #1B3A3B;
+    --dk-bg-cbd5dc: #1B313E;
+    --dk-bg-cbd5e1: #1B2E3E;
+    --dk-bg-cdf3df: #1A3C32;
+    --dk-bg-e8faf0: #193C31;
+    --dk-bg-ecfdf3: #164030;
+    --dk-bg-ecfeff: #124247;
+    --dk-bg-eef2f5: #1B313E;
+    --dk-bg-eef2f7: #1B2E3E;
+    --dk-bg-eff6ff: #122D47;
+    --dk-bg-f0fdf4: #163F2D;
+    --dk-bg-f1f5f9: #1B2F3E;
+    --dk-bg-f3f4f6: #1C2A2F;
+    --dk-bg-f8fafc: #1C2A2F;
+    --dk-bg-f8fbfc: #1C2A2F;
+    --dk-bg-f9fafb: #1C2A2F;
+    --dk-bg-fef2f2: #381E21;
+    --dk-bg-fff7ed: #3A321E;
+    --dk-bg-fffbeb: #3A3C1E;
+    --dk-bg-fffbf2: #3A371E;
+    --dk-border-a5f3fc: #10707D;
+    --dk-border-abefc6: #1D6D43;
+    --dk-border-b8e9cf: #246649;
+    --dk-border-bbf7d0: #17723E;
+    --dk-border-bfdbfe: #0E427E;
+    --dk-border-bfe9e4: #246661;
+    --dk-border-cbd5e1: #244568;
+    --dk-border-ccc: #33464C;
+    --dk-border-e2e8f0: #244468;
+    --dk-border-e5e7eb: #33464C;
+    --dk-border-f1f5f9: #244868;
+    --dk-border-f59e0b: #735519;
+    --dk-border-fca5a5: #741618;
+    --dk-border-fcd9a3: #745318;
+    --dk-border-fde68a: #756717;
+    --dk-border-fecaca: #751517;
+    --dk-border-fecdd3: #751524;
+    --dk-border-fed7aa: #764C16;
+    --dk-text-00675f: #73FFF4;
+    --dk-text-008f87: #73FFF7;
+    --dk-text-067647: #7AF8C3;
+    --dk-text-0e7490: #7FDAF3;
+    --dk-text-111827: #92ABDF;
+    --dk-text-15803d: #87EBAC;
+    --dk-text-1d4ed8: #839FEE;
+    --dk-text-1e293b: #92B0DF;
+    --dk-text-5b21b6: #AE88E9;
+    --dk-text-64748b: #9DB0B6;
+    --dk-text-6b7280: #9DB0B6;
+    --dk-text-7f1d1d: #E58D8D;
+    --dk-text-8a5300: #FFC773;
+    --dk-text-92400e: #F3AB7F;
+    --dk-text-b45309: #F8B079;
+    --dk-text-b91c1c: #ED8585;
+    --dk-text-c2410c: #F79F7B;
+    --dk-text-dc2626: #EC8686;
     --sb-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.25);
     --glass-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
     --glass-shadow-hover: 0 3px 12px rgba(0, 0, 0, 0.4);
@@ -232,4 +389,60 @@
 /* In dark mode the white page floats on the dark app instead of a light desk. */
 @media screen {
   html.dark .signature-canvas { background: transparent; }
+}
+
+/* Tailwind status colours (bg-red-50, text-emerald-700, border-amber-200 ...)
+   used for error, warning and success boxes: tinted backgrounds and light
+   text in dark mode. Generated from the classes the app uses (part 2). */
+@media screen {
+  html.dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.2); }
+  html.dark .bg-amber-50 { background-color: rgba(245, 158, 11, 0.14); }
+  html.dark .bg-blue-50 { background-color: rgba(59, 130, 246, 0.14); }
+  html.dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.2); }
+  html.dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.14); }
+  html.dark .bg-green-50 { background-color: rgba(34, 197, 94, 0.14); }
+  html.dark .bg-orange-50 { background-color: rgba(249, 115, 22, 0.14); }
+  html.dark .bg-purple-50 { background-color: rgba(168, 85, 247, 0.14); }
+  html.dark .bg-red-50 { background-color: rgba(239, 68, 68, 0.14); }
+  html.dark .border-amber-200 { border-color: rgba(245, 158, 11, 0.4); }
+  html.dark .border-amber-300 { border-color: rgba(245, 158, 11, 0.4); }
+  html.dark .border-blue-200 { border-color: rgba(59, 130, 246, 0.4); }
+  html.dark .border-emerald-200 { border-color: rgba(16, 185, 129, 0.4); }
+  html.dark .border-green-200 { border-color: rgba(34, 197, 94, 0.4); }
+  html.dark .border-red-200 { border-color: rgba(239, 68, 68, 0.4); }
+  html.dark .border-red-300 { border-color: rgba(239, 68, 68, 0.4); }
+  html.dark .border-red-400 { border-color: rgba(239, 68, 68, 0.4); }
+  html.dark .text-amber-600 { color: #fcd34d; }
+  html.dark .text-amber-700 { color: #fcd34d; }
+  html.dark .text-amber-800 { color: #fcd34d; }
+  html.dark .text-amber-900 { color: #fcd34d; }
+  html.dark .text-blue-700 { color: #93c5fd; }
+  html.dark .text-blue-800 { color: #93c5fd; }
+  html.dark .text-emerald-700 { color: #6ee7b7; }
+  html.dark .text-emerald-800 { color: #6ee7b7; }
+  html.dark .text-emerald-900 { color: #6ee7b7; }
+  html.dark .text-green-600 { color: #86efac; }
+  html.dark .text-green-700 { color: #86efac; }
+  html.dark .text-green-800 { color: #86efac; }
+  html.dark .text-orange-700 { color: #fdba74; }
+  html.dark .text-purple-700 { color: #d8b4fe; }
+  html.dark .text-red-600 { color: #fca5a5; }
+  html.dark .text-red-700 { color: #fca5a5; }
+  html.dark .text-red-800 { color: #fca5a5; }
+  html.dark .hover\:bg-blue-100:hover { background-color: rgba(59, 130, 246, 0.2); }
+  html.dark .hover\:bg-green-100:hover { background-color: rgba(34, 197, 94, 0.2); }
+  html.dark .hover\:bg-orange-100:hover { background-color: rgba(249, 115, 22, 0.2); }
+  html.dark .hover\:text-red-600:hover { color: #fca5a5; }
+  html.dark .hover\:text-red-700:hover { color: #fca5a5; }
+  html.dark .hover\:text-red-800:hover { color: #fca5a5; }
+}
+
+/* Chart tooltips (recharts writes their colours inline, hence !important). */
+@media screen {
+  html.dark .recharts-default-tooltip {
+    background-color: var(--sb-surface) !important;
+    border-color: var(--sb-border) !important;
+    color: var(--sb-text);
+  }
+  html.dark .recharts-tooltip-label { color: var(--sb-text) !important; }
 }

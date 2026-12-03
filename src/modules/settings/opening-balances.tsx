@@ -169,25 +169,25 @@ const TYPE_META: Record<OpeningBalanceType, {
     label: 'Customer owes us', short: 'AR',
     description: 'Unpaid invoice carried from the old system.',
     contactType: 'customer', signOnUs: 1,
-    tint: '#FEF3C7', border: '#FCD34D', text: '#92400E',
+    tint: 'var(--t-warn-soft)', border: 'var(--t-warn-border)', text: 'var(--t-warn)',
   },
   ap_owed: {
     label: 'We owe supplier', short: 'AP',
     description: 'Unpaid vendor bill carried from the old system.',
     contactType: 'supplier', signOnUs: -1,
-    tint: '#FEE2E2', border: '#FCA5A5', text: '#991B1B',
+    tint: 'var(--t-danger-soft)', border: 'var(--t-danger-border)', text: 'var(--sb-danger)',
   },
   customer_credit: {
     label: 'Customer credit on file', short: 'CUST CR',
     description: 'Customer overpaid us in the old system; sits as advance.',
     contactType: 'customer', signOnUs: -1,
-    tint: '#D1FAE5', border: '#6EE7B7', text: '#065F46',
+    tint: 'var(--t-success-soft)', border: 'var(--t-success-border)', text: 'var(--sb-success)',
   },
   vendor_credit: {
     label: 'Our credit with supplier', short: 'SUPP CR',
     description: 'We overpaid the supplier in the old system; we hold the credit.',
     contactType: 'supplier', signOnUs: 1,
-    tint: '#DBEAFE', border: '#93C5FD', text: '#1E40AF',
+    tint: 'var(--t-info-soft)', border: 'var(--t-info-border)', text: 'var(--t-info)',
   },
 };
 
@@ -1058,7 +1058,7 @@ export default function OpeningBalancesPage() {
           );
         })}
         <div style={{
-          border: '1px solid #008F87', background: '#EFFAF8', color: '#006A65',
+          border: '1px solid #008F87', background: 'var(--sb-primary-soft)', color: 'var(--sb-primary-dark)',
           borderRadius: '12px', padding: '12px 14px',
         }}>
           <div style={{ fontSize: '10.5px', fontWeight: 600, letterSpacing: 0 }}>
@@ -1291,7 +1291,7 @@ export default function OpeningBalancesPage() {
                           })}
                           style={{
                             padding: '3px 8px',
-                            background: r.target === 'coa' ? '#EFFAF8' : '#FFF',
+                            background: r.target === 'coa' ? 'var(--sb-primary-soft)' : 'var(--sb-surface)',
                             color:      r.target === 'coa' ? '#3730A3' : '#64748B',
                             cursor: isDone || isPosting ? 'not-allowed' : 'pointer',
                           }}
@@ -1304,8 +1304,8 @@ export default function OpeningBalancesPage() {
                           })}
                           title={banks.length === 0 ? 'Add a bank account in Settings → Bank Accounts first' : 'Pick a specific bank account'}
                           style={{
-                            padding: '3px 8px', borderLeft: '1px solid #CBD5E1',
-                            background: r.target === 'bank' ? '#ECFDF5' : '#FFF',
+                            padding: '3px 8px', borderLeft: '1px solid rgb(var(--c-border-strong))',
+                            background: r.target === 'bank' ? 'var(--t-success-soft)' : 'var(--sb-surface)',
                             color:      r.target === 'bank' ? '#065F46' : '#64748B',
                             cursor: isDone || isPosting || banks.length === 0 ? 'not-allowed' : 'pointer',
                             opacity: banks.length === 0 ? 0.5 : 1,
@@ -1399,7 +1399,7 @@ export default function OpeningBalancesPage() {
                             disabled={isDone || isPosting}
                             onChange={() => updateGlRow(r._key, { direction: 'credit' })}
                           />
-                          <span style={{ color: '#B45309', fontWeight: r.direction === 'credit' ? 600 : 400 }}>Credit</span>
+                          <span style={{ color: 'var(--t-warn)', fontWeight: r.direction === 'credit' ? 600 : 400 }}>Credit</span>
                         </label>
                       </div>
                     </td>
@@ -1823,7 +1823,7 @@ export default function OpeningBalancesPage() {
                   : isBank
                   ? {
                       short: p.type === 'bank_debit' ? 'BANK Dr' : 'BANK Cr',
-                      tint:   p.type === 'bank_debit' ? '#D1FAE5' : '#FEE2E2',
+                      tint:   p.type === 'bank_debit' ? 'var(--t-success-soft)' : 'var(--t-danger-soft)',
                       border: p.type === 'bank_debit' ? '#6EE7B7' : '#FCA5A5',
                       text:   p.type === 'bank_debit' ? '#065F46' : '#991B1B',
                     }

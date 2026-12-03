@@ -167,7 +167,7 @@ export default function BillingPage() {
         await new Promise<void>((resolve) => {
           const rzp = new Razorpay({
             ...res.checkout,
-            theme: { color: '#008F87' },
+            theme: { color: 'var(--sb-primary)' },
             // Card authorised / paid. The subscription turns active only when
             // Razorpay's webhook confirms it; this just shows the right message.
             handler: () => {

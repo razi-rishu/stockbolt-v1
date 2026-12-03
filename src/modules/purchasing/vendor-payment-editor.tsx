@@ -594,26 +594,26 @@ export default function VendorPaymentEditorPage() {
               borderRadius: 'var(--sb-radius-md)',
             }}>
               <div>
-                <div style={{ fontSize: '10.5px', fontWeight: 600, color: '#047857', letterSpacing: 0 }}>
+                <div style={{ fontSize: '10.5px', fontWeight: 600, color: 'var(--sb-success)', letterSpacing: 0 }}>
                   {t('rcptOcean.available_credit')}
                 </div>
-                <div style={{ marginTop: '2px', fontSize: '17px', fontWeight: 600, color: '#065f46', fontVariantNumeric: 'tabular-nums' }}>
+                <div style={{ marginTop: '2px', fontSize: '17px', fontWeight: 600, color: 'var(--sb-success)', fontVariantNumeric: 'tabular-nums' }}>
                   {ccyLabel(header.currency || 'AED')} {fmt(available)}
                 </div>
-                <div style={{ fontSize: '10.5px', color: '#059669' }}>
+                <div style={{ fontSize: '10.5px', color: 'var(--sb-success)' }}>
                   {usedAmount > 0.005
                     ? t('rcptOcean.credit_split', { payment: fmt(Number(existing?.amount ?? 0)), applied: fmt(usedAmount) })
                     : t('rcptOcean.credit_unallocated')}
                 </div>
               </div>
               <div>
-                <div style={{ fontSize: '10.5px', fontWeight: 600, color: '#047857', letterSpacing: 0 }}>
+                <div style={{ fontSize: '10.5px', fontWeight: 600, color: 'var(--sb-success)', letterSpacing: 0 }}>
                   {t('vpOcean.bill_outstanding')}
                 </div>
                 <div style={{ marginTop: '2px', fontSize: '17px', fontWeight: 600, color: selectedBill ? '#065f46' : '#94a3b8', fontVariantNumeric: 'tabular-nums' }}>
                   {selectedBill ? `${ccyLabel(header.currency || 'AED')} ${fmt(selectedBill.outstanding)}` : '—'}
                 </div>
-                <div style={{ fontSize: '10.5px', color: '#059669' }}>
+                <div style={{ fontSize: '10.5px', color: 'var(--sb-success)' }}>
                   {selectedBill ? selectedBill.bill_number : t('vpOcean.pick_bill')}
                 </div>
               </div>
@@ -650,14 +650,14 @@ export default function VendorPaymentEditorPage() {
                 const amt = parseFloat(applyAmount) || 0;
                 if (amt > available + 0.005) {
                   return (
-                    <p style={{ marginTop: '6px', fontSize: '11.5px', color: '#b91c1c', fontWeight: 500 }}>
+                    <p style={{ marginTop: '6px', fontSize: '11.5px', color: 'var(--sb-danger)', fontWeight: 500 }}>
                       {t('rcptOcean.over_credit', { amount: `${ccyLabel(header.currency || 'AED')} ${fmt(available)}` })}
                     </p>
                   );
                 }
                 if (amt > selectedBill.outstanding + 0.005) {
                   return (
-                    <p style={{ marginTop: '6px', fontSize: '11.5px', color: '#b91c1c', fontWeight: 500 }}>
+                    <p style={{ marginTop: '6px', fontSize: '11.5px', color: 'var(--sb-danger)', fontWeight: 500 }}>
                       {t('vpOcean.over_bill', { amount: `${ccyLabel(header.currency || 'AED')} ${fmt(selectedBill.outstanding)}` })}
                     </p>
                   );
@@ -665,13 +665,13 @@ export default function VendorPaymentEditorPage() {
                 const remaining = available - amt;
                 if (remaining > 0.005) {
                   return (
-                    <p style={{ marginTop: '6px', fontSize: '11.5px', color: '#475569' }}>
+                    <p style={{ marginTop: '6px', fontSize: '11.5px', color: 'var(--sb-text-secondary)' }}>
                       {t('rcptOcean.remaining', { amount: `${ccyLabel(header.currency || 'AED')} ${fmt(remaining)}` })}
                     </p>
                   );
                 }
                 return (
-                  <p style={{ marginTop: '6px', fontSize: '11.5px', color: '#047857', fontWeight: 500 }}>
+                  <p style={{ marginTop: '6px', fontSize: '11.5px', color: 'var(--sb-success)', fontWeight: 500 }}>
                     {t('rcptOcean.applying_full')}
                   </p>
                 );

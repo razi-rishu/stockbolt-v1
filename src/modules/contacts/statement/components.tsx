@@ -40,14 +40,14 @@ export const stmt = {
   // keeps the violet exactly as before.
   brand:        'var(--stmt-brand, #7c3aed)',
   brandSoft:    'var(--stmt-brand-soft, #f5f3ff)',
-  ink:          '#0F172A',
-  inkBody:      '#334155',
-  inkMuted:     '#475569',
-  inkSoft:      '#94A3B8',
-  inkFaint:     '#CBD5E1',
-  paper:        '#FFFFFF',
-  paperSoft:    '#F8FAFC',
-  hairline:     'rgba(15, 23, 42, 0.08)',
+  ink:          'var(--sb-text)',
+  inkBody:      'var(--sb-text-secondary)',
+  inkMuted:     'var(--sb-text-secondary)',
+  inkSoft:      'rgb(var(--c-ink-tertiary))',
+  inkFaint:     'rgb(var(--c-border-strong))',
+  paper:        'var(--sb-surface)',
+  paperSoft:    'rgb(var(--c-surface-subtle))',
+  hairline:     'var(--sb-border)',
   band: {
     current: '#10B981',
     d30:     '#F59E0B',
@@ -201,9 +201,9 @@ export interface HealthTile {
 export function HealthRow({ tiles }: { tiles: HealthTile[] }) {
   const toneColor: Record<NonNullable<HealthTile['tone']>, string> = {
     default: stmt.ink,
-    good:    '#047857',
-    warn:    '#B45309',
-    danger:  '#B91C1C',
+    good:    'var(--sb-success)',
+    warn:    'var(--t-warn)',
+    danger:  'var(--sb-danger)',
     brand:   stmt.brand,
   };
   return (
@@ -541,7 +541,7 @@ export function TransactionSpine({
               padding: '11px 14px',
               textAlign: 'right',
               fontWeight: 600,
-              color: openingBalance < 0 ? '#B91C1C' : stmt.inkBody,
+              color: openingBalance < 0 ? 'var(--sb-danger)' : stmt.inkBody,
               borderLeft: `1px solid ${stmt.hairline}`,
             }}>
               {fmt(Math.abs(openingBalance))}{openingBalance < 0 ? ' CR' : ''}
@@ -599,7 +599,7 @@ export function TransactionSpine({
               textAlign: 'right',
               fontSize: '15px',
               fontWeight: 700,
-              color: closingBalance < 0 ? '#B91C1C' : stmt.ink,
+              color: closingBalance < 0 ? 'var(--sb-danger)' : stmt.ink,
               borderLeft: `1px solid ${stmt.hairline}`,
               background: stmt.brandSoft,
             }}>
@@ -665,7 +665,7 @@ function SpineRow({ line }: { line: SpineLine }) {
         padding: '10px 14px',
         textAlign: 'right',
         fontWeight: 600,
-        color: line.balance < 0 ? '#B91C1C' : stmt.ink,
+        color: line.balance < 0 ? 'var(--sb-danger)' : stmt.ink,
         borderLeft: `1px solid ${stmt.hairline}`,
       }}>
         {fmt(Math.abs(line.balance))}{line.balance < 0 ? ' CR' : ''}
