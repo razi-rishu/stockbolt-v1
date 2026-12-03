@@ -3635,6 +3635,39 @@ export interface DataAdapter {
   documentSequences: DocumentSequencesAPI;
   // Phase 31 — SaaS subscription & billing (M1/M2)
   billing: BillingAPI;
+  // Header search (Ctrl+K), 2026-12-03
+  globalSearch: GlobalSearchAPI;
+}
+
+// ── Header search (Ctrl+K), 2026-12-03 ─────────────────────────────────────
+/** What a document hit opens. Matches the DocType names in lib/doc-links. */
+export type GlobalSearchKind =
+  | 'invoice' | 'quote' | 'customer_payment' | 'credit_note'
+  | 'vendor_bill' | 'vendor_payment' | 'purchase_order' | 'goods_receipt' | 'expense' | 'debit_note'
+  | 'employee';
+
+export interface GlobalSearchHit {
+  kind:     GlobalSearchKind;
+  id:       string;
+  /** Document number, or the employee's name. */
+  title:    string;
+  /** Customer / supplier name, or the employee's code. */
+  party:    string | null;
+  date:     string | null;
+  amount:   number | null;
+  /** Null when the table keeps no currency (expenses, receipts): base currency. */
+  currency: string | null;
+  status:   string | null;
+}
+
+export interface GlobalSearchAPI {
+  /**
+   * Documents and employees matching `query`, searched in the database (RLS
+   * scoped), newest first, at most `per_kind` hits per kind. Only `kinds` are
+   * searched: the caller passes the ones the user's role may read. Document
+   * numbers match loosely, so "inv12" finds "INV-0012".
+   */
+  documents(company_id: string, query: string, kinds: GlobalSearchKind[], per_kind?: number): Promise<GlobalSearchHit[]>;
 }
 
 // ── Phase 31 — SaaS subscription & billing ──────────────────────────────────

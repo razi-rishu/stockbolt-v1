@@ -742,6 +742,9 @@ export function createSelfHostedAdapter(): DataAdapter {
       list: () => notImplemented('documentSequences.list'),
       save: () => notImplemented('documentSequences.save'),
     },
+    globalSearch: {
+      documents: () => notImplemented('globalSearch.documents'),
+    },
     billing: {
       getSubscription: () => notImplemented('billing.getSubscription'),
       getAddress:      () => notImplemented('billing.getAddress'),

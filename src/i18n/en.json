@@ -5878,5 +5878,53 @@
     "leave": "Leave",
     "payroll": "Payroll",
     "leave_settings": "Leave settings"
+  },
+  "globalSearch": {
+    "placeholder": "Search customers, products, documents or pages",
+    "label": "Search",
+    "searching": "Searching",
+    "no_matches": "No matches",
+    "type_more": "Type at least 2 characters to search records",
+    "hint": "↑ ↓ to move, Enter to open, Esc to close",
+    "group_pages": "Pages",
+    "group_contacts": "Customers and suppliers",
+    "group_products": "Products",
+    "group_documents": "Documents",
+    "group_employees": "Employees",
+    "customer": "Customer",
+    "supplier": "Supplier",
+    "customer_supplier": "Customer and supplier",
+    "error": "Search failed. Try again",
+    "kind": {
+      "invoice": "Invoice",
+      "quote": "Quote",
+      "customer_payment": "Receipt",
+      "credit_note": "Credit note",
+      "vendor_bill": "Bill",
+      "vendor_payment": "Payment",
+      "purchase_order": "Purchase order",
+      "goods_receipt": "Goods receipt",
+      "expense": "Expense",
+      "debit_note": "Debit note",
+      "employee": "Employee"
+    },
+    "page": {
+      "dashboard": "Dashboard",
+      "invoices": "Sales invoices",
+      "quotes": "Quotes",
+      "receipts": "Receipts",
+      "credit_notes": "Credit notes",
+      "bills": "Bills",
+      "purchase_orders": "Purchase orders",
+      "expenses": "Expenses",
+      "products": "Products",
+      "customers": "Customers",
+      "suppliers": "Suppliers",
+      "coa": "Chart of accounts",
+      "journal": "Journal entries",
+      "reports": "Reports",
+      "employees": "Employees",
+      "settings": "Settings"
+    }
   }
 }

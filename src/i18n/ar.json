@@ -5878,5 +5878,53 @@
     "leave": "الإجازات",
     "payroll": "الرواتب",
     "leave_settings": "إعدادات الإجازات"
+  },
+  "globalSearch": {
+    "placeholder": "ابحث عن العملاء أو المنتجات أو المستندات أو الصفحات",
+    "label": "بحث",
+    "searching": "جارٍ البحث",
+    "no_matches": "لا توجد نتائج",
+    "type_more": "اكتب حرفين على الأقل للبحث في السجلات",
+    "hint": "↑ ↓ للتنقل، Enter للفتح، Esc للإغلاق",
+    "group_pages": "الصفحات",
+    "group_contacts": "العملاء والموردون",
+    "group_products": "المنتجات",
+    "group_documents": "المستندات",
+    "group_employees": "الموظفون",
+    "customer": "عميل",
+    "supplier": "مورد",
+    "customer_supplier": "عميل ومورد",
+    "error": "تعذّر البحث. حاول مرة أخرى",
+    "kind": {
+      "invoice": "فاتورة",
+      "quote": "عرض سعر",
+      "customer_payment": "سند قبض",
+      "credit_note": "إشعار دائن",
+      "vendor_bill": "فاتورة مورد",
+      "vendor_payment": "دفعة",
+      "purchase_order": "أمر شراء",
+      "goods_receipt": "استلام بضاعة",
+      "expense": "مصروف",
+      "debit_note": "إشعار مدين",
+      "employee": "موظف"
+    },
+    "page": {
+      "dashboard": "لوحة التحكم",
+      "invoices": "فواتير المبيعات",
+      "quotes": "عروض الأسعار",
+      "receipts": "سندات القبض",
+      "credit_notes": "الإشعارات الدائنة",
+      "bills": "فواتير الموردين",
+      "purchase_orders": "أوامر الشراء",
+      "expenses": "المصروفات",
+      "products": "المنتجات",
+      "customers": "العملاء",
+      "suppliers": "الموردون",
+      "coa": "دليل الحسابات",
+      "journal": "القيود اليومية",
+      "reports": "التقارير",
+      "employees": "الموظفون",
+      "settings": "الإعدادات"
+    }
   }
 }

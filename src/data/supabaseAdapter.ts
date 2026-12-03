@@ -97,6 +97,7 @@ import type {
   InvariantResult,
 } from './adapter';
 import { EMPLOYEE_FILE_TYPES, EMPLOYEE_FILE_MAX_BYTES } from './adapter';
+import { searchPatterns, rankMatches } from '@/lib/search-patterns';
 import {
   jurisdictionForCountry, taxAccountsFor, netPayable, reconciliation as buildReconciliation,
   type TaxReturn, type TaxFiling, type TaxFileResult, type TaxReopenResult,
@@ -108,6 +109,46 @@ import { getSupabaseClient } from './supabase-client';
 class SupabaseAuthError extends Error {
   constructor(message: string) { super(message); this.name = 'SupabaseAuthError'; }
 }
+
+/**
+ * Every row of a list screen, fetched page by page. PostgREST stops at 1,000
+ * rows and says nothing, so a plain .select() made invoice #1,001 vanish from
+ * its list AND from the list's search box (2026-12-03). `build` must return a
+ * fresh, fully filtered and ordered query each time (a supabase-js builder can
+ * be awaited only once); `id` is added as the last sort key so the pages never
+ * overlap or skip a row when dates tie.
+ */
+interface PagedQuery<T> {
+  order(column: string, opts?: { ascending?: boolean }): PagedQuery<T>;
+  range(from: number, to: number): PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
+}
+function listAllRows<T>(context: string, build: () => unknown): Promise<T[]> {
+  return fetchAllPages<T>(context, (f, t) => (build() as PagedQuery<T>).order('id').range(f, t), assertNoError);
+}
+
+// ── Header search helpers (2026-12-03) ─────────────────────────────────────
+interface GlobalDocSpec {
+  table: string;
+  /** Kinds this table can produce; payments decide per row. */
+  kinds: import('./adapter').GlobalSearchKind[];
+  number: string;
+  /** Free-text columns matched with the plain pattern. */
+  text: string[];
+  party: 'contact_id' | 'supplier_id';
+  amount: 'total_amount' | 'amount' | null;
+  currency: boolean;
+}
+const GLOBAL_DOC_SPECS: GlobalDocSpec[] = [
+  { table: 'invoices',        kinds: ['invoice'],        number: 'invoice_number',     text: ['reference'], party: 'contact_id',  amount: 'total_amount', currency: true },
+  { table: 'sales_quotes',    kinds: ['quote'],          number: 'quote_number',       text: ['reference'], party: 'contact_id',  amount: 'total_amount', currency: true },
+  { table: 'credit_notes',    kinds: ['credit_note'],    number: 'credit_note_number', text: [],            party: 'contact_id',  amount: 'total_amount', currency: true },
+  { table: 'payments',        kinds: ['customer_payment', 'vendor_payment'], number: 'payment_number', text: ['reference'], party: 'contact_id', amount: 'amount', currency: true },
+  { table: 'vendor_bills',    kinds: ['vendor_bill'],    number: 'bill_number',        text: ['supplier_bill_number', 'reference'], party: 'supplier_id', amount: 'total_amount', currency: true },
+  { table: 'purchase_orders', kinds: ['purchase_order'], number: 'po_number',          text: ['reference'], party: 'supplier_id', amount: 'total_amount', currency: true },
+  { table: 'goods_receipts',  kinds: ['goods_receipt'],  number: 'grn_number',         text: [],            party: 'supplier_id', amount: null,           currency: false },
+  { table: 'expenses',        kinds: ['expense'],        number: 'expense_number',     text: ['reference'], party: 'supplier_id', amount: 'total_amount', currency: false },
+  { table: 'debit_notes',     kinds: ['debit_note'],     number: 'debit_note_number',  text: [],            party: 'supplier_id', amount: 'total_amount', currency: true },
+];
 
 class SupabaseDataError extends Error {
   // phase151 — a save refused because the company is read-only reads as one
@@ -1331,17 +1372,13 @@ export function createSupabaseAdapter(
     // ── Phase 2: Products ──────────────────────────────────────────────────
     products: {
       async listIdentities(company_id): Promise<import('./adapter').ProductIdentityRow[]> {
-        const { data, error } = await client
+        return listAllRows<import('./adapter').ProductIdentityRow>('products.listIdentities', () => client
           .from('products')
           .select('id, name, sku, oe_number, barcode')
-          .eq('company_id', company_id);
-        assertNoError(error, 'products.listIdentities');
-        return (data ?? []) as import('./adapter').ProductIdentityRow[];
+          .eq('company_id', company_id));
       },
       async list(company_id): Promise<ProductRow[]> {
-        const { data, error } = await client.from('products').select('*').eq('company_id', company_id).order('name');
-        assertNoError(error, 'products.list');
-        return data ?? [];
+        return listAllRows<ProductRow>('products.list', () => client.from('products').select('*').eq('company_id', company_id).order('name'));
       },
       async search(company_id, query): Promise<ProductRow[]> {
         if (!query.trim()) return [];
@@ -1598,19 +1635,24 @@ export function createSupabaseAdapter(
       async listIdentities(company_id): Promise<import('./adapter').ContactIdentityRow[]> {
         // Narrow projection, no type filter - a customer sharing a supplier's
         // number is exactly the collision worth catching.
-        const { data, error } = await client
+        return listAllRows<import('./adapter').ContactIdentityRow>('contacts.listIdentities', () => client
           .from('contacts')
           .select('id, name, phone, mobile, email, tax_id')
-          .eq('company_id', company_id);
-        assertNoError(error, 'contacts.listIdentities');
-        return (data ?? []) as import('./adapter').ContactIdentityRow[];
+          .eq('company_id', company_id));
       },
       async list(company_id, type = null): Promise<ContactRow[]> {
-        let q = client.from('contacts').select('*').eq('company_id', company_id);
-        if (type) q = q.eq('type', type);
-        const { data, error } = await q.order('name');
-        assertNoError(error, 'contacts.list');
-        return data ?? [];
+        // A 'both' contact is a customer AND a supplier, so it belongs in either
+        // list; 'both' or no type means every contact. Until 2026-12-03 this was
+        // eq('type', type): customer pickers hid 'both' contacts, and the header
+        // search, contact export and opening-balance import (which pass 'both'
+        // meaning "all") saw ONLY 'both' contacts.
+        const types = type === 'customer' ? ['customer', 'both']
+                    : type === 'supplier' ? ['supplier', 'both']
+                    : null;
+        return listAllRows<ContactRow>('contacts.list', () => {
+          const q = client.from('contacts').select('*').eq('company_id', company_id);
+          return (types ? q.in('type', types) : q).order('name');
+        });
       },
       async getById(id): Promise<ContactRow | null> {
         const { data, error } = await client.from('contacts').select('*').eq('id', id).maybeSingle();
@@ -1634,15 +1676,27 @@ export function createSupabaseAdapter(
       },
       async smartSearch(input): Promise<import('./adapter').ContactSearchRow[]> {
         // Calls Phase 12.18 search_contacts RPC.
-        const { data, error } = await (client.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>)
-          ('search_contacts', {
-            p_company_id: input.company_id,
-            p_q:          input.q ?? null,
-            p_type:       input.type ?? null,
-            p_limit:      input.limit ?? 20,
-          });
-        assertNoError(error as Error | null, 'contacts.smartSearch');
-        return (data as import('./adapter').ContactSearchRow[]) ?? [];
+        type Row = import('./adapter').ContactSearchRow;
+        const limit = input.limit ?? 20;
+        const call = async (p_type: string | null): Promise<Row[]> => {
+          const { data, error } = await (client.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>)
+            ('search_contacts', {
+              p_company_id: input.company_id,
+              p_q:          input.q ?? null,
+              p_type,
+              p_limit:      limit,
+            });
+          assertNoError(error as Error | null, 'contacts.smartSearch');
+          return (data as Row[]) ?? [];
+        };
+        if (!input.type) return call(null);
+        // The RPC matches type exactly, so a customer picker never offered a
+        // 'both' contact (one who is a customer AND a supplier). Ask for both
+        // kinds and merge by the RPC's own rank (2026-12-03, no DB change).
+        const [own, both] = await Promise.all([call(input.type), call('both')]);
+        return [...own, ...both]
+          .sort((x, y) => (y.match_rank - x.match_rank) || x.name.localeCompare(y.name))
+          .slice(0, limit);
       },
       async getAdvanceBalance(company_id, contact_id, account_code = '2400'): Promise<number> {
         // Phase 12.24 — sum of (credit - debit) on the contact-advance
@@ -2539,11 +2593,11 @@ export function createSupabaseAdapter(
     // ── Phase 4: Invoices ─────────────────────────────────────────────────
     invoices: {
       async list(company_id, status?): Promise<InvoiceRow[]> {
-        let q = client.from('invoices').select('*').eq('company_id', company_id);
-        if (status) q = q.eq('status', status);
-        const { data, error } = await q.order('date', { ascending: false }).order('invoice_number', { ascending: false });
-        assertNoError(error, 'invoices.list');
-        return data ?? [];
+        return listAllRows<InvoiceRow>('invoices.list', () => {
+          let q = client.from('invoices').select('*').eq('company_id', company_id);
+          if (status) q = q.eq('status', status);
+          return q.order('date', { ascending: false }).order('invoice_number', { ascending: false });
+        });
       },
       async getById(id): Promise<InvoiceRow | null> {
         const { data, error } = await client.from('invoices').select('*').eq('id', id).single();
@@ -3133,11 +3187,9 @@ export function createSupabaseAdapter(
     // ── Phase 4: Sales Quotes ─────────────────────────────────────────────
     salesQuotes: {
       async list(company_id): Promise<SalesQuoteRow[]> {
-        const { data, error } = await client.from('sales_quotes').select('*')
+        return listAllRows<SalesQuoteRow>('salesQuotes.list', () => client.from('sales_quotes').select('*')
           .eq('company_id', company_id)
-          .order('date', { ascending: false });
-        assertNoError(error, 'salesQuotes.list');
-        return data ?? [];
+          .order('date', { ascending: false }));
       },
       async getById(id): Promise<SalesQuoteRow | null> {
         const { data, error } = await client.from('sales_quotes').select('*').eq('id', id).single();
@@ -3269,15 +3321,16 @@ export function createSupabaseAdapter(
         const party = type === 'inbound' ? ['customer', 'both']
                     : type === 'outbound' ? ['supplier', 'both']
                     : null;
-        let q = (client.from('payments') as any)
-          .select(party ? '*, contacts!inner(type)' : '*')
-          .eq('company_id', company_id);
-        if (type)  q = q.eq('type', type);
-        if (party) q = q.in('contacts.type', party);
-        const { data, error } = await q.order('date', { ascending: false });
-        assertNoError(error as Error | null, 'payments.list');
+        const data = await listAllRows<PaymentRow & { contacts?: unknown }>('payments.list', () => {
+          let q = (client.from('payments') as any)
+            .select(party ? '*, contacts!inner(type)' : '*')
+            .eq('company_id', company_id);
+          if (type)  q = q.eq('type', type);
+          if (party) q = q.in('contacts.type', party);
+          return q.order('date', { ascending: false });
+        });
         // Drop the joined column so callers keep receiving a plain PaymentRow.
-        return ((data ?? []) as Array<PaymentRow & { contacts?: unknown }>)
+        return data
           .map(({ contacts: _drop, ...row }) => row as PaymentRow);
       },
       async getById(id): Promise<PaymentRow | null> {
@@ -5801,11 +5854,11 @@ export function createSupabaseAdapter(
     // ── Purchase Orders ───────────────────────────────────────────────────────
     purchaseOrders: {
       async list(company_id, status) {
-        let q = client.from('purchase_orders').select('*').eq('company_id', company_id).order('date', { ascending: false });
-        if (status) q = q.eq('status', status);
-        const { data, error } = await q;
-        assertNoError(error, 'purchaseOrders.list');
-        return (data ?? []) as PurchaseOrderRow[];
+        return listAllRows<PurchaseOrderRow>('purchaseOrders.list', () => {
+          let q = client.from('purchase_orders').select('*').eq('company_id', company_id).order('date', { ascending: false });
+          if (status) q = q.eq('status', status);
+          return q;
+        });
       },
       async getById(id) {
         const { data, error } = await client.from('purchase_orders').select('*').eq('id', id).single();
@@ -5944,11 +5997,11 @@ export function createSupabaseAdapter(
     // ── Goods Receipts ────────────────────────────────────────────────────────
     goodsReceipts: {
       async list(company_id, status) {
-        let q = client.from('goods_receipts').select('*').eq('company_id', company_id).order('date', { ascending: false });
-        if (status) q = q.eq('status', status);
-        const { data, error } = await q;
-        assertNoError(error, 'goodsReceipts.list');
-        return (data ?? []) as GoodsReceiptRow[];
+        return listAllRows<GoodsReceiptRow>('goodsReceipts.list', () => {
+          let q = client.from('goods_receipts').select('*').eq('company_id', company_id).order('date', { ascending: false });
+          if (status) q = q.eq('status', status);
+          return q;
+        });
       },
       async getById(id) {
         const { data, error } = await client.from('goods_receipts').select('*').eq('id', id).single();
@@ -5997,11 +6050,11 @@ export function createSupabaseAdapter(
     // ── Vendor Bills ──────────────────────────────────────────────────────────
     vendorBills: {
       async list(company_id, status) {
-        let q = client.from('vendor_bills').select('*').eq('company_id', company_id).order('date', { ascending: false });
-        if (status) q = q.eq('status', status);
-        const { data, error } = await q;
-        assertNoError(error, 'vendorBills.list');
-        return (data ?? []) as VendorBillRow[];
+        return listAllRows<VendorBillRow>('vendorBills.list', () => {
+          let q = client.from('vendor_bills').select('*').eq('company_id', company_id).order('date', { ascending: false });
+          if (status) q = q.eq('status', status);
+          return q;
+        });
       },
       async getById(id) {
         const { data, error } = await client.from('vendor_bills').select('*').eq('id', id).single();
@@ -6127,14 +6180,13 @@ export function createSupabaseAdapter(
         // S3 — an outbound row can be a vendor payment OR a customer refund.
         // Without the party join a customer refund would surface here and could
         // be confirmed through the vendor engine, posting Dr 1400 for a customer.
-        const { data, error } = await (client.from('payments') as any)
+        const data = await listAllRows<PaymentRow & { contacts?: unknown }>('vendorPayments.list', () => (client.from('payments') as any)
           .select('*, contacts!inner(type)')
           .eq('company_id', company_id)
           .eq('type', 'outbound')
           .in('contacts.type', ['supplier', 'both'])
-          .order('date', { ascending: false });
-        assertNoError(error as Error | null, 'vendorPayments.list');
-        return ((data ?? []) as Array<PaymentRow & { contacts?: unknown }>)
+          .order('date', { ascending: false }));
+        return data
           .map(({ contacts: _drop, ...row }) => row as PaymentRow);
       },
       async getById(id) {
@@ -6287,11 +6339,11 @@ export function createSupabaseAdapter(
     },
     stockTransfers: {
       async list(company_id, status) {
-        let q = client.from('stock_transfers').select('*').eq('company_id', company_id).order('date', { ascending: false });
-        if (status) q = q.eq('status', status);
-        const { data, error } = await q;
-        assertNoError(error, 'stockTransfers.list');
-        return (data ?? []) as StockTransferRow[];
+        return listAllRows<StockTransferRow>('stockTransfers.list', () => {
+          let q = client.from('stock_transfers').select('*').eq('company_id', company_id).order('date', { ascending: false });
+          if (status) q = q.eq('status', status);
+          return q;
+        });
       },
       async getById(id) {
         const { data, error } = await client.from('stock_transfers').select('*').eq('id', id).single();
@@ -6339,11 +6391,11 @@ export function createSupabaseAdapter(
     // ── Inventory Adjustments ─────────────────────────────────────────────────
     inventoryAdjustments: {
       async list(company_id, status) {
-        let q = client.from('inventory_adjustments').select('*').eq('company_id', company_id).order('date', { ascending: false });
-        if (status) q = q.eq('status', status);
-        const { data, error } = await q;
-        assertNoError(error, 'inventoryAdjustments.list');
-        return (data ?? []) as InventoryAdjustmentRow[];
+        return listAllRows<InventoryAdjustmentRow>('inventoryAdjustments.list', () => {
+          let q = client.from('inventory_adjustments').select('*').eq('company_id', company_id).order('date', { ascending: false });
+          if (status) q = q.eq('status', status);
+          return q;
+        });
       },
       async getById(id) {
         const { data, error } = await client.from('inventory_adjustments').select('*').eq('id', id).single();
@@ -6532,13 +6584,13 @@ export function createSupabaseAdapter(
     // ── Phase 8: Bank Transfers ───────────────────────────────────────────────
     bankTransfers: {
       async list(company_id, params) {
-        let q = client.from('bank_transfers').select('*').eq('company_id', company_id);
-        if (params?.status)    q = q.eq('status', params.status);
-        if (params?.date_from) q = q.gte('date', params.date_from);
-        if (params?.date_to)   q = q.lte('date', params.date_to);
-        const { data, error } = await q.order('date', { ascending: false });
-        assertNoError(error, 'bankTransfers.list');
-        return (data ?? []) as BankTransferRow[];
+        return listAllRows<BankTransferRow>('bankTransfers.list', () => {
+          let q = client.from('bank_transfers').select('*').eq('company_id', company_id);
+          if (params?.status)    q = q.eq('status', params.status);
+          if (params?.date_from) q = q.gte('date', params.date_from);
+          if (params?.date_to)   q = q.lte('date', params.date_to);
+          return q.order('date', { ascending: false });
+        });
       },
       async getById(id) {
         const { data, error } = await client.from('bank_transfers').select('*').eq('id', id).single();
@@ -6580,13 +6632,13 @@ export function createSupabaseAdapter(
     // ── Phase 8: Expenses ─────────────────────────────────────────────────────
     expenses: {
       async list(company_id, params) {
-        let q = client.from('expenses').select('*').eq('company_id', company_id);
-        if (params?.status)    q = q.eq('status', params.status);
-        if (params?.date_from) q = q.gte('date', params.date_from);
-        if (params?.date_to)   q = q.lte('date', params.date_to);
-        const { data, error } = await q.order('date', { ascending: false });
-        assertNoError(error, 'expenses.list');
-        return (data ?? []) as ExpenseRow[];
+        return listAllRows<ExpenseRow>('expenses.list', () => {
+          let q = client.from('expenses').select('*').eq('company_id', company_id);
+          if (params?.status)    q = q.eq('status', params.status);
+          if (params?.date_from) q = q.gte('date', params.date_from);
+          if (params?.date_to)   q = q.lte('date', params.date_to);
+          return q.order('date', { ascending: false });
+        });
       },
       async getById(id) {
         const { data, error } = await client.from('expenses').select('*').eq('id', id).single();
@@ -6704,14 +6756,14 @@ export function createSupabaseAdapter(
     // ── Phase 8: PDC Cheques ──────────────────────────────────────────────────
     pdcCheques: {
       async list(company_id, params) {
-        let q = client.from('pdc_cheques').select('*').eq('company_id', company_id);
-        if (params?.type)      q = q.eq('type', params.type);
-        if (params?.status)    q = q.eq('status', params.status);
-        if (params?.date_from) q = q.gte('due_date', params.date_from);
-        if (params?.date_to)   q = q.lte('due_date', params.date_to);
-        const { data, error } = await q.order('due_date', { ascending: false });
-        assertNoError(error, 'pdcCheques.list');
-        return (data ?? []) as PDCChequeRow[];
+        return listAllRows<PDCChequeRow>('pdcCheques.list', () => {
+          let q = client.from('pdc_cheques').select('*').eq('company_id', company_id);
+          if (params?.type)      q = q.eq('type', params.type);
+          if (params?.status)    q = q.eq('status', params.status);
+          if (params?.date_from) q = q.gte('due_date', params.date_from);
+          if (params?.date_to)   q = q.lte('due_date', params.date_to);
+          return q.order('due_date', { ascending: false });
+        });
       },
       async getById(id) {
         const { data, error } = await client.from('pdc_cheques').select('*').eq('id', id).single();
@@ -6764,14 +6816,14 @@ export function createSupabaseAdapter(
     // ── Phase 9: Credit Notes ─────────────────────────────────────────────────
     creditNotes: {
       async list(company_id, params): Promise<CreditNoteRow[]> {
-        let q = client.from('credit_notes').select('*').eq('company_id', company_id);
-        if (params?.status)     q = q.eq('status', params.status);
-        if (params?.contact_id) q = q.eq('contact_id', params.contact_id);
-        if (params?.date_from)  q = q.gte('date', params.date_from);
-        if (params?.date_to)    q = q.lte('date', params.date_to);
-        const { data, error } = await q.order('date', { ascending: false });
-        assertNoError(error, 'creditNotes.list');
-        return (data ?? []) as CreditNoteRow[];
+        return listAllRows<CreditNoteRow>('creditNotes.list', () => {
+          let q = client.from('credit_notes').select('*').eq('company_id', company_id);
+          if (params?.status)     q = q.eq('status', params.status);
+          if (params?.contact_id) q = q.eq('contact_id', params.contact_id);
+          if (params?.date_from)  q = q.gte('date', params.date_from);
+          if (params?.date_to)    q = q.lte('date', params.date_to);
+          return q.order('date', { ascending: false });
+        });
       },
       async getById(id): Promise<CreditNoteRow | null> {
         const { data, error } = await client.from('credit_notes').select('*').eq('id', id).single();
@@ -6849,13 +6901,13 @@ export function createSupabaseAdapter(
     // ── Phase 9: Sales Returns ────────────────────────────────────────────────
     salesReturns: {
       async list(company_id, params): Promise<SalesReturnRow[]> {
-        let q = client.from('sales_returns').select('*').eq('company_id', company_id);
-        if (params?.status)    q = q.eq('status', params.status);
-        if (params?.date_from) q = q.gte('date', params.date_from);
-        if (params?.date_to)   q = q.lte('date', params.date_to);
-        const { data, error } = await q.order('date', { ascending: false });
-        assertNoError(error, 'salesReturns.list');
-        return (data ?? []) as SalesReturnRow[];
+        return listAllRows<SalesReturnRow>('salesReturns.list', () => {
+          let q = client.from('sales_returns').select('*').eq('company_id', company_id);
+          if (params?.status)    q = q.eq('status', params.status);
+          if (params?.date_from) q = q.gte('date', params.date_from);
+          if (params?.date_to)   q = q.lte('date', params.date_to);
+          return q.order('date', { ascending: false });
+        });
       },
       async getById(id): Promise<SalesReturnRow | null> {
         const { data, error } = await client.from('sales_returns').select('*').eq('id', id).single();
@@ -7046,14 +7098,14 @@ export function createSupabaseAdapter(
         return (data ?? []) as import('./adapter').ReturnableBillLine[];
       },
       async list(company_id, params): Promise<DebitNoteRow[]> {
-        let q = client.from('debit_notes').select('*').eq('company_id', company_id);
-        if (params?.status)      q = q.eq('status', params.status);
-        if (params?.supplier_id) q = q.eq('supplier_id', params.supplier_id);
-        if (params?.date_from)   q = q.gte('date', params.date_from);
-        if (params?.date_to)     q = q.lte('date', params.date_to);
-        const { data, error } = await q.order('date', { ascending: false });
-        assertNoError(error, 'debitNotes.list');
-        return (data ?? []) as DebitNoteRow[];
+        return listAllRows<DebitNoteRow>('debitNotes.list', () => {
+          let q = client.from('debit_notes').select('*').eq('company_id', company_id);
+          if (params?.status)      q = q.eq('status', params.status);
+          if (params?.supplier_id) q = q.eq('supplier_id', params.supplier_id);
+          if (params?.date_from)   q = q.gte('date', params.date_from);
+          if (params?.date_to)     q = q.lte('date', params.date_to);
+          return q.order('date', { ascending: false });
+        });
       },
       async getById(id): Promise<DebitNoteRow | null> {
         const { data, error } = await client.from('debit_notes').select('*').eq('id', id).single();
@@ -8391,6 +8443,77 @@ export function createSupabaseAdapter(
         if (row?.status === 'paid') throw new Error('Paid leave salary cannot be deleted');
         const { error } = await client.from('leave_salary_payments').delete().eq('id', id);
         assertNoError(error, 'payroll.removeLeaveSalary');
+      },
+    },
+
+    // ── Header search (Ctrl+K), 2026-12-03 ──────────────────────────────
+    globalSearch: {
+      async documents(company_id, query, kinds, per_kind = 5) {
+        type Hit = import('./adapter').GlobalSearchHit;
+        const pat = searchPatterns(query);
+        if (!pat || kinds.length === 0) return [];
+        const want = new Set(kinds);
+        const or = (codeCols: string[], textCols: string[]) => [
+          ...codeCols.map(c => `${c}.ilike."${pat.code}"`),
+          ...textCols.map(c => `${c}.ilike."${pat.text}"`),
+        ].join(',');
+
+        const docJobs = GLOBAL_DOC_SPECS
+          .filter(sp => sp.kinds.some(k => want.has(k)))
+          .map(async (sp): Promise<Hit[]> => {
+            const cols = ['id', 'date', 'status', sp.number, ...sp.text, sp.amount, sp.currency ? 'currency' : null,
+              sp.table === 'payments' ? 'type' : null,
+              `party:${sp.party} (name, type)`].filter(Boolean).join(', ');
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the table and its embedded join are picked at run time; the generated row types cannot follow
+            let q = (client.from(sp.table as 'invoices') as any)
+              .select(cols)
+              .eq('company_id', company_id)
+              .or(or([sp.number], sp.text));
+            // A payment's page follows its direction; when both kinds are not
+            // wanted, ask only for the wanted direction.
+            if (sp.table === 'payments' && !(want.has('customer_payment') && want.has('vendor_payment'))) {
+              q = q.eq('type', want.has('customer_payment') ? 'inbound' : 'outbound');
+            }
+            // Ask for more than shown: the loose number pattern over-matches and
+            // rankMatches keeps the close ones (newest first within each).
+            const { data, error } = await q.order('date', { ascending: false }).limit(per_kind * 4);
+            assertNoError(error as Error | null, `globalSearch.${sp.table}`);
+            const rows = rankMatches((data ?? []) as Array<Record<string, unknown>>, pat.key,
+              r => [sp.number, ...sp.text].map(c => r[c] as string | null), per_kind);
+            return rows.map((r) => {
+              const party = r.party as { name?: string | null } | null;
+              const kind: import('./adapter').GlobalSearchKind = sp.table === 'payments'
+                ? (r.type === 'inbound' ? 'customer_payment' : 'vendor_payment')
+                : sp.kinds[0];
+              return {
+                kind, id: String(r.id), title: String(r[sp.number] ?? ''),
+                party: party?.name ?? null,
+                date: (r.date as string | null) ?? null,
+                amount: sp.amount ? Number(r[sp.amount] ?? 0) : null,
+                currency: sp.currency ? ((r.currency as string | null) ?? null) : null,
+                status: (r.status as string | null) ?? null,
+              };
+            }).filter(h => want.has(h.kind));
+          });
+
+        const empJob = want.has('employee') ? (async (): Promise<Hit[]> => {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the table and its embedded join are picked at run time; the generated row types cannot follow
+          const { data, error } = await (client.from('employees') as any)
+            .select('id, code, name, name_ar, phone, email')
+            .eq('company_id', company_id)
+            .or(or(['code'], ['name', 'name_ar', 'phone', 'email']))
+            .order('name')
+            .limit(per_kind * 4);
+          assertNoError(error as Error | null, 'globalSearch.employees');
+          type Emp = { id: string; code: string | null; name: string; name_ar: string | null; phone: string | null; email: string | null };
+          const rows = rankMatches((data ?? []) as Emp[], pat.key, e => [e.code, e.name, e.name_ar, e.phone, e.email], per_kind);
+          return rows.map(e => ({
+            kind: 'employee' as const, id: e.id, title: e.name, party: e.code,
+            date: null, amount: null, currency: null, status: null,
+          }));
+        })() : Promise.resolve([] as Hit[]);
+
+        return (await Promise.all([...docJobs, empJob])).flat();
       },
     },
 
