@@ -240,7 +240,7 @@ export function CashPositionCard({ data, currency }: { data: DashboardCards; cur
     >
       <div className="sb-dash-cash-top">
         <svg viewBox="0 0 42 42" width="84" height="84" aria-hidden="true" style={{ flex: 'none' }}>
-          <circle cx="21" cy="21" r="15.9" fill="none" stroke="#E1E9ED" strokeWidth="5" />
+          <circle className="sb-ring-track" cx="21" cy="21" r="15.9" fill="none" stroke="#E1E9ED" strokeWidth="5" />
           {arcs.map(a => (
             <circle key={a.key} cx="21" cy="21" r="15.9" fill="none" stroke={a.color} strokeWidth="5"
               strokeDasharray={`${a.pct} ${100 - a.pct}`} strokeDashoffset={a.offset} />

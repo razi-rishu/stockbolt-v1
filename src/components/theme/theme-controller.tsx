@@ -1,12 +1,13 @@
 /**
  * Keeps <html> in the right theme: follows the user's choice, the system
- * setting when the choice is System, and keeps public pages light. Renders
- * nothing. Mounted once inside the router (App.tsx).
+ * setting when the choice is System, and keeps public pages light. In the
+ * Android app it also sets the status bar icons. Renders nothing. Mounted once inside the router (App.tsx).
  */
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useThemeStore } from '@/store/theme';
 import { applyTheme, resolveTheme, systemPrefersDark } from '@/lib/theme';
+import { syncStatusBar } from '@/lib/native-status-bar';
 
 export function ThemeController(): null {
   const pref = useThemeStore((s) => s.pref);
@@ -22,7 +23,9 @@ export function ThemeController(): null {
   }, []);
 
   useEffect(() => {
-    applyTheme(resolveTheme(pref, pathname));
+    const theme = resolveTheme(pref, pathname);
+    applyTheme(theme);
+    void syncStatusBar(theme); // Android app: clock and battery icons follow the theme
   }, [pref, pathname, systemDark]);
 
   return null;

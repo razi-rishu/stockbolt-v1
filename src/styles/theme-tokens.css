@@ -446,3 +446,21 @@
   }
   html.dark .recharts-tooltip-label { color: var(--sb-text) !important; }
 }
+
+/* Charts (dark mode part 3). Recharts writes grid, axis and reference-line
+   colours as SVG attributes; a CSS rule beats an attribute, so dark mode
+   recolours them here. Series colours (teal, amber, blue ...) read well on
+   both backgrounds and stay as they are. */
+@media screen {
+  html.dark .recharts-cartesian-grid line { stroke: var(--sb-border); }
+  html.dark .recharts-cartesian-axis-line,
+  html.dark .recharts-cartesian-axis-tick-line { stroke: var(--sb-border); }
+  html.dark .recharts-cartesian-axis-tick text,
+  html.dark .recharts-cartesian-axis-tick-value { fill: var(--sb-text-secondary); }
+  html.dark .recharts-reference-line line { stroke: rgb(var(--c-ink-tertiary)); }
+  html.dark .recharts-legend-item-text { color: var(--sb-text-secondary) !important; }
+  html.dark .recharts-label,
+  html.dark .recharts-pie-label-text { fill: var(--sb-text-secondary); }
+  /* The empty track behind the dashboard ring charts. */
+  html.dark .sb-ring-track { stroke: var(--sb-border); }
+}
