@@ -2850,6 +2850,52 @@ export function createSupabaseAdapter(
         if (error) throw new SupabaseDataError(`eInvoices.cancel: ${error.message}`);
         return data as unknown as EInvoiceActionResult;
       },
+
+      // ── phase173 — e-credit notes ────────────────────────────────────────
+      async getForCreditNote(credit_note_id): Promise<EInvoiceDocumentRow | null> {
+        const { data, error } = await client
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- e_invoice_documents / its RPCs are not in the generated types (same as the invoice methods above)
+          .from('e_invoice_documents' as any)
+          .select('*')
+          .eq('credit_note_id', credit_note_id)
+          .not('status', 'in', '(superseded,cancelled)')
+          .order('generated_at', { ascending: false })
+          .limit(1);
+        if (error) {
+          if (isMissingRelation(error)) return null;
+          throw new SupabaseDataError(`eInvoices.getForCreditNote: ${error.message}`);
+        }
+        return ((data ?? [])[0] ?? null) as unknown as EInvoiceDocumentRow | null;
+      },
+
+      async listForCreditNote(credit_note_id): Promise<EInvoiceDocumentRow[]> {
+        const { data, error } = await client
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- e_invoice_documents / its RPCs are not in the generated types (same as the invoice methods above)
+          .from('e_invoice_documents' as any)
+          .select('*')
+          .eq('credit_note_id', credit_note_id)
+          .order('generated_at', { ascending: false });
+        if (error) {
+          if (isMissingRelation(error)) return [];
+          throw new SupabaseDataError(`eInvoices.listForCreditNote: ${error.message}`);
+        }
+        return (data ?? []) as unknown as EInvoiceDocumentRow[];
+      },
+
+      async recordCreditNote(input): Promise<EInvoiceActionResult> {
+        const content_hash = await sha256Hex(input.payload);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- e_invoice_documents / its RPCs are not in the generated types (same as the invoice methods above)
+        const { data, error } = await client.rpc('record_credit_note_einvoice' as any, {
+          p_credit_note_id: input.credit_note_id,
+          p_format: input.format,
+          p_jurisdiction: input.jurisdiction,
+          p_payload: input.payload,
+          p_content_hash: content_hash,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- e_invoice_documents / its RPCs are not in the generated types (same as the invoice methods above)
+        } as any);
+        if (error) throw new SupabaseDataError(`eInvoices.recordCreditNote: ${error.message}`);
+        return data as unknown as EInvoiceActionResult;
+      },
     },
 
     // ── AC-5A: Fixed assets + depreciation ────────────────────────────────

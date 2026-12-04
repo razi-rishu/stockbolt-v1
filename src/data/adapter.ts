@@ -1327,7 +1327,9 @@ export type EInvoiceStatus = 'generated' | 'submitted' | 'cancelled' | 'supersed
 export interface EInvoiceDocumentRow {
   id: string;
   company_id: string;
-  invoice_id: string;
+  /** Exactly one of invoice_id / credit_note_id is set (phase173). */
+  invoice_id: string | null;
+  credit_note_id?: string | null;
   jurisdiction: 'AE_VAT' | 'IN_GST';
   format: EInvoiceFormat;
   status: EInvoiceStatus;
@@ -1349,6 +1351,13 @@ export interface RecordEInvoiceInput {
   format: EInvoiceFormat;
   jurisdiction: 'AE_VAT' | 'IN_GST';
   payload: string;                 // the serialized AC-4B payload; the adapter hashes it
+}
+/** phase173 — an e-credit note snapshot. */
+export interface RecordCreditNoteEInvoiceInput {
+  credit_note_id: string;
+  format: EInvoiceFormat;
+  jurisdiction: 'AE_VAT' | 'IN_GST';
+  payload: string;
 }
 export interface MarkEInvoiceSubmittedInput {
   document_id: string;
@@ -1372,8 +1381,12 @@ export interface EInvoicesAPI {
   record(input: RecordEInvoiceInput): Promise<EInvoiceActionResult>;
   /** Record the manual government reference and mark the document submitted. */
   markSubmitted(input: MarkEInvoiceSubmittedInput): Promise<EInvoiceActionResult>;
-  /** Cancel an active (generated or submitted) document. */
+  /** Cancel an active (generated or submitted) document. A sent UAE document is refused (phase173). */
   cancel(document_id: string, reason?: string): Promise<EInvoiceActionResult>;
+  // phase173 — e-credit notes
+  getForCreditNote(credit_note_id: string): Promise<EInvoiceDocumentRow | null>;
+  listForCreditNote(credit_note_id: string): Promise<EInvoiceDocumentRow[]>;
+  recordCreditNote(input: RecordCreditNoteEInvoiceInput): Promise<EInvoiceActionResult>;
 }
 
 // ── AC-5A — fixed assets + depreciation ──────────────────────────────────────

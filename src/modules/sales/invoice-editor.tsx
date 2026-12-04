@@ -16,7 +16,7 @@ import { useCompany, useCompanyCurrency, useCompanyCountry, useCompanyRoundingSt
 import { applyRoundOff } from '@/core/sales/invoice-calc';
 import { defaultTaxRate } from '@/lib/locale';
 import { eInvoiceReadiness } from '@/lib/einvoice-metadata';
-import { EInvoicePanel } from './einvoice-panel';
+import { EInvoicePanel, useEInvoiceSent } from './einvoice-panel';
 import { EMPTY_FLAGS, TRANSACTION_FLAGS, hasFlag, normaliseFlags, setFlag } from '@/lib/uae-einvoice';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { Button } from '@/ui/button';
@@ -708,7 +708,11 @@ export default function InvoiceEditorPage() {
   // phase146 — approvals: Save submits instead of confirming when a rule applies.
   const gate = useApprovalGate('invoice');
   const appr = useDocApproval('invoice', isNew ? null : id);
-  const approvalLocked = appr.approved && !appr.isAdmin;
+  // phase173 — a sent e-invoice locks the invoice (the database refuses edits
+  // and voids too); the correction is a credit note.
+  const einvoiceSent = useEInvoiceSent('invoice', isNew ? null : id);
+  const approvalLocked = (appr.approved && !appr.isAdmin) || einvoiceSent;
+  useEffect(() => { if (einvoiceSent && editMode) setEditMode(false); }, [einvoiceSent, editMode]);
   const refreshInvoice = () => {
     void invalidateBooks();
     qc.invalidateQueries({ queryKey: ['invoices', company_id] });

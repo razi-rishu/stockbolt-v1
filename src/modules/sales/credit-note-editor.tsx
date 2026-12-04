@@ -13,6 +13,7 @@ import { applyRoundOff } from '@/core/sales/invoice-calc';
 import { defaultTaxRate } from '@/lib/locale';
 import { Button } from '@/ui/button';
 import { DocumentActivity } from '@/components/document-activity';
+import { CreditNoteEInvoicePanel, useEInvoiceSent } from './einvoice-panel';
 import { BackButton } from '@/ui/back-button';
 import { SearchableSelect } from '@/ui/searchable-select';
 import { StatusBadge } from '@/ui/status-badge';
@@ -428,7 +429,9 @@ export default function CreditNoteEditorPage() {
   // phase146 — approvals: Save submits instead of confirming when a rule applies.
   const gate = useApprovalGate('credit_note');
   const appr = useDocApproval('credit_note', isNew ? null : id);
-  const approvalLocked = appr.approved && !appr.isAdmin;
+  // phase173 — a sent e-credit note locks the note (the database refuses edits too).
+  const einvoiceSent = useEInvoiceSent('credit_note', isNew ? null : id);
+  const approvalLocked = (appr.approved && !appr.isAdmin) || einvoiceSent;
   const refreshNote = () => { void invalidateBooks(); qc.invalidateQueries({ queryKey: ['credit_notes'] }); qc.invalidateQueries({ queryKey: ['credit_note', id] }); };
 
   // Phase 14.04 — view-mode renderer (Signature template).
@@ -495,6 +498,16 @@ export default function CreditNoteEditorPage() {
         <div className="signature-canvas sb-doc-canvas">
           <ConfigurableDocTemplate data={doc} template={printTemplate} />
         </div>
+        {/* phase173 — e-credit note (screen only, never printed). */}
+        {isConfirmed && (
+          <div data-print-hide>
+            <CreditNoteEInvoicePanel
+              creditNote={existing}
+              customer={contacts.find(c => c.id === existing.contact_id) ?? null}
+              products={products}
+            />
+          </div>
+        )}
         {/* phase138 — who did what, and what followed (screen only). */}
         <DocumentActivity kind="credit_note" id={existing.id} />
       </div>

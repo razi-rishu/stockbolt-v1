@@ -295,6 +295,9 @@ export function createSelfHostedAdapter(): DataAdapter {
       record:         () => notImplemented('eInvoices.record'),
       markSubmitted:  () => notImplemented('eInvoices.markSubmitted'),
       cancel:         () => notImplemented('eInvoices.cancel'),
+      getForCreditNote:  () => notImplemented('eInvoices.getForCreditNote'),
+      listForCreditNote: () => notImplemented('eInvoices.listForCreditNote'),
+      recordCreditNote:  () => notImplemented('eInvoices.recordCreditNote'),
     },
     fixedAssets: {
       list:            () => notImplemented('fixedAssets.list'),

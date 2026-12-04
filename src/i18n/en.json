@@ -2191,6 +2191,11 @@
   },
   "einvoice": {
     "title": "E-Invoice",
+    "title_credit_note": "E-credit note",
+    "sent_locked": "Sent as an e-invoice. It can't be changed or voided now; issue a credit note to correct it.",
+    "sent_locked_cn": "Sent as an e-credit note. It can't be changed now.",
+    "provider_ref": "Provider reference",
+    "submit_help_ae": "Record that this document was sent through your service provider, with the reference they gave. After this it is locked.",
     "unsupported": "e-invoicing is not yet supported for this country",
     "status_none": "Not generated",
     "status_generated": "Generated",
