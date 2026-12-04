@@ -12,11 +12,12 @@ import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import { useShortcutAction } from '@/keyboard/use-shortcut-action';
 import { useInvalidateBooks } from '@/hooks/use-invalidate-books';
-import { useCompanyCurrency, useCompanyCountry, useCompanyRoundingStep, useTaxName, useVatApplies } from '@/hooks/use-company-currency';
+import { useCompany, useCompanyCurrency, useCompanyCountry, useCompanyRoundingStep, useTaxName, useVatApplies } from '@/hooks/use-company-currency';
 import { applyRoundOff } from '@/core/sales/invoice-calc';
 import { defaultTaxRate } from '@/lib/locale';
 import { eInvoiceReadiness } from '@/lib/einvoice-metadata';
 import { EInvoicePanel } from './einvoice-panel';
+import { EMPTY_FLAGS, TRANSACTION_FLAGS, hasFlag, normaliseFlags, setFlag } from '@/lib/uae-einvoice';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { Button } from '@/ui/button';
 import { DocumentActivity } from '@/components/document-activity';
@@ -78,6 +79,8 @@ interface InvHeader {
   notes: string;
   currency: string;
   is_export: boolean;   // Phase 58 (AC-4A) — export supply marker (e-invoice)
+  /** phase172 — PINT AE BTAE-02 flags (export comes from is_export). */
+  transaction_flags: string;
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -131,6 +134,7 @@ export default function InvoiceEditorPage() {
   const { company_id } = useAuthStore();
   const companyCurrency = useCompanyCurrency();   // Phase 14.14m — reads companies.currency, falls back to AED
   const companyCountry = useCompanyCountry();      // Phase 21 — default tax to the country's standard rate
+  const sellerCompany = useCompany();              // phase172 — seller e-invoicing details
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -221,6 +225,7 @@ export default function InvoiceEditorPage() {
     notes: '',
     currency: companyCurrency ?? 'AED',
     is_export: false,
+    transaction_flags: EMPTY_FLAGS,
   };
   const [header, setHeader] = useState<InvHeader>(defaultHeader);
 
@@ -301,6 +306,7 @@ export default function InvoiceEditorPage() {
         notes:          existing.notes ?? '',
         currency:       existing.currency,
         is_export:      (existing as { is_export?: boolean }).is_export ?? false,
+        transaction_flags: normaliseFlags(existing.transaction_flags),
       });
       setPricesInclusive(existing.prices_inclusive ?? false);
       // Freeze the stored round-off when editing so opening an old invoice
@@ -383,7 +389,14 @@ export default function InvoiceEditorPage() {
           tax_id: selectedCustomer.tax_id,
           place_of_supply_code: selectedCustomer.place_of_supply_code,
           buyer_type: selectedCustomer.buyer_type,
+          peppol_endpoint_id: selectedCustomer.peppol_endpoint_id,
+          emirate_code: selectedCustomer.emirate_code,
+          address_street: selectedCustomer.address_street,
+          address_city: selectedCustomer.address_city,
         },
+        company: companyCountry === 'AE' && sellerCompany
+          ? { peppol_endpoint_id: sellerCompany.peppol_endpoint_id, emirate_code: sellerCompany.emirate_code }
+          : undefined,
         lines: lines.filter(l => l.product_id).map(l => {
           const p = products.find(pp => pp.id === l.product_id);
           return { hsn_code: (p as { hsn_code?: string | null } | undefined)?.hsn_code ?? null, description: l.description || p?.name };
@@ -542,6 +555,7 @@ export default function InvoiceEditorPage() {
         // no posting RPC reads these). Place of supply defaults from the customer.
         is_export:       header.is_export,
         place_of_supply_code: selectedCustomer?.place_of_supply_code ?? null,
+        transaction_flags: header.transaction_flags,   // phase172
         subtotal:        +subtotal.toFixed(2),
         discount_amount: +discountTotal.toFixed(2),
         tax_amount:      +taxTotal.toFixed(2),
@@ -669,6 +683,11 @@ export default function InvoiceEditorPage() {
       };
       // phase159 — header, lines and re-post in one step: all or nothing.
       await getAdapter().invoices.saveEdit(id!, row, buildItems());
+      // phase172 — the flags never touch the books, so they are saved on their
+      // own instead of widening the posting function's column list.
+      if (header.transaction_flags !== normaliseFlags(existing!.transaction_flags)) {
+        await getAdapter().invoices.setTransactionFlags(id!, header.transaction_flags);
+      }
       await recordPackAcceptance('invoice', id!, packLines);
     },
     onSuccess: async () => {
@@ -1073,7 +1092,15 @@ export default function InvoiceEditorPage() {
               type="customer"
               value={header.contact_id}
               disabled={!canEdit || isVoid}
-              onChange={(id) => { setHeader(h => ({ ...h, contact_id: id ?? '' })); setDirty(true); }}
+              onChange={(id) => {
+                // phase172 — a free-zone customer pre-ticks the free zone flag.
+                const c = contacts.find(cc => cc.id === id);
+                setHeader(h => ({
+                  ...h, contact_id: id ?? '',
+                  transaction_flags: setFlag(h.transaction_flags, 'free_zone', !!c?.is_free_zone),
+                }));
+                setDirty(true);
+              }}
               placeholder={t('sales.select_contact')}
               panelWidth={380}
             />
@@ -1156,6 +1183,26 @@ export default function InvoiceEditorPage() {
             {t('sales.is_export')}
           </label>
         </div>
+        {/* phase172 — UAE e-invoice transaction type (PINT AE BTAE-02). */}
+        {companyCountry === 'AE' && (
+          <details className="mt-3 text-sm" open={header.transaction_flags !== EMPTY_FLAGS}>
+            <summary className="cursor-pointer text-ink-secondary">{t('uaeEinv.tx_title')}</summary>
+            <p className="mt-1 text-xs text-ink-tertiary">{t('uaeEinv.tx_hint')}</p>
+            <div className="mt-2 grid gap-1 sm:grid-cols-2">
+              {TRANSACTION_FLAGS.filter(f => f !== 'export').map(f => (
+                <label key={f} className="inline-flex items-center gap-2 text-ink-secondary" style={{ cursor: canEdit && !isVoid ? 'pointer' : 'default' }}>
+                  <input
+                    type="checkbox"
+                    checked={hasFlag(header.transaction_flags, f)}
+                    disabled={!canEdit || isVoid}
+                    onChange={e => { setHeader(h => ({ ...h, transaction_flags: setFlag(h.transaction_flags, f, e.target.checked) })); setDirty(true); }}
+                  />
+                  {t(`uaeEinv.flags.${f}`)}
+                </label>
+              ))}
+            </div>
+          </details>
+        )}
       </div>
 
       {/* Phase 58 (AC-4A) — non-blocking e-invoice readiness hint. Never gates save. */}
@@ -1163,7 +1210,7 @@ export default function InvoiceEditorPage() {
         <div className="rounded-card border border-warning-500/40 bg-warning-50 px-4 py-3 text-sm text-warning-600">
           <p className="mb-1 font-medium">{t('sales.einvoice_incomplete')}</p>
           <ul className="list-inside list-disc text-xs text-warning-600/90">
-            {einvoiceHint.missing.map((m, i) => <li key={i}>{m}</li>)}
+            {einvoiceHint.missing.map((m, i) => <li key={i}>{t(m.key, m.params)}</li>)}
           </ul>
         </div>
       )}

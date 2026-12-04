@@ -280,6 +280,7 @@ export function createSelfHostedAdapter(): DataAdapter {
       getItems:        () => notImplemented('invoices.getItems'),
       create:          () => notImplemented('invoices.create'),
       saveEdit:        () => notImplemented('invoices.saveEdit'),
+      setTransactionFlags: () => notImplemented('invoices.setTransactionFlags'),
       update:          () => notImplemented('invoices.update'),
       confirm:         () => notImplemented('invoices.confirm'),
       void:            () => notImplemented('invoices.void'),

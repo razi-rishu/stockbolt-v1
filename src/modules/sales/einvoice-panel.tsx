@@ -85,10 +85,17 @@ export function EInvoicePanel({ invoice, customer, products }: EInvoicePanelProp
         tax_id: canonicalInput.buyer.tax_id,
         place_of_supply_code: canonicalInput.buyer.place_of_supply_code,
         buyer_type: canonicalInput.buyer.buyer_type,
+        peppol_endpoint_id: customer?.peppol_endpoint_id,
+        emirate_code: customer?.emirate_code,
+        address_street: customer?.address_street,
+        address_city: customer?.address_city,
       },
+      company: jf.jurisdiction === 'AE_VAT' && company
+        ? { peppol_endpoint_id: company.peppol_endpoint_id, emirate_code: company.emirate_code }
+        : undefined,
       lines: canonicalInput.lines.map((l) => ({ hsn_code: l.hsn_code, description: l.description })),
     });
-  }, [canonicalInput, jf.jurisdiction]);
+  }, [canonicalInput, jf.jurisdiction, customer, company]);
 
   function buildPayload(): string {
     const c = buildCanonicalInvoice(canonicalInput!);
@@ -156,7 +163,7 @@ export function EInvoicePanel({ invoice, customer, products }: EInvoicePanelProp
         <div className="sb-alert sb-alert-warn mb-3 text-xs" role="status">
           <p className="mb-1 font-medium">{t('einvoice.readiness_incomplete')}</p>
           <ul className="list-inside list-disc">
-            {readiness.missing.map((m, i) => <li key={i}>{m}</li>)}
+            {readiness.missing.map((m, i) => <li key={i}>{t(m.key, m.params)}</li>)}
           </ul>
         </div>
       )}

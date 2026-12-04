@@ -6,6 +6,7 @@
  * reference, and small pure helpers that classify a document for a compliant
  * e-invoice / a complete VAT201-GSTR return.
  */
+import { isEmirateCode, isPeppolEndpointId } from './uae-einvoice';
 
 // ── Enums ─────────────────────────────────────────────────────────────────────
 export type TaxTreatment =
@@ -76,35 +77,52 @@ export function resolveLineTreatment(
 export interface ReadinessInput {
   jurisdiction: 'AE_VAT' | 'IN_GST';
   is_export?: boolean | null;
-  contact: { tax_id?: string | null; place_of_supply_code?: string | null; buyer_type?: string | null };
+  contact: {
+    tax_id?: string | null; place_of_supply_code?: string | null; buyer_type?: string | null;
+    // phase172 (UAE E1)
+    peppol_endpoint_id?: string | null; emirate_code?: string | null;
+    address_street?: string | null; address_city?: string | null;
+  };
   lines: { hsn_code?: string | null; description?: string | null }[];
+  /** phase172 (UAE E1) — the seller's own e-invoicing details. */
+  company?: { peppol_endpoint_id?: string | null; emirate_code?: string | null };
 }
-export interface Readiness { ready: boolean; missing: string[] }
+/** A missing field as a translation key (`einvReady.*`) plus its values. */
+export interface ReadinessItem { key: string; params?: Record<string, string | number> }
+export interface Readiness { ready: boolean; missing: ReadinessItem[] }
+
+const blank = (v: string | null | undefined) => !(v && v.trim());
 
 /**
  * List the fields a compliant e-invoice needs but the document is missing.
  * Pure + jurisdiction-aware; non-blocking (the UI shows these as hints).
+ *
+ * UAE: e-invoicing covers business buyers (B2B); a sale to a consumer is out
+ * of scope for now, so the buyer's Peppol id, emirate and address are only
+ * asked for a registered buyer. The seller's details are always needed.
  */
 export function eInvoiceReadiness(input: ReadinessInput): Readiness {
-  const missing: string[] = [];
+  const missing: ReadinessItem[] = [];
   const buyerType = suggestBuyerType(input.contact);
   const isExport = !!input.is_export || buyerType === 'export';
 
   if (input.jurisdiction === 'IN_GST') {
     // India: HSN per line, buyer GSTIN for B2B, and a place-of-supply state.
-    if (buyerType === 'registered' && !(input.contact.tax_id && input.contact.tax_id.trim())) {
-      missing.push('Buyer GSTIN (registered buyer)');
-    }
-    if (!isExport && !isValidStateCode(input.contact.place_of_supply_code)) {
-      missing.push('Place of supply (GST state code)');
-    }
+    if (buyerType === 'registered' && blank(input.contact.tax_id)) missing.push({ key: 'einvReady.buyer_gstin' });
+    if (!isExport && !isValidStateCode(input.contact.place_of_supply_code)) missing.push({ key: 'einvReady.place_of_supply' });
     input.lines.forEach((l, i) => {
-      if (!(l.hsn_code && l.hsn_code.trim())) missing.push(`HSN/SAC code for line ${i + 1}${l.description ? ` (${l.description})` : ''}`);
+      if (blank(l.hsn_code)) missing.push({ key: 'einvReady.hsn_line', params: { n: i + 1, item: l.description ?? '' } });
     });
   } else {
-    // UAE: buyer TRN for a registered (B2B) supply.
-    if (buyerType === 'registered' && !(input.contact.tax_id && input.contact.tax_id.trim())) {
-      missing.push('Buyer Tax Registration Number (TRN)');
+    if (input.company) {
+      if (!isPeppolEndpointId(input.company.peppol_endpoint_id)) missing.push({ key: 'einvReady.company_peppol' });
+      if (!isEmirateCode(input.company.emirate_code)) missing.push({ key: 'einvReady.company_emirate' });
+    }
+    if (buyerType === 'registered') {
+      if (blank(input.contact.tax_id)) missing.push({ key: 'einvReady.buyer_trn' });
+      if (!isPeppolEndpointId(input.contact.peppol_endpoint_id)) missing.push({ key: 'einvReady.buyer_peppol' });
+      if (!isExport && !isEmirateCode(input.contact.emirate_code)) missing.push({ key: 'einvReady.buyer_emirate' });
+      if (blank(input.contact.address_street) || blank(input.contact.address_city)) missing.push({ key: 'einvReady.buyer_address' });
     }
   }
 

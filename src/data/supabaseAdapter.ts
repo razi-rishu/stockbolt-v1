@@ -574,7 +574,9 @@ export function createSupabaseAdapter(
         return data;
       },
       async update(id, data: CompanyUpdate) {
-        const { error } = await client.from('companies').update(data).eq('id', id);
+        // phase172 columns are live but not in the generated types yet — cast through,
+        // as contacts and invoices do.
+        const { error } = await client.from('companies').update(data as Database['public']['Tables']['companies']['Update']).eq('id', id);
         assertNoError(error, 'companies.update');
       },
       async uploadLogo(company_id, file) {
@@ -2697,6 +2699,13 @@ export function createSupabaseAdapter(
       async edit(invoice_id): Promise<void> {
         const { error } = await client.rpc('edit_invoice', { p_invoice_id: invoice_id });
         assertNoError(error, 'invoices.edit');
+      },
+      async setTransactionFlags(invoice_id, flags): Promise<void> {
+        if (!/^[01]{8}$/.test(flags)) throw new SupabaseDataError('Invalid transaction type flags.');
+        const { error } = await client.from('invoices')
+          .update({ transaction_flags: flags } as Database['public']['Tables']['invoices']['Update'])
+          .eq('id', invoice_id);
+        assertNoError(error, 'invoices.setTransactionFlags');
       },
       async saveEdit(invoice_id, row: InvoiceUpdate, items: InvoiceItemInsert[]): Promise<void> {
         // phase159 — one transaction on the server: header, lines, deferred

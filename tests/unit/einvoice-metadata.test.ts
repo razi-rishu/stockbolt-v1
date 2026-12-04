@@ -60,6 +60,8 @@ describe('resolveLineTreatment', () => {
 });
 
 describe('eInvoiceReadiness', () => {
+  const keys = (r: { missing: { key: string }[] }) => r.missing.map((m) => m.key);
+
   it('India: flags missing HSN, GSTIN, and place of supply', () => {
     const r = eInvoiceReadiness({
       jurisdiction: 'IN_GST',
@@ -67,10 +69,8 @@ describe('eInvoiceReadiness', () => {
       lines: [{ hsn_code: null, description: 'Brake Pad' }, { hsn_code: '8708' }],
     });
     expect(r.ready).toBe(false);
-    expect(r.missing.some((m) => /GSTIN/.test(m))).toBe(true);
-    expect(r.missing.some((m) => /Place of supply/.test(m))).toBe(true);
-    expect(r.missing.some((m) => /HSN.*line 1/.test(m))).toBe(true);
-    expect(r.missing.some((m) => /line 2/.test(m))).toBe(false); // line 2 has HSN
+    expect(keys(r)).toEqual(['einvReady.buyer_gstin', 'einvReady.place_of_supply', 'einvReady.hsn_line']);
+    expect(r.missing[2].params).toEqual({ n: 1, item: 'Brake Pad' }); // line 2 has HSN
   });
   it('India: a complete registered B2B invoice is ready', () => {
     const r = eInvoiceReadiness({
@@ -86,20 +86,42 @@ describe('eInvoiceReadiness', () => {
       contact: { tax_id: null, place_of_supply_code: null, buyer_type: 'export' },
       lines: [{ hsn_code: '8708' }],
     });
-    expect(r.missing.some((m) => /Place of supply/.test(m))).toBe(false);
+    expect(keys(r)).not.toContain('einvReady.place_of_supply');
     expect(r.ready).toBe(true);
   });
-  it('UAE: registered buyer needs a TRN; HSN not required', () => {
-    expect(eInvoiceReadiness({
-      jurisdiction: 'AE_VAT',
-      contact: { tax_id: null, buyer_type: 'registered' },
-      lines: [{ hsn_code: null }],
-    }).missing).toEqual(['Buyer Tax Registration Number (TRN)']);
 
-    expect(eInvoiceReadiness({
-      jurisdiction: 'AE_VAT',
-      contact: { tax_id: 'TRN100000000003', buyer_type: 'registered' },
-      lines: [{ hsn_code: null }],
-    }).ready).toBe(true);
+  const company = { peppol_endpoint_id: '1000000000', emirate_code: 'AE-DU' };
+  const buyer = {
+    tax_id: '100000000000003', buyer_type: 'registered', peppol_endpoint_id: '1000000001',
+    emirate_code: 'AE-SH', address_street: 'Industrial Area 13', address_city: 'Sharjah',
+  };
+
+  it('UAE: a complete B2B invoice is ready; HSN not required', () => {
+    expect(eInvoiceReadiness({ jurisdiction: 'AE_VAT', company, contact: buyer, lines: [{ hsn_code: null }] }))
+      .toEqual({ ready: true, missing: [] });
+  });
+  it('UAE: a registered buyer needs TRN, Peppol id, emirate and address', () => {
+    const r = eInvoiceReadiness({
+      jurisdiction: 'AE_VAT', company,
+      contact: { tax_id: null, buyer_type: 'registered' }, lines: [],
+    });
+    expect(keys(r)).toEqual(['einvReady.buyer_trn', 'einvReady.buyer_peppol', 'einvReady.buyer_emirate', 'einvReady.buyer_address']);
+  });
+  it('UAE: the seller needs its own Peppol id and emirate', () => {
+    const r = eInvoiceReadiness({
+      jurisdiction: 'AE_VAT', company: { peppol_endpoint_id: '12-34', emirate_code: 'Dubai' }, contact: buyer, lines: [],
+    });
+    expect(keys(r)).toEqual(['einvReady.company_peppol', 'einvReady.company_emirate']);
+  });
+  it('UAE: a consumer (B2C) sale asks nothing of the buyer', () => {
+    const r = eInvoiceReadiness({ jurisdiction: 'AE_VAT', company, contact: { tax_id: null, buyer_type: 'unregistered' }, lines: [] });
+    expect(r.ready).toBe(true);
+  });
+  it('UAE export: no emirate needed for a foreign buyer', () => {
+    const r = eInvoiceReadiness({
+      jurisdiction: 'AE_VAT', company, is_export: true,
+      contact: { ...buyer, emirate_code: null }, lines: [],
+    });
+    expect(keys(r)).not.toContain('einvReady.buyer_emirate');
   });
 });

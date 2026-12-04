@@ -40,6 +40,7 @@ import type { InventorySettings } from '@/lib/inventory-settings';
 import { DuplicateWarning } from '@/ui/duplicate-warning';
 import { findProductDuplicates } from '@/lib/duplicate-check';
 import { useCompanyCurrency, useCompanyCountry } from '@/hooks/use-company-currency';
+import { EXEMPTION_REASONS } from '@/lib/uae-einvoice';
 import { defaultTaxRate } from '@/lib/locale';
 import { TAX_TREATMENTS } from '@/lib/einvoice-metadata';
 import type {
@@ -91,6 +92,7 @@ interface WizardForm {
   selling_price:       string;
   tax_category:        'standard' | 'zero_rated' | 'exempt';
   default_tax_treatment: string;   // Phase 58 (AC-4A) — e-invoice supply treatment
+  default_exemption_reason_code: string;   // phase172 — UAE AE-Exempt reason
   quality_tier:        '' | 'genuine' | 'oem' | 'premium' | 'economy';
   description:         string;
   purchase_account_id: string;
@@ -121,7 +123,7 @@ const initialForm: WizardForm = {
   name: '', name_ar: '', sku: '',
   brand_id: '', category_id: '', unit_id: '',
   oe_number: '', replacement_numbers: '', is_excise: false,
-  selling_price: '', tax_category: 'standard', default_tax_treatment: '', quality_tier: '',
+  selling_price: '', tax_category: 'standard', default_tax_treatment: '', default_exemption_reason_code: '', quality_tier: '',
   description: '', purchase_account_id: '',
   barcode: '', requires_serial: false,
   hsn_code: '', country_of_origin: '',
@@ -243,6 +245,7 @@ export function ProductWizard() {
         selling_price: sellingPrice,
         tax_category: form.tax_category,
         default_tax_treatment: form.default_tax_treatment || null,
+        default_exemption_reason_code: form.default_exemption_reason_code || null,
         min_stock_level: minStock,
         max_stock_level: Number.isFinite(maxStock) ? maxStock : null,
         requires_serial: form.requires_serial,
@@ -588,7 +591,8 @@ function Step2({
 }) {
   const { t } = useTranslation();
   const companyCurrency = useCompanyCurrency();   // Issue 1 — localize money to tenant currency
-  const stdRate = defaultTaxRate(useCompanyCountry());   // 5% GCC / 18% India
+  const companyCountry = useCompanyCountry();
+  const stdRate = defaultTaxRate(companyCountry);   // 5% GCC / 18% India
   const selling = parseFloat(form.selling_price) || 0;
   const cost    = parseFloat(form.opening_stock_rate) || 0;
   const { margin, markup } = useMemo(() => {
@@ -641,6 +645,17 @@ function Step2({
               ))}
             </Select>
           </Field>
+          {/* phase172 — UAE e-invoice: why an exempt product is exempt. */}
+          {companyCountry === 'AE' && (form.tax_category === 'exempt' || form.default_tax_treatment === 'exempt') && (
+            <Field label={t('uaeEinv.exemption_reason')}>
+              <Select value={form.default_exemption_reason_code} onChange={(e) => set('default_exemption_reason_code', e.target.value)}>
+                <option value="">{t('uaeEinv.exemption_none')}</option>
+                {EXEMPTION_REASONS.map((r) => (
+                  <option key={r} value={r}>{t(`uaeEinv.exemptions.${r.toLowerCase().replace(/\./g, '_')}`)}</option>
+                ))}
+              </Select>
+            </Field>
+          )}
         </Grid>
         <Field label={t('products.quality_tier')}>
           <Select value={form.quality_tier} onChange={(e) => set('quality_tier', e.target.value as WizardForm['quality_tier'])}>

@@ -9,7 +9,8 @@ import { useAuthStore } from '@/store/auth';
 import { Input } from '@/ui/input';
 import { useFormInvalidBanner } from '@/hooks/use-form-invalid-banner';
 import { FormErrorBanner } from '@/ui/form-error-banner';
-import { ImageIcon, Building2, Percent, Package, Coins, Landmark, Upload, Loader2 } from 'lucide-react';
+import { ImageIcon, Building2, Percent, Package, Coins, Landmark, Upload, Loader2, FileCode2 } from 'lucide-react';
+import { EMIRATE_CODES, REGISTRATION_TYPES, cleanPeppolEndpointId, isPeppolEndpointId } from '@/lib/uae-einvoice';
 import '@/styles/stockbolt-ocean-teal.css';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { vatApplies } from '@/core/global-config/country-packs';
@@ -46,6 +47,12 @@ const schema = z.object({
   prices_inclusive_of_tax: z.boolean(),
   allow_negative_stock: z.boolean(),
   rounding_step: z.enum(['0', '0.25', '0.5', '1']),
+  // phase172 — UAE e-invoicing (shown for UAE companies only).
+  peppol_endpoint_id: z.string().refine((v) => v.trim() === '' || isPeppolEndpointId(cleanPeppolEndpointId(v)), 'uaeEinv.peppol_invalid'),
+  emirate_code: z.string(),
+  registration_type: z.string(),
+  registration_number: z.string(),
+  registration_authority: z.string(),
 });
 type FormValues = z.infer<typeof schema>;
 
@@ -126,6 +133,11 @@ export default function CompanySettingsPage() {
         prices_inclusive_of_tax: company.prices_inclusive_of_tax,
         allow_negative_stock: (company as { allow_negative_stock?: boolean }).allow_negative_stock ?? false,
         rounding_step: String(Number((company as { rounding_step?: number }).rounding_step ?? 0)) as FormValues['rounding_step'],
+        peppol_endpoint_id: company.peppol_endpoint_id ?? '',
+        emirate_code: company.emirate_code ?? '',
+        registration_type: company.registration_type ?? '',
+        registration_number: company.registration_number ?? '',
+        registration_authority: company.registration_authority ?? '',
       });
       setLogoUrl(company.logo_url);
     }
@@ -149,6 +161,14 @@ export default function CompanySettingsPage() {
         allow_negative_stock: values.allow_negative_stock,
         // Phase 46 — cash rounding step for document grand totals.
         rounding_step: parseFloat(values.rounding_step),
+        // phase172 — only a UAE company edits these; others keep what they had.
+        ...(country === 'AE' ? {
+          peppol_endpoint_id: cleanPeppolEndpointId(values.peppol_endpoint_id) || null,
+          emirate_code: values.emirate_code || null,
+          registration_type: values.registration_type || null,
+          registration_number: values.registration_number.trim() || null,
+          registration_authority: values.registration_authority.trim() || null,
+        } : {}),
       } as any),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['company', company_id] });
@@ -303,6 +323,35 @@ export default function CompanySettingsPage() {
               </label>
             </div>
           </section>
+
+          {/* phase172 — UAE e-invoicing (PINT AE seller details). */}
+          {country === 'AE' && (
+            <section className="sb-card">
+              <SectionHead icon={<FileCode2 size={20} />} title={t('uaeEinv.section')} hint={t('uaeEinv.section_hint')} />
+              <div className="sb-form-grid">
+                <Input label={t('uaeEinv.peppol_id')} dir="ltr" inputMode="numeric" autoComplete="off"
+                  hint={t('uaeEinv.peppol_hint')} aria-invalid={!!errors.peppol_endpoint_id}
+                  error={errors.peppol_endpoint_id?.message ? t(errors.peppol_endpoint_id.message) : undefined}
+                  {...register('peppol_endpoint_id')} />
+                <label className="sb-select-field">
+                  <span className="sb-select-label">{t('uaeEinv.emirate')}</span>
+                  <select {...register('emirate_code')} className="sb-field">
+                    <option value="">{t('uaeEinv.emirate_none')}</option>
+                    {EMIRATE_CODES.map((c) => <option key={c} value={c}>{t(`uaeEinv.emirates.${c}`)}</option>)}
+                  </select>
+                </label>
+                <label className="sb-select-field">
+                  <span className="sb-select-label">{t('uaeEinv.registration_type')}</span>
+                  <select {...register('registration_type')} className="sb-field">
+                    <option value="">{t('uaeEinv.registration_none')}</option>
+                    {REGISTRATION_TYPES.map((c) => <option key={c} value={c}>{t(`uaeEinv.registration_types.${c}`)}</option>)}
+                  </select>
+                </label>
+                <Input label={t('uaeEinv.registration_number')} dir="ltr" autoComplete="off" {...register('registration_number')} />
+                <Input label={t('uaeEinv.registration_authority')} {...register('registration_authority')} />
+              </div>
+            </section>
+          )}
 
           {/* Inventory — Phase 30 backorder policy */}
           <section className="sb-card">

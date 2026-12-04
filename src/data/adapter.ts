@@ -6,7 +6,16 @@ import type { TaxReturn, TaxFiling, TaxFileResult, TaxReopenResult, TaxJurisdict
 type Tables = Database['public']['Tables'];
 
 // ── Re-exported table row types ───────────────────────────────────────────────
-export type Company = Tables['companies']['Row'];
+/** phase172 — UAE e-invoicing (E1). Live columns, not yet in the generated types. */
+export interface CompanyEInvoiceFields {
+  peppol_endpoint_id?: string | null;
+  emirate_code?: string | null;
+  registration_type?: string | null;
+  registration_number?: string | null;
+  registration_authority?: string | null;
+  legal_name?: string | null;
+}
+export type Company = Tables['companies']['Row'] & CompanyEInvoiceFields;
 export type Profile = Tables['profiles']['Row'];
 export type CoaRow = Tables['chart_of_accounts']['Row'];
 export type TaxRateRow = Tables['tax_rates']['Row'];
@@ -33,8 +42,12 @@ export interface ContactGeoFields {
 // Phase 58 (AC-4A) — e-invoice / tax-classification metadata. Same pattern as
 // the geo fields: the columns are live (migration applied) but not in the
 // generated Database types yet, so we intersect them onto the app-facing types.
-export interface ProductEInvoiceFields { default_tax_treatment?: string | null; }
-export interface ContactEInvoiceFields { buyer_type?: string | null; place_of_supply_code?: string | null; }
+export interface ProductEInvoiceFields { default_tax_treatment?: string | null; default_exemption_reason_code?: string | null; }
+export interface ContactEInvoiceFields {
+  buyer_type?: string | null; place_of_supply_code?: string | null;
+  // phase172 (UAE e-invoicing E1): Peppol id (scheme 0235), emirate, free zone.
+  peppol_endpoint_id?: string | null; emirate_code?: string | null; is_free_zone?: boolean | null;
+}
 // Phase 62 (AC-7A) — India TDS vendor configuration. Same intersection pattern:
 // the columns are live but not yet in the generated Database types.
 export interface ContactTdsFields {
@@ -43,8 +56,12 @@ export interface ContactTdsFields {
   tds_deductee_type?: string | null;
   lower_deduction_rate?: number | null;
 }
-export interface InvoiceEInvoiceFields { is_export?: boolean | null; place_of_supply_code?: string | null; }
-export interface InvoiceItemEInvoiceFields { tax_treatment?: string | null; }
+export interface InvoiceEInvoiceFields {
+  is_export?: boolean | null; place_of_supply_code?: string | null;
+  /** phase172 — PINT AE BTAE-02, eight 0/1 positions (src/lib/uae-einvoice.ts). */
+  transaction_flags?: string | null;
+}
+export interface InvoiceItemEInvoiceFields { tax_treatment?: string | null; exemption_reason_code?: string | null; }
 export type ContactRow = Tables['contacts']['Row'] & ContactGeoFields & ContactEInvoiceFields & ContactTdsFields;
 export type PriceLevelRow = Tables['price_levels']['Row'];
 export type ProductPriceLevelRow = Tables['product_price_levels']['Row'];
@@ -57,7 +74,7 @@ export type PaymentMethodInsert = Omit<Tables['payment_methods']['Insert'], 'id'
 export type UnitInsert = Omit<Tables['units_of_measure']['Insert'], 'id' | 'created_at' | 'updated_at'>;
 export type WarehouseInsert = Omit<Tables['warehouses']['Insert'], 'id' | 'created_at' | 'updated_at'>;
 export type BankAccountInsert = Omit<Tables['bank_accounts']['Insert'], 'id' | 'created_at' | 'updated_at'>;
-export type CompanyUpdate = Tables['companies']['Update'];
+export type CompanyUpdate = Tables['companies']['Update'] & CompanyEInvoiceFields;
 
 // Phase 2 insert/update types
 export type CategoryInsert = Omit<Tables['categories']['Insert'], 'id' | 'created_at' | 'updated_at'>;
@@ -1290,6 +1307,8 @@ export interface InvoicesAPI {
   /** phase159 — edit a CONFIRMED invoice in one step: header, lines and the
    *  re-post together, or nothing. */
   saveEdit(invoice_id: string, row: InvoiceUpdate, items: InvoiceItemInsert[]): Promise<void>;
+  /** phase172 — UAE e-invoice transaction flags (BTAE-02). Never affects the books. */
+  setTransactionFlags(invoice_id: string, flags: string): Promise<void>;
   /** Hard-delete a DRAFT invoice (and its items). Refuses if not draft —
    *  confirmed invoices must be voided, never deleted. */
   deleteDraft(invoice_id: string): Promise<void>;

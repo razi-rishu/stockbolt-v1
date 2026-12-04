@@ -27,6 +27,8 @@ import { FormErrorBanner } from '@/ui/form-error-banner';
 import { Pencil, Trash2, Plus } from 'lucide-react';
 import '@/styles/stockbolt-ocean-teal.css';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
+import { useCompanyCountry } from '@/hooks/use-company-currency';
+import { EXEMPTION_REASONS } from '@/lib/uae-einvoice';
 
 const schema = z.object({
   sku:                z.string().min(1, 'Required'),
@@ -45,6 +47,7 @@ const schema = z.object({
   selling_price:      z.coerce.number().min(0),
   tax_category:       z.enum(['standard', 'zero_rated', 'exempt']),
   default_tax_treatment: z.string(),   // Phase 58 (AC-4A) — e-invoice supply treatment
+  default_exemption_reason_code: z.string(),   // phase172 — UAE AE-Exempt reason
   hsn_code:           z.string(),       // Phase 58 (AC-4A) — India HSN/SAC classification
   min_stock_level:    z.coerce.number().min(0),
   requires_serial:    z.boolean(),
@@ -149,6 +152,7 @@ export default function ProductDetailPage() {
   });
 
   const { onInvalid, bannerMessage, clearBanner } = useFormInvalidBanner('product-detail');
+  const companyCountry = useCompanyCountry();   // phase172
   const { register, handleSubmit, reset, watch, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema) as any,
     values: product ? {
@@ -162,9 +166,10 @@ export default function ProductDetailPage() {
       selling_price: Number(product.selling_price),
       tax_category: product.tax_category as 'standard' | 'zero_rated' | 'exempt',
       default_tax_treatment: product.default_tax_treatment ?? '',
+      default_exemption_reason_code: product.default_exemption_reason_code ?? '',
       hsn_code: (product as { hsn_code?: string | null }).hsn_code ?? '',
       min_stock_level: Number(product.min_stock_level), requires_serial: product.requires_serial, is_active: product.is_active, barcode: product.barcode ?? '',
-    } : { sku: '', name: '', name_ar: '', description: '', description_ar: '', oe_number: '', replacement_numbers: '', brand_id: null, category_id: null, unit_id: null, purchase_account_id: null, quality_tier: null, type: 'goods' as const, selling_price: 0, tax_category: 'standard', default_tax_treatment: '', hsn_code: '', min_stock_level: 0, requires_serial: false, is_active: true, barcode: '' },
+    } : { sku: '', name: '', name_ar: '', description: '', description_ar: '', oe_number: '', replacement_numbers: '', brand_id: null, category_id: null, unit_id: null, purchase_account_id: null, quality_tier: null, type: 'goods' as const, selling_price: 0, tax_category: 'standard', default_tax_treatment: '', default_exemption_reason_code: '', hsn_code: '', min_stock_level: 0, requires_serial: false, is_active: true, barcode: '' },
   });
   const duplicateHits = findProductDuplicates(
     productIdentities,
@@ -190,6 +195,7 @@ export default function ProductDetailPage() {
         type: values.type,
         selling_price: values.selling_price, tax_category: values.tax_category,
         default_tax_treatment: values.default_tax_treatment || null,
+        default_exemption_reason_code: values.default_exemption_reason_code || null,
         hsn_code: values.hsn_code.trim() || null,
         min_stock_level: values.min_stock_level, requires_serial: values.requires_serial, is_active: values.is_active,
         barcode: values.barcode || null, image_urls: product?.image_urls ?? null,
@@ -435,6 +441,15 @@ export default function ProductDetailPage() {
                   options={[{ value: '', label: t('products.treatment_auto') }, ...TAX_TREATMENTS.map((tr) => ({ value: tr, label: t(`products.treatment_${tr}`) }))]}
                   {...register('default_tax_treatment')}
                 />
+                {/* phase172 — UAE e-invoice: why an exempt product is exempt. */}
+                {companyCountry === 'AE' && (watch('tax_category') === 'exempt' || watch('default_tax_treatment') === 'exempt') && (
+                  <Select
+                    label={t('uaeEinv.exemption_reason')}
+                    options={[{ value: '', label: t('uaeEinv.exemption_none') },
+                      ...EXEMPTION_REASONS.map((r) => ({ value: r, label: t(`uaeEinv.exemptions.${r.toLowerCase().replace(/\./g, '_')}`) }))]}
+                    {...register('default_exemption_reason_code')}
+                  />
+                )}
                 <Input
                   label={t('products.hsn_code')}
                   placeholder={t('prodOcean.hsn_ph')}

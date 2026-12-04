@@ -3,7 +3,7 @@
  * Run: npx vitest run tests/unit/einvoice-from-invoice.test.ts
  */
 import { describe, it, expect } from 'vitest';
-import { assembleCanonicalFromInvoice, jurisdictionAndFormat, type AssembleInput } from '../../src/lib/einvoice/from-invoice';
+import { assembleCanonicalFromInvoice, assembleCanonicalFromCreditNote, jurisdictionAndFormat, type AssembleInput } from '../../src/lib/einvoice/from-invoice';
 import { buildCanonicalInvoice } from '../../src/lib/einvoice/canonical';
 
 function inInput(over: Partial<AssembleInput> = {}): AssembleInput {
@@ -83,3 +83,59 @@ describe('assembleCanonicalFromInvoice — UAE + service', () => {
     expect(buildCanonicalInvoice(c).lines[0].treatment).toBe('export');
   });
 });
+
+// ── phase172 (UAE E1) ────────────────────────────────────────────────────────
+function aeInput(over: Partial<AssembleInput> = {}): AssembleInput {
+  return {
+    company: {
+      name: 'Gulf Parts', legal_name: 'Gulf Parts Trading LLC', tax_id: '100000000000003', country_code: 'AE',
+      address: 'Industrial Area 13', city: 'Sharjah', is_tax_registered: true,
+      peppol_endpoint_id: '1000000000', emirate_code: 'AE-SH',
+      registration_type: 'trade_license', registration_number: 'TL-555', registration_authority: 'SEDD',
+    },
+    invoice: {
+      id: 'inv-uuid', invoice_number: 'INV-9', date: '2026-12-01', due_date: '2026-12-31', currency: 'AED',
+      is_export: false, reference: null, transaction_flags: '10000000', exchange_rate: 1,
+      subtotal: 100, discount_amount: 0, tax_amount: 5, round_off_amount: 0, total_amount: 105,
+    },
+    customer: { name: 'Buyer LLC', tax_id: '100000000000012', buyer_type: 'registered', country_code: 'AE', address_street: 'Al Quoz', address_city: 'Dubai', peppol_endpoint_id: '1000000001', emirate_code: 'AE-DU' },
+    items: [{ description: 'Filter', product_id: 'p1', quantity: 1, unit_id: null, unit_price: 100, discount_amount: 0, line_subtotal: 100, tax_rate: 5, tax_amount: 5, line_total: 105 }],
+    products: [{ id: 'p1', name: 'Filter', default_tax_treatment: 'exempt', default_exemption_reason_code: 'DL8.46.1', type: 'goods' }],
+    ...over,
+  };
+}
+
+describe('assembleCanonicalFromInvoice — UAE (phase172)', () => {
+  it('carries Peppol ids, emirates, registration, legal name, flags, uuid and due date', () => {
+    const c = assembleCanonicalFromInvoice(aeInput());
+    expect(c.supplier).toMatchObject({ legal_name: 'Gulf Parts Trading LLC', city: 'Sharjah', peppol_endpoint_id: '1000000000', emirate_code: 'AE-SH' });
+    expect(c.supplier.registration).toEqual({ type: 'trade_license', number: 'TL-555', authority: 'SEDD' });
+    expect(c.buyer).toMatchObject({ peppol_endpoint_id: '1000000001', emirate_code: 'AE-DU' });
+    expect(c.document).toMatchObject({ uuid: 'inv-uuid', kind: 'invoice', due_date: '2026-12-31', transaction_flags: '10000000', seller_tax_registered: true });
+  });
+  it('takes the exemption reason from the product when the line has none', () => {
+    const canon = buildCanonicalInvoice(assembleCanonicalFromInvoice(aeInput()));
+    expect(canon.lines[0]).toMatchObject({ tax_category_code: 'E', exemption_reason_code: 'DL8.46.1' });
+  });
+  it('India keeps the trading name and no city (unchanged)', () => {
+    const c = assembleCanonicalFromInvoice(inInput());
+    expect(c.supplier.legal_name).toBe('StockBolt Auto');
+    expect(c.supplier.city).toBeNull();
+  });
+});
+
+describe('assembleCanonicalFromCreditNote (phase172)', () => {
+  it('builds a credit note naming the original invoice, its reason and flags', () => {
+    const base = aeInput();
+    const c = assembleCanonicalFromCreditNote({
+      company: base.company, customer: base.customer, items: base.items, products: base.products,
+      credit_note: { id: 'cn-uuid', credit_note_number: 'CN-3', date: '2026-12-05', currency: 'AED', reason: 'damage', subtotal: 100, discount_amount: 0, tax_amount: 5, total_amount: 105 },
+      original: { invoice_number: 'INV-9', date: '2026-12-01', is_export: true, transaction_flags: '10000000' },
+    });
+    expect(c.document).toMatchObject({
+      number: 'CN-3', uuid: 'cn-uuid', kind: 'credit_note', credit_reason: 'damage', is_export: true,
+      transaction_flags: '10000000', preceding: { number: 'INV-9', date: '2026-12-01' },
+    });
+  });
+});
+

@@ -5932,5 +5932,68 @@
     "system": "System",
     "light": "Light",
     "dark": "Dark"
+  },
+  "einvReady": {
+    "buyer_gstin": "Buyer GSTIN (registered buyer)",
+    "place_of_supply": "Place of supply (GST state code)",
+    "hsn_line": "HSN/SAC code for line {{n}} {{item}}",
+    "buyer_trn": "Customer TRN",
+    "buyer_peppol": "Customer Peppol ID",
+    "buyer_emirate": "Customer emirate",
+    "buyer_address": "Customer address and city",
+    "company_peppol": "Your company's Peppol ID (Settings → Company)",
+    "company_emirate": "Your company's emirate (Settings → Company)",
+    "cn_invoice": "The original invoice this credit note corrects"
+  },
+  "uaeEinv": {
+    "section": "E-invoicing (UAE)",
+    "section_hint": "Used on e-invoices sent through your service provider (Peppol). Your provider confirms your Peppol ID.",
+    "peppol_id": "Peppol ID",
+    "peppol_hint": "Usually your 10-digit Tax Identification Number (TIN). Digits only.",
+    "customer_peppol_hint": "The customer's Peppol ID, needed to send them an e-invoice. Digits only.",
+    "peppol_invalid": "Use 10 to 15 digits",
+    "emirate": "Emirate",
+    "emirate_none": "Select emirate",
+    "emirates": {
+      "AE-AZ": "Abu Dhabi",
+      "AE-DU": "Dubai",
+      "AE-SH": "Sharjah",
+      "AE-AJ": "Ajman",
+      "AE-UQ": "Umm Al Quwain",
+      "AE-RK": "Ras Al Khaimah",
+      "AE-FU": "Fujairah"
+    },
+    "registration_type": "Registration type",
+    "registration_none": "Not set",
+    "registration_types": {
+      "trade_license": "Trade licence",
+      "emirates_id": "Emirates ID",
+      "passport": "Passport",
+      "other": "Other"
+    },
+    "registration_number": "Licence or registration number",
+    "registration_authority": "Issuing authority",
+    "free_zone": "Customer is in a designated free zone",
+    "free_zone_hint": "New invoices to this customer are marked as a free zone supply.",
+    "tx_title": "Transaction type (UAE e-invoice)",
+    "tx_hint": "Tick what applies to this sale. Leave all empty for a normal sale. Export follows the Export setting.",
+    "flags": {
+      "free_zone": "Supply in a free zone",
+      "deemed_supply": "Deemed supply (no payment)",
+      "margin_scheme": "Profit margin scheme",
+      "summary_invoice": "Summary invoice (several supplies this month)",
+      "continuous_supply": "Continuous supply",
+      "agent_billing": "Billed as agent for a principal",
+      "ecommerce": "Sold online (e-commerce)",
+      "export": "Export"
+    },
+    "exemption_reason": "VAT exemption reason",
+    "exemption_none": "Not exempt",
+    "exemptions": {
+      "dl8_46_1": "Financial services",
+      "dl8_46_2": "Residential property",
+      "dl8_46_3": "Bare land",
+      "dl8_46_4": "Local passenger transport"
+    }
   }
 }

@@ -22,6 +22,10 @@ export interface CanonicalParty {
   address_line: string | null;
   city: string | null;
   pincode: string | null;
+  // phase172 (UAE E1) — PINT AE party details; optional so India is unchanged.
+  peppol_endpoint_id?: string | null;   // IBT-034 / IBT-049, scheme 0235
+  emirate_code?: string | null;         // IBT-039 / IBT-054 (ISO 3166-2:AE)
+  registration?: { type: string | null; number: string | null; authority: string | null } | null;
 }
 
 export interface CanonicalLineInput {
@@ -37,6 +41,8 @@ export interface CanonicalLineInput {
   tax_amount: number;           // total tax on the line (authoritative)
   line_total: number;           // taxable_value + tax_amount
   default_tax_treatment: string | null;
+  /** phase172 — AE-Exempt reason when the line is exempt (line, else product default). */
+  exemption_reason_code?: string | null;
 }
 
 export interface CanonicalBuildInput {
@@ -48,6 +54,22 @@ export interface CanonicalBuildInput {
     currency: string;
     is_export: boolean;
     reference: string | null;
+    // phase172 (UAE E1) — all optional; India ignores them.
+    /** Document uuid (PINT AE BTAE-07). */
+    uuid?: string | null;
+    /** 'invoice' (default) or 'credit_note'. */
+    kind?: 'invoice' | 'credit_note';
+    due_date?: string | null;
+    /** BTAE-02 stored flags; export is taken from is_export. */
+    transaction_flags?: string | null;
+    /** false → PINT AE type 480 (out of scope of tax). Default true. */
+    seller_tax_registered?: boolean;
+    /** Document currency → AED, for the tax total in AED when currency ≠ AED. */
+    exchange_rate?: number | null;
+    /** Credit note: the invoice it corrects (IBT-025/026). */
+    preceding?: { number: string; date: string | null } | null;
+    /** Credit note: reason (BTAE-03). */
+    credit_reason?: string | null;
   };
   lines: CanonicalLineInput[];
   totals: {
@@ -83,6 +105,8 @@ export interface CanonicalLine {
   tax_category_code: string;
   total_tax: number;
   line_total: number;
+  /** phase172 — AE-Exempt reason, only kept when the category is E. */
+  exemption_reason_code: string | null;
 }
 
 export interface CanonicalInvoice {
@@ -185,6 +209,7 @@ export function buildCanonicalInvoice(input: CanonicalBuildInput): CanonicalInvo
       tax_category_code: uaeTaxCategoryCode(treatment),
       total_tax: tax,
       line_total: round2(l.line_total),
+      exemption_reason_code: treatment === 'exempt' ? (l.exemption_reason_code ?? null) : null,
     };
   });
 

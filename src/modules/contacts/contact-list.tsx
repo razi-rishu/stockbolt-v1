@@ -22,6 +22,8 @@ import { DuplicateWarning } from '@/ui/duplicate-warning';
 import { findContactDuplicates } from '@/lib/duplicate-check';
 import { CustomerListOcean } from './customer-list-ocean';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
+import { useCompanyCountry } from '@/hooks/use-company-currency';
+import { EMIRATE_CODES, cleanPeppolEndpointId, isPeppolEndpointId } from '@/lib/uae-einvoice';
 
 const PAGE_SIZE = 50;
 
@@ -47,6 +49,10 @@ const schema = z.object({
   tax_id:               z.string(),
   buyer_type:           z.string(),   // Phase 58 (AC-4A) — e-invoice buyer classification
   place_of_supply_code: z.string(),   // Phase 58 (AC-4A) — India GST state code
+  // phase172 — UAE e-invoicing: Peppol id, emirate, free zone.
+  peppol_endpoint_id:   z.string().refine((v) => v.trim() === '' || isPeppolEndpointId(cleanPeppolEndpointId(v)), 'uaeEinv.peppol_invalid'),
+  emirate_code:         z.string(),
+  is_free_zone:         z.boolean(),
   pan:                  z.string(),   // Phase 62 (AC-7A) — India TDS vendor config
   tds_section_code:     z.string(),
   tds_deductee_type:    z.string(),
@@ -109,7 +115,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
   const { onInvalid, bannerMessage, clearBanner } = useFormInvalidBanner('contact-list');
   const { register, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema) as any,
-    defaultValues: { name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', address_street: '', address_city: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' },
+    defaultValues: { name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', address_street: '', address_city: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' },
   });
   // Watched so the warning appears as the number is typed, not only on save.
   // Identifier fields only: the name is deliberately absent.
@@ -126,6 +132,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
 
   // Phase 16 — Country → Region dependent dropdowns.
   const watchCountry = watch('country_code');
+  const companyCountry = useCompanyCountry();   // phase172 — UAE e-invoicing fields
   const { data: regions = [], refetch: refetchRegions } = useQuery({
     queryKey: ['regions', company_id, watchCountry],
     queryFn: () => getAdapter().geography.listRegions(company_id!, watchCountry),
@@ -141,7 +148,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
 
   function openAdd() {
     setEditing(null);
-    reset({ name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', address_street: '', address_city: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' });
+    reset({ name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', address_street: '', address_city: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' });
     setOpen(true);
   }
 
@@ -152,6 +159,8 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
       email: row.email ?? '', phone: row.phone ?? '', mobile: row.mobile ?? '',
       currency: row.currency, tax_id: row.tax_id ?? '',
       buyer_type: row.buyer_type ?? 'registered', place_of_supply_code: row.place_of_supply_code ?? '',
+      peppol_endpoint_id: row.peppol_endpoint_id ?? '', emirate_code: row.emirate_code ?? '',
+      is_free_zone: !!row.is_free_zone,
       pan: row.pan ?? '', tds_section_code: row.tds_section_code ?? '',
       tds_deductee_type: row.tds_deductee_type ?? 'other',
       lower_deduction_rate: row.lower_deduction_rate === null || row.lower_deduction_rate === undefined
@@ -191,6 +200,10 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
         currency: values.currency, tax_id: values.tax_id || null,
         buyer_type: values.buyer_type || 'registered',
         place_of_supply_code: values.place_of_supply_code || null,
+        // phase172 — UAE e-invoicing
+        peppol_endpoint_id: cleanPeppolEndpointId(values.peppol_endpoint_id) || null,
+        emirate_code: values.emirate_code || null,
+        is_free_zone: values.is_free_zone,
         // Phase 62 (AC-7A) — India TDS vendor configuration
         pan: values.pan || null,
         tds_section_code: values.tds_section_code || null,
@@ -330,6 +343,35 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
               </div>
             )}
           </div>
+
+          {/* phase172 — UAE e-invoicing buyer details (UAE companies only). */}
+          {companyCountry === 'AE' && (
+            <div className="space-y-3 rounded-card border border-border-subtle p-3">
+              <p className="text-xs font-medium text-ink-secondary">{t('uaeEinv.section')}</p>
+              <div className="grid grid-cols-2 gap-4">
+                <Input label={t('uaeEinv.peppol_id')} dir="ltr" inputMode="numeric" autoComplete="off"
+                  hint={t('uaeEinv.customer_peppol_hint')}
+                  error={errors.peppol_endpoint_id?.message ? t(errors.peppol_endpoint_id.message) : undefined}
+                  {...register('peppol_endpoint_id')} />
+                {(watchCountry === 'AE' || watchCountry === '') && (
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-ink-secondary">{t('uaeEinv.emirate')}</label>
+                    <select
+                      className="h-9 w-full rounded-input border border-border-subtle bg-surface-card px-2 text-sm text-ink-primary focus:outline-none focus:ring-1 focus:ring-brand-500"
+                      {...register('emirate_code')}
+                    >
+                      <option value="">{t('uaeEinv.emirate_none')}</option>
+                      {EMIRATE_CODES.map((c) => <option key={c} value={c}>{t(`uaeEinv.emirates.${c}`)}</option>)}
+                    </select>
+                  </div>
+                )}
+              </div>
+              <label className="flex items-start gap-2 text-sm text-ink-primary">
+                <input type="checkbox" className="mt-1" {...register('is_free_zone')} />
+                <span>{t('uaeEinv.free_zone')}<span className="block text-xs text-ink-tertiary">{t('uaeEinv.free_zone_hint')}</span></span>
+              </label>
+            </div>
+          )}
 
           {/* Phase 62 (AC-7B) — India TDS vendor config. Supplier-only, and only
               when the contact's country is India. Drives the rate the deduction
