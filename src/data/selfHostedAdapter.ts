@@ -752,6 +752,14 @@ export function createSelfHostedAdapter(): DataAdapter {
       connect:    () => notImplemented('eInvoiceProviders.connect'),
       disconnect: () => notImplemented('eInvoiceProviders.disconnect'),
     },
+    eInvoiceInbox: {
+      list:       () => notImplemented('eInvoiceInbox.list'),
+      getById:    () => notImplemented('eInvoiceInbox.getById'),
+      getPayload: () => notImplemented('eInvoiceInbox.getPayload'),
+      record:     () => notImplemented('eInvoiceInbox.record'),
+      ignore:     () => notImplemented('eInvoiceInbox.ignore'),
+      restore:    () => notImplemented('eInvoiceInbox.restore'),
+    },
     globalSearch: {
       documents: () => notImplemented('globalSearch.documents'),
     },

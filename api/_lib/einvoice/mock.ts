@@ -12,7 +12,9 @@
  *     so sending the same document again gives the same id (idempotent).
  * Webhooks: JSON { event_id, message_id, status, reference?, error? } signed
  * with HMAC-SHA256 of the raw body in x-mock-signature, keyed by
- * EINVOICE_MOCK_WEBHOOK_SECRET.
+ * EINVOICE_MOCK_WEBHOOK_SECRET. A received supplier document (E4) is
+ * { event_id, type: 'document_received', message_id, receiver, document_type?,
+ *   xml }.
  */
 import { createHmac, timingSafeEqual } from 'crypto';
 import type { EInvoiceProvider, SendRequest, SendResult, WebhookEvent } from './provider.js';
@@ -90,13 +92,24 @@ export const mockProvider: EInvoiceProvider = {
   parseWebhook(rawBody): WebhookEvent[] {
     const body = JSON.parse(rawBody) as Record<string, unknown> | Array<Record<string, unknown>>;
     const list = Array.isArray(body) ? body : [body];
-    return list.map((e): WebhookEvent => ({
-      eventId: String(e.event_id ?? ''),
-      messageId: String(e.message_id ?? ''),
-      status: e.status === 'accepted' ? 'accepted' : e.status === 'rejected' ? 'rejected' : 'other',
-      reference: typeof e.reference === 'string' ? e.reference : undefined,
-      error: typeof e.error === 'string' ? e.error : undefined,
-      raw: e,
-    })).filter((e) => e.eventId && e.messageId);
+    return list.map((e): WebhookEvent => {
+      const received = e.type === 'document_received' && typeof e.xml === 'string';
+      return {
+        eventId: String(e.event_id ?? ''),
+        messageId: String(e.message_id ?? ''),
+        status: e.status === 'accepted' ? 'accepted' : e.status === 'rejected' ? 'rejected' : 'other',
+        reference: typeof e.reference === 'string' ? e.reference : undefined,
+        error: typeof e.error === 'string' ? e.error : undefined,
+        // The XML is stored separately; keep the logged copy small.
+        raw: received ? { ...e, xml: `[${(e.xml as string).length} chars]` } : e,
+        document: received
+          ? {
+              receiver: typeof e.receiver === 'string' ? e.receiver : null,
+              kind: e.document_type === 'credit_note' ? 'credit_note' : e.document_type === 'invoice' ? 'invoice' : undefined,
+              xml: e.xml as string,
+            }
+          : undefined,
+      };
+    }).filter((e) => e.eventId && e.messageId);
   },
 };

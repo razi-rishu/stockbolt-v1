@@ -1379,6 +1379,51 @@ export interface EInvoiceProvidersAPI {
   connect(input: { provider: EInvoiceProviderId; environment: 'sandbox' | 'production'; api_key?: string | null; participant_id?: string | null }): Promise<void>;
   disconnect(): Promise<void>;
 }
+/** phase175 (E4) — a supplier's e-invoice received through the provider. */
+export type EInvoiceInboundStatus = 'received' | 'recorded' | 'ignored';
+export interface EInvoiceInboundLine {
+  description: string;
+  quantity: number;
+  unit: string | null;
+  unit_price: number;
+  line_extension: number;
+  tax_category: string | null;
+  tax_rate: number;
+  seller_item_id: string | null;
+}
+export interface EInvoiceInboundDocument {
+  id: string;
+  company_id: string;
+  provider: string;
+  provider_message_id: string;
+  kind: 'invoice' | 'credit_note';
+  supplier_endpoint: string | null;
+  supplier_tax_id: string | null;
+  supplier_name: string | null;
+  document_number: string | null;
+  issue_date: string | null;
+  due_date: string | null;
+  currency: string | null;
+  tax_amount: number | null;
+  total_amount: number | null;
+  parsed: { lines?: EInvoiceInboundLine[]; preceding_number?: string | null; allowance_total?: number | null; charge_total?: number | null; tax_exclusive?: number | null };
+  supplier_id: string | null;
+  status: EInvoiceInboundStatus;
+  vendor_bill_id: string | null;
+  ignore_reason: string | null;
+  handled_at: string | null;
+  received_at: string;
+}
+export interface EInvoiceInboxAPI {
+  list(status?: EInvoiceInboundStatus): Promise<EInvoiceInboundDocument[]>;
+  getById(id: string): Promise<EInvoiceInboundDocument | null>;
+  /** The supplier's XML exactly as received. */
+  getPayload(id: string): Promise<string>;
+  /** Mark handled; links the bill made from it when given. */
+  record(id: string, vendor_bill_id?: string | null): Promise<void>;
+  ignore(id: string, reason: string): Promise<void>;
+  restore(id: string): Promise<void>;
+}
 /** phase173 — an e-credit note snapshot. */
 export interface RecordCreditNoteEInvoiceInput {
   credit_note_id: string;
@@ -3644,6 +3689,7 @@ export interface DataAdapter {
   invoices: InvoicesAPI;
   eInvoices: EInvoicesAPI;   // AC-4C — e-invoice document register
   eInvoiceProviders: EInvoiceProvidersAPI;   // phase174 — e-invoicing service provider
+  eInvoiceInbox: EInvoiceInboxAPI;           // phase175 — received supplier e-invoices
   fixedAssets: FixedAssetsAPI;   // AC-5A — fixed assets + depreciation
   amortization: AmortizationAPI; // AC-6A — prepaid / deferred / accrual schedules
   tds: TdsAPI;                   // AC-7A — India TDS (withholding)

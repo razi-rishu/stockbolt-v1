@@ -39,6 +39,16 @@ export interface WebhookEvent {
   reference?: string;
   error?: string;
   raw: unknown;
+  /** E4 (phase175) — a supplier's e-invoice addressed to one of our companies. */
+  document?: InboundDelivery;
+}
+
+export interface InboundDelivery {
+  /** Peppol ID the document was addressed to (our company). */
+  receiver: string | null;
+  kind?: 'invoice' | 'credit_note';
+  /** The supplier's UBL XML, exactly as delivered. */
+  xml: string;
 }
 
 export interface EInvoiceProvider {

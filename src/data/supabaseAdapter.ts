@@ -39,7 +39,7 @@ import type {
   // Phase 4
   InvoiceRow, InvoiceInsert, InvoiceUpdate, InvoiceItemRow, InvoiceItemInsert,
   EInvoiceDocumentRow, RecordEInvoiceInput, MarkEInvoiceSubmittedInput, EInvoiceActionResult,
-  EInvoiceSendResult, EInvoiceProviderAccount,
+  EInvoiceSendResult, EInvoiceProviderAccount, EInvoiceInboundDocument,
   FixedAssetRow, FixedAssetInsert, FixedAssetUpdate, DepreciationEntryRow,
   RunDepreciationResult, DisposeAssetInput, DisposeAssetResult, ReverseDepreciationResult,
   AmortizationScheduleRow, AmortizationScheduleInsert, AmortizationScheduleUpdate,
@@ -8551,6 +8551,61 @@ export function createSupabaseAdapter(
         assertNoError(error, 'eInvoiceProviders.disconnect');
       },
     },
+
+    // ── phase175 (E4) — received supplier e-invoices ────────────────────
+    // Read-only table; every change goes through the purchasing.write RPCs.
+    eInvoiceInbox: (() => {
+      const INBOX_COLS = 'id, company_id, provider, provider_message_id, kind, supplier_endpoint, supplier_tax_id, supplier_name, document_number, issue_date, due_date, currency, tax_amount, total_amount, parsed, supplier_id, status, vendor_bill_id, ignore_reason, handled_at, received_at';
+      // The table is newer than the generated types.
+      const table = () => client.from('einvoice_inbound_documents' as never) as unknown as {
+        select: (c: string) => {
+          eq: (k: string, v: string) => {
+            order: (c: string, o: { ascending: boolean }) => { limit: (n: number) => Promise<{ data: unknown; error: { message: string } | null }> };
+            maybeSingle: () => Promise<{ data: unknown; error: { message: string } | null }>;
+          };
+          order: (c: string, o: { ascending: boolean }) => { limit: (n: number) => Promise<{ data: unknown; error: { message: string } | null }> };
+        };
+      };
+      const rpc = client.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }>;
+      const toDoc = (r: Record<string, unknown>) => ({
+        ...r,
+        tax_amount: r.tax_amount == null ? null : Number(r.tax_amount),
+        total_amount: r.total_amount == null ? null : Number(r.total_amount),
+      }) as unknown as EInvoiceInboundDocument;
+      return {
+        async list(status) {
+          const q = table().select(INBOX_COLS);
+          const { data, error } = await (status ? q.eq('status', status) : q).order('received_at', { ascending: false }).limit(500);
+          if (error) {
+            if (isMissingRelation(error)) return [];
+            throw new SupabaseDataError(`eInvoiceInbox.list: ${error.message}`);
+          }
+          return ((data ?? []) as Record<string, unknown>[]).map(toDoc);
+        },
+        async getById(id) {
+          const { data, error } = await table().select(INBOX_COLS).eq('id', id).maybeSingle();
+          if (error) throw new SupabaseDataError(`eInvoiceInbox.getById: ${error.message}`);
+          return data ? toDoc(data as Record<string, unknown>) : null;
+        },
+        async getPayload(id) {
+          const { data, error } = await table().select('payload').eq('id', id).maybeSingle();
+          if (error) throw new SupabaseDataError(`eInvoiceInbox.getPayload: ${error.message}`);
+          return ((data as { payload?: string } | null)?.payload) ?? '';
+        },
+        async record(id, vendor_bill_id) {
+          const { error } = await rpc('record_inbound_einvoice', { p_inbound_id: id, p_vendor_bill_id: vendor_bill_id ?? null });
+          assertNoError(error, 'eInvoiceInbox.record');
+        },
+        async ignore(id, reason) {
+          const { error } = await rpc('ignore_inbound_einvoice', { p_inbound_id: id, p_reason: reason });
+          assertNoError(error, 'eInvoiceInbox.ignore');
+        },
+        async restore(id) {
+          const { error } = await rpc('restore_inbound_einvoice', { p_inbound_id: id });
+          assertNoError(error, 'eInvoiceInbox.restore');
+        },
+      };
+    })(),
 
     // ── Header search (Ctrl+K), 2026-12-03 ──────────────────────────────
     globalSearch: {

@@ -39,6 +39,7 @@ import { usePacks } from '@/hooks/use-packs';
 import { PackSelect } from '@/components/packs/pack-select';
 import { recordPackAcceptance, usePackGate } from '@/components/packs/use-pack-gate';
 import { packError } from '@/lib/pack-errors';
+import type { EInvoiceBillSeed } from './einvoice-inbox-detail';
 import { lineFactor, linePackFrom, linePackOf, NO_PACK, packColumn, packCost, packInput, type LinePack, type ProductUnitRow } from '@/lib/packs';
 
 // Phase 47 — an itemized landed-cost line (freight, customs, insurance…).
@@ -305,6 +306,41 @@ export default function VendorBillEditorPage() {
     setDirty(true);   // a clone is unsaved data — warn if the user backs out
   }, [location.key, location.state, isNew]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // E4 (phase175) — "Create bill" on a received supplier e-invoice. The
+  // supplier's own number, dates and lines fill a NEW bill; prices are
+  // exclusive of VAT (as PINT AE states them). The e-invoice is linked to the
+  // bill when it is first saved (see saveMutation), never before.
+  const [fromEInvoice, setFromEInvoice] = useState<EInvoiceBillSeed | null>(null);
+  const einvKey = useRef<string | null>(null);
+  useEffect(() => {
+    const seed = (location.state as { fromEInvoice?: EInvoiceBillSeed } | null)?.fromEInvoice;
+    if (!seed || !isNew || einvKey.current === location.key) return;
+    einvKey.current = location.key;
+    setFromEInvoice(seed);
+    setHeader(h => ({
+      ...h,
+      supplier_id: seed.supplier_id ?? '',
+      supplier_bill_number: seed.number ?? '',
+      date: seed.date ?? todayIso(),
+      due_date: seed.due_date ?? '',
+      linked_grn_id: '', landed_cost_total: '0',
+    }));
+    setPricesInclusive(false);
+    setLines(
+      seed.lines.length
+        ? seed.lines.map(l => {
+            const base: LineRow = {
+              ...emptyLine(), product_id: l.product_id, description: l.description,
+              quantity: String(l.quantity), unit_cost: String(l.unit_cost), tax_rate: String(l.tax_rate),
+            };
+            return { ...base, ...calcLine(base, false) };
+          })
+        : [emptyLine()],
+    );
+    setViewMode(false);
+    setDirty(true);
+  }, [location.key, location.state, isNew]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Recalculate all line totals when inclusive toggle changes
   useEffect(() => {
     setLines(prev => prev.map(l => ({ ...l, ...calcLine(l, pricesInclusive) })));
@@ -561,6 +597,20 @@ export default function VendorBillEditorPage() {
   const saveMutation = useMutation({
     mutationFn: async () => {
       const savedId = await persistDraft();
+      // E4 — link the received e-invoice as soon as the bill exists, so a
+      // failed confirm cannot leave it in the inbox to be entered twice.
+      if (fromEInvoice) {
+        try {
+          await getAdapter().eInvoiceInbox.record(fromEInvoice.inbound_id, savedId);
+        } catch (e) {
+          // The bill is saved: open it, so a retry cannot create a second one.
+          // The inbox then offers "Link this bill" (same supplier invoice number).
+          if (isNew) navigate(`/purchasing/bills/${savedId}`);
+          throw e;
+        }
+        qc.invalidateQueries({ queryKey: ['einvoice_inbox', company_id] });
+        setFromEInvoice(null);
+      }
       await recordPackAcceptance('vendor_bill', savedId, packLines);
       // phase145 — needs approval: keep it a draft and send it to an approver.
       if (gate.needs(grandTotal + roundOff)) return { savedId, submit: true };
@@ -842,6 +892,12 @@ export default function VendorBillEditorPage() {
       </div>
 
       {error && <p className="sb-alert sb-alert-danger" role="alert">{error}</p>}
+      {fromEInvoice && (
+        <p className={`sb-alert ${fromEInvoice.total != null && Math.abs(fromEInvoice.total - (grandTotal + roundOff)) > 0.01 ? 'sb-alert-warn' : 'sb-alert-good'}`} role="status">
+          {t('uaeEinv.bill_from_einvoice', { number: fromEInvoice.number ?? '', total: fromEInvoice.total == null ? '—' : fmt(fromEInvoice.total) })}
+          {fromEInvoice.total != null && Math.abs(fromEInvoice.total - (grandTotal + roundOff)) > 0.01 && ` ${t('uaeEinv.bill_total_differs', { total: fmt(grandTotal + roundOff) })}`}
+        </p>
+      )}
       {!isNew && id && <ApprovalPanel docType="vendor_bill" docId={id} isDraft={existing?.status === 'draft'} onChanged={refreshBill} packLines={packLines} />}
       {gate.modal}
       {packGate.modal}

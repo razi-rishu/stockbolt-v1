@@ -29,7 +29,7 @@ import { CompanyAvatar } from '@/components/company-avatar';
 import { useShortcutContext } from '@/keyboard/shortcut-registry';
 import { NotificationsBell } from '@/components/notifications-bell';
 import { BrandMark } from '@/components/brand-logo';
-import { useCompanyCurrency, useProjectsEnabled } from '@/hooks/use-company-currency';
+import { useCompanyCountry, useCompanyCurrency, useProjectsEnabled } from '@/hooks/use-company-currency';
 import { fiscalYearLabel } from '@/lib/locale';
 import { useBackHandler } from '@/navigation/use-back-handler';
 import { isAppShell } from '@/lib/platform';
@@ -138,6 +138,8 @@ function useNavSections(t: (k: string) => string): NavSection[] {
   // flag, so a bookmarked URL cannot get in either. `perm` is filtered
   // separately below, so this is the module switch, not the permission check.
   const projectsEnabled = useProjectsEnabled();
+  // phase175 (E4) — the supplier e-invoice inbox exists under the UAE mandate only.
+  const isUae = useCompanyCountry() === 'AE';
   // phase133 — replies waiting for this user (+ the inbox, for an operator).
   const { data: support } = useQuery({
     queryKey: ['support', 'unread'],
@@ -206,6 +208,7 @@ function useNavSections(t: (k: string) => string): NavSection[] {
           // is still readable, and the debit notes page links to the list
           // while any exist.
           { to: '/purchasing/debit-notes', label: t('returns.debit_notes_title') },
+          ...(isUae ? [{ to: '/purchasing/einvoice-inbox', label: t('uaeEinv.inbox_title') }] : []),
         ],
       }],
     },

@@ -43,7 +43,7 @@ export const MODULES: readonly ModuleDefinition[] = [
   { key: 'sales', name: 'Sales & Invoicing', name_ar: 'المبيعات والفوترة', essential: false, depends_on: ['contacts', 'items', 'banking'],
     areas: ['/sales/invoices', '/sales/quotes', '/sales/payments', '/sales/credit-notes'] },
   { key: 'purchasing', name: 'Purchasing & Payables', name_ar: 'المشتريات والذمم الدائنة', essential: false, depends_on: ['contacts', 'items', 'banking'],
-    areas: ['/purchasing/orders', '/purchasing/grns', '/purchasing/bills', '/purchasing/payments', '/purchasing/debit-notes'] },
+    areas: ['/purchasing/orders', '/purchasing/grns', '/purchasing/bills', '/purchasing/payments', '/purchasing/debit-notes', '/purchasing/einvoice-inbox'] },
   { key: 'expenses', name: 'Expenses', name_ar: 'المصروفات', essential: false, depends_on: ['banking'],
     areas: ['/purchasing/expenses'] },
   { key: 'pos', name: 'Point of Sale', name_ar: 'نقاط البيع', essential: false, depends_on: ['sales', 'inventory'],

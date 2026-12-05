@@ -137,6 +137,8 @@ const GoodsReceiptsPage      = lazy(() => import('@/modules/purchasing/goods-rec
 const GRNEditorPage          = lazy(() => import('@/modules/purchasing/grn-editor'));
 const VendorBillsPage        = lazy(() => import('@/modules/purchasing/vendor-bills'));
 const VendorBillEditorPage   = lazy(() => import('@/modules/purchasing/vendor-bill-editor'));
+const EInvoiceInboxPage       = lazy(() => import('@/modules/purchasing/einvoice-inbox'));
+const EInvoiceInboxDetailPage = lazy(() => import('@/modules/purchasing/einvoice-inbox-detail'));
 const VendorPaymentsPage     = lazy(() => import('@/modules/purchasing/vendor-payments'));
 const VendorPaymentEditorPage = lazy(() => import('@/modules/purchasing/vendor-payment-editor'));
 // Phase 13.02 — multi-line expenses under Purchasing
@@ -456,6 +458,8 @@ function AppRoutes() {
               <Route path="/purchasing/grns"                    element={<GoodsReceiptsPage />} />
               <Route path="/purchasing/bills/:id"               element={<VendorBillEditorPage />} />
               <Route path="/purchasing/bills"                   element={<VendorBillsPage />} />
+              <Route path="/purchasing/einvoice-inbox/:id"      element={<EInvoiceInboxDetailPage />} />
+              <Route path="/purchasing/einvoice-inbox"          element={<EInvoiceInboxPage />} />
               <Route path="/purchasing/payments/:id"            element={<VendorPaymentEditorPage />} />
               <Route path="/purchasing/payments"                element={<VendorPaymentsPage />} />
               {/* Phase 13.02 — multi-line expenses under Purchasing */}
