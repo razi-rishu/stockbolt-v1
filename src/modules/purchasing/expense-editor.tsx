@@ -1,58 +1,26 @@
 /**
- * Expense editor — Phase 13.02 (redesigned Phase 13.02d).
+ * Expense editor — Phase 13.02, redesigned 2026-12.
  *
- * Deliberately NOT shaped like the invoice / bill editor. Those editors
- * are wide structured grids because invoices are complex multi-product
- * transactions with customer terms, per-line tax, warehouse, COGS, etc.
+ * Two cards, one column:
  *
- * An expense is a simpler event: "I spent X on Y, paid from Z". So this
- * editor takes a different shape:
+ *   ┌ ← Expenses   New expense              Cancel  [Save expense] ┐
+ *   ├ Details ──────────────────────────────────────────────────────┤
+ *   │  Date | Paid from * | Vendor                                  │
+ *   │  Reference | Project                                          │
+ *   │  Notes                                                        │
+ *   ├ What was it for? ─────────────── Amounts are [Excl | Incl] ──┤
+ *   │  Category | Description | Amount | Tax % | Total | ×          │
+ *   │  ☐ Bill back to customer                                     │
+ *   │  + Add line                         Subtotal / Tax / Total    │
+ *   └───────────────────────────────────────────────────────────────┘
  *
- *   ┌─────────────────────────────────────────────┐
- *   │  ← Expenses / EXP-0042    [Draft]   [Save]  │
- *   ├─────────────────────────────────────────────┤
- *   │                                             │
- *   │           AED                  100.00       │   <- single amount focal point
- *   │           Tax 5%   =           5.00         │
- *   │           Total                105.00       │
- *   │                                             │
- *   │  ──  Where the money went  ──               │
- *   │  6200 Rent & Utilities · indirect       ⌄  │   <- prominent account picker
- *   │                                             │
- *   │  ──  Quick context  ──                      │
- *   │  Date  | Paid from   | Vendor               │
- *   │  Reference (optional)                       │
- *   │  Description                                │
- *   │                                             │
- *   │  ──  Split across categories?   [ + Split ] │
- *   │  (collapsed by default; opens grid)         │
- *   │                                             │
- *   │  ──  Bill back to customer?    [Billable]  │
- *   │  Customer:  Al-Madina Auto                  │
- *   │                                             │
- *   └─────────────────────────────────────────────┘
+ * The 2026-12 redesign dropped the "split" mode: one line and five lines use
+ * the same row, so there is no second layout to learn. Every field is 44 px,
+ * there is one Save, and the totals sit under the lines they add up.
+ * On phones each line stacks (category, description, then amount/tax/total).
  *
- * Differences from the invoice editor:
- *   - Single column, max 720 px, centered — not full-width.
- *   - Big AMOUNT focal point at the top (the thing that matters).
- *   - "Where the money went" = ONE expense-account picker by default.
- *     Multi-line is opt-in via a "Split" toggle for the rare case.
- *   - Quick context (date / paid-from / vendor) is one tight row, not
- *     a 4-column form card.
- *   - "Billable" is its own collapsible section, not a per-line toggle
- *     hidden inside a grid.
- *
- * Differences from the Zoho reference (which the user explicitly didn't
- * want copied):
- *   - No left sidebar / drag-drop receipt zone.
- *   - No place-of-supply / tax-treatment dropdowns (UAE-only for now).
- *   - "Itemize" is renamed "Split" with inline disclosure, not a link
- *     that mode-switches the whole form.
- *
- * Confirm calls the multi-line-aware confirm_expense RPC (Phase
- * 13.01b). Whether the editor was in single or split mode is decided
- * by the RPC reading expense_items — if items exist, multi-line; else,
- * legacy single-line.
+ * Saving is unchanged: header + items in one RPC (saveWithItems), then
+ * confirm_expense posts it — or it goes for approval when a rule applies.
  */
 import { ApprovalPanel } from '@/components/approvals/approval-panel';
 import { useApprovalGate, useDocApproval } from '@/components/approvals/use-approval';
@@ -74,7 +42,7 @@ import { Button } from '@/ui/button';
 import { DocumentActivity } from '@/components/document-activity';
 import { BackButton } from '@/ui/back-button';
 import { StatusBadge } from '@/ui/status-badge';
-import { Pencil, Printer, Eye, Plus, Minus, X, Tag, ReceiptText, UserRoundCheck, Ban } from 'lucide-react';
+import { Pencil, Printer, Eye, Plus, X, Ban } from 'lucide-react';
 import '@/styles/stockbolt-ocean-teal.css';
 import { SearchableSelect } from '@/ui/searchable-select';
 import { ContactPicker } from '@/components/contact-picker';
@@ -139,7 +107,7 @@ function fld(editable: boolean): React.CSSProperties {
   return {
     // ~30px tall to line up with the SearchableSelect / ContactPicker triggers
     // (which render compact at py-1 text-xs) so each Details row aligns.
-    width: '100%', height: '38px', padding: '0 12px', fontSize: '14px',
+    width: '100%', height: '44px', padding: '0 12px', fontSize: '15px',
     border: '1px solid var(--sb-border)', borderRadius: '10px', outline: 'none',
     background: editable ? 'var(--t-input-bg)' : 'var(--sb-background)', color: 'var(--sb-text)',
   };
@@ -183,7 +151,6 @@ export default function ExpenseEditorPage() {
 
   // Lines (always at least 1 — the "primary" expense category)
   const [lines, setLines]   = useState<LineRow[]>([newLine()]);
-  const [splitOpen, setSplitOpen] = useState(false);
   // Whether the entered amount already includes tax (vs tax added on top).
   const [taxInclusive, setTaxInclusive] = useState(false);
 
@@ -219,11 +186,6 @@ export default function ExpenseEditorPage() {
   const { data: coa = [] } = useQuery<CoaRow[]>({
     queryKey: ['coa', company_id],
     queryFn:  () => getAdapter().coa.list(company_id!),
-    enabled:  !!company_id,
-  });
-  const { data: customers = [] } = useQuery<ContactRow[]>({
-    queryKey: ['contacts', company_id, 'customer'],
-    queryFn:  () => getAdapter().contacts.list(company_id!, 'customer'),
     enabled:  !!company_id,
   });
   // Phase 14.06 — reference data for Signature template.
@@ -282,8 +244,6 @@ export default function ExpenseEditorPage() {
         customer_id: it.customer_id ?? '',
       }));
       setLines(mapped);
-      // Auto-open the Split section if the record has > 1 line.
-      if (mapped.length > 1) setSplitOpen(true);
       return;
     }
     // No line items → legacy single-line expense (e.g. one created in the
@@ -341,7 +301,9 @@ export default function ExpenseEditorPage() {
       value: a.id,
       label: `${a.code}  ${a.name}${a.sub_type ? `  ·  ${a.sub_type}` : ''}`,
     }));
-  const customerOpts = customers.map(c => ({ value: c.id, label: c.name }));
+  // A quantity column only for records that use one (older expenses could
+  // carry qty × unit); new expenses enter one amount per line.
+  const showQty = lines.some(l => (parseFloat(l.quantity) || 0) !== 1);
 
   // ── Mutations ────────────────────────────────────────────────────────────
   const saveMutation = useMutation({
@@ -377,7 +339,8 @@ export default function ExpenseEditorPage() {
         supplier_id:          supplierId || null,
         project_id:           projectId || null,
         reference:            reference || null,
-        description:          description || '(no description)',
+        // Notes, else the first line's description, so the list never shows a blank.
+        description:          description.trim() || lines[0]?.description.trim() || '(no description)',
         expense_account_id:   itemInserts[0].expense_account_id,
         amount:               totals.subtotal,
         tax_amount:           totals.tax,
@@ -461,11 +424,6 @@ export default function ExpenseEditorPage() {
     setDirty(true);
   };
   const addLine = () => { setLines(prev => [...prev, { ...newLine(), tax_rate: stdTaxRate }]); setDirty(true); };
-
-  // Primary line = first line. When split is closed, lines[0] is the only
-  // line; when split is open the user can add more.
-  const primary = lines[0];
-  const primaryCalc = calcLine(primary, taxInclusive);
 
   // Ocean Teal — status uses the shared translated badge.
   const statusPill = (st?: string) => st ? <StatusBadge status={st} /> : null;
@@ -560,10 +518,11 @@ export default function ExpenseEditorPage() {
     );
   }
 
+  const lockedStyle = !isDraft;
   return (
-    // Ocean Teal (UI v1.1), layout E: form cards + a live summary panel.
-    // Same amount, tax, split lines, details, billable customer, totals and
-    // save / void / reopen as before — only the arrangement changed.
+    // Expense editor (redesign 2026-12): one column — Details, then the lines
+    // table with its totals. One Save, every field the same height, and the
+    // same line layout whether there is one category or five.
     <div className="sb-ocean sb-docx sb-docx-edit sb-exp-editor" data-testid="expense-edit-ocean">
       <div className="sb-card sb-doc-bar">
         <div className="sb-doc-bar-id">
@@ -583,8 +542,8 @@ export default function ExpenseEditorPage() {
             {t('common.cancel')}
           </Button>
           {isDraft && (
-            <Button size="sm" onClick={() => { setError(null); saveMutation.mutate(); }} disabled={saveMutation.isPending || appr.pending}>
-              {saveMutation.isPending ? t('common.saving') : gate.needs(totals.total) ? t('apprOcean.save_submit') : t('common.save')}
+            <Button size="sm" data-testid="expense-save" onClick={() => { setError(null); saveMutation.mutate(); }} disabled={saveMutation.isPending || appr.pending}>
+              {saveMutation.isPending ? t('common.saving') : gate.needs(totals.total) ? t('apprOcean.save_submit') : t('expOcean.save_expense')}
             </Button>
           )}
           {isConfirmed && !approvalLocked && (
@@ -604,324 +563,176 @@ export default function ExpenseEditorPage() {
       )}
       {gate.modal}
 
-      {/* ── Option E: form cards on the start side, live summary on the end side ── */}
-      <div className="sb-exp-layout">
-        <div className="sb-exp-main">
-          <div className="sb-card sb-form sb-doc-card">
-        {/* ── What was it for ── */}
-        <h2 className="sb-doc-card-title sb-exp-card-title"><Tag size={17} aria-hidden="true" /> {t('expOcean.what_for')}</h2>
-
-        {!splitOpen && (
-          <>
-            <SearchableSelect
-              options={expenseAccountOpts}
-              value={primary.expense_account_id}
-              onChange={(v) => setLine(primary._key, { expense_account_id: v })}
-              disabled={!isDraft}
-              placeholder={t('expOcean.pick_category')}
-              panelWidth={420}
-              addNew={isDraft ? {
-                noun: 'expense account',
-                onClick: (q) => {
-                  setCoaQcLineKey(primary._key);
-                  setCoaQcSeed(q);
-                  setCoaQcOpen(true);
-                },
-              } : undefined}
-            />
-            <div style={{ marginTop: '10px' }}>
-              <input
-                type="text"
-                placeholder={t('expOcean.memo_optional')}
-                value={primary.description}
-                disabled={!isDraft}
-                onChange={e => setLine(primary._key, { description: e.target.value })}
-                style={fld(isDraft)}
-              />
-            </div>
-          </>
-        )}
-
-        {splitOpen && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {lines.map((line) => {
-              const c = calcLine(line, taxInclusive);
-              return (
-                <div key={line._key} style={{
-                  background: 'var(--sb-background)',
-                  border: '1px solid var(--sb-border)',
-                  borderRadius: '12px',
-                  padding: '10px 12px',
-                  display: 'flex', flexDirection: 'column', gap: '8px',
-                }}>
-                  <SearchableSelect
-                    options={expenseAccountOpts}
-                    value={line.expense_account_id}
-                    onChange={(v) => setLine(line._key, { expense_account_id: v })}
-                    disabled={!isDraft}
-                    placeholder={t('expOcean.pick_category')}
-                    panelWidth={380}
-                    addNew={isDraft ? {
-                      noun: 'expense account',
-                      onClick: (q) => {
-                        setCoaQcLineKey(line._key);
-                        setCoaQcSeed(q);
-                        setCoaQcOpen(true);
-                      },
-                    } : undefined}
-                  />
-                  <div className="grid grid-cols-2 items-center gap-1.5 md:grid-cols-[1.4fr_70px_110px_70px_90px_28px]">
-                    <input
-                      type="text" placeholder={t('expOcean.memo')} value={line.description}
-                      disabled={!isDraft}
-                      onChange={e => setLine(line._key, { description: e.target.value })}
-                      style={{ height: '34px', padding: '0 10px', fontSize: '12px', border: '1px solid var(--sb-border)', borderRadius: '8px', outline: 'none', background: !isDraft ? 'var(--sb-background)' : 'var(--t-input-bg)' }}
-                    />
-                    <input
-                      type="number" min="0" step="0.01" placeholder={t('expOcean.qty')} value={line.quantity}
-                      disabled={!isDraft}
-                      onChange={e => setLine(line._key, { quantity: e.target.value })}
-                      style={{ height: '34px', padding: '0 10px', fontSize: '12px', border: '1px solid var(--sb-border)', borderRadius: '8px', outline: 'none', textAlign: 'end', background: !isDraft ? 'var(--sb-background)' : 'var(--t-input-bg)' }} dir="ltr"
-                    />
-                    <input
-                      type="number" min="0" step="0.01" placeholder={t('expOcean.unit')} value={line.unit_amount}
-                      disabled={!isDraft}
-                      onChange={e => setLine(line._key, { unit_amount: e.target.value })}
-                      style={{ height: '34px', padding: '0 10px', fontSize: '12px', border: '1px solid var(--sb-border)', borderRadius: '8px', outline: 'none', textAlign: 'end', background: !isDraft ? 'var(--sb-background)' : 'var(--t-input-bg)' }} dir="ltr"
-                    />
-                    <input
-                      type="number" min="0" max="100" step="0.01" placeholder={t('expOcean.tax_pct')} value={line.tax_rate}
-                      disabled={!isDraft}
-                      onChange={e => setLine(line._key, { tax_rate: e.target.value })}
-                      style={{ height: '34px', padding: '0 10px', fontSize: '12px', border: '1px solid var(--sb-border)', borderRadius: '8px', outline: 'none', textAlign: 'end', background: !isDraft ? 'var(--sb-background)' : 'var(--t-input-bg)' }} dir="ltr"
-                    />
-                    <div className="font-mono" dir="ltr" style={{ textAlign: 'end', fontSize: '13px', fontWeight: 600, color: 'var(--sb-text)' }}>
-                      {fmt(c.line_total)}
-                    </div>
-                    {isDraft && lines.length > 1 ? (
-                      <button
-                        type="button"
-                        onClick={() => removeLine(line._key)}
-                        className="sb-doc-line-del"
-                        title={t('expOcean.remove_split')} aria-label={t('expOcean.remove_split')}
-                      ><X size={15} aria-hidden="true" /></button>
-                    ) : <span />}
-                  </div>
-                  <label style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--sb-text-secondary)' }}>
-                    <input
-                      type="checkbox" checked={line.is_billable} disabled={!isDraft}
-                      onChange={e => setLine(line._key, { is_billable: e.target.checked, customer_id: e.target.checked ? line.customer_id : '' })}
-                    />
-                    <span>{t('expOcean.bill_back')}</span>
-                    {line.is_billable && (
-                      <span style={{ marginInlineStart: '8px', minWidth: 'min(200px, 100%)' }}>
-                        <SearchableSelect
-                          options={customerOpts}
-                          value={line.customer_id}
-                          onChange={(v) => setLine(line._key, { customer_id: v })}
-                          disabled={!isDraft}
-                          placeholder={t('expOcean.customer')}
-                          panelWidth={220}
-                        />
-                      </span>
-                    )}
-                  </label>
-                </div>
-              );
-            })}
-            {isDraft && (
-              <button type="button" onClick={addLine} className="sb-row-link text-brand-600" style={{ alignSelf: 'flex-start' }}>
-                <Plus size={15} aria-hidden="true" /> {t('expOcean.add_split')}
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Split toggle */}
-        {isDraft && (
-          <div style={{ marginTop: '12px' }}>
-            <button type="button" onClick={() => setSplitOpen((o) => !o)} className="sb-exp-split-btn">
-              {splitOpen ? <Minus size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
-              {splitOpen ? t('expOcean.hide_split') : t('expOcean.show_split')}
-            </button>
-          </div>
-        )}
-
-          </div>
-          <div className="sb-card sb-form sb-doc-card">
-        {/* ── Payment details (uniform 2-column field grid) ── */}
-        <h2 className="sb-doc-card-title sb-exp-card-title"><ReceiptText size={17} aria-hidden="true" /> {t('expOcean.payment_details')}</h2>
-
+      {/* ── Details ── */}
+      <section className="sb-card sb-form sb-doc-card">
+        <h2 className="sb-doc-card-title">{t('expOcean.details')}</h2>
         <div className="sb-exp-grid">
           <Field label={t('common.date')}>
-            <input
-              type="date" value={date} disabled={!isDraft}
-              onChange={e => setDate(e.target.value)}
-              style={fld(isDraft)}
-            />
+            <input type="date" value={date} disabled={lockedStyle}
+              onChange={e => { setDate(e.target.value); setDirty(true); }} style={fld(isDraft)} />
           </Field>
           <Field label={<>{t('expOcean.paid_from')} <span style={{ color: 'var(--sb-danger)' }}>*</span></>}>
-            <SearchableSelect
-              options={bankOpts}
-              value={paidFromId}
-              onChange={setPaidFromId}
-              disabled={!isDraft}
-              placeholder={t('expOcean.bank_cash')}
-              panelWidth={240}
-            />
+            <SearchableSelect size="md" options={bankOpts} value={paidFromId}
+              onChange={(v) => { setPaidFromId(v); setDirty(true); }}
+              disabled={lockedStyle} placeholder={t('expOcean.bank_cash')} panelWidth={260} />
           </Field>
           <Field label={t('expOcean.vendor')}>
-            <ContactPicker
-              type="supplier"
-              value={supplierId}
-              onChange={(v) => setSupplierId(v ?? '')}
-              disabled={!isDraft}
-              placeholder={t('expOcean.optional')}
-            />
+            <ContactPicker type="supplier" value={supplierId}
+              onChange={(v) => { setSupplierId(v ?? ''); setDirty(true); }}
+              disabled={lockedStyle} placeholder={t('expOcean.optional')} />
           </Field>
-          {/* ProjectPicker renders nothing when the module is off, which would
-              leave this <Field> as a label with no control — so the flag is
-              read here too, purely for the wrapper. */}
+          <Field label={t('expOcean.reference')}>
+            <input type="text" value={reference} disabled={lockedStyle} placeholder={t('expOcean.reference_ph')}
+              onChange={e => { setReference(e.target.value); setDirty(true); }} style={fld(isDraft)} />
+          </Field>
+          {/* ProjectPicker renders nothing when the module is off; the flag is
+              read here too so no empty labelled cell is left behind. */}
           {projectsEnabled && (
             <Field label={t('projects.singular')}>
-              <ProjectPicker
-                noLabel
-                value={projectId}
-                disabled={!isDraft}
-                onChange={setProjectId}
-              />
+              <ProjectPicker noLabel value={projectId} disabled={lockedStyle}
+                onChange={(v) => { setProjectId(v); setDirty(true); }} />
             </Field>
           )}
-          <Field label={t('expOcean.reference')}>
-            <input
-              type="text" value={reference} disabled={!isDraft}
-              placeholder={t('expOcean.reference_ph')}
-              onChange={e => setReference(e.target.value)}
-              style={fld(isDraft)}
-            />
-          </Field>
-          <div style={{ gridColumn: '1 / -1' }}>
-            <Field label={t('common.description')}>
-              <input
-                type="text" value={description} disabled={!isDraft}
-                placeholder={t('expOcean.description_ph')}
-                onChange={e => setDescription(e.target.value)}
-                style={fld(isDraft)}
-              />
+          <div className="sb-exp-grid-wide">
+            <Field label={t('common.notes')}>
+              <input type="text" value={description} disabled={lockedStyle} placeholder={t('expOcean.notes_ph')}
+                onChange={e => { setDescription(e.target.value); setDirty(true); }} style={fld(isDraft)} />
             </Field>
           </div>
         </div>
+      </section>
 
-          </div>
-        {/* Billable section — only shown in single-line mode. In split mode
-            each line carries its own billable + customer picker inline. */}
-        {!splitOpen && (
-          <div className="sb-card sb-doc-card">
-            <label className="sb-exp-switch-row" style={{ cursor: isDraft ? 'pointer' : 'not-allowed' }}>
-              <span className="sb-exp-switch-txt">
-                <span className="sb-exp-card-title" style={{ margin: 0 }}><UserRoundCheck size={17} aria-hidden="true" /> {t('expOcean.bill_back_q')}</span>
-                <span className="sb-form-hint" style={{ margin: 0 }}>{t('expOcean.reimbursable')}</span>
-              </span>
-              <input
-                type="checkbox" role="switch" className="sb-exp-switch"
-                checked={primary.is_billable} disabled={!isDraft}
-                onChange={e => setLine(primary._key, { is_billable: e.target.checked, customer_id: e.target.checked ? primary.customer_id : '' })}
-              />
-            </label>
-            {primary.is_billable && (
-              <div style={{ marginTop: '8px' }}>
-                <SearchableSelect
-                  options={customerOpts}
-                  value={primary.customer_id}
-                  onChange={(v) => setLine(primary._key, { customer_id: v })}
-                  disabled={!isDraft}
-                  placeholder={t('expOcean.pick_customer')}
-                  panelWidth={420}
-                />
-              </div>
-            )}
-          </div>
-        )}
-
-        </div>
-        {/* ── Live summary (sticky on desktop, first on phones) ── */}
-        <aside className="sb-exp-aside">
-          <div className="sb-card sb-doc-card sb-exp-summary" data-testid="expense-summary">
-            <span className="sb-info-label">{t('expOcean.amount')}</span>
-            {splitOpen ? (
-              <bdi dir="ltr" className="sb-exp-amount-static">{ccyLabel(companyCurrency)} {fmt(totals.total)}</bdi>
-            ) : (
-              <div dir="ltr" className="sb-exp-amount">
-                <span className="sb-exp-amount-cur">{companyCurrency}</span>
-                <input
-                  type="number" min="0" step="0.01"
-                  value={primary.unit_amount}
-                  disabled={!isDraft}
-                  onChange={e => setLine(primary._key, { unit_amount: e.target.value })}
-                  aria-label={t('expOcean.amount')}
-                  placeholder="0.00"
-                />
-              </div>
-            )}
-            {splitOpen && <span className="sb-form-hint" style={{ margin: 0 }}>{t('expOcean.split_total_hint', { count: lines.length })}</span>}
-
-            {/* Tax inclusive / exclusive — a segmented switch */}
-            <div className="sb-exp-seg" role="group" aria-label={t('common.tax')}>
+      {/* ── Lines + totals ── */}
+      <section className="sb-card sb-doc-card sb-exp-lines-card" data-testid="expense-lines">
+        <div className="sb-exp-lines-head">
+          <h2 className="sb-doc-card-title" style={{ margin: 0 }}>{t('expOcean.what_for')}</h2>
+          <div className="sb-exp-taxmode">
+            <span>{t('expOcean.tax_mode')}</span>
+            <div className="sb-exp-seg" role="group" aria-label={t('expOcean.tax_mode')}>
               {([
-                { v: false, label: t('expOcean.excl_tax_short') },
-                { v: true,  label: t('expOcean.incl_tax_short') },
+                { v: false, label: t('expOcean.excl_tax_short'), title: t('expOcean.excl_tax') },
+                { v: true,  label: t('expOcean.incl_tax_short'), title: t('expOcean.incl_tax') },
               ] as const).map(opt => (
-                <button
-                  key={String(opt.v)}
-                  type="button"
-                  disabled={!isDraft}
-                  aria-pressed={taxInclusive === opt.v}
-                  title={opt.v ? t('expOcean.incl_tax') : t('expOcean.excl_tax')}
+                <button key={String(opt.v)} type="button" disabled={lockedStyle}
+                  aria-pressed={taxInclusive === opt.v} title={opt.title}
                   className={taxInclusive === opt.v ? 'active' : ''}
                   onClick={() => { setTaxInclusive(opt.v); setDirty(true); }}
                 >{opt.label}</button>
               ))}
             </div>
-
-            <div className="sb-doc-summary-rows">
-              {!splitOpen && (
-                <div className="flex items-center justify-between text-ink-secondary">
-                  <span>{t('expOcean.tax_rate')}</span>
-                  <span dir="ltr" className="sb-exp-rate">
-                    <input
-                      type="number" min="0" max="100" step="0.01"
-                      value={primary.tax_rate}
-                      disabled={!isDraft}
-                      onChange={e => setLine(primary._key, { tax_rate: e.target.value })}
-                      aria-label={t('expOcean.tax_rate')}
-                      placeholder="0"
-                    />
-                    <span>%</span>
-                  </span>
-                </div>
-              )}
-              <div className="flex justify-between text-ink-secondary">
-                <span>{t('purchasing.subtotal')}</span>
-                <span className="font-mono" dir="ltr">{fmt(splitOpen ? totals.subtotal : primaryCalc.line_subtotal)}</span>
-              </div>
-              <div className="flex justify-between text-ink-secondary">
-                <span>{t('common.tax')}</span>
-                <span className="font-mono" dir="ltr">{fmt(splitOpen ? totals.tax : primaryCalc.tax_amount)}</span>
-              </div>
-              <div className="sb-doc-grand">
-                <span>{t('expOcean.total_to_pay')}</span>
-                <bdi dir="ltr">{ccyLabel(companyCurrency)} {fmt(totals.total)}</bdi>
-              </div>
-            </div>
-            {isDraft && (
-              <button type="button" className="sb-primary-btn" style={{ width: '100%', marginTop: 4 }}
-                onClick={() => { setError(null); saveMutation.mutate(); }} disabled={saveMutation.isPending || appr.pending}>
-                {saveMutation.isPending ? t('common.saving') : gate.needs(totals.total) ? t('apprOcean.save_submit') : t('expOcean.save_expense')}
-              </button>
-            )}
           </div>
-        </aside>
-      </div>
+        </div>
+
+        <div className={`sb-exp-cols${showQty ? ' has-qty' : ''}`} aria-hidden="true">
+          <span>{t('expOcean.col_category')}</span>
+          <span>{t('common.description')}</span>
+          {showQty && <span className="is-num">{t('expOcean.qty')}</span>}
+          <span className="is-num">{t('common.amount')}</span>
+          <span className="is-num">{t('expOcean.tax_pct')}</span>
+          <span className="is-num">{t('common.total')}</span>
+          <span />
+        </div>
+
+        <div className="sb-exp-lines">
+          {lines.map((line, idx) => {
+            const c = calcLine(line, taxInclusive);
+            return (
+              <div key={line._key} className={`sb-exp-line${showQty ? ' has-qty' : ''}`} data-testid={`expense-line-${idx}`}>
+                <div className="sb-exp-c-cat">
+                  <SearchableSelect size="md" options={expenseAccountOpts} value={line.expense_account_id}
+                    onChange={(v) => setLine(line._key, { expense_account_id: v })}
+                    disabled={lockedStyle} placeholder={t('expOcean.pick_category')} panelWidth={400}
+                    addNew={isDraft ? {
+                      noun: 'expense account',
+                      onClick: (q) => { setCoaQcLineKey(line._key); setCoaQcSeed(q); setCoaQcOpen(true); },
+                    } : undefined} />
+                </div>
+                <div className="sb-exp-c-desc">
+                  <input type="text" value={line.description} disabled={lockedStyle} placeholder={t('expOcean.line_desc_ph')}
+                    aria-label={t('common.description')}
+                    onChange={e => setLine(line._key, { description: e.target.value })} style={fld(isDraft)} />
+                </div>
+                {showQty && (
+                  <label className="sb-exp-c-qty">
+                    <span className="sb-exp-mlabel">{t('expOcean.qty')}</span>
+                    <input type="number" min="0" step="0.001" dir="ltr" value={line.quantity} disabled={lockedStyle}
+                      onChange={e => setLine(line._key, { quantity: e.target.value })} style={{ ...fld(isDraft), textAlign: 'end' }} />
+                  </label>
+                )}
+                <label className="sb-exp-c-amt">
+                  <span className="sb-exp-mlabel">{t('common.amount')}</span>
+                  <input type="number" min="0" step="0.01" dir="ltr" inputMode="decimal" placeholder="0.00"
+                    value={line.unit_amount === '0' ? '' : line.unit_amount} disabled={lockedStyle}
+                    aria-label={t('common.amount')}
+                    onChange={e => setLine(line._key, { unit_amount: e.target.value || '0' })} style={{ ...fld(isDraft), textAlign: 'end' }} />
+                </label>
+                <label className="sb-exp-c-tax">
+                  <span className="sb-exp-mlabel">{t('expOcean.tax_pct')}</span>
+                  <input type="number" min="0" max="100" step="0.01" dir="ltr" value={line.tax_rate} disabled={lockedStyle}
+                    aria-label={t('expOcean.tax_pct')}
+                    onChange={e => setLine(line._key, { tax_rate: e.target.value })} style={{ ...fld(isDraft), textAlign: 'end' }} />
+                </label>
+                <div className="sb-exp-c-tot">
+                  <span className="sb-exp-mlabel">{t('common.total')}</span>
+                  <bdi dir="ltr" className="sb-exp-line-total">{fmt(c.line_total)}</bdi>
+                </div>
+                <div className="sb-exp-c-del">
+                  {isDraft && lines.length > 1 && (
+                    <button type="button" onClick={() => removeLine(line._key)} className="sb-doc-line-del"
+                      title={t('expOcean.remove_line')} aria-label={t('expOcean.remove_line')}>
+                      <X size={16} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+                <div className="sb-exp-c-bill">
+                  <label className="sb-exp-bill-check">
+                    <input type="checkbox" checked={line.is_billable} disabled={lockedStyle} aria-label={t('expOcean.bill_back')}
+                      onChange={e => setLine(line._key, { is_billable: e.target.checked, customer_id: e.target.checked ? line.customer_id : '' })} />
+                    <span>{t('expOcean.bill_back')}</span>
+                  </label>
+                  {line.is_billable && (
+                    <div className="sb-exp-bill-pick">
+                      <ContactPicker type="customer" value={line.customer_id}
+                        onChange={(v) => setLine(line._key, { customer_id: v ?? '' })}
+                        disabled={lockedStyle} placeholder={t('expOcean.pick_customer')} />
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="sb-exp-foot">
+          {isDraft ? (
+            <button type="button" onClick={addLine} className="sb-row-link text-brand-600" data-testid="expense-add-line">
+              <Plus size={15} aria-hidden="true" /> {t('expOcean.add_line')}
+            </button>
+          ) : <span />}
+          <div className="sb-doc-summary-rows sb-exp-totals" data-testid="expense-summary">
+            <div className="flex justify-between text-ink-secondary">
+              <span>{t('purchasing.subtotal')}</span>
+              <bdi dir="ltr" className="sb-exp-num">{fmt(totals.subtotal)}</bdi>
+            </div>
+            <div className="flex justify-between text-ink-secondary">
+              <span>{t('common.tax')}</span>
+              <bdi dir="ltr" className="sb-exp-num">{fmt(totals.tax)}</bdi>
+            </div>
+            <div className="sb-doc-grand">
+              <span>{t('expOcean.total_to_pay')}</span>
+              <bdi dir="ltr">{ccyLabel(companyCurrency)} {fmt(totals.total)}</bdi>
+            </div>
+          </div>
+        </div>
+        {/* Phones: the top bar is a long scroll away, so Save sits here too. */}
+        {isDraft && (
+          <div className="sb-exp-mobile-save">
+            <Button onClick={() => { setError(null); saveMutation.mutate(); }} disabled={saveMutation.isPending || appr.pending}>
+              {saveMutation.isPending ? t('common.saving') : gate.needs(totals.total) ? t('apprOcean.save_submit') : t('expOcean.save_expense')}
+            </Button>
+          </div>
+        )}
+      </section>
 
       {isVoid && expense?.void_reason && (
         <p className="sb-alert sb-alert-danger" style={{ fontWeight: 400 }}>

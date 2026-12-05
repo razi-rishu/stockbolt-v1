@@ -3783,7 +3783,13 @@
     "excl_tax_short": "غير شامل الضريبة",
     "incl_tax_short": "شامل الضريبة",
     "save_expense": "حفظ المصروف",
-    "split_total_hint": "أسطر التقسيم: {{count}}"
+    "split_total_hint": "أسطر التقسيم: {{count}}",
+    "col_category": "الفئة",
+    "add_line": "إضافة سطر",
+    "remove_line": "حذف السطر",
+    "line_desc_ph": "الوصف (اختياري)",
+    "notes_ph": "أي ملاحظة عن هذا المصروف",
+    "tax_mode": "المبالغ"
   },
   "dnOcean": {
     "returnable_title": "المتبقي القابل للإرجاع على سطر الفاتورة هذا: {{qty}}"

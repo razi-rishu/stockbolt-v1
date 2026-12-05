@@ -70,7 +70,7 @@ export function ProjectPicker({ value, onChange, disabled = false, noLabel = fal
         value={value}
         disabled={disabled}
         onChange={onChange}
-        size={noLabel ? 'sm' : 'md'}
+        size="md"
         placeholder={
           projects.length === 0 ? t('projects.none_yet') : t('projects.select')
         }

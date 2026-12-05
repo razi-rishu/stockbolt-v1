@@ -3783,7 +3783,13 @@
     "excl_tax_short": "Excl. tax",
     "incl_tax_short": "Incl. tax",
     "save_expense": "Save expense",
-    "split_total_hint": "Split lines: {{count}}"
+    "split_total_hint": "Split lines: {{count}}",
+    "col_category": "Category",
+    "add_line": "Add line",
+    "remove_line": "Remove line",
+    "line_desc_ph": "Description (optional)",
+    "notes_ph": "Anything to remember about this expense",
+    "tax_mode": "Amounts are"
   },
   "dnOcean": {
     "returnable_title": "{{qty}} still returnable on this bill line"
