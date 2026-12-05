@@ -39,7 +39,7 @@ import type {
   // Phase 4
   InvoiceRow, InvoiceInsert, InvoiceUpdate, InvoiceItemRow, InvoiceItemInsert,
   EInvoiceDocumentRow, RecordEInvoiceInput, MarkEInvoiceSubmittedInput, EInvoiceActionResult,
-  EInvoiceSendResult, EInvoiceProviderAccount, EInvoiceInboundDocument,
+  EInvoiceSendResult, EInvoiceProviderAccount, EInvoiceInboundDocument, EInvoiceCompliance,
   FixedAssetRow, FixedAssetInsert, FixedAssetUpdate, DepreciationEntryRow,
   RunDepreciationResult, DisposeAssetInput, DisposeAssetResult, ReverseDepreciationResult,
   AmortizationScheduleRow, AmortizationScheduleInsert, AmortizationScheduleUpdate,
@@ -8606,6 +8606,22 @@ export function createSupabaseAdapter(
         },
       };
     })(),
+
+    // ── phase176 (E5) — e-invoicing compliance overview (read-only RPC) ──
+    eInvoiceCompliance: {
+      async get(from, to): Promise<EInvoiceCompliance> {
+        const { data, error } = await (client.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>)(
+          'einvoice_compliance', { p_from: from, p_to: to });
+        assertNoError(error, 'eInvoiceCompliance.get');
+        const r = data as EInvoiceCompliance;
+        return {
+          ...r,
+          problems: (r.problems ?? []).map((p) => ({ ...p, total_amount: Number(p.total_amount) })),
+          customers: r.customers ?? [],
+          inbox_waiting: Number(r.inbox_waiting ?? 0),
+        };
+      },
+    },
 
     // ── Header search (Ctrl+K), 2026-12-03 ──────────────────────────────
     globalSearch: {

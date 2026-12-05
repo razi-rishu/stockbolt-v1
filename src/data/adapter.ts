@@ -1424,6 +1424,31 @@ export interface EInvoiceInboxAPI {
   ignore(id: string, reason: string): Promise<void>;
   restore(id: string): Promise<void>;
 }
+/** phase176 (E5) — Settings → E-invoicing overview for a period. */
+export type EInvoiceComplianceState = 'none' | 'generated' | 'sending' | 'submitted' | 'rejected';
+export interface EInvoiceComplianceCounts {
+  total: number; none: number; generated: number; sending: number; submitted: number; rejected: number;
+}
+export interface EInvoiceComplianceProblem {
+  kind: 'invoice' | 'credit_note';
+  id: string; number: string; date: string; total_amount: number; customer: string;
+  state: EInvoiceComplianceState; error_message: string | null;
+}
+export interface EInvoiceComplianceCustomer {
+  id: string; name: string; tax_id: string | null;
+  missing_peppol: boolean; missing_emirate: boolean; missing_address: boolean;
+}
+export interface EInvoiceCompliance {
+  from: string; to: string;
+  invoices: EInvoiceComplianceCounts;
+  credit_notes: EInvoiceComplianceCounts;
+  problems: EInvoiceComplianceProblem[];
+  customers: EInvoiceComplianceCustomer[];
+  inbox_waiting: number;
+}
+export interface EInvoiceComplianceAPI {
+  get(from: string, to: string): Promise<EInvoiceCompliance>;
+}
 /** phase173 — an e-credit note snapshot. */
 export interface RecordCreditNoteEInvoiceInput {
   credit_note_id: string;
@@ -3690,6 +3715,7 @@ export interface DataAdapter {
   eInvoices: EInvoicesAPI;   // AC-4C — e-invoice document register
   eInvoiceProviders: EInvoiceProvidersAPI;   // phase174 — e-invoicing service provider
   eInvoiceInbox: EInvoiceInboxAPI;           // phase175 — received supplier e-invoices
+  eInvoiceCompliance: EInvoiceComplianceAPI; // phase176 — Settings → E-invoicing overview
   fixedAssets: FixedAssetsAPI;   // AC-5A — fixed assets + depreciation
   amortization: AmortizationAPI; // AC-6A — prepaid / deferred / accrual schedules
   tds: TdsAPI;                   // AC-7A — India TDS (withholding)

@@ -14,6 +14,9 @@
 import { ModuleGear } from '@/components/module-gear';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useCompanyCountry } from '@/hooks/use-company-currency';
+import { suggestBuyerType } from '@/lib/einvoice-metadata';
+import { isPeppolEndpointId } from '@/lib/uae-einvoice';
 import { useNavigate } from 'react-router-dom';
 import { Search, Phone, MapPin, Pencil, Trash2, Plus, ChevronRight } from 'lucide-react';
 import ImportExportButton from '@/modules/settings/import-export/ImportExportButton';
@@ -57,6 +60,14 @@ export function CustomerListOcean(p: CustomerListOceanProps) {
   const open = (r: ContactRow) => navigate(`${L.base}/${r.id}`);
   const del = (r: ContactRow) => { if (confirm(t('common.confirm_delete'))) p.onDelete(r); };
   const cod = t('contacts.cod');
+  // phase176 (E5) — UAE: a business customer without a Peppol ID cannot be
+  // sent an e-invoice. Flag it in the list (consumers are out of scope).
+  const uae = useCompanyCountry() === 'AE';
+  const noPeppol = (r: ContactRow) => uae && !supplier && suggestBuyerType(r) === 'registered'
+    && !isPeppolEndpointId((r as { peppol_endpoint_id?: string | null }).peppol_endpoint_id);
+  const peppolPill = (r: ContactRow, style?: React.CSSProperties) => noPeppol(r)
+    ? <span className="sb-pill sb-pill-warn" style={style} title={t('uaeEinv.no_peppol_hint')}>{t('uaeEinv.no_peppol')}</span>
+    : null;
 
   const chips: { value: TermsFilter; label: string; count: number }[] = [
     { value: 'all',    label: t('customerList.filter_all'),    count: p.rows.length },
@@ -132,6 +143,7 @@ export function CustomerListOcean(p: CustomerListOceanProps) {
                   <div className="sb-ccard-foot">
                     <span className="sb-pill">{terms(r, cod)}</span>
                     {r.type === 'both' && <span className="sb-pill sb-pill-muted">{t('contacts.type_both')}</span>}
+                    {peppolPill(r)}
                     <span style={{ flex: 1 }} />
                     <button type="button" className="sb-icon-btn" onClick={() => p.onEdit(r)} aria-label={`${t('common.edit')} ${r.name}`}>
                       <Pencil size={18} aria-hidden="true" /><span>{t('common.edit')}</span>
@@ -164,6 +176,7 @@ export function CustomerListOcean(p: CustomerListOceanProps) {
                       <td>
                         <button type="button" className="sb-link" onClick={() => open(r)}>{r.name}</button>
                         {r.type === 'both' && <span className="sb-pill sb-pill-muted" style={{ marginInlineStart: 8 }}>{t('contacts.type_both')}</span>}
+                        {peppolPill(r, { marginInlineStart: 8, marginTop: 0 })}
                       </td>
                       {arabicOn && <td>{r.name_ar ? <bdi>{r.name_ar}</bdi> : '—'}</td>}
                       <td><bdi dir="ltr">{r.phone ?? r.mobile ?? '—'}</bdi></td>

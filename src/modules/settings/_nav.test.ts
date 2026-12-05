@@ -44,8 +44,8 @@ describe('Settings groups and rights', () => {
   it('keeps every entry once, in six groups', () => {
     const all = SETTINGS_SECTIONS.flatMap((s) => s.items.map((i) => i.to));
     expect(SETTINGS_SECTIONS).toHaveLength(6);
-    expect(all).toHaveLength(28);
-    expect(new Set(all).size).toBe(28);
+    expect(all).toHaveLength(29);
+    expect(new Set(all).size).toBe(29);
   });
 
   it('every group has its name in both languages', () => {
@@ -60,6 +60,13 @@ describe('Settings groups and rights', () => {
     for (const no of ['/settings/users', '/settings/approvals', '/settings/developer', '/settings/reset-data']) expect(accountant).not.toContain(no);
     for (const yes of ['/settings/company', '/settings/chart-of-accounts', '/settings/tax-rates']) expect(accountant).toContain(yes);
     expect(seen(access(['settings.read']))).not.toContain('/settings/period-lock');
+  });
+
+  it('E-invoicing shows for a UAE company only, and not while the country is unknown', () => {
+    const admin = access([], { can: () => true, isAdmin: true });
+    expect(seen({ ...admin, country: 'AE' })).toContain('/settings/einvoicing');
+    expect(seen({ ...admin, country: 'IN' })).not.toContain('/settings/einvoicing');
+    expect(seen({ ...admin, country: null })).not.toContain('/settings/einvoicing');
   });
 
   it('an admin sees everything; Price Levels only once the company has some', () => {

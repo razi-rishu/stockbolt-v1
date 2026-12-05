@@ -760,6 +760,9 @@ export function createSelfHostedAdapter(): DataAdapter {
       ignore:     () => notImplemented('eInvoiceInbox.ignore'),
       restore:    () => notImplemented('eInvoiceInbox.restore'),
     },
+    eInvoiceCompliance: {
+      get: () => notImplemented('eInvoiceCompliance.get'),
+    },
     globalSearch: {
       documents: () => notImplemented('globalSearch.documents'),
     },

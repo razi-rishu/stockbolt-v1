@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
@@ -11,7 +12,6 @@ import { useFormInvalidBanner } from '@/hooks/use-form-invalid-banner';
 import { FormErrorBanner } from '@/ui/form-error-banner';
 import { ImageIcon, Building2, Percent, Package, Coins, Landmark, Upload, Loader2, FileCode2 } from 'lucide-react';
 import { EMIRATE_CODES, REGISTRATION_TYPES, cleanPeppolEndpointId, isPeppolEndpointId } from '@/lib/uae-einvoice';
-import { EInvoiceProviderSettings } from './einvoice-provider-settings';
 import '@/styles/stockbolt-ocean-teal.css';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { vatApplies } from '@/core/global-config/country-packs';
@@ -403,8 +403,15 @@ export default function CompanySettingsPage() {
           </div>
         </form>
 
-        {/* phase174 — e-invoicing service provider (own Connect / Disconnect). */}
-        {country === 'AE' && <EInvoiceProviderSettings />}
+        {/* phase176 (E5) — the service provider and the compliance overview
+            live on Settings → E-invoicing; point there from here. */}
+        {country === 'AE' && (
+          <section className="sb-card">
+            <h2 className="sb-form-title" style={{ marginTop: 0 }}>{t('uaeEinv.settings_title')}</h2>
+            <p className="sb-form-hint">{t('uaeEinv.settings_link_hint')}</p>
+            <Link to="/settings/einvoicing" className="text-brand-600" style={{ fontWeight: 600 }}>{t('uaeEinv.settings_open')}</Link>
+          </section>
+        )}
 
         {/* Finance — read-only. Set during onboarding; changing currency,
             fiscal year or costing method after transactions exist would

@@ -28,6 +28,8 @@ export interface SettingsNavItem {
   perm?: Permission;
   /** Shown to admins only. */
   adminOnly?: boolean;
+  /** Only for companies in these countries (e.g. UAE e-invoicing). */
+  countries?: string[];
 }
 /** The user looking. Left out, every entry of the company is listed. */
 export interface SettingsAccess {
@@ -35,6 +37,8 @@ export interface SettingsAccess {
   isAdmin: boolean;
   /** Price levels are offered only while the company has some: no document reads them yet. */
   hasPriceLevels: boolean;
+  /** The company's country. undefined = not given (all shown); null = not known yet (country-only entries hidden). */
+  country?: string | null;
 }
 export interface SettingsNavSection {
   title: string;
@@ -86,6 +90,7 @@ export const SETTINGS_SECTIONS: SettingsNavSection[] = [
     items: [
       { to: '/settings/chart-of-accounts', icon: '📒', title: 'Chart of Accounts', desc: 'GL accounts grouped by Asset / Liability / Equity / Income / Expense.', perm: 'accounting.read' },
       { to: '/settings/tax-rates',      icon: '📊', title: 'Tax Rates',          desc: 'VAT % rates (UAE 5%, zero-rated, exempt) used on lines.', perm: 'settings.read' },
+      { to: '/settings/einvoicing',     icon: '🧾', title: 'E-invoicing',        desc: 'UAE e-invoicing: deadlines, readiness, service provider and what still needs sending.', perm: 'settings.read', countries: ['AE'] },
       { to: '/settings/exchange-rates', icon: '💱', title: 'Exchange Rates',     desc: 'Manual currency rates used to convert foreign documents to your base currency.', perm: 'settings.read' },
       { to: '/settings/period-lock',       icon: '🔒', title: 'Period Lock',       desc: 'Close accounting periods so no one back-dates entries.', perm: 'accounting.read' },
       { to: '/settings/opening-balances',  icon: '⤵️', title: 'Opening Balances',  desc: 'Migrate unpaid invoices / bills / credits from a prior system. Posts to 3010 Opening Balance Equity.', perm: 'settings.read' },
@@ -121,6 +126,7 @@ export function visibleSettingsSections(enabled?: readonly ModuleKey[], inventor
       !(app && it.webOnly) && !(it.globalOnly && !GLOBAL_ONBOARDING) && (!enabled || navLinkEnabled(it.to, enabled))
       && inventoryLinkVisible(it.to, inventory)
       && (!access || ((!it.perm || access.can(it.perm)) && (!it.adminOnly || access.isAdmin)
-        && (it.to !== '/settings/price-levels' || access.hasPriceLevels)))) }))
+        && (it.to !== '/settings/price-levels' || access.hasPriceLevels)
+        && (!it.countries || access.country === undefined || (access.country !== null && it.countries.includes(access.country)))))) }))
     .filter((s) => s.items.length > 0);
 }

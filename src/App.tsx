@@ -65,6 +65,7 @@ const SettingsHubPage    = lazy(() => import('@/modules/settings/index'));
 const SettingsLayout     = lazy(() => import('@/modules/settings/_layout'));
 const HardwareSettingsPage = lazy(() => import('@/modules/settings/hardware'));
 const CompanySettingsPage = lazy(() => import('@/modules/settings/company-settings'));
+const EInvoicingSettingsPage = lazy(() => import('@/modules/settings/einvoicing-settings'));
 const WarehousesPage     = lazy(() => import('@/modules/settings/warehouses'));
 const InventorySettingsPage = lazy(() => import('@/modules/settings/inventory-settings'));
 const UnitsPage          = lazy(() => import('@/modules/settings/units-of-measure'));
@@ -351,6 +352,7 @@ function AppRoutes() {
                   <Route path="units"            element={<UnitsPage />} />
                   <Route path="price-levels"     element={<PriceLevelsPage />} />
                   <Route path="tax-rates"        element={<TaxRatesPage />} />
+                  <Route path="einvoicing"       element={<EInvoicingSettingsPage />} />
                   <Route path="exchange-rates"   element={<ExchangeRatesPage />} />
                   <Route path="opening-balances" element={<OpeningBalancesPage />} />
                   <Route path="numbering"        element={<DocumentNumberingPage />} />
