@@ -6,7 +6,7 @@ import { sha256Hex } from '@/lib/einvoice';   // AC-4C — content hash for e-in
 // below sums the ledger in JavaScript, so an uncapped .select() would have
 // started understating silently once a company outgrew that.
 import { fetchAllPages } from '@/lib/paging';
-import { authRedirectOrigin, isNative } from '@/lib/platform';
+import { authRedirectOrigin, isNative, WEB_ORIGIN } from '@/lib/platform';
 import { isCompanyReadOnly, readOnlyErrorMessage } from '@/lib/company-access';
 import { lineBaseQty, lineCogs } from '@/lib/line-cost';
 // R6a — the Returns Analysis fold lives in a pure module so it can be unit
@@ -39,6 +39,7 @@ import type {
   // Phase 4
   InvoiceRow, InvoiceInsert, InvoiceUpdate, InvoiceItemRow, InvoiceItemInsert,
   EInvoiceDocumentRow, RecordEInvoiceInput, MarkEInvoiceSubmittedInput, EInvoiceActionResult,
+  EInvoiceSendResult, EInvoiceProviderAccount,
   FixedAssetRow, FixedAssetInsert, FixedAssetUpdate, DepreciationEntryRow,
   RunDepreciationResult, DisposeAssetInput, DisposeAssetResult, ReverseDepreciationResult,
   AmortizationScheduleRow, AmortizationScheduleInsert, AmortizationScheduleUpdate,
@@ -2849,6 +2850,30 @@ export function createSupabaseAdapter(
         } as any);
         if (error) throw new SupabaseDataError(`eInvoices.cancel: ${error.message}`);
         return data as unknown as EInvoiceActionResult;
+      },
+
+      // ── phase174 — send through the company's provider ───────────────────
+      // A Vercel function (api/einvoice/send) does the sending: it holds the
+      // server key and reads the provider key from Vault. The app runs at
+      // https://localhost on Android, so it calls the website by full address.
+      async send(document_id): Promise<EInvoiceSendResult> {
+        const { data } = await client.auth.getSession();
+        const token = data.session?.access_token;
+        if (!token) throw new SupabaseDataError('Not signed in.');
+        const base = isNative() ? WEB_ORIGIN : '';
+        let res: Response;
+        try {
+          res = await fetch(`${base}/api/einvoice/send`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ document_id }),
+          });
+        } catch {
+          throw new SupabaseDataError('Could not reach the e-invoicing service. Check your connection and try again.');
+        }
+        const json = await res.json().catch(() => ({})) as EInvoiceSendResult & { error?: string };
+        if (!res.ok) throw new SupabaseDataError(json.error ?? `Sending failed (${res.status}).`);
+        return json;
       },
 
       // ── phase173 — e-credit notes ────────────────────────────────────────
@@ -8498,6 +8523,32 @@ export function createSupabaseAdapter(
         if (row?.status === 'paid') throw new Error('Paid leave salary cannot be deleted');
         const { error } = await client.from('leave_salary_payments').delete().eq('id', id);
         assertNoError(error, 'payroll.removeLeaveSalary');
+      },
+    },
+
+    // ── phase174 — e-invoicing service provider ──────────────────────────
+    eInvoiceProviders: {
+      async get(): Promise<EInvoiceProviderAccount | null> {
+        const { data, error } = await (client.from('einvoice_provider_accounts' as never) as unknown as {
+          select: (c: string) => { maybeSingle: () => Promise<{ data: unknown; error: { message: string } | null }> };
+        }).select('company_id, provider, environment, participant_id, status, connected_at').maybeSingle();
+        if (error) {
+          if (isMissingRelation(error)) return null;
+          throw new SupabaseDataError(`eInvoiceProviders.get: ${error.message}`);
+        }
+        return (data ?? null) as EInvoiceProviderAccount | null;
+      },
+      async connect(input): Promise<void> {
+        const { error } = await (client.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }>)(
+          'set_einvoice_provider', {
+            p_provider: input.provider, p_environment: input.environment,
+            p_api_key: input.api_key ?? null, p_participant_id: input.participant_id ?? null,
+          });
+        assertNoError(error, 'eInvoiceProviders.connect');
+      },
+      async disconnect(): Promise<void> {
+        const { error } = await (client.rpc as unknown as (fn: string) => Promise<{ error: { message: string } | null }>)('disconnect_einvoice_provider');
+        assertNoError(error, 'eInvoiceProviders.disconnect');
       },
     },
 

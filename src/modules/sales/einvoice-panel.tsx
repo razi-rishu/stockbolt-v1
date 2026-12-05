@@ -34,7 +34,9 @@ import type {
 // Ocean Teal (UI v1.1) — status pills use the shared Ocean tones.
 const STATUS_STYLE: Record<EInvoiceStatus, string> = {
   generated: 'sb-pill',
+  sending: 'sb-pill sb-pill-warn',
   submitted: 'sb-pill sb-pill-good',
+  rejected: 'sb-pill sb-pill-bad',
   cancelled: 'sb-pill sb-pill-bad',
   superseded: 'sb-pill sb-pill-muted',
 };
@@ -54,7 +56,8 @@ export function useEInvoiceSent(kind: DocKind, id: string | null | undefined): b
     queryFn: () => fetchDoc(kind, id!),
     enabled: !!id,
   });
-  return data?.status === 'submitted';
+  // phase174 — 'sending' is locked like 'submitted' (the database agrees).
+  return data?.status === 'submitted' || data?.status === 'sending';
 }
 
 /** "einvoice_locked: …" from the database, shown without its tag. */
@@ -103,6 +106,13 @@ function EInvoicePanelCore({ kind, docId, docNumber, customer, loadItems, assemb
     enabled: jf.supported,
   });
   const { data: doc } = useQuery({ queryKey: docKey(kind, docId), queryFn: () => fetchDoc(kind, docId), enabled: jf.supported });
+  // phase174 — with a provider connected, the document is sent from here.
+  const { data: providerAccount } = useQuery({
+    queryKey: ['einvoice_provider', company_id],
+    queryFn: () => getAdapter().eInvoiceProviders.get(),
+    enabled: jf.supported && !!company_id,
+  });
+  const providerConnected = providerAccount?.status === 'connected';
   const { data: history = [] } = useQuery<EInvoiceDocumentRow[]>({
     queryKey: historyKey(kind, docId),
     queryFn: () => (kind === 'invoice'
@@ -157,6 +167,11 @@ function EInvoicePanelCore({ kind, docId, docNumber, customer, loadItems, assemb
     }),
     onSuccess: () => { setSubmitOpen(false); refresh(); },
   });
+  const sendMutation = useMutation({
+    mutationFn: () => getAdapter().eInvoices.send(doc!.id),
+    // Whatever happened, the document row holds the truth: reload it.
+    onSettled: refresh,
+  });
   const cancelMutation = useMutation({
     mutationFn: () => getAdapter().eInvoices.cancel(doc!.id, cancelReason || undefined),
     onSuccess: () => { setCancelOpen(false); setCancelReason(''); refresh(); },
@@ -178,11 +193,13 @@ function EInvoicePanelCore({ kind, docId, docNumber, customer, loadItems, assemb
     );
   }
 
-  const busy = genMutation.isPending || submitMutation.isPending || cancelMutation.isPending;
+  const busy = genMutation.isPending || submitMutation.isPending || cancelMutation.isPending || sendMutation.isPending;
   const status = doc?.status;
-  // Peppol has no cancel: a sent UAE e-invoice is corrected by a credit note.
-  const canCancel = canWrite && !(uae && status === 'submitted');
-  const err = genMutation.error || submitMutation.error || cancelMutation.error;
+  // Peppol has no cancel: a sent UAE e-invoice is corrected by a credit note,
+  // and one on its way cannot be called back.
+  const canCancel = canWrite && status !== 'sending' && status !== 'rejected' && !(uae && status === 'submitted');
+  const err = genMutation.error || submitMutation.error || cancelMutation.error || sendMutation.error;
+  const providerName = t(`einvoice.providers.${doc?.provider ?? providerAccount?.provider ?? 'mock'}`);
 
   return (
     <div className="sb-ocean sb-card sb-doc-card" style={{ background: 'var(--sb-surface)' }} data-testid="einvoice-panel-ocean">
@@ -199,8 +216,22 @@ function EInvoicePanelCore({ kind, docId, docNumber, customer, loadItems, assemb
         </p>
       )}
 
+      {/* phase174 — on its way, or refused by the provider. */}
+      {status === 'sending' && (
+        <div className="sb-alert sb-alert-warn mb-3 text-xs" role="status">
+          <p className="font-medium">{t('einvoice.sending_help', { provider: providerName })}</p>
+          {doc?.error_message && <p className="mt-1">{t('einvoice.last_try_failed', { error: doc.error_message })}</p>}
+        </div>
+      )}
+      {status === 'rejected' && (
+        <div className="sb-alert sb-alert-danger mb-3 text-xs" role="alert">
+          <p className="font-medium">{t('einvoice.rejected_help', { provider: providerName })}</p>
+          {doc?.error_message && <p className="mt-1">{doc.error_message}</p>}
+        </div>
+      )}
+
       {/* Readiness — non-blocking hint (warn but allow). */}
-      {status !== 'submitted' && readiness && !readiness.ready && readiness.missing.length > 0 && (
+      {status !== 'submitted' && status !== 'sending' && readiness && !readiness.ready && readiness.missing.length > 0 && (
         <div className="sb-alert sb-alert-warn mb-3 text-xs" role="status">
           <p className="mb-1 font-medium">{t('einvoice.readiness_incomplete')}</p>
           <ul className="list-inside list-disc">
@@ -216,7 +247,7 @@ function EInvoicePanelCore({ kind, docId, docNumber, customer, loadItems, assemb
       {doc?.reference_number && <p className="mb-2 text-xs text-ink-secondary">{t('einvoice.provider_ref')}: <span className="font-mono">{doc.reference_number}</span></p>}
 
       <div className="flex flex-wrap gap-2">
-        {(!doc || status === 'cancelled') && canWrite && (
+        {(!doc || status === 'cancelled' || status === 'rejected') && canWrite && (
           <Button size="sm" onClick={() => genMutation.mutate()} disabled={busy || !canonicalInput}>
             {t('einvoice.generate')}
           </Button>
@@ -227,8 +258,17 @@ function EInvoicePanelCore({ kind, docId, docNumber, customer, loadItems, assemb
             {status === 'generated' && canWrite && (
               <>
                 <Button size="sm" variant="secondary" onClick={() => genMutation.mutate()} disabled={busy}>{t('einvoice.regenerate')}</Button>
-                <Button size="sm" onClick={() => setSubmitOpen(true)}>{t('einvoice.mark_submitted')}</Button>
+                {providerConnected
+                  ? <Button size="sm" onClick={() => sendMutation.mutate()} disabled={busy}>
+                      {sendMutation.isPending ? t('einvoice.sending') : t('einvoice.send', { provider: providerName })}
+                    </Button>
+                  : <Button size="sm" onClick={() => setSubmitOpen(true)}>{t('einvoice.mark_submitted')}</Button>}
               </>
+            )}
+            {status === 'sending' && canWrite && (
+              <Button size="sm" onClick={() => sendMutation.mutate()} disabled={busy}>
+                {sendMutation.isPending ? t('einvoice.sending') : t('einvoice.retry')}
+              </Button>
             )}
             {canCancel && <Button size="sm" variant="danger" onClick={() => setCancelOpen(true)}>{t('einvoice.cancel')}</Button>}
           </>

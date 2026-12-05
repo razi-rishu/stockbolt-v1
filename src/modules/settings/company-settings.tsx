@@ -11,6 +11,7 @@ import { useFormInvalidBanner } from '@/hooks/use-form-invalid-banner';
 import { FormErrorBanner } from '@/ui/form-error-banner';
 import { ImageIcon, Building2, Percent, Package, Coins, Landmark, Upload, Loader2, FileCode2 } from 'lucide-react';
 import { EMIRATE_CODES, REGISTRATION_TYPES, cleanPeppolEndpointId, isPeppolEndpointId } from '@/lib/uae-einvoice';
+import { EInvoiceProviderSettings } from './einvoice-provider-settings';
 import '@/styles/stockbolt-ocean-teal.css';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { vatApplies } from '@/core/global-config/country-packs';
@@ -401,6 +402,9 @@ export default function CompanySettingsPage() {
             </button>
           </div>
         </form>
+
+        {/* phase174 — e-invoicing service provider (own Connect / Disconnect). */}
+        {country === 'AE' && <EInvoiceProviderSettings />}
 
         {/* Finance — read-only. Set during onboarding; changing currency,
             fiscal year or costing method after transactions exist would

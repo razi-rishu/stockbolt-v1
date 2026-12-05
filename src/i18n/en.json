@@ -2190,6 +2190,17 @@
     "period_locked": "The accounting period is locked to {{lock}}. Choose a later month, or move the period lock first."
   },
   "einvoice": {
+    "providers": {
+      "mock": "Pretend provider (testing)"
+    },
+    "send": "Send to {{provider}}",
+    "sending": "Sending…",
+    "retry": "Retry",
+    "status_sending": "Sending",
+    "status_rejected": "Rejected",
+    "sending_help": "Being sent to {{provider}}. The document is locked until the provider answers.",
+    "last_try_failed": "Last try failed: {{error}}",
+    "rejected_help": "{{provider}} refused this e-invoice. Fix the details below, then generate and send it again.",
     "title": "E-Invoice",
     "title_credit_note": "E-credit note",
     "sent_locked": "Sent as an e-invoice. It can't be changed or voided now; issue a credit note to correct it.",
@@ -5951,6 +5962,21 @@
     "cn_invoice": "The original invoice this credit note corrects"
   },
   "uaeEinv": {
+    "provider_title": "Service provider",
+    "provider_hint": "The accredited provider that sends your e-invoices on the Peppol network. Its API key is stored encrypted and is never shown again.",
+    "provider": "Provider",
+    "provider_api_key": "API key",
+    "provider_api_key_hint": "From your provider. Leave empty to keep the saved key.",
+    "provider_participant": "Provider account ID (optional)",
+    "provider_participant_hint": "Only if your provider gave you one.",
+    "provider_connect": "Connect",
+    "provider_disconnect": "Disconnect",
+    "provider_disconnect_confirm": "Disconnect the service provider? Its saved key is deleted. E-invoices can still be generated but not sent until you connect again.",
+    "provider_connected": "Connected to {{provider}} ({{environment}}).",
+    "environments": {
+      "sandbox": "test environment",
+      "production": "live"
+    },
     "section": "E-invoicing (UAE)",
     "section_hint": "Used on e-invoices sent through your service provider (Peppol). Your provider confirms your Peppol ID.",
     "peppol_id": "Peppol ID",

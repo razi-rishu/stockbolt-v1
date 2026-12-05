@@ -1323,7 +1323,8 @@ export interface InvoicesAPI {
 
 // ── AC-4C — e-invoice document register (persistence for the AC-4B payloads) ──
 export type EInvoiceFormat = 'india_gst_json' | 'pint_ae_ubl';
-export type EInvoiceStatus = 'generated' | 'submitted' | 'cancelled' | 'superseded';
+/** phase174 adds 'sending' (with the provider, locked) and 'rejected' (by the provider, unlocked). */
+export type EInvoiceStatus = 'generated' | 'sending' | 'submitted' | 'rejected' | 'cancelled' | 'superseded';
 export interface EInvoiceDocumentRow {
   id: string;
   company_id: string;
@@ -1341,6 +1342,11 @@ export interface EInvoiceDocumentRow {
   qr_data: string | null;
   reference_number: string | null;
   error_message: string | null;
+  // phase174 — provider connector
+  provider?: string | null;
+  provider_message_id?: string | null;
+  send_attempts?: number;
+  last_send_at?: string | null;
   generated_at: string;            generated_by: string | null;
   submitted_at: string | null;     submitted_by: string | null;
   cancelled_at: string | null;     cancelled_by: string | null;   cancel_reason: string | null;
@@ -1351,6 +1357,27 @@ export interface RecordEInvoiceInput {
   format: EInvoiceFormat;
   jurisdiction: 'AE_VAT' | 'IN_GST';
   payload: string;                 // the serialized AC-4B payload; the adapter hashes it
+}
+/** phase174 — what POST /api/einvoice/send answers. */
+export interface EInvoiceSendResult {
+  status: 'submitted' | 'rejected' | 'sending' | 'not_claimed';
+  reference?: string;
+  error?: string;
+}
+/** phase174 — the company's e-invoicing service provider (the API key never leaves the server). */
+export type EInvoiceProviderId = 'mock';
+export interface EInvoiceProviderAccount {
+  company_id: string;
+  provider: EInvoiceProviderId;
+  environment: 'sandbox' | 'production';
+  participant_id: string | null;
+  status: 'connected' | 'disconnected';
+  connected_at: string;
+}
+export interface EInvoiceProvidersAPI {
+  get(): Promise<EInvoiceProviderAccount | null>;
+  connect(input: { provider: EInvoiceProviderId; environment: 'sandbox' | 'production'; api_key?: string | null; participant_id?: string | null }): Promise<void>;
+  disconnect(): Promise<void>;
 }
 /** phase173 — an e-credit note snapshot. */
 export interface RecordCreditNoteEInvoiceInput {
@@ -1383,6 +1410,8 @@ export interface EInvoicesAPI {
   markSubmitted(input: MarkEInvoiceSubmittedInput): Promise<EInvoiceActionResult>;
   /** Cancel an active (generated or submitted) document. A sent UAE document is refused (phase173). */
   cancel(document_id: string, reason?: string): Promise<EInvoiceActionResult>;
+  /** phase174 — send a generated document to the company's provider (POST /api/einvoice/send). */
+  send(document_id: string): Promise<EInvoiceSendResult>;
   // phase173 — e-credit notes
   getForCreditNote(credit_note_id: string): Promise<EInvoiceDocumentRow | null>;
   listForCreditNote(credit_note_id: string): Promise<EInvoiceDocumentRow[]>;
@@ -3614,6 +3643,7 @@ export interface DataAdapter {
   // Phase 4
   invoices: InvoicesAPI;
   eInvoices: EInvoicesAPI;   // AC-4C — e-invoice document register
+  eInvoiceProviders: EInvoiceProvidersAPI;   // phase174 — e-invoicing service provider
   fixedAssets: FixedAssetsAPI;   // AC-5A — fixed assets + depreciation
   amortization: AmortizationAPI; // AC-6A — prepaid / deferred / accrual schedules
   tds: TdsAPI;                   // AC-7A — India TDS (withholding)

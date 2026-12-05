@@ -295,6 +295,7 @@ export function createSelfHostedAdapter(): DataAdapter {
       record:         () => notImplemented('eInvoices.record'),
       markSubmitted:  () => notImplemented('eInvoices.markSubmitted'),
       cancel:         () => notImplemented('eInvoices.cancel'),
+      send:              () => notImplemented('eInvoices.send'),
       getForCreditNote:  () => notImplemented('eInvoices.getForCreditNote'),
       listForCreditNote: () => notImplemented('eInvoices.listForCreditNote'),
       recordCreditNote:  () => notImplemented('eInvoices.recordCreditNote'),
@@ -745,6 +746,11 @@ export function createSelfHostedAdapter(): DataAdapter {
     documentSequences: {
       list: () => notImplemented('documentSequences.list'),
       save: () => notImplemented('documentSequences.save'),
+    },
+    eInvoiceProviders: {
+      get:        () => notImplemented('eInvoiceProviders.get'),
+      connect:    () => notImplemented('eInvoiceProviders.connect'),
+      disconnect: () => notImplemented('eInvoiceProviders.disconnect'),
     },
     globalSearch: {
       documents: () => notImplemented('globalSearch.documents'),
