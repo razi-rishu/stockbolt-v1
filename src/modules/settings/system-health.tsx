@@ -7,6 +7,9 @@ import { OceanPage } from '@/components/ocean-list';
 import { ShieldCheck, ShieldAlert, Loader2 } from 'lucide-react';
 import type { InvariantResult, MalformedJE, ArMismatch, StockMismatch } from '@/data/adapter';
 
+// Checks that warn about the business rather than a mismatch in the books.
+const INFO_ONLY = new Set(['G2']);
+
 function fmt(n: number) {
   return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
@@ -71,8 +74,12 @@ export default function SystemHealthPage() {
     }
   };
 
-  const allPass = results.length > 0 && results.every(r => r.pass);
-  const failCount = results.filter(r => !r.pass).length;
+  // G2 (cash below zero) is a warning about the business, not a mismatch in
+  // the books: it never turns the page red or says "contact support".
+  const isInfo = (r: { invariant?: unknown }) => INFO_ONLY.has(String(r.invariant));
+  const failCount = results.filter(r => !r.pass && !isInfo(r)).length;
+  const warnCount = results.filter(r => !r.pass && isInfo(r)).length;
+  const allPass = results.length > 0 && failCount === 0;
 
   return (
     // Ocean Teal (UI v1.1): look only — same checks, drill-downs and repair.
@@ -91,12 +98,12 @@ export default function SystemHealthPage() {
       {ran && (
         <>
           {/* Summary banner */}
-          <div className={`sb-alert ${allPass ? 'sb-alert-good' : 'sb-alert-danger'} sb-health-summary`} role="status">
+          <div className={`sb-alert ${!allPass ? 'sb-alert-danger' : warnCount > 0 ? 'sb-alert-warn' : 'sb-alert-good'} sb-health-summary`} role="status">
             {allPass ? <ShieldCheck size={22} aria-hidden="true" /> : <ShieldAlert size={22} aria-hidden="true" />}
             <span>
-              {allPass
-                ? t('settings.all_invariants_pass')
-                : t('settings.invariants_failed', { n: failCount })}
+              {!allPass
+                ? t('settings.invariants_failed', { n: failCount })
+                : warnCount > 0 ? t('settings.health_ok_warnings') : t('settings.all_invariants_pass')}
             </span>
           </div>
 
@@ -113,16 +120,18 @@ export default function SystemHealthPage() {
               </thead>
               <tbody>
                 {results.map(r => (
-                  <tr key={r.invariant as string} className={r.pass ? '' : 'is-bad'}>
+                  <tr key={r.invariant as string} className={r.pass || isInfo(r) ? '' : 'is-bad'}>
                     <td><bdi dir="ltr" className="sb-mono sb-fx-name">{r.invariant as string}</bdi></td>
                     <td>{r.name as string}</td>
                     <td style={{ textAlign: 'center' }}>
-                      <span className={`sb-pill ${r.pass ? 'sb-pill-good' : 'sb-pill-bad'}`}>
-                        {r.pass ? t('common.pass') : t('common.fail')}
+                      <span className={`sb-pill ${r.pass ? 'sb-pill-good' : isInfo(r) ? 'sb-pill-warn' : 'sb-pill-bad'}`}>
+                        {r.pass ? t('common.pass') : isInfo(r) ? t('settingsPages.health.warn') : t('common.fail')}
                       </span>
                     </td>
                     <td className="sb-num">
-                      <bdi dir="ltr">{typeof r.difference === 'number' ? r.difference.toFixed(2) : '—'}</bdi>
+                      {/* G2 has no "difference"; show the cash total it tested. */}
+                      <bdi dir="ltr">{typeof r.difference === 'number' ? r.difference.toFixed(2)
+                        : isInfo(r) && typeof r.cash_tb === 'number' ? r.cash_tb.toFixed(2) : '—'}</bdi>
                     </td>
                   </tr>
                 ))}
@@ -293,6 +302,10 @@ export default function SystemHealthPage() {
                 </tbody>
               </table>
             </div>
+          )}
+
+          {warnCount > 0 && (
+            <p className="sb-alert sb-alert-warn" style={{ fontWeight: 400 }}>{t('settingsPages.health.g2_note')}</p>
           )}
 
           {!allPass && (

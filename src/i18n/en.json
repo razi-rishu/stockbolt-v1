@@ -699,7 +699,8 @@
     "check": "Check",
     "difference": "Difference",
     "health_fail_action": "One or more invariants failed.",
-    "health_fail_desc": "A failed invariant indicates a mismatch between documents and the GL. Contact support immediately."
+    "health_fail_desc": "A failed invariant indicates a mismatch between documents and the GL. Contact support immediately.",
+    "health_ok_warnings": "Books reconcile. There is a warning below to review."
   },
   "catalog": {
     "categories_title": "Categories",
@@ -3317,6 +3318,8 @@
       "manual": "Manual fix",
       "manual_title": "Automatic repair supports vendor bill entries only",
       "ar_title": "Receivables drift by customer",
+      "warn": "Warning",
+      "g2_note": "G2 is a warning, not an error in your books: the total of your cash and bank accounts is below zero on this date. Usually a payment was recorded from cash before the money it came from, or an opening balance is missing. Check Banking, then record the missing deposit or opening balance.",
       "ar_desc": "These customers have a difference between what the AR aging says they owe and what GL 1200 says. Common cause: an unlinked credit note, or an advance applied to an invoice that was later voided. Click the customer name to inspect their statement.",
       "c_customer": "Customer",
       "c_gl1200": "GL says (1200)",
