@@ -170,14 +170,14 @@ export function TopExpensesCard({ data, periodLabel }: { data: DashboardCards; p
     >
       <div className="sb-dash-donut-row">
         <div style={{ position: 'relative', width: '148px', height: '148px', flexShrink: 0 }} dir="ltr">
-          <ResponsiveContainer>
-            <PieChart>
+          {/* Fixed 148×148 box, so a fixed-size chart: ResponsiveContainer
+              measured -1×-1 on its first render and logged a console warning. */}
+          <PieChart width={148} height={148}>
               <Pie data={slices} dataKey="value" innerRadius={46} outerRadius={70} paddingAngle={2} stroke="none" cornerRadius={4}>
                 {slices.map((s, i) => <Cell key={i} fill={s.color} />)}
               </Pie>
               <Tooltip contentStyle={TOOLTIP} formatter={(v) => fmt2(Number(v ?? 0))} />
-            </PieChart>
-          </ResponsiveContainer>
+          </PieChart>
           <div className="sb-dash-donut-center">
             <span className="sb-dash-mini-label">{t('dashboardOcean.all')}</span>
             <bdi dir="ltr" className="sb-dash-mini-val">{fmtCompact(total)}</bdi>
