@@ -8,6 +8,8 @@ export const SUPPORT_EMAIL = 'linqora@stockbolt.online';
 /** Public Contact page (/contact). Empty = not shown. Set by the founder. */
 export const CONTACT_PHONE: string = '+91 75610 79636';
 export const CONTACT_CITY: string = 'Kerala, India';
+/** Google Business Profile "write a review" link — footer and Help & Support. */
+export const GOOGLE_REVIEW_URL = 'https://g.page/r/CVnqgtP84sIAECE/review';
 /**
  * phase135 — false while docs/legal/*.md are drafts (founder details and legal
  * review pending). While false, /privacy keeps the current page and /terms

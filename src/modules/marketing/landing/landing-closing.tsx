@@ -10,7 +10,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, CheckCircle2, Plus } from 'lucide-react';
-import { OPERATOR_NAME, SUPPORT_EMAIL } from '@/lib/legal';
+import { GOOGLE_REVIEW_URL, OPERATOR_NAME, SUPPORT_EMAIL } from '@/lib/legal';
 import { BrandRow, Reveal, SectionHead } from './landing-parts';
 
 export function LandingFree() {
@@ -81,7 +81,7 @@ export function LandingFinalCta() {
 
 export function LandingFooter() {
   const { t } = useTranslation();
-  const cols: { title: string; links: { label: string; to?: string; href?: string }[] }[] = [
+  const cols: { title: string; links: { label: string; to?: string; href?: string; external?: boolean }[] }[] = [
     { title: t('landing.footer.product'), links: [
       { label: t('landing.nav.features'), href: '#features' },
       { label: t('landing.nav.how'), href: '#how-it-works' },
@@ -101,6 +101,7 @@ export function LandingFooter() {
     { title: t('landing.footer.help'), links: [
       { label: t('landing.footer.contact'), to: '/contact' },
       { label: t('landing.footer.support'), href: `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('StockBolt support')}` },
+      { label: t('landing.footer.review'), href: GOOGLE_REVIEW_URL, external: true },
     ] },
   ];
   return (
@@ -115,7 +116,7 @@ export function LandingFooter() {
             <h2>{c.title}</h2>
             <ul>
               {c.links.map((l) => (
-                <li key={l.label}>{l.to ? <Link to={l.to}>{l.label}</Link> : <a href={l.href}>{l.label}</a>}</li>
+                <li key={l.label}>{l.to ? <Link to={l.to}>{l.label}</Link> : <a href={l.href} {...(l.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{l.label}</a>}</li>
               ))}
             </ul>
           </nav>

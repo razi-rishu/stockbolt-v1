@@ -6,8 +6,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Inbox } from 'lucide-react';
+import { Inbox, Star } from 'lucide-react';
 import { getAdapter } from '@/data/index';
+import { GOOGLE_REVIEW_URL } from '@/lib/legal';
+import { isNative } from '@/lib/platform';
 import { useAuthStore } from '@/store/auth';
 import { OceanPage, OceanTable } from '@/components/ocean-list';
 import type { Column } from '@/ui/table';
@@ -69,6 +71,17 @@ export default function SupportHomePage() {
           </button>
         ))}
       </div>
+
+      <a className="sb-card sb-support-card" href={GOOGLE_REVIEW_URL} target="_blank" rel="noopener noreferrer"
+        style={{ marginTop: 12, textDecoration: 'none' }}
+        onClick={(e) => { if (isNative()) { e.preventDefault(); window.open(GOOGLE_REVIEW_URL, '_blank'); } }}>
+        <span className="sb-side-ico" aria-hidden="true"><Star size={18} /></span>
+        <span className="sb-support-card-txt">
+          <span className="sb-support-card-title">{t('support.review_title')}</span>
+          <span className="sb-support-card-sub">{t('support.review_sub')}</span>
+        </span>
+        <span className="sb-secondary-btn sb-btn-inline" style={{ marginInlineStart: 'auto' }}>{t('support.review_btn')}</span>
+      </a>
 
       <h2 className="sb-doc-card-title" style={{ margin: '20px 0 10px' }}>{t('support.my_requests')}</h2>
       {isLoading

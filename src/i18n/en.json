@@ -204,6 +204,9 @@
     "desc_ph_feedback": "Share your thoughts with the team.",
     "my_requests": "My requests",
     "no_requests": "You haven't raised any requests yet",
+    "review_title": "Enjoying StockBolt?",
+    "review_sub": "A short Google review helps other businesses find us.",
+    "review_btn": "Write a review",
     "col_ticket": "Ticket",
     "col_subject": "Subject",
     "col_category": "Category",
@@ -4246,6 +4249,7 @@
       "refund": "Refund & cancellation",
       "contact": "Contact us",
       "support": "Contact support",
+      "review": "Review us on Google",
       "rights": "All rights reserved."
     },
     "auth": {

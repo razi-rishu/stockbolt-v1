@@ -204,6 +204,9 @@
     "desc_ph_feedback": "شارك أفكارك مع الفريق.",
     "my_requests": "طلباتي",
     "no_requests": "لم تُرسل أي طلبات بعد",
+    "review_title": "هل أعجبك StockBolt؟",
+    "review_sub": "تقييم قصير على Google يساعد الشركات الأخرى في العثور علينا.",
+    "review_btn": "اكتب تقييمًا",
     "col_ticket": "التذكرة",
     "col_subject": "الموضوع",
     "col_category": "الفئة",
@@ -4246,6 +4249,7 @@
       "refund": "سياسة الاسترداد والإلغاء",
       "contact": "اتصل بنا",
       "support": "تواصل مع الدعم",
+      "review": "قيّمنا على Google",
       "rights": "جميع الحقوق محفوظة."
     },
     "auth": {
