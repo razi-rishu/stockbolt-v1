@@ -374,19 +374,19 @@ When stopping, your response template:
 
 - Use Tailwind for styling. Use the design tokens defined in `tailwind.config.js`.
 - **Color palette is locked** (light theme with an optional dark theme, **Ocean Teal** primary — approved as UI v1.1, 2026-11; the earlier indigo/violet palette is retired). Do not introduce new accent colors without approval. Tailwind token names in parentheses.
-  - Primary teal: `#008F87` (`brand-500`, CSS `--sb-primary`) — buttons, active nav, selection. Text and links on white use `brand-600` `#007A73`
+  - Primary teal: `#007A73` (`brand-500`, CSS `--sb-primary`) — buttons, active nav, selection, links. Was `#008F87` until the design review of 2026-12: white text on it was 3.98:1, under the 4.5:1 minimum; `#007A73` gives 5.21:1. Filled teal behind white text uses `--sb-primary-fill` (same as primary in light, `#007D76` in dark)
   - Brand scale: `brand-50`…`brand-900` (teal) for hover/pressed/disabled states. No hue gradients, glows or glass on chrome (unslop pass, 2026-12)
   - Page background: `#F6FAFC` (`surface-page`, CSS `--sb-background`), flat
   - Card background: `#FFFFFF` (`surface-card`) with `border-border-subtle` (`#E5E7EB`) and `shadow-card`
   - Muted surface: `#F3F4F6` (`surface-muted`) — nav pills, search input background
   - Subtle surface: `#F9FAFB` (`surface-subtle`) — table stripes, hover rows
   - Text primary: `#111827` (`ink-primary`)
-  - Text secondary: `#6B7280` (`ink-secondary`)
-  - Text tertiary: `#9CA3AF` (`ink-tertiary`)
-  - Success: `#22C55E` (`success-500`); Danger: `#EF4444` (`danger-500`); Warning: `#F59E0B` (`warning-500`)
+  - Text secondary: `#4B5563` (`ink-secondary`) — was `#6B7280`, darkened 2026-12 so tertiary could pass contrast
+  - Text tertiary: `#646B78` (`ink-tertiary`) — was `#9CA3AF` (2.54:1 on white); now 5.36:1 on white and 4.87:1 on the muted surface. Every text colour must reach 4.5:1 on its background
+  - Success: `#22C55E` (`success-500`); Danger: `#EF4444` (`danger-500`); Warning: `#F59E0B` (`warning-500`). These are for fills and icons; danger TEXT uses `--sb-danger` `#B91C1C` (was `#DC2626`, 3.95:1 on its pink chip, 2026-12)
   - KPI accent backgrounds (pastel): `kpi-mint`, `kpi-lavender`, `kpi-peach`, `kpi-rose`, `kpi-slate`, `kpi-sky`
 - **Dark theme** (approved 2026-12-03). The user picks System / Light / Dark (top bar, and Menu in the Android app); System follows the device. Every colour above is a CSS variable in `src/styles/theme-tokens.css` with a light and a dark value, and Tailwind classes read those variables, so **use the tokens (`bg-surface-card`, `text-ink-primary`, `var(--sb-text)`, `theme.*` from `src/ui/theme.ts`), never a fixed hex or `bg-white`** in app screens.
-  - Dark values: page `#0E1619`, card `#152024`, muted `#1C2A2F`, text `#E6EEF0` / `#9DB0B6` / `#71878E`, border `#26363B`, primary `#0A958C` — a teal-tinted blue-grey, never pure black
+  - Dark values: page `#0E1619`, card `#152024`, muted `#1C2A2F`, text `#E6EEF0` / `#9DB0B6` / `#8A9EA5`, border `#26363B`, primary `#0A958C` (fill behind white text `#007D76`) — a teal-tinted blue-grey, never pure black
   - Always light: printing (dark applies on screen only), print pages, the document paper inside views (`.signature-canvas`), and the public website, sign-in and legal pages (`src/lib/theme.ts`)
   - White text sits on a fixed strong colour (`#DC2626` for danger buttons), because the dark `--sb-danger` is a light red meant for text
 - **Shape language is locked.** Buttons and inputs use `rounded-pill` (full pill, `9999px`). Cards use `rounded-card` (`16px`).

@@ -244,7 +244,7 @@ function VoidableStockRow({
       </td>
       <td className="px-5 py-2 text-end">
         {error ? (
-          <span className="text-[10px] text-red-600" title={error}>Error</span>
+          <span className="text-xs text-red-700" title={error}>Error</span>
         ) : (
           <button
             type="button"
@@ -961,7 +961,7 @@ export default function OpeningBalancesPage() {
       <div className="rounded-card border border-border-subtle bg-surface-card px-5 py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="text-[10.5px] font-semibold text-ink-tertiary ">
+            <div className="text-xs font-semibold text-ink-tertiary ">
               3010 Opening Balance Equity — migration check
             </div>
             <div className="mt-1 flex items-baseline gap-3">
@@ -974,7 +974,7 @@ export default function OpeningBalancesPage() {
                   <span className="text-xs text-ink-secondary">After post:</span>
                   <span
                     className="font-mono text-sm font-semibold"
-                    style={{ color: Math.abs(totals.projected3010) < 0.005 ? '#047857' : '#B45309' }}
+                    style={{ color: Math.abs(totals.projected3010) < 0.005 ? 'var(--sb-success)' : 'var(--sb-warning)' }}
                   >
                     {ccyLabel(companyCurrency)} {fmt(totals.projected3010)}
                   </span>
@@ -1045,29 +1045,29 @@ export default function OpeningBalancesPage() {
               border: `1px solid ${meta.border}`, background: meta.tint, color: meta.text,
               borderRadius: '12px', padding: '12px 14px',
             }}>
-              <div style={{ fontSize: '10.5px', fontWeight: 600, letterSpacing: 0 }}>
+              <div style={{ fontSize: '12px', fontWeight: 600, letterSpacing: 0 }}>
                 {meta.short}
               </div>
               <div style={{ marginTop: '4px', fontSize: '17px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                 {ccyLabel(companyCurrency)} {fmt(val)}
               </div>
-              <div style={{ marginTop: '2px', fontSize: '10.5px', opacity: 0.85 }}>
+              <div style={{ marginTop: '2px', fontSize: '12px', opacity: 0.85 }}>
                 {meta.label}
               </div>
             </div>
           );
         })}
         <div style={{
-          border: '1px solid #008F87', background: 'var(--sb-primary-soft)', color: 'var(--sb-primary-dark)',
+          border: '1px solid var(--sb-primary)', background: 'var(--sb-primary-soft)', color: 'var(--sb-primary-dark)',
           borderRadius: '12px', padding: '12px 14px',
         }}>
-          <div style={{ fontSize: '10.5px', fontWeight: 600, letterSpacing: 0 }}>
+          <div style={{ fontSize: '12px', fontWeight: 600, letterSpacing: 0 }}>
             Subsidiary net (this batch)
           </div>
           <div style={{ marginTop: '4px', fontSize: '17px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
             {-totals.subsidiaryNet3010 >= 0 ? '+' : '−'}{ccyLabel(companyCurrency)} {fmt(Math.abs(totals.subsidiaryNet3010))}
           </div>
-          <div style={{ marginTop: '2px', fontSize: '10.5px', opacity: 0.85 }}>
+          <div style={{ marginTop: '2px', fontSize: '12px', opacity: 0.85 }}>
             {-totals.subsidiaryNet3010 >= 0
               ? 'net debit — customers / supplier-credits dominate'
               : 'net credit — supplier debts / customer-credits dominate'}
@@ -1113,7 +1113,7 @@ export default function OpeningBalancesPage() {
                 const isError  = r.status === 'error';
                 return (
                   <tr key={r._key} className="border-b border-border-subtle last:border-0"
-                      style={{ opacity: isDone ? 0.55 : 1, background: isError ? '#FEF2F2' : undefined }}>
+                      style={{ opacity: isDone ? 0.55 : 1, background: isError ? 'var(--t-danger-soft)' : undefined }}>
                     <td className="px-3 py-2">
                       <select
                         className="w-full border border-border-strong rounded px-2 py-1 text-sm"
@@ -1190,7 +1190,7 @@ export default function OpeningBalancesPage() {
                         onChange={e => updateRow(r._key, { notes: e.target.value })}
                       />
                       {err && (
-                        <div className="mt-1 text-xs text-red-600">{err}</div>
+                        <div className="mt-1 text-xs text-red-700">{err}</div>
                       )}
                       {isError && r.error && (
                         <div className="mt-1 text-xs text-red-700 font-medium">{r.error}</div>
@@ -1207,7 +1207,7 @@ export default function OpeningBalancesPage() {
                         <div className="flex flex-col items-end gap-0.5">
                           {isEmpty && (
                             <span
-                              className="text-[10.5px] text-ink-tertiary italic"
+                              className="text-xs text-ink-tertiary italic"
                               title="No data entered — this row will be skipped on Post"
                             >Empty · will skip</span>
                           )}
@@ -1215,7 +1215,7 @@ export default function OpeningBalancesPage() {
                             type="button"
                             onClick={() => removeRow(r._key)}
                             disabled={rows.length === 1}
-                            className="text-xs text-ink-tertiary hover:text-red-600 disabled:opacity-40"
+                            className="text-xs text-ink-tertiary hover:text-red-700 disabled:opacity-40"
                             title={rows.length === 1 ? 'Keep at least one row' : 'Remove row'}
                           >Remove</button>
                         </div>
@@ -1237,7 +1237,7 @@ export default function OpeningBalancesPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-5 py-3">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-ink-primary">General ledger balances</h2>
-            <span className="rounded-pill bg-surface-muted px-2 py-0.5 text-[10.5px] font-semibold text-ink-secondary ">
+            <span className="rounded-pill bg-surface-muted px-2 py-0.5 text-xs font-semibold text-ink-secondary ">
               Fixed · Long-term · Capital
             </span>
           </div>
@@ -1279,10 +1279,10 @@ export default function OpeningBalancesPage() {
                 const isEmpty  = r.status === 'draft' && isGlRowEmpty(r);
                 return (
                   <tr key={r._key} className="border-b border-border-subtle last:border-0"
-                      style={{ opacity: isDone ? 0.55 : 1, background: isError ? '#FEF2F2' : undefined }}>
+                      style={{ opacity: isDone ? 0.55 : 1, background: isError ? 'var(--t-danger-soft)' : undefined }}>
                     <td className="px-3 py-2">
                       {/* Phase 14.09c — segmented toggle: CoA vs Bank account */}
-                      <div className="mb-1 inline-flex rounded border border-border-strong overflow-hidden text-[11px] font-semibold">
+                      <div className="mb-1 inline-flex rounded border border-border-strong overflow-hidden text-xs font-semibold">
                         <button
                           type="button"
                           disabled={isDone || isPosting}
@@ -1290,9 +1290,9 @@ export default function OpeningBalancesPage() {
                             target: 'coa', bank_account_id: '',
                           })}
                           style={{
-                            padding: '3px 8px',
+                            padding: '7px 12px',
                             background: r.target === 'coa' ? 'var(--sb-primary-soft)' : 'var(--sb-surface)',
-                            color:      r.target === 'coa' ? '#3730A3' : '#64748B',
+                            color:      r.target === 'coa' ? 'var(--sb-primary-dark)' : 'var(--sb-text-secondary)',
                             cursor: isDone || isPosting ? 'not-allowed' : 'pointer',
                           }}
                         >CoA account</button>
@@ -1304,9 +1304,9 @@ export default function OpeningBalancesPage() {
                           })}
                           title={banks.length === 0 ? 'Add a bank account in Settings → Bank Accounts first' : 'Pick a specific bank account'}
                           style={{
-                            padding: '3px 8px', borderLeft: '1px solid rgb(var(--c-border-strong))',
+                            padding: '7px 12px', borderInlineStart: '1px solid rgb(var(--c-border-strong))',
                             background: r.target === 'bank' ? 'var(--t-success-soft)' : 'var(--sb-surface)',
-                            color:      r.target === 'bank' ? '#065F46' : '#64748B',
+                            color:      r.target === 'bank' ? 'var(--sb-success)' : 'var(--sb-text-secondary)',
                             cursor: isDone || isPosting || banks.length === 0 ? 'not-allowed' : 'pointer',
                             opacity: banks.length === 0 ? 0.5 : 1,
                           }}
@@ -1361,7 +1361,7 @@ export default function OpeningBalancesPage() {
                         </select>
                       )}
                       {isControlAccount && acct && (
-                        <div className="mt-1 text-[11px] text-amber-700">
+                        <div className="mt-1 text-xs text-amber-700">
                           ⚠ {acct.code} is a control account.{' '}
                           {acct.code === CONTROL_CODE.AR                && 'Use the AR rows above for per-customer detail.'}
                           {acct.code === CONTROL_CODE.AP                && 'Use the AP rows above for per-supplier detail.'}
@@ -1390,7 +1390,7 @@ export default function OpeningBalancesPage() {
                             disabled={isDone || isPosting}
                             onChange={() => updateGlRow(r._key, { direction: 'debit' })}
                           />
-                          <span style={{ color: '#0F766E', fontWeight: r.direction === 'debit' ? 600 : 400 }}>Debit</span>
+                          <span style={{ color: 'var(--sb-primary-dark)', fontWeight: r.direction === 'debit' ? 600 : 400 }}>Debit</span>
                         </label>
                         <label className="flex items-center gap-1 cursor-pointer">
                           <input
@@ -1422,7 +1422,7 @@ export default function OpeningBalancesPage() {
                         onChange={e => updateGlRow(r._key, { notes: e.target.value })}
                       />
                       {err && (
-                        <div className="mt-1 text-xs text-red-600">{err}</div>
+                        <div className="mt-1 text-xs text-red-700">{err}</div>
                       )}
                       {isError && r.error && (
                         <div className="mt-1 text-xs text-red-700 font-medium">{r.error}</div>
@@ -1439,7 +1439,7 @@ export default function OpeningBalancesPage() {
                         <div className="flex flex-col items-end gap-0.5">
                           {isEmpty && (
                             <span
-                              className="text-[10.5px] text-ink-tertiary italic"
+                              className="text-xs text-ink-tertiary italic"
                               title="No data entered — this row will be skipped on Post"
                             >Empty · will skip</span>
                           )}
@@ -1447,7 +1447,7 @@ export default function OpeningBalancesPage() {
                             type="button"
                             onClick={() => removeGlRow(r._key)}
                             disabled={glRows.length === 1}
-                            className="text-xs text-ink-tertiary hover:text-red-600 disabled:opacity-40"
+                            className="text-xs text-ink-tertiary hover:text-red-700 disabled:opacity-40"
                             title={glRows.length === 1 ? 'Keep at least one row' : 'Remove row'}
                           >Remove</button>
                         </div>
@@ -1492,7 +1492,7 @@ export default function OpeningBalancesPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-5 py-3">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-ink-primary">Opening Inventory</h2>
-            <span className="rounded-pill bg-emerald-50 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700 ">
+            <span className="rounded-pill bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ">
               Stock · COGS
             </span>
           </div>
@@ -1601,7 +1601,7 @@ export default function OpeningBalancesPage() {
                 // should be greyed out in the dropdown (not blocked — let DB guard fire).
                 return (
                   <tr key={r._key} className="border-b border-border-subtle last:border-0"
-                      style={{ opacity: isDone ? 0.55 : 1, background: isError ? '#FEF2F2' : undefined }}>
+                      style={{ opacity: isDone ? 0.55 : 1, background: isError ? 'var(--t-danger-soft)' : undefined }}>
                     {/* Product */}
                     <td className="px-3 py-2">
                       <select
@@ -1679,19 +1679,19 @@ export default function OpeningBalancesPage() {
                       ) : (
                         <div className="flex flex-col items-end gap-0.5">
                           {isEmpty && (
-                            <span className="text-[10.5px] text-ink-tertiary italic">Empty · skip</span>
+                            <span className="text-xs text-ink-tertiary italic">Empty · skip</span>
                           )}
                           {err && (
-                            <span className="text-[10.5px] text-red-600">{err}</span>
+                            <span className="text-xs text-red-700">{err}</span>
                           )}
                           {isError && r.error && (
-                            <span className="text-[10.5px] text-red-700 font-medium">{r.error}</span>
+                            <span className="text-xs text-red-700 font-medium">{r.error}</span>
                           )}
                           <button
                             type="button"
                             onClick={() => removeInvRow(r._key)}
                             disabled={invRows.length === 1}
-                            className="text-xs text-ink-tertiary hover:text-red-600 disabled:opacity-40"
+                            className="text-xs text-ink-tertiary hover:text-red-700 disabled:opacity-40"
                           >Remove</button>
                         </div>
                       )}
@@ -1732,7 +1732,7 @@ export default function OpeningBalancesPage() {
           {postedStockLoading ? (
             <p className="px-5 py-3 text-xs text-ink-tertiary">Loading…</p>
           ) : postedStockError ? (
-            <p className="px-5 py-3 text-xs text-red-600">
+            <p className="px-5 py-3 text-xs text-red-700">
               Failed to load. Refresh the page.
             </p>
           ) : postedStock.length === 0 ? (
@@ -1786,7 +1786,7 @@ export default function OpeningBalancesPage() {
         {postedLoading ? (
           <p className="px-5 py-4 text-sm text-ink-secondary">Loading…</p>
         ) : postedError ? (
-          <p className="px-5 py-4 text-sm text-red-600">
+          <p className="px-5 py-4 text-sm text-red-700">
             Failed to load posted entries: {String((postedErrorObj as Error)?.message ?? postedErrorObj)}.
             {' '}Please refresh the page.
           </p>
@@ -1816,16 +1816,16 @@ export default function OpeningBalancesPage() {
                 const pill = isGl
                   ? {
                       short: p.type === 'gl_debit' ? 'GL Dr' : 'GL Cr',
-                      tint:   p.type === 'gl_debit' ? '#CCFBF1' : '#FED7AA',
-                      border: p.type === 'gl_debit' ? '#5EEAD4' : '#FDBA74',
-                      text:   p.type === 'gl_debit' ? '#0F766E' : '#9A3412',
+                      tint:   p.type === 'gl_debit' ? 'var(--sb-primary-soft)' : 'var(--t-warn-soft)',
+                      border: p.type === 'gl_debit' ? 'rgb(var(--c-brand-300))' : 'var(--t-warn-border)',
+                      text:   p.type === 'gl_debit' ? 'var(--sb-primary-dark)' : 'var(--sb-warning)',
                     }
                   : isBank
                   ? {
                       short: p.type === 'bank_debit' ? 'BANK Dr' : 'BANK Cr',
                       tint:   p.type === 'bank_debit' ? 'var(--t-success-soft)' : 'var(--t-danger-soft)',
-                      border: p.type === 'bank_debit' ? '#6EE7B7' : '#FCA5A5',
-                      text:   p.type === 'bank_debit' ? '#065F46' : '#991B1B',
+                      border: p.type === 'bank_debit' ? 'var(--t-success-border)' : 'var(--t-danger-border)',
+                      text:   p.type === 'bank_debit' ? 'var(--sb-success)' : 'var(--sb-danger)',
                     }
                   : TYPE_META[p.type as OpeningBalanceType];
                 const subjectLabel = isGl
@@ -1841,7 +1841,7 @@ export default function OpeningBalancesPage() {
                     <td className="px-3 py-2">
                       <span style={{
                         display: 'inline-block', padding: '2px 8px',
-                        borderRadius: '999px', fontSize: '10.5px', fontWeight: 600,
+                        borderRadius: '999px', fontSize: '12px', fontWeight: 600,
                         background: pill.tint, color: pill.text, border: `1px solid ${pill.border}`,
                       }}>{pill.short}</span>
                     </td>
@@ -1868,7 +1868,7 @@ export default function OpeningBalancesPage() {
                             type="button"
                             onClick={() => voidRow(p)}
                             disabled={isVoiding}
-                            className="text-xs text-red-600 hover:text-red-800 font-medium disabled:opacity-40"
+                            className="text-xs text-red-700 hover:text-red-800 font-medium disabled:opacity-40"
                             title="Reverse this opening row + mark the underlying doc void"
                           >{isVoiding ? '…' : 'Void'}</button>
                         )}

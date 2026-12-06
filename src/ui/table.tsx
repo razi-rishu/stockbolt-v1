@@ -21,8 +21,8 @@ interface TableProps<T> {
  * Shared data table.
  *
  * Restyled in Phase 12.32 (design-system pass) to match the inventory-wizard
- * sample: 12px-rounded slate-200 border, light slate-50 header strip with
- * 11px uppercase tracking labels, soft slate-100 row dividers, indigo hover.
+ * sample. Design review 2026-12: every colour is a theme token (the fixed
+ * light row lines and hover flashed near-white in dark mode); 12px headers.
  */
 export function Table<T>({ columns, rows, keyFn, onRowClick, emptyMessage = 'No records found.' }: TableProps<T>) {
   return (
@@ -42,7 +42,7 @@ export function Table<T>({ columns, rows, keyFn, onRowClick, emptyMessage = 'No 
                 key={col.key}
                 className="px-4 py-3 font-semibold"
                 style={{
-                  fontSize: '11px',
+                  fontSize: '12px',
                   color: 'var(--sb-text-secondary)',
                   letterSpacing: 0,
                   textAlign: col.align === 'end' ? 'end' : col.align === 'center' ? 'center' : 'start',
@@ -67,16 +67,10 @@ export function Table<T>({ columns, rows, keyFn, onRowClick, emptyMessage = 'No 
               <tr
                 key={keyFn(row)}
                 onClick={() => onRowClick?.(row)}
-                className={onRowClick ? 'cursor-pointer' : ''}
+                className={onRowClick ? 'cursor-pointer hover:bg-surface-subtle' : ''}
                 style={{
-                  borderTop: idx === 0 ? 'none' : '1px solid #f1f5f9',
+                  borderTop: idx === 0 ? 'none' : '1px solid var(--sb-border)',
                   transition: 'background-color .12s',
-                }}
-                onMouseEnter={(e) => {
-                  if (onRowClick) (e.currentTarget as HTMLElement).style.background = '#f8fafc';
-                }}
-                onMouseLeave={(e) => {
-                  if (onRowClick) (e.currentTarget as HTMLElement).style.background = '';
                 }}
               >
                 {columns.map((col) => (

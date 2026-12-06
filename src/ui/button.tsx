@@ -8,9 +8,10 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const base = 'inline-flex items-center justify-center gap-2 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50';
 
-// Primary uses brand-600 to match the dashboard's CTAs and FAB.
+// Primary uses the fill token: white text passes 4.5:1 in light AND dark
+// (brand-600 is a light teal in dark mode — design review 2026-12).
 const variants = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800',
+  primary: 'bg-[var(--sb-primary-fill)] text-white hover:bg-[var(--sb-primary-fill-hover)] active:bg-brand-800',
   secondary: 'border border-border-strong text-ink-primary bg-surface-card hover:bg-surface-subtle',
   ghost: 'text-ink-secondary hover:bg-surface-muted hover:text-ink-primary',
   danger: 'bg-danger-500 text-white hover:bg-danger-600',

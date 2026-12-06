@@ -21,7 +21,7 @@
   --c-brand-200: 168 230 223;
   --c-brand-300: 111 210 200;
   --c-brand-400: 47 181 170;
-  --c-brand-500: 0 143 135;
+  --c-brand-500: 0 122 115;   /* was 0 143 135: white text 3.98:1 → 5.21:1 (design review 2026-12) */
   --c-brand-600: 0 122 115;
   --c-brand-700: 0 106 101;
   --c-brand-800: 0 84 80;
@@ -31,8 +31,8 @@
   --c-surface-muted: 243 244 246;
   --c-surface-subtle: 249 250 251;
   --c-ink-primary: 17 24 39;
-  --c-ink-secondary: 107 114 128;
-  --c-ink-tertiary: 156 163 175;
+  --c-ink-secondary: 75 85 99;     /* was #6B7280; a step darker so tertiary can pass (2026-12) */
+  --c-ink-tertiary: 100 107 120;   /* was #9CA3AF: 2.54:1 on white → 5.36:1, 4.87:1 on muted (2026-12) */
   --c-ink-inverse: 255 255 255;
   --c-success-50: 236 253 245;
   --c-success-500: 34 197 94;
@@ -54,7 +54,7 @@
   --sb-warning-bg: #FEF3C7;
   /* status badges (src/ui/status-badge.tsx) */
   --st-neutral-bg: #f4f4f5;
-  --st-neutral-text: #71717a;
+  --st-neutral-text: #52525b;   /* was #71717a: 4.40:1 on its chip → 7.03:1 (2026-12) */
   --st-neutral-border: #d4d4d8;
   --st-neutral-dot: #a1a1aa;
   --st-success-bg: #f0fdf4;
@@ -169,7 +169,7 @@
     --c-surface-subtle: 24 37 42;
     --c-ink-primary: 230 238 240;
     --c-ink-secondary: 157 176 182;
-    --c-ink-tertiary: 113 135 142;
+    --c-ink-tertiary: 138 158 165;   /* was 113 135 142: 4.40:1 on card → 5.95:1 (2026-12) */
     --c-ink-inverse: 255 255 255;
     --c-success-50: 15 42 28;
     --c-success-500: 34 197 94;
@@ -190,6 +190,9 @@
     --c-border-strong: 51 70 76;
     --sb-primary: #0A958C;
     --sb-primary-hover: #0BAA9F;
+    /* Filled teal behind white text: #0A958C gave 3.69:1 (2026-12). */
+    --sb-primary-fill: #007D76;
+    --sb-primary-fill-hover: #006A65;
     --sb-primary-dark: #5FD3C8;
     --sb-primary-light: #133A37;
     --sb-primary-soft: #102B2A;
@@ -318,7 +321,7 @@
   --c-brand-200: 168 230 223;
   --c-brand-300: 111 210 200;
   --c-brand-400: 47 181 170;
-  --c-brand-500: 0 143 135;
+  --c-brand-500: 0 122 115;   /* was 0 143 135: white text 3.98:1 → 5.21:1 (design review 2026-12) */
   --c-brand-600: 0 122 115;
   --c-brand-700: 0 106 101;
   --c-brand-800: 0 84 80;
@@ -328,8 +331,8 @@
   --c-surface-muted: 243 244 246;
   --c-surface-subtle: 249 250 251;
   --c-ink-primary: 17 24 39;
-  --c-ink-secondary: 107 114 128;
-  --c-ink-tertiary: 156 163 175;
+  --c-ink-secondary: 75 85 99;     /* was #6B7280; a step darker so tertiary can pass (2026-12) */
+  --c-ink-tertiary: 100 107 120;   /* was #9CA3AF: 2.54:1 on white → 5.36:1, 4.87:1 on muted (2026-12) */
   --c-ink-inverse: 255 255 255;
   --c-success-50: 236 253 245;
   --c-success-500: 34 197 94;
@@ -366,8 +369,10 @@
   --t-input-bg: #ffffff;
   --t-input-disabled-bg: #f3f4f6;
   --t-input-border: #e2e8f0;
-  --sb-primary: #008F87;
-  --sb-primary-hover: #00776F;
+  --sb-primary: #007A73;
+  --sb-primary-hover: #006A65;
+  --sb-primary-fill: var(--sb-primary);
+  --sb-primary-fill-hover: var(--sb-primary-hover);
   --sb-primary-dark: #006A65;
   --sb-primary-light: #D7F4F1;
   --sb-primary-soft: #EFFAF8;
@@ -378,7 +383,7 @@
   --sb-border: #E1E9ED;
   --sb-success: #15803D;
   --sb-success-bg: #DCFCE7;
-  --sb-danger: #DC2626;
+  --sb-danger: #B91C1C;   /* was #DC2626: 3.95:1 on danger-bg → 5.30:1 (2026-12) */
   --sb-danger-bg: #FEE2E2;
   --sb-warning: #B45309;
   --glass-bg: #FFFFFF;

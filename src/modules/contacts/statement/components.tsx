@@ -37,9 +37,10 @@ export const stmt = {
   // CSS variables with the original violet as fallback: a page that sets
   // --stmt-brand / --stmt-brand-soft (the Ocean Teal customer statement,
   // via .sb-ocean) recolours the statement; every other page (suppliers)
-  // keeps the violet exactly as before.
-  brand:        'var(--stmt-brand, #7c3aed)',
-  brandSoft:    'var(--stmt-brand-soft, #f5f3ff)',
+  // now falls back to the teal tokens too (the old violet fallback was
+  // retired in the design review 2026-12).
+  brand:        'var(--stmt-brand, var(--sb-primary))',
+  brandSoft:    'var(--stmt-brand-soft, var(--sb-primary-soft))',
   ink:          'var(--sb-text)',
   inkBody:      'var(--sb-text-secondary)',
   inkMuted:     'var(--sb-text-secondary)',

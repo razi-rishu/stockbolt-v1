@@ -8,9 +8,10 @@
  *
  * Visual contract (Phase 12.43):
  *   - 8px 12px padding
- *   - 12px medium-weight indigo-700 text
- *   - 16px solid indigo circle with white "+" glyph
- *   - hover background: indigo-50
+ *   - 12px semibold teal text (--sb-primary-dark)
+ *   - 16px solid teal circle with white "+" glyph (--sb-primary-fill)
+ *   - hover background: --sb-primary-soft
+ *   Theme tokens only, so it follows dark mode (design review 2026-12).
  *   - when a query is supplied, label reads:  Add new <noun> "<query>"
  */
 import type { CSSProperties } from 'react';
@@ -45,14 +46,14 @@ export function AddNewButton({ noun, query = '', onClick, style }: AddNewButtonP
         padding: '8px 12px',
         fontSize: '12px',
         fontWeight: 600,
-        color: '#5b21b6',
+        color: 'var(--sb-primary-dark)',
         background: 'transparent',
         border: 'none',
         cursor: 'pointer',
         textAlign: 'start',
         ...style,
       }}
-      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = '#EFFAF8'; }}
+      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--sb-primary-soft)'; }}
       onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
     >
       <span style={{
@@ -62,7 +63,7 @@ export function AddNewButton({ noun, query = '', onClick, style }: AddNewButtonP
         width: '16px',
         height: '16px',
         borderRadius: '999px',
-        background: '#008F87',
+        background: 'var(--sb-primary-fill, var(--sb-primary))',
         color: '#fff',
         fontSize: '11px',
         lineHeight: 1,

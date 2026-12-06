@@ -107,10 +107,10 @@ export function IncomeExpenseCard({ data, periodLabel }: { data: DashboardCards;
         <ResponsiveContainer width="100%" height={196} minWidth={0}>
           <BarChart data={chartData} margin={{ top: 4, right: 6, left: 0, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 4" stroke="#E1E9ED" vertical={false} />
-            <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#607185' }} />
+            <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#607185' }} />
             <YAxis
               tickFormatter={(v) => fmtCompact(Math.abs(Number(v)))}
-              tick={{ fontSize: 10, fill: '#607185' }}
+              tick={{ fontSize: 12, fill: '#607185' }}
               axisLine={false} tickLine={false} width={36}
             />
             <ReferenceLine y={0} stroke="#0D1935" strokeWidth={1} />

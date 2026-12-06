@@ -133,7 +133,7 @@ function SalesTrendChart({ data, mode = 'week', show }: {
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="3 4" stroke="#E1E9ED" vertical={false} />
-          <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#607185' }}
+          <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#607185' }}
             interval={mode === 'week' ? 0 : 'preserveStartEnd'} />
           <YAxis hide />
           <Tooltip

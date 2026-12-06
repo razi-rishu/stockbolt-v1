@@ -588,3 +588,17 @@ h1.text-xl.font-semibold.text-ink-primary + p.text-sm.text-ink-secondary {
 .legal-body th, .legal-body td { border: 1px solid var(--dk-border-e5e7eb); padding: 6px 10px; text-align: start; vertical-align: top; }
 .legal-body th { background: var(--dk-bg-f9fafb); font-weight: 600; }
 .legal-body :target { scroll-margin-top: 16px; }
+
+/* Reduce motion (WCAG 2.3.3, design review 2026-12). Only the landing page
+   honoured the device setting; app-wide, near-instant transitions and no
+   looping animations when the user asks the OS for less motion. Spinners
+   still turn, slowly, so "loading" stays visible. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  .animate-spin { animation-duration: 1.5s !important; animation-iteration-count: infinite !important; }
+}
