@@ -3447,9 +3447,13 @@ export function createSupabaseAdapter(
           allocations === undefined
             ? null
             : allocations.map(a => ({
-                doc_type:       a.doc_type,
-                doc_id:         a.doc_id,
-                amount_applied: a.amount_applied,
+                doc_type:        a.doc_type,
+                doc_id:          a.doc_id,
+                amount_applied:  a.amount_applied,
+                // phase178 — the post-sale discount (phase 12.23) was dropped
+                // here, so re-saving a draft receipt lost it. Customer side
+                // only: the RPC refuses discounts on vendor bills.
+                discount_amount: a.discount_amount ?? 0,
               }));
         const { data, error } = await (client.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>)
           ('update_payment_draft', {
