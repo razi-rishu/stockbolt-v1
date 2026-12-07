@@ -4597,6 +4597,8 @@ export interface LeaveAPI {
   calendar(from: string, to: string, branch_id?: string | null): Promise<LeaveCalendarRow[]>;
   /** HR (payroll.read): requests in a date window, newest first. */
   listRequests(from: string, to: string): Promise<LeaveRequestRow[]>;
+  /** Employee page (2026-12): one person's requests, newest first (RLS decides who may read). */
+  listForEmployee(employee_id: string): Promise<LeaveRequestRow[]>;
   steps(request_id: string): Promise<LeaveStepRow[]>;
   // Configuration (payroll.write)
   listTypes(): Promise<LeaveType[]>;

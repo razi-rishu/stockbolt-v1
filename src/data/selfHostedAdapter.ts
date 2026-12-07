@@ -664,6 +664,7 @@ export function createSelfHostedAdapter(): DataAdapter {
       inbox: () => notImplemented('leave.inbox'),
       calendar: () => notImplemented('leave.calendar'),
       listRequests: () => notImplemented('leave.listRequests'),
+      listForEmployee: () => notImplemented('leave.listForEmployee'),
       steps: () => notImplemented('leave.steps'),
       listTypes: () => notImplemented('leave.listTypes'),
       saveType: () => notImplemented('leave.saveType'),

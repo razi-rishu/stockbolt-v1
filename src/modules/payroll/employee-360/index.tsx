@@ -17,7 +17,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Pencil, Power, Save, Trash2, UserRoundCheck } from 'lucide-react';
+import { CalendarDays, FolderOpen, History, LayoutDashboard, Power, Save, Trash2, UserRound, Wallet } from 'lucide-react';
 import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import { useHasPermission } from '@/hooks/use-permissions';
@@ -26,7 +26,8 @@ import { useCompanyCountry } from '@/hooks/use-company-currency';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { Button } from '@/ui/button';
 import { BackButton } from '@/ui/back-button';
-import type { EmployeeRow } from '@/data/adapter';
+import type { EmployeeRow, LeaveType } from '@/data/adapter';
+import { RequestModal } from '../../leave/request-modal';
 import { useServiceLabel } from '../use-service-label';
 import { emptyDraft, toDraft, type Draft } from './draft';
 import { useEmployeeRefs, buildConnections, roleNameOf } from './refs';
@@ -35,7 +36,11 @@ import { IdCard, Connections } from './id-card';
 import { DocumentsCard } from './documents-card';
 import { AccessSection, IdentitySection, PaySection, PlacementSection, StatusSection } from './sections';
 import { FinalSettlementModal } from './final-settlement-modal';
-import { ProfileView } from './profile-view';
+import { DetailsSection, PayrollSection, usePayLines } from './profile-view';
+import { ProfileSide } from './profile-side';
+import { OverviewSection, type SectionKey } from './overview';
+import { LeaveSection } from './leave-section';
+import { Timeline } from './timeline';
 import '@/styles/stockbolt-ocean-teal.css';
 import './employee-360.css';
 
@@ -61,6 +66,7 @@ export default function Employee360Page() {
   // users keep everything. Admins pass both.
   const canPay = useHasPermission('payroll.read');
   const canPayWrite = useHasPermission('payroll.write');
+  const canLeave = useHasPermission('hr.read');
   const country = useCompanyCountry() ?? 'AE';
   const gcc = GCC.includes(country);
   const arabicOn = useArabicEnabled();
@@ -78,6 +84,28 @@ export default function Employee360Page() {
   const [base, setBase] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
   const [settling, setSettling] = useState(false);
+  const [recording, setRecording] = useState(false);
+
+  // 2026-12 — the read-only page opens on Overview; the top buttons switch the
+  // main area and the choice is kept in the link (?section=) so Back returns to it.
+  const sections: { key: SectionKey; label: string; icon: React.ReactNode }[] = [
+    { key: 'overview', label: t('emp360.s_overview'), icon: <LayoutDashboard size={15} aria-hidden="true" /> },
+    { key: 'details', label: t('emp360.s_details'), icon: <UserRound size={15} aria-hidden="true" /> },
+    ...(canLeave ? [{ key: 'leave' as const, label: t('emp360.s_leave'), icon: <CalendarDays size={15} aria-hidden="true" /> }] : []),
+    ...(canPay ? [{ key: 'payroll' as const, label: t('emp360.s_payroll'), icon: <Wallet size={15} aria-hidden="true" /> }] : []),
+    { key: 'documents', label: t('emp360.s_documents'), icon: <FolderOpen size={15} aria-hidden="true" /> },
+    { key: 'activity', label: t('emp360.s_activity'), icon: <History size={15} aria-hidden="true" /> },
+  ];
+  const wanted = search.get('section') as SectionKey | null;
+  const section: SectionKey = sections.find((x) => x.key === wanted)?.key ?? 'overview';
+  const goSection = (k: SectionKey) => {
+    const next = new URLSearchParams(search);
+    if (k === 'overview') next.delete('section'); else next.set('section', k);
+    setSearch(next, { replace: true });
+  };
+  const leaveTypesQ = useQuery<LeaveType[]>({ queryKey: ['leave-types'], queryFn: () => getAdapter().leave.listTypes(), enabled: canLeave && canWrite, retry: false });
+  const payLinesQ = usePayLines(routeId ?? '', canPay && !isNew);
+  const lastSlip = (payLinesQ.data ?? []).find((l) => ['confirmed', 'paid', 'posted'].includes(l.run_status));
 
   // Load once per employee (and the next code for a new one).
   useEffect(() => {
@@ -165,11 +193,6 @@ export default function Employee360Page() {
         </div>
         {canWrite && !editing && emp && (
           <div className="sb-doc-bar-actions" data-testid="e360-view-actions">
-            {draft.is_active && canPayWrite && (
-              <Button size="sm" variant="ghost" disabled={busy} title={t('payOcean.settle_hint')} onClick={() => setSettling(true)}>
-                <UserRoundCheck size={15} aria-hidden="true" /> {t('payOcean.final_settlement')}
-              </Button>
-            )}
             <Button size="sm" variant="ghost" disabled={busy} data-testid="e360-toggle-active"
               onClick={() => { if (window.confirm(draft.is_active ? t('emp360.confirm_deactivate', { name: draft.name }) : t('emp360.confirm_reactivate', { name: draft.name }))) activeToggle.mutate(!draft.is_active); }}>
               <Power size={15} aria-hidden="true" /> {draft.is_active ? t('emp360.deactivate') : t('emp360.reactivate')}
@@ -180,9 +203,6 @@ export default function Employee360Page() {
               <Trash2 size={15} aria-hidden="true" /> {t('common.delete')}
             </Button>
             )}
-            <Button size="sm" variant="primary" disabled={busy} onClick={() => setEditing(true)} data-testid="e360-edit">
-              <Pencil size={15} aria-hidden="true" /> {t('common.edit')}
-            </Button>
           </div>
         )}
         {canWrite && editing && (
@@ -205,18 +225,57 @@ export default function Employee360Page() {
 
       {error && <p className="sb-alert sb-alert-danger" role="alert">{error}</p>}
 
-      <div className="sb-e360-layout">
-        <aside className="sb-e360-side">
-          <IdCard draft={draft} place={[branchName, whName].filter(Boolean).join(' · ')}
-            service={service(draft.joining_date || null)} photoPath={emp?.photo_path ?? null}
-            canEditPhoto={canWrite && editing} savedYet={!!emp} busy={busy}
-            onPhoto={(f) => photo.mutate(f)} onRemovePhoto={() => photo.mutate(null)} showPay={canPay} />
-          <Connections items={connections} />
-        </aside>
-        {!editing && emp ? (
-          <ProfileView draft={draft} emp={emp} refs={refs} service={service(draft.joining_date || null)}
-            gcc={gcc} idLabel={idLabel} canManage={canManage} canWrite={canPayWrite} canPay={canPay} />
-        ) : (
+      {!editing && emp ? (
+        <div className="sb-e360-layout" data-testid="e360-view">
+          <aside className="sb-e360-side">
+            <ProfileSide draft={draft} refs={refs} service={service(draft.joining_date || null)} photoPath={emp.photo_path ?? null}
+              actions={{
+                onEdit: canWrite ? () => setEditing(true) : undefined,
+                onRecordLeave: canWrite && canLeave && draft.is_active && (leaveTypesQ.data ?? []).some((x) => x.is_active) ? () => setRecording(true) : undefined,
+                payslipHref: canPay && lastSlip ? `/print/payslips/${lastSlip.run_id}?employee=${emp.id}` : null,
+                onDocuments: canWrite ? () => goSection('documents') : undefined,
+                onSettle: canWrite && canPayWrite && draft.is_active ? () => setSettling(true) : undefined,
+              }} />
+            <Connections items={connections} />
+          </aside>
+          <div className="sb-e360-main">
+            <div className="sb-e360-tabs" role="tablist" aria-label={t('emp360.sections')}>
+              {sections.map((x) => (
+                <button key={x.key} type="button" role="tab" aria-selected={section === x.key}
+                  className={section === x.key ? 'is-on' : undefined} onClick={() => goSection(x.key)} data-testid={`e360-tab-${x.key}`}>
+                  {x.icon}{x.label}
+                </button>
+              ))}
+            </div>
+            {section === 'overview' && (
+              <OverviewSection draft={draft} employeeId={emp.id} service={service(draft.joining_date || null)} gcc={gcc}
+                hasBranches={refs.branches.length > 0} idLabel={idLabel} canPay={canPay} canLeave={canLeave}
+                onGo={goSection} onEdit={canWrite ? () => setEditing(true) : undefined} />
+            )}
+            {section === 'details' && (
+              <DetailsSection draft={draft} emp={emp} refs={refs} service={service(draft.joining_date || null)} canManage={canManage} />
+            )}
+            {section === 'leave' && (
+              <LeaveSection employeeId={emp.id} companyId={company_id!} draft={draft} canPay={canPay}
+                onRecord={canWrite && draft.is_active && (leaveTypesQ.data ?? []).some((x) => x.is_active) ? () => setRecording(true) : undefined} />
+            )}
+            {section === 'payroll' && <PayrollSection draft={draft} emp={emp} gcc={gcc} canWrite={canPayWrite} />}
+            {section === 'documents' && (
+              <DocumentsCard draft={draft} set={set} idLabel={idLabel} gcc={gcc} employeeId={emp.id}
+                companyId={company_id!} canWrite={canWrite} readOnly view />
+            )}
+            {section === 'activity' && <Timeline employeeId={emp.id} refs={refs} />}
+          </div>
+        </div>
+      ) : (
+        <div className="sb-e360-layout">
+          <aside className="sb-e360-side">
+            <IdCard draft={draft} place={[branchName, whName].filter(Boolean).join(' · ')}
+              service={service(draft.joining_date || null)} photoPath={emp?.photo_path ?? null}
+              canEditPhoto={canWrite && editing} savedYet={!!emp} busy={busy}
+              onPhoto={(f) => photo.mutate(f)} onRemovePhoto={() => photo.mutate(null)} showPay={canPay} />
+            <Connections items={connections} />
+          </aside>
           <div className="sb-e360-main">
             <IdentitySection draft={draft} set={set} readOnly={readOnly} arabicOn={arabicOn} />
             <PlacementSection draft={draft} set={set} readOnly={readOnly} branches={refs.branches} warehouses={refs.warehouses}
@@ -230,8 +289,13 @@ export default function Employee360Page() {
               companyId={company_id!} canWrite={canWrite} readOnly={readOnly} />
             <StatusSection draft={draft} set={set} readOnly={readOnly} />
           </div>
-        )}
-      </div>
+        </div>
+      )}
+
+      {recording && emp && (
+        <RequestModal mode="hr" employeeId={emp.id} employees={[emp]}
+          types={(leaveTypesQ.data ?? []).filter((x) => x.is_active)} onClose={() => setRecording(false)} />
+      )}
 
       {settling && emp && (
         <FinalSettlementModal employee={emp} onClose={() => setSettling(false)} onDone={() => setSettling(false)} />

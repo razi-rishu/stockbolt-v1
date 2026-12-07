@@ -8348,6 +8348,8 @@ export function createSupabaseAdapter(
         calendar: (f, to, b) => call('leave_calendar', { p_from: f, p_to: to, p_branch: b ?? null }, 'leave.calendar'),
         listRequests: (f, to) => rows(rest('leave_requests').select('id, employee_id, leave_type_id, date_from, date_to, half_day, days, reason, status, current_step, chain, created_at, decided_at')
           .lte('date_from', to).gte('date_to', f).order('created_at', { ascending: false }).limit(1000), 'leave.listRequests'),
+        listForEmployee: (id) => rows(rest('leave_requests').select('id, employee_id, leave_type_id, date_from, date_to, half_day, days, reason, status, current_step, chain, created_at, decided_at')
+          .eq('employee_id', id).order('date_from', { ascending: false }).limit(200), 'leave.listForEmployee'),
         steps: (id) => rows(rest('leave_request_steps').select('*').eq('request_id', id).order('created_at'), 'leave.steps'),
         listTypes: () => rows(rest('leave_types').select('*').order('sort_order').order('name'), 'leave.listTypes'),
         saveType: async (r) => { await ok(r.id ? rest('leave_types').update({ ...r, updated_at: new Date().toISOString() }).eq('id', r.id) : rest('leave_types').insert(r), 'leave.saveType'); },

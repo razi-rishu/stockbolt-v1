@@ -16,7 +16,7 @@ export interface Connection { key: string; label: string; value: string; state: 
 
 const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function usePhotoUrl(path: string | null) {
+export function usePhotoUrl(path: string | null) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let live = true;

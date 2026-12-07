@@ -20,11 +20,13 @@ const EXP: Record<DocKey, keyof Draft> = { emirates_id: 'emirates_id_expiry', pa
 /** Bar fill: share of a two-year window still left (full beyond two years). */
 const fill = (days: number | null) => (days === null || days <= 0 ? 0 : Math.min(100, Math.round((days / 730) * 100)));
 
-export function DocumentsCard({ draft, set, idLabel, gcc, employeeId, companyId, canWrite, readOnly }: {
+export function DocumentsCard({ draft, set, idLabel, gcc, employeeId, companyId, canWrite, readOnly, view = false }: {
   draft: Draft;
   set: (key: keyof Draft, value: string) => void;
   idLabel: string; gcc: boolean;
   employeeId: string | null; companyId: string; canWrite: boolean; readOnly: boolean;
+  /** Read-only page (2026-12): number and date as text; files can still be added. */
+  view?: boolean;
 }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -76,10 +78,19 @@ export function DocumentsCard({ draft, set, idLabel, gcc, employeeId, companyId,
           return (
             <div key={k} className="sb-e360-doc" data-testid={`e360-doc-${k}`} data-state={st}>
               <span className="sb-e360-doc-name">{label(k)}</span>
-              <Input label={t('emp360.doc_number')} dir="ltr" value={String(draft[NO[k]])} disabled={readOnly}
-                onChange={(e) => set(NO[k], e.target.value)} />
-              <Input label={t('emp360.doc_expiry')} type="date" value={exp} disabled={readOnly}
-                onChange={(e) => set(EXP[k], e.target.value)} />
+              {view ? (
+                <>
+                  <span className="sb-e360-doc-val"><small>{t('emp360.doc_number')}</small><bdi dir="ltr">{String(draft[NO[k]]) || '—'}</bdi></span>
+                  <span className="sb-e360-doc-val"><small>{t('emp360.doc_expiry')}</small><bdi dir="ltr">{exp || '—'}</bdi></span>
+                </>
+              ) : (
+                <>
+                  <Input label={t('emp360.doc_number')} dir="ltr" value={String(draft[NO[k]])} disabled={readOnly}
+                    onChange={(e) => set(NO[k], e.target.value)} />
+                  <Input label={t('emp360.doc_expiry')} type="date" value={exp} disabled={readOnly}
+                    onChange={(e) => set(EXP[k], e.target.value)} />
+                </>
+              )}
               <div className="sb-e360-bar" aria-hidden="true"><span className={`is-${st}`} style={{ width: `${fill(days)}%` }} /></div>
               <span className={`sb-e360-doc-when is-${st}`}>
                 {st === 'none' ? t('emp360.exp_none')
