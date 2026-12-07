@@ -13,6 +13,7 @@ import { Modal } from '@/ui/modal';
 import { SearchableSelect } from '@/ui/searchable-select';
 import { StatusBadge } from '@/ui/status-badge';
 import type { Column } from '@/ui/table';
+import { statusRank } from '@/hooks/use-list-sort';
 import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { Ban, CalendarClock, CircleCheck, CircleX, Hourglass, Plus, Landmark } from 'lucide-react';
 import type { BankAccountRow, ContactRow, PDCChequeRow } from '@/data/adapter';
@@ -132,10 +133,10 @@ export default function PDCReceivedPage() {
   };
 
   const columns: Column<PDCChequeRow>[] = [
-    { key: 'number', header: t('banking.pdc_number'), render: (r) => <bdi dir="ltr" className="sb-inv-no">{r.pdc_number}</bdi> },
-    { key: 'contact', header: t('banking.customer'), render: (r) => <span className="font-medium">{contactName(r.contact_id)}</span> },
+    { key: 'number', sortValue: (r) => r.pdc_number, header: t('banking.pdc_number'), render: (r) => <bdi dir="ltr" className="sb-inv-no">{r.pdc_number}</bdi> },
+    { key: 'contact', sortValue: (r) => contactName(r.contact_id), header: t('banking.customer'), render: (r) => <span className="font-medium">{contactName(r.contact_id)}</span> },
     {
-      key: 'cheque', header: t('banking.cheque_number'),
+      key: 'cheque', sortValue: (r) => r.cheque_number, header: t('banking.cheque_number'),
       render: (r) => (
         <div>
           <bdi dir="ltr" className="sb-mono" style={{ fontSize: 12.5 }}>{r.cheque_number}</bdi>
@@ -144,17 +145,17 @@ export default function PDCReceivedPage() {
       ),
     },
     {
-      key: 'due', header: t('banking.due_date'),
+      key: 'due', sortValue: (r) => r.due_date, header: t('banking.due_date'),
       render: (r) => {
         const late = (r.status === 'pending' || r.status === 'deposited') && r.due_date < todayIso;
         return <bdi dir="ltr" style={late ? { color: 'var(--sb-danger)', fontWeight: 600 } : undefined}>{formatDate(r.due_date)}</bdi>;
       },
     },
     {
-      key: 'amount', header: t('banking.amount'), align: 'end',
+      key: 'amount', sortValue: (r) => Number(r.amount), header: t('banking.amount'), align: 'end',
       render: (r) => <bdi dir="ltr" className="sb-dash-num">{ccyLabel(r.currency)} {fmt(r.amount)}</bdi>,
     },
-    { key: 'status', header: t('common.status'), render: (r) => <StatusBadge status={r.status} /> },
+    { key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (r) => statusRank(r.status), header: t('common.status'), render: (r) => <StatusBadge status={r.status} /> },
     {
       key: 'actions', header: '', align: 'end',
       render: (r) => (
@@ -243,7 +244,7 @@ export default function PDCReceivedPage() {
         ) : (
           <OceanTable
             columns={columns}
-            rows={pdcs}
+            rows={pdcs} sortId="pdc-received"
             keyFn={(r) => r.id}
             cardTitleKey="number"
             rowMuted={(r) => r.status === 'cancelled'}

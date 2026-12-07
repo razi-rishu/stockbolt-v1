@@ -21,6 +21,7 @@ import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import { useCompanyCurrency, useTaxName } from '@/hooks/use-company-currency';
 import type { Column } from '@/ui/table';
+import { statusRank } from '@/hooks/use-list-sort';
 import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { Plus, Wallet, ReceiptText, Hourglass, Calculator } from 'lucide-react';
 import { StatusBadge } from '@/ui/status-badge';
@@ -135,13 +136,13 @@ export default function ExpensesPage() {
   const catShades = ['var(--sb-primary)', '#26A69A', '#4DB6AC', '#80CBC4'];
 
   const columns: Column<ExpenseRow>[] = [
-    { key: 'no', header: t('purchOcean.exp_number'), render: (e) => <bdi dir="ltr" className="sb-inv-no">{e.expense_number}</bdi> },
-    { key: 'date', header: t('common.date'), render: (e) => <bdi dir="ltr">{formatDate(e.date)}</bdi> },
-    { key: 'desc', header: t('common.description'), render: (e) => <span className="sb-dash-ellipsis" style={{ fontWeight: 600, display: 'block', maxWidth: 320 }}>{e.description || '—'}</span> },
-    { key: 'amt', header: t('purchasing.amount'), align: 'end', render: (e) => <bdi dir="ltr">{fmt(Number(e.amount))}</bdi> },
-    { key: 'tax', header: t('common.tax'), align: 'end', render: (e) => <bdi dir="ltr">{fmt(Number(e.tax_amount))}</bdi> },
-    { key: 'total', header: t('common.total'), align: 'end', render: (e) => <bdi dir="ltr" className="sb-dash-num">{fmt(Number(e.total_amount))}</bdi> },
-    { key: 'status', header: '', render: (e) => <StatusBadge status={e.status} /> },
+    { key: 'no', sortValue: (e) => e.expense_number, header: t('purchOcean.exp_number'), render: (e) => <bdi dir="ltr" className="sb-inv-no">{e.expense_number}</bdi> },
+    { key: 'date', sortValue: (e) => e.date, header: t('common.date'), render: (e) => <bdi dir="ltr">{formatDate(e.date)}</bdi> },
+    { key: 'desc', sortValue: (e) => e.description, header: t('common.description'), render: (e) => <span className="sb-dash-ellipsis" style={{ fontWeight: 600, display: 'block', maxWidth: 320 }}>{e.description || '—'}</span> },
+    { key: 'amt', sortValue: (e) => Number(e.amount), header: t('purchasing.amount'), align: 'end', render: (e) => <bdi dir="ltr">{fmt(Number(e.amount))}</bdi> },
+    { key: 'tax', sortValue: (e) => Number(e.tax_amount), header: t('common.tax'), align: 'end', render: (e) => <bdi dir="ltr">{fmt(Number(e.tax_amount))}</bdi> },
+    { key: 'total', sortValue: (e) => Number(e.total_amount), header: t('common.total'), align: 'end', render: (e) => <bdi dir="ltr" className="sb-dash-num">{fmt(Number(e.total_amount))}</bdi> },
+    { key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (r) => statusRank(r.status), header: '', render: (e) => <StatusBadge status={e.status} /> },
   ];
 
   const emptyMessage = filter === 'all'
@@ -273,7 +274,7 @@ export default function ExpensesPage() {
 
         {isLoading
           ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-          : <OceanTable columns={columns} rows={filtered} keyFn={(e) => e.id} cardTitleKey="desc"
+          : <OceanTable columns={columns} rows={filtered} keyFn={(e) => e.id} cardTitleKey="desc" sortId="expenses"
               onRowClick={(e) => navigate(`/purchasing/expenses/${e.id}`)} rowMuted={(e) => e.status === 'void'} emptyMessage={emptyMessage} />}
       </div>
     </OceanPage>

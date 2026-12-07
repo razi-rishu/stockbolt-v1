@@ -415,7 +415,19 @@
     "hide": "إخفاء",
     "show": "إظهار",
     "none": "لا شيء",
-    "amount": "المبلغ"
+    "amount": "المبلغ",
+    "sort_by": "ترتيب حسب",
+    "sort_default": "الترتيب الافتراضي",
+    "sort_az": "من أ إلى ي",
+    "sort_za": "من ي إلى أ",
+    "sort_low_high": "من الأقل إلى الأعلى",
+    "sort_high_low": "من الأعلى إلى الأقل",
+    "sort_newest": "الأحدث أولاً",
+    "sort_oldest": "الأقدم أولاً",
+    "sort_by_column": "ترتيب حسب {{column}}",
+    "sort_doc_type": "نوع المستند",
+    "sort_asc": "بالترتيب",
+    "sort_desc": "بالترتيب العكسي"
   },
   "nav": {
     "dashboard": "لوحة التحكم",

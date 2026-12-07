@@ -113,12 +113,12 @@ export default function UsersRolesPage() {
 
   const memberCols: Column<Profile>[] = [
     {
-      key: 'name', header: t('settingsPages.users.name'),
+      key: 'name', sortValue: (u) => u.full_name, header: t('settingsPages.users.name'),
       render: (u) => <span style={{ fontWeight: 600 }}>{u.full_name}{u.id === user_id && <span className="sb-fx-name"> ({t('settingsPages.users.you')})</span>}</span>,
     },
-    { key: 'email', header: t('settingsPages.users.email'), render: (u) => <bdi dir="ltr" className="sb-fx-name">{u.email}</bdi> },
+    { key: 'email', sortValue: (u) => u.email, header: t('settingsPages.users.email'), render: (u) => <bdi dir="ltr" className="sb-fx-name">{u.email}</bdi> },
     {
-      key: 'role', header: t('settingsPages.users.role'),
+      key: 'role', sortValue: (u) => roleName(u.role), header: t('settingsPages.users.role'),
       render: (u) => {
         const isLastAdmin = u.role === 'admin' && u.is_active && activeAdmins <= 1;
         return (
@@ -153,7 +153,7 @@ export default function UsersRolesPage() {
         );
       },
     },
-    { key: 'status', header: '', render: (u) => <span className={`sb-pill ${u.is_active ? 'sb-pill-good' : 'sb-pill-muted'}`}>{u.is_active ? t('common.active') : t('settingsPages.users.disabled')}</span> },
+    { key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (u) => (u.is_active ? 0 : 1), header: '', render: (u) => <span className={`sb-pill ${u.is_active ? 'sb-pill-good' : 'sb-pill-muted'}`}>{u.is_active ? t('common.active') : t('settingsPages.users.disabled')}</span> },
     {
       key: 'actions', header: '', align: 'end',
       render: (u) => {
@@ -181,9 +181,9 @@ export default function UsersRolesPage() {
   ];
 
   const inviteCols: Column<CompanyInviteRow>[] = [
-    { key: 'email', header: t('settingsPages.users.email'), render: (inv) => <bdi dir="ltr" style={{ fontWeight: 600 }}>{inv.email}</bdi> },
-    { key: 'role', header: t('settingsPages.users.role'), render: (inv) => roleName(inv.role) },
-    { key: 'date', header: t('settingsPages.users.invited_on'), render: (inv) => <bdi dir="ltr">{formatDate(inv.created_at)}</bdi> },
+    { key: 'email', sortValue: (inv) => inv.email, header: t('settingsPages.users.email'), render: (inv) => <bdi dir="ltr" style={{ fontWeight: 600 }}>{inv.email}</bdi> },
+    { key: 'role', sortValue: (inv) => roleName(inv.role), header: t('settingsPages.users.role'), render: (inv) => roleName(inv.role) },
+    { key: 'date', sortValue: (inv) => inv.created_at, header: t('settingsPages.users.invited_on'), render: (inv) => <bdi dir="ltr">{formatDate(inv.created_at)}</bdi> },
     {
       key: 'revoke', header: '', align: 'end',
       render: (inv) => (
@@ -331,14 +331,14 @@ export default function UsersRolesPage() {
       {/* Members */}
       <section className="sb-section-card">
         {sectionHead(<Users size={20} />, t('settingsPages.users.members'), users.length)}
-        <OceanTable wide columns={memberCols} rows={users} keyFn={(u) => u.id} rowMuted={(u) => !u.is_active} emptyMessage={t('common.loading')} />
+        <OceanTable wide columns={memberCols} rows={users} keyFn={(u) => u.id} sortId="team-members" rowMuted={(u) => !u.is_active} emptyMessage={t('common.loading')} />
       </section>
 
       {/* Pending invites */}
       {invites.length > 0 && (
         <section className="sb-section-card">
           {sectionHead(<MailOpen size={20} />, t('settingsPages.users.pending'), invites.length)}
-          <OceanTable columns={inviteCols} rows={invites} keyFn={(inv) => inv.id} />
+          <OceanTable columns={inviteCols} rows={invites} keyFn={(inv) => inv.id} sortId="team-invites" />
         </section>
       )}
 

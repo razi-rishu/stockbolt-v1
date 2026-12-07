@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import type { Column } from '@/ui/table';
+import { statusRank } from '@/hooks/use-list-sort';
 import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { Plus } from 'lucide-react';
 import { StatusBadge } from '@/ui/status-badge';
@@ -45,11 +46,11 @@ export default function InventoryAdjustmentsPage() {
   const warehouseMap = Object.fromEntries(warehouses.map(w => [w.id, w.name]));
 
   const columns: Column<InventoryAdjustmentRow>[] = [
-    { key: 'no', header: t('inventory.adjustment_number'), render: (a) => <bdi dir="ltr" className="sb-inv-no">{a.adjustment_number}</bdi> },
-    { key: 'wh', header: t('inventory.warehouse'), render: (a) => <span style={{ fontWeight: 600 }}>{warehouseMap[a.warehouse_id] ?? a.warehouse_id}</span> },
-    { key: 'reason', header: t('inventory.reason'), render: (a) => a.reason ? t(`inventory.reason_${a.reason}`, { defaultValue: a.reason }) : '—' },
-    { key: 'date', header: t('inventory.date'), render: (a) => <bdi dir="ltr">{formatDate(a.date as string)}</bdi> },
-    { key: 'status', header: '', render: (a) => <StatusBadge status={a.status} /> },
+    { key: 'no', sortValue: (a) => a.adjustment_number, header: t('inventory.adjustment_number'), render: (a) => <bdi dir="ltr" className="sb-inv-no">{a.adjustment_number}</bdi> },
+    { key: 'wh', sortValue: (a) => warehouseMap[a.warehouse_id] ?? a.warehouse_id, header: t('inventory.warehouse'), render: (a) => <span style={{ fontWeight: 600 }}>{warehouseMap[a.warehouse_id] ?? a.warehouse_id}</span> },
+    { key: 'reason', sortValue: (a) => (a.reason ? t(`inventory.reason_${a.reason}`, { defaultValue: a.reason }) : null), header: t('inventory.reason'), render: (a) => a.reason ? t(`inventory.reason_${a.reason}`, { defaultValue: a.reason }) : '—' },
+    { key: 'date', sortValue: (a) => a.date as string, header: t('inventory.date'), render: (a) => <bdi dir="ltr">{formatDate(a.date as string)}</bdi> },
+    { key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (r) => statusRank(r.status), header: '', render: (a) => <StatusBadge status={a.status} /> },
   ];
 
   // Ocean Teal (UI v1.1): look only — same adjustments, period and voided toggle.
@@ -66,7 +67,7 @@ export default function InventoryAdjustmentsPage() {
     >
       {isLoading
         ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-        : <OceanTable columns={columns} rows={adjustments} keyFn={(a) => a.id} cardTitleKey="wh"
+        : <OceanTable columns={columns} rows={adjustments} keyFn={(a) => a.id} cardTitleKey="wh" sortId="inventory-adjustments"
             onRowClick={(a) => navigate(`/inventory/adjustments/${a.id}`)} rowMuted={(a) => a.status === 'void'} emptyMessage={t('inventory.no_adjustments')} />}
     </OceanPage>
   );

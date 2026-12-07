@@ -87,11 +87,11 @@ export default function DeveloperSettingsPage() {
   };
 
   const keyCols: Column<ApiKeyRow>[] = [
-    { key: 'name', header: t('settingsPages.dev.name'), render: (k) => <span style={{ fontWeight: 600 }}>{k.name}</span> },
+    { key: 'name', sortValue: (k) => k.name, header: t('settingsPages.dev.name'), render: (k) => <span style={{ fontWeight: 600 }}>{k.name}</span> },
     { key: 'key', header: t('settingsPages.dev.key'), render: (k) => <bdi dir="ltr" className="sb-mono sb-fx-name">{k.key_prefix}…</bdi> },
     { key: 'scopes', header: t('settingsPages.dev.scopes'), render: (k) => <bdi dir="ltr" className="sb-fx-name">{k.scopes.join(', ')}</bdi> },
-    { key: 'created', header: t('settingsPages.dev.created'), render: (k) => <bdi dir="ltr">{fmtDate(k.created_at)}</bdi> },
-    { key: 'used', header: t('settingsPages.dev.last_used'), render: (k) => <bdi dir="ltr">{fmtDate(k.last_used_at)}</bdi> },
+    { key: 'created', sortValue: (k) => k.created_at, header: t('settingsPages.dev.created'), render: (k) => <bdi dir="ltr">{fmtDate(k.created_at)}</bdi> },
+    { key: 'used', sortValue: (k) => k.last_used_at, header: t('settingsPages.dev.last_used'), render: (k) => <bdi dir="ltr">{fmtDate(k.last_used_at)}</bdi> },
     {
       key: 'status', header: '',
       render: (k) => <span className={`sb-pill ${k.revoked_at ? 'sb-pill-bad' : 'sb-pill-good'}`}>{k.revoked_at ? t('settingsPages.dev.revoked') : t('common.active')}</span>,
@@ -139,7 +139,7 @@ export default function DeveloperSettingsPage() {
       {/* Keys list */}
       {hasAccess && (keysLoading
         ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-        : <OceanTable columns={keyCols} rows={keys as ApiKeyRow[]} keyFn={(k) => k.id} rowMuted={(k) => !!k.revoked_at} emptyMessage={t('settingsPages.dev.empty')} />)}
+        : <OceanTable columns={keyCols} rows={keys as ApiKeyRow[]} keyFn={(k) => k.id} sortId="api-keys" rowMuted={(k) => !!k.revoked_at} emptyMessage={t('settingsPages.dev.empty')} />)}
 
       {/* Create-key modal */}
       <Modal open={open} onClose={closeModal} title={createdKey ? t('settingsPages.dev.created_title') : t('settingsPages.dev.create')}>

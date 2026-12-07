@@ -20,6 +20,7 @@ import { StatusBadge } from '@/ui/status-badge';
 import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { ReportFigures } from '@/components/ocean-report';
 import type { Column } from '@/ui/table';
+import { statusRank } from '@/hooks/use-list-sort';
 import { usePeriodPicker } from '@/hooks/use-period-picker';
 import { PeriodPicker } from '@/ui/period-picker';
 import { VoidedToggle } from '@/ui/voided-toggle';
@@ -112,17 +113,17 @@ export default function PayrollRunsPage() {
   const unpaidNet = live.filter(r => r.status === 'confirmed').reduce((s, r) => s + Number(r.total_net), 0);
 
   const columns: Column<PayrollRunRow>[] = [
-    { key: 'period', header: t('payOcean.col_period'), render: r => (
+    { key: 'period', sortValue: (r) => r.period_year * 100 + r.period_month, header: t('payOcean.col_period'), render: r => (
       <span className="sb-pay-namecode">
         <span style={{ fontWeight: 600 }}>{monthName(r.period_month)} <bdi dir="ltr">{r.period_year}</bdi></span>
         <bdi dir="ltr" className="sb-acct-code">{r.run_number}</bdi>
       </span>
     ) },
-    { key: 'date', header: t('payOcean.col_posting_date'), render: r => <bdi dir="ltr">{formatDate(r.date)}</bdi> },
-    { key: 'gross', header: t('payOcean.col_gross'), align: 'end', render: r => <bdi dir="ltr" className="sb-dash-num" style={{ fontWeight: 500 }}>{fmt(Number(r.total_gross))}</bdi> },
-    { key: 'deductions', header: t('payOcean.col_deductions'), align: 'end', render: r => <bdi dir="ltr" className="sb-dash-num" style={{ fontWeight: 500, color: 'var(--sb-text-secondary)' }}>{fmt(Number(r.total_deductions) + Number(r.total_loan_repayment))}</bdi> },
-    { key: 'net', header: t('payOcean.col_net'), align: 'end', render: r => <bdi dir="ltr" className="sb-dash-num">{fmt(Number(r.total_net))}</bdi> },
-    { key: 'status', header: '', render: r => <StatusBadge status={r.status} /> },
+    { key: 'date', sortValue: (r) => r.date, header: t('payOcean.col_posting_date'), render: r => <bdi dir="ltr">{formatDate(r.date)}</bdi> },
+    { key: 'gross', sortValue: (r) => Number(r.total_gross), header: t('payOcean.col_gross'), align: 'end', render: r => <bdi dir="ltr" className="sb-dash-num" style={{ fontWeight: 500 }}>{fmt(Number(r.total_gross))}</bdi> },
+    { key: 'deductions', sortValue: (r) => Number(r.total_deductions) + Number(r.total_loan_repayment), header: t('payOcean.col_deductions'), align: 'end', render: r => <bdi dir="ltr" className="sb-dash-num" style={{ fontWeight: 500, color: 'var(--sb-text-secondary)' }}>{fmt(Number(r.total_deductions) + Number(r.total_loan_repayment))}</bdi> },
+    { key: 'net', sortValue: (r) => Number(r.total_net), header: t('payOcean.col_net'), align: 'end', render: r => <bdi dir="ltr" className="sb-dash-num">{fmt(Number(r.total_net))}</bdi> },
+    { key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (r) => statusRank(r.status), header: '', render: r => <StatusBadge status={r.status} /> },
   ];
 
   return (
@@ -154,7 +155,7 @@ export default function PayrollRunsPage() {
         {isLoading
           ? <div className="sb-card sb-empty">{t('common.loading')}</div>
           : <OceanTable
-              columns={columns} rows={runs} keyFn={r => r.id} onRowClick={r => navigate(`/payroll/runs/${r.id}`)}
+              columns={columns} rows={runs} keyFn={r => r.id} sortId="payroll-runs" onRowClick={r => navigate(`/payroll/runs/${r.id}`)}
               rowMuted={r => r.status === 'void'} emptyMessage={t('payOcean.runs_empty')} cardTitleKey="period"
             />}
       </div>

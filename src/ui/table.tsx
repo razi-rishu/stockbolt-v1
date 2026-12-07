@@ -7,6 +7,15 @@ export interface Column<T> {
   width?: string;
   /** Horizontal alignment of the cell content (default 'start'). */
   align?: 'start' | 'center' | 'end';
+  /**
+   * Makes the column sortable (OceanTable `sortId`, or `useListSort`). Return
+   * the raw value — a number, an ISO date, or text — not the formatted cell.
+   */
+  sortValue?: (row: T) => string | number | boolean | null | undefined;
+  /** Force the comparison when the values alone can't tell (rare). */
+  sortKind?: 'text' | 'number' | 'date' | 'rank';
+  /** Sort-menu label for a column without a header (e.g. a status chip). */
+  sortLabel?: string;
 }
 
 interface TableProps<T> {

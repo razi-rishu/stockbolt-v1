@@ -11,6 +11,8 @@ import { Modal } from '@/ui/modal';
 import { DocLink } from '@/ui/doc-link';
 import { ReportActions } from '@/ui/report-actions';
 import { OceanPage } from '@/components/ocean-list';
+import { ariaSort, useListSort, type SortableColumn } from '@/hooks/use-list-sort';
+import { SortHeader } from '@/ui/sort-select';
 import { ChevronDown, FileSpreadsheet, Pencil, Percent, Plus, ReceiptText, Trash2 } from 'lucide-react';
 import { indianFinancialYear, tdsQuarter } from '@/lib/tds';
 import type { ContactRow, TdsDeductionRow, TdsSectionRow, TdsSectionInsert } from '@/data/adapter';
@@ -116,6 +118,18 @@ export default function TdsPage() {
     () => deductions.filter((d) => quarter === 'all' || tdsQuarter(d.deduction_date) === quarter),
     [deductions, quarter],
   );
+
+  // Sorting (2026-12): click a column header.
+  const sortCols: SortableColumn<(typeof visible)[number]>[] = [
+    { key: 'date', sortValue: (d) => d.deduction_date },
+    { key: 'vendor', sortValue: (d) => nameOf(d.contact_id) },
+    { key: 'pan', sortValue: (d) => panOf(d.contact_id) },
+    { key: 'section', sortValue: (d) => d.section_code },
+    { key: 'base', sortValue: (d) => Number(d.base_amount) },
+    { key: 'rate', sortValue: (d) => Number(d.rate) },
+    { key: 'tds', sortValue: (d) => Number(d.amount) },
+  ];
+  const ls = useListSort('tds-deductions', sortCols, visible);
 
   /** Form 26Q shape: quarter × section, counting only live (non-reversed) rows. */
   const summary = useMemo(() => {
@@ -258,13 +272,13 @@ export default function TdsPage() {
             <table className="w-full text-sm" style={{ minWidth: 860 }}>
               <thead>
                 <tr>
-                  <th className="px-4 py-2 text-start font-medium">{t('tds.col_date')}</th>
-                  <th className="px-4 py-2 text-start font-medium">{t('tds.col_vendor')}</th>
-                  <th className="px-4 py-2 text-start font-medium">{t('tds.col_pan')}</th>
-                  <th className="px-4 py-2 text-start font-medium">{t('tds.col_section')}</th>
-                  <th className="px-4 py-2 text-end font-medium">{t('tds.col_base')}</th>
-                  <th className="px-4 py-2 text-end font-medium">{t('tds.col_rate')}</th>
-                  <th className="px-4 py-2 text-end font-medium">{t('tds.col_tds')}</th>
+                  <th className="px-4 py-2 text-start font-medium" aria-sort={ariaSort('date', ls.sort)}><SortHeader colKey="date" label={t('tds.col_date')} sort={ls.sort} toggle={ls.toggle} /></th>
+                  <th className="px-4 py-2 text-start font-medium" aria-sort={ariaSort('vendor', ls.sort)}><SortHeader colKey="vendor" label={t('tds.col_vendor')} sort={ls.sort} toggle={ls.toggle} /></th>
+                  <th className="px-4 py-2 text-start font-medium" aria-sort={ariaSort('pan', ls.sort)}><SortHeader colKey="pan" label={t('tds.col_pan')} sort={ls.sort} toggle={ls.toggle} /></th>
+                  <th className="px-4 py-2 text-start font-medium" aria-sort={ariaSort('section', ls.sort)}><SortHeader colKey="section" label={t('tds.col_section')} sort={ls.sort} toggle={ls.toggle} /></th>
+                  <th className="px-4 py-2 text-end font-medium" aria-sort={ariaSort('base', ls.sort)}><SortHeader colKey="base" label={t('tds.col_base')} sort={ls.sort} toggle={ls.toggle} /></th>
+                  <th className="px-4 py-2 text-end font-medium" aria-sort={ariaSort('rate', ls.sort)}><SortHeader colKey="rate" label={t('tds.col_rate')} sort={ls.sort} toggle={ls.toggle} /></th>
+                  <th className="px-4 py-2 text-end font-medium" aria-sort={ariaSort('tds', ls.sort)}><SortHeader colKey="tds" label={t('tds.col_tds')} sort={ls.sort} toggle={ls.toggle} /></th>
                   <th className="px-4 py-2 text-start font-medium">{t('tds.col_entry')}</th>
                 </tr>
               </thead>
@@ -275,7 +289,7 @@ export default function TdsPage() {
                 {!isLoading && visible.length === 0 && (
                   <tr><td colSpan={8} className="sb-empty text-center">{t('tds.no_deductions')}</td></tr>
                 )}
-                {visible.map((d) => (
+                {ls.rows.map((d) => (
                   <tr key={d.id} className={d.status === 'reversed' ? 'sb-acct-reversed' : undefined}>
                     <td className="px-4 py-2"><bdi dir="ltr">{d.deduction_date}</bdi></td>
                     <td className="px-4 py-2 font-medium">{nameOf(d.contact_id)}</td>

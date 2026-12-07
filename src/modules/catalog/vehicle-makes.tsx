@@ -322,31 +322,31 @@ export default function VehicleMakesPage() {
     );
 
   const modelColumns: Column<VehicleModelRow>[] = [
-    { key: 'name', header: t('catalog.vehicles.model'), render: (r) => <span className="font-medium">{r.name}</span> },
-    { key: 'body', header: t('catalog.vehicles.body_type'), render: (r) => (r as any).body_type ?? '—' },
-    { key: 'chassis', header: t('catalog.vehicles.chassis'), render: (r) => r.chassis_code ?? '—' },
+    { key: 'name', sortValue: (r) => r.name, header: t('catalog.vehicles.model'), render: (r) => <span className="font-medium">{r.name}</span> },
+    { key: 'body', sortValue: (r) => (r as { body_type?: string | null }).body_type, header: t('catalog.vehicles.body_type'), render: (r) => (r as any).body_type ?? '—' },
+    { key: 'chassis', sortValue: (r) => r.chassis_code, header: t('catalog.vehicles.chassis'), render: (r) => r.chassis_code ?? '—' },
     { key: 'actions', header: '', width: '110px', align: 'end', render: (r) => actionCell(() => openEditModel(r), () => deleteModel.mutate(r.id), !canEdit) },
   ];
   const genColumns: Column<VehicleGenerationRow>[] = [
-    { key: 'name', header: t('catalog.vehicles.generation'), render: (r) => <span className="font-medium">{r.name}</span> },
-    { key: 'code', header: t('catalog.vehicles.code'), render: (r) => r.code ?? '—' },
-    { key: 'years', header: t('catalog.vehicles.years'), render: (r) => yearRange(r.year_from, r.year_to) },
+    { key: 'name', sortValue: (r) => r.name, header: t('catalog.vehicles.generation'), render: (r) => <span className="font-medium">{r.name}</span> },
+    { key: 'code', sortValue: (r) => r.code, header: t('catalog.vehicles.code'), render: (r) => r.code ?? '—' },
+    { key: 'years', sortValue: (r) => r.year_from, header: t('catalog.vehicles.years'), render: (r) => yearRange(r.year_from, r.year_to) },
     { key: 'actions', header: '', width: '110px', align: 'end', render: (r) => actionCell(() => openEditGen(r), () => deleteGen.mutate(r.id), !canEdit) },
   ];
   const varColumns: Column<VehicleVariantRow>[] = [
-    { key: 'label', header: t('catalog.vehicles.variant'), render: (r) => <span className="font-medium">{r.label || engineLabel(r.engine_id)}</span> },
-    { key: 'engine', header: t('catalog.vehicles.engine'), render: (r) => engineLabel(r.engine_id) },
-    { key: 'trans', header: t('catalog.vehicles.transmission'), render: (r) => r.transmission ?? '—' },
-    { key: 'drive', header: t('catalog.vehicles.drive_type'), render: (r) => r.drive_type ?? '—' },
-    { key: 'fuel', header: t('catalog.vehicles.fuel_type'), render: (r) => r.fuel_type ?? '—' },
-    { key: 'years', header: t('catalog.vehicles.years'), render: (r) => yearRange(r.year_from, r.year_to) },
+    { key: 'label', sortValue: (r) => r.label || engineLabel(r.engine_id), header: t('catalog.vehicles.variant'), render: (r) => <span className="font-medium">{r.label || engineLabel(r.engine_id)}</span> },
+    { key: 'engine', sortValue: (r) => engineLabel(r.engine_id), header: t('catalog.vehicles.engine'), render: (r) => engineLabel(r.engine_id) },
+    { key: 'trans', sortValue: (r) => r.transmission, header: t('catalog.vehicles.transmission'), render: (r) => r.transmission ?? '—' },
+    { key: 'drive', sortValue: (r) => r.drive_type, header: t('catalog.vehicles.drive_type'), render: (r) => r.drive_type ?? '—' },
+    { key: 'fuel', sortValue: (r) => r.fuel_type, header: t('catalog.vehicles.fuel_type'), render: (r) => r.fuel_type ?? '—' },
+    { key: 'years', sortValue: (r) => r.year_from, header: t('catalog.vehicles.years'), render: (r) => yearRange(r.year_from, r.year_to) },
     { key: 'actions', header: '', width: '110px', align: 'end', render: (r) => actionCell(() => openEditVar(r), () => deleteVar.mutate(r.id), !canEdit) },
   ];
   const engColumns: Column<VehicleEngineRow>[] = [
-    { key: 'code', header: t('catalog.vehicles.engine_code'), render: (r) => <span className="font-medium">{r.engine_code}</span> },
-    { key: 'disp', header: t('catalog.vehicles.displacement'), render: (r) => (r.displacement_cc ? `${r.displacement_cc} cc` : '—') },
-    { key: 'fuel', header: t('catalog.vehicles.fuel_type'), render: (r) => r.fuel_type ?? '—' },
-    { key: 'power', header: t('catalog.vehicles.power_hp'), render: (r) => (r.power_hp ? `${r.power_hp} hp` : '—') },
+    { key: 'code', sortValue: (r) => r.engine_code, header: t('catalog.vehicles.engine_code'), render: (r) => <span className="font-medium">{r.engine_code}</span> },
+    { key: 'disp', sortValue: (r) => r.displacement_cc, header: t('catalog.vehicles.displacement'), render: (r) => (r.displacement_cc ? `${r.displacement_cc} cc` : '—') },
+    { key: 'fuel', sortValue: (r) => r.fuel_type, header: t('catalog.vehicles.fuel_type'), render: (r) => r.fuel_type ?? '—' },
+    { key: 'power', sortValue: (r) => r.power_hp, header: t('catalog.vehicles.power_hp'), render: (r) => (r.power_hp ? `${r.power_hp} hp` : '—') },
     { key: 'actions', header: '', width: '110px', align: 'end', render: (r) => actionCell(() => openEditEng(r), () => deleteEng.mutate(r.id), r.company_id === null) },
   ];
 
@@ -460,7 +460,7 @@ export default function VehicleMakesPage() {
                     {canEdit && <Button size="sm" onClick={openAddModel}>{t('common.add')}</Button>}
                   </div>
                   <p className="sb-form-hint">{t('catalog.vehicles.click_model_hint')}</p>
-                  <OceanTable columns={modelColumns} rows={models} keyFn={(r) => r.id} onRowClick={drillToGenerations} emptyMessage={t('catalog.vehicles.empty_models')} />
+                  <OceanTable columns={modelColumns} rows={models} keyFn={(r) => r.id} sortId="vehicle-models" onRowClick={drillToGenerations} emptyMessage={t('catalog.vehicles.empty_models')} />
                 </div>
               )}
 
@@ -476,7 +476,7 @@ export default function VehicleMakesPage() {
                         {canEdit && <Button size="sm" onClick={openAddGen}>{t('common.add')}</Button>}
                       </div>
                       <p className="sb-form-hint">{t('catalog.vehicles.click_gen_hint')}</p>
-                      <OceanTable columns={genColumns} rows={generations} keyFn={(r) => r.id} onRowClick={drillToVariants} emptyMessage={t('catalog.vehicles.empty_generations')} />
+                      <OceanTable columns={genColumns} rows={generations} keyFn={(r) => r.id} sortId="vehicle-generations" onRowClick={drillToVariants} emptyMessage={t('catalog.vehicles.empty_generations')} />
                     </>
                   )}
                 </div>
@@ -493,7 +493,7 @@ export default function VehicleMakesPage() {
                         <h3 className="sb-vm-title">{t('catalog.vehicles.variants_of')} {selectedGen.name}</h3>
                         {canEdit && <Button size="sm" onClick={openAddVar}>{t('common.add')}</Button>}
                       </div>
-                      <OceanTable columns={varColumns} rows={variants} keyFn={(r) => r.id} emptyMessage={t('catalog.vehicles.empty_variants')} />
+                      <OceanTable columns={varColumns} rows={variants} keyFn={(r) => r.id} sortId="vehicle-variants" emptyMessage={t('catalog.vehicles.empty_variants')} />
                     </>
                   )}
                 </div>
@@ -507,7 +507,7 @@ export default function VehicleMakesPage() {
                     <Button size="sm" onClick={openAddEng}>{t('common.add')}</Button>
                   </div>
                   <p className="sb-form-hint">{t('catalog.vehicles.engines_hint')}</p>
-                  <OceanTable columns={engColumns} rows={engines} keyFn={(r) => r.id} emptyMessage={t('catalog.vehicles.empty_engines')} />
+                  <OceanTable columns={engColumns} rows={engines} keyFn={(r) => r.id} sortId="vehicle-engines" emptyMessage={t('catalog.vehicles.empty_engines')} />
                 </div>
               )}
             </>

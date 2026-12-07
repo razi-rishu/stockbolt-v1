@@ -9,6 +9,7 @@ import { VoidedToggle } from '@/ui/voided-toggle';
 import { useHideVoided } from '@/hooks/use-hide-voided';
 import { Pagination, paginate } from '@/ui/pagination';
 import type { Column } from '@/ui/table';
+import { statusRank, useListSort } from '@/hooks/use-list-sort';
 import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { Plus } from 'lucide-react';
 import { StatusBadge } from '@/ui/status-badge';
@@ -96,16 +97,15 @@ export default function VendorBillsPage() {
     return true;
   });
 
-  const paged = paginate(filtered, page, PAGE_SIZE);
 
   const columns: Column<VendorBillRow>[] = [
-    { key: 'no', header: t('purchasing.bill_number'), render: (b) => <bdi dir="ltr" className="sb-inv-no">{b.bill_number}</bdi> },
-    { key: 'sup', header: t('purchasing.supplier'), render: (b) => <span style={{ fontWeight: 600 }}>{supplierName(b.supplier_id)}</span> },
-    { key: 'date', header: t('purchasing.date'), render: (b) => <bdi dir="ltr">{formatDate(b.date as string)}</bdi> },
-    { key: 'due', header: t('purchasing.due_date'), render: (b) => b.due_date ? <bdi dir="ltr">{formatDate(b.due_date as string)}</bdi> : '—' },
-    { key: 'amt', header: t('purchasing.total_amount'), align: 'end', render: (b) => <bdi dir="ltr" className="sb-dash-num">{fmt(Number(b.total_amount))}</bdi> },
+    { key: 'no', sortValue: (b) => b.bill_number, header: t('purchasing.bill_number'), render: (b) => <bdi dir="ltr" className="sb-inv-no">{b.bill_number}</bdi> },
+    { key: 'sup', sortValue: (b) => supplierName(b.supplier_id), header: t('purchasing.supplier'), render: (b) => <span style={{ fontWeight: 600 }}>{supplierName(b.supplier_id)}</span> },
+    { key: 'date', sortValue: (b) => b.date as string, header: t('purchasing.date'), render: (b) => <bdi dir="ltr">{formatDate(b.date as string)}</bdi> },
+    { key: 'due', sortValue: (b) => b.due_date as string | null, sortKind: 'date', header: t('purchasing.due_date'), render: (b) => b.due_date ? <bdi dir="ltr">{formatDate(b.due_date as string)}</bdi> : '—' },
+    { key: 'amt', sortValue: (b) => Number(b.total_amount), header: t('purchasing.total_amount'), align: 'end', render: (b) => <bdi dir="ltr" className="sb-dash-num">{fmt(Number(b.total_amount))}</bdi> },
     {
-      key: 'status', header: '',
+      key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (r) => statusRank(r.status), header: '',
       render: (b) => (
         <PayBadge
           status={b.status}
@@ -117,6 +117,9 @@ export default function VendorBillsPage() {
       ),
     },
   ];
+  // Sort the whole list, then page it — page 1 is the top of the sort.
+  const sorted = useListSort('vendor-bills', columns, filtered, () => setPage(1));
+  const paged = paginate(sorted.rows, page, PAGE_SIZE);
 
   // Ocean Teal (UI v1.1): look only — same bills, search, period, status
   // chips, voided toggle, paid badges and pagination as before.
@@ -158,7 +161,7 @@ export default function VendorBillsPage() {
         <div className="sb-card sb-empty">{t('common.loading')}</div>
       ) : (
         <>
-          <OceanTable columns={columns} rows={paged} keyFn={(b) => b.id} cardTitleKey="sup"
+          <OceanTable columns={columns} rows={paged} sort={sorted} keyFn={(b) => b.id} cardTitleKey="sup"
             onRowClick={(b) => navigate(`/purchasing/bills/${b.id}`)} rowMuted={(b) => b.status === 'void'} emptyMessage={t('purchasing.no_bills')} />
           {filtered.length > 0 && <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onChange={setPage} />}
         </>

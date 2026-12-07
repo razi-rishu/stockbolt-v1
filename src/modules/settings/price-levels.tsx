@@ -70,9 +70,9 @@ export default function PriceLevelsPage() {
   });
 
   const columns: Column<PriceLevelRow>[] = [
-    { key: 'name', header: t('settings.price_levels.name'), render: (r) => <span className="font-medium">{r.name}</span> },
+    { key: 'name', sortValue: (r) => r.name, header: t('settings.price_levels.name'), render: (r) => <span className="font-medium">{r.name}</span> },
     ...(arabicOn ? [{ key: 'name_ar', header: t('settings.price_levels.name_ar'), render: (r: PriceLevelRow) => <span dir="rtl">{r.name_ar ?? '—'}</span> }] : []),
-    { key: 'markup', header: t('settings.price_levels.markup'), render: (r) => r.markup_percent != null ? <bdi dir="ltr" className="sb-mono">{r.markup_percent}%</bdi> : '—' },
+    { key: 'markup', sortValue: (r) => r.markup_percent, header: t('settings.price_levels.markup'), render: (r) => r.markup_percent != null ? <bdi dir="ltr" className="sb-mono">{r.markup_percent}%</bdi> : '—' },
     { key: 'default', header: '', width: '80px', render: (r) => r.is_default ? <span className="sb-pill">{t('common.default')}</span> : null },
     {
       key: 'actions', header: '', width: '100px',
@@ -98,7 +98,7 @@ export default function PriceLevelsPage() {
     >
       {isLoading
         ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-        : <OceanTable columns={columns} rows={levels} keyFn={(r) => r.id} emptyMessage={t('settings.price_levels.empty')} />
+        : <OceanTable columns={columns} rows={levels} keyFn={(r) => r.id} sortId="price-levels" emptyMessage={t('settings.price_levels.empty')} />
       }
 
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? t('settings.price_levels.edit') : t('settings.price_levels.add')}>

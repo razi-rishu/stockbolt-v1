@@ -415,7 +415,19 @@
     "hide": "Hide",
     "show": "Show",
     "none": "None",
-    "amount": "Amount"
+    "amount": "Amount",
+    "sort_by": "Sort by",
+    "sort_default": "Default order",
+    "sort_az": "A to Z",
+    "sort_za": "Z to A",
+    "sort_low_high": "Low to high",
+    "sort_high_low": "High to low",
+    "sort_newest": "Newest first",
+    "sort_oldest": "Oldest first",
+    "sort_by_column": "Sort by {{column}}",
+    "sort_doc_type": "Document type",
+    "sort_asc": "In order",
+    "sort_desc": "Reverse order"
   },
   "nav": {
     "dashboard": "Dashboard",

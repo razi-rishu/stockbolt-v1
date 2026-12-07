@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import type { Column } from '@/ui/table';
+import { statusRank } from '@/hooks/use-list-sort';
 import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { Plus, ArrowRight } from 'lucide-react';
 import { StatusBadge } from '@/ui/status-badge';
@@ -45,9 +46,9 @@ export default function StockTransfersPage() {
   const warehouseMap = Object.fromEntries(warehouses.map(w => [w.id, w.name]));
 
   const columns: Column<StockTransferRow>[] = [
-    { key: 'no', header: t('inventory.transfer_number'), render: (tr) => <bdi dir="ltr" className="sb-inv-no">{tr.transfer_number}</bdi> },
+    { key: 'no', sortValue: (tr) => tr.transfer_number, header: t('inventory.transfer_number'), render: (tr) => <bdi dir="ltr" className="sb-inv-no">{tr.transfer_number}</bdi> },
     {
-      key: 'route', header: t('stockOcean.route'),
+      key: 'route', sortValue: (tr) => warehouseMap[tr.from_warehouse_id] ?? tr.from_warehouse_id, header: t('stockOcean.route'),
       render: (tr) => (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600, flexWrap: 'wrap' }}>
           {warehouseMap[tr.from_warehouse_id] ?? tr.from_warehouse_id}
@@ -56,8 +57,8 @@ export default function StockTransfersPage() {
         </span>
       ),
     },
-    { key: 'date', header: t('inventory.date'), render: (tr) => <bdi dir="ltr">{formatDate(tr.date as string)}</bdi> },
-    { key: 'status', header: '', render: (tr) => <StatusBadge status={tr.status} /> },
+    { key: 'date', sortValue: (tr) => tr.date as string, header: t('inventory.date'), render: (tr) => <bdi dir="ltr">{formatDate(tr.date as string)}</bdi> },
+    { key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (r) => statusRank(r.status), header: '', render: (tr) => <StatusBadge status={tr.status} /> },
   ];
 
   // Ocean Teal (UI v1.1): look only — same transfers, period and voided toggle.
@@ -74,7 +75,7 @@ export default function StockTransfersPage() {
     >
       {isLoading
         ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-        : <OceanTable columns={columns} rows={transfers} keyFn={(tr) => tr.id} cardTitleKey="route"
+        : <OceanTable columns={columns} rows={transfers} keyFn={(tr) => tr.id} cardTitleKey="route" sortId="stock-transfers"
             onRowClick={(tr) => navigate(`/inventory/transfers/${tr.id}`)} rowMuted={(tr) => tr.status === 'void'} emptyMessage={t('inventory.no_transfers')} />}
     </OceanPage>
   );

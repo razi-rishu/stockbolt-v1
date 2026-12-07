@@ -10,6 +10,8 @@ import { Input } from '@/ui/input';
 import { Select } from '@/ui/select';
 import { DocLink } from '@/ui/doc-link';
 import { OceanPage } from '@/components/ocean-list';
+import { ariaSort, useListSort, type SortableColumn } from '@/hooks/use-list-sort';
+import { SortHeader } from '@/ui/sort-select';
 import { AlertTriangle, CalendarClock, CalendarRange, PlayCircle, Plus, Search, Undo2, XCircle } from 'lucide-react';
 import {
   projectSchedule, duePeriods, AMORTIZATION_KINDS, type AmortizationKind,
@@ -150,6 +152,17 @@ export default function AmortizationPage() {
       return s.name.toLowerCase().includes(q) || (s.reference ?? '').toLowerCase().includes(q);
     });
   }, [schedules, kindFilter, statusFilter, search]);
+
+  // Sorting (2026-12): click a column header.
+  const sortCols: SortableColumn<(typeof visible)[number]>[] = [
+    { key: 'schedule', sortValue: (s) => s.name },
+    { key: 'kind', sortValue: (s) => t(`am.kind_${s.kind}`, { defaultValue: s.kind }) },
+    { key: 'total', sortValue: (s) => Number(s.total_amount) },
+    { key: 'amortized', sortValue: (s) => Number(s.amortized_amount) },
+    { key: 'remaining', sortValue: (s) => Number(s.total_amount) - Number(s.amortized_amount) },
+    { key: 'status', sortValue: (s) => s.status },
+  ];
+  const ls = useListSort('amortization', sortCols, visible);
 
   const totals = useMemo(() => visible.reduce(
     (acc, s) => {
@@ -386,12 +399,12 @@ export default function AmortizationPage() {
             <table className="w-full text-sm" style={{ minWidth: 640 }}>
               <thead>
                 <tr>
-                  <th className="px-4 py-2 text-start">{t('am.col_schedule')}</th>
-                  <th className="px-4 py-2 text-start">{t('am.col_kind')}</th>
-                  <th className="px-4 py-2 text-end">{t('am.col_total')}</th>
-                  <th className="px-4 py-2 text-end">{t('am.col_amortized')}</th>
-                  <th className="px-4 py-2 text-end">{t('am.col_remaining')}</th>
-                  <th className="px-4 py-2 text-start">{t('am.col_status')}</th>
+                  <th className="px-4 py-2 text-start" aria-sort={ariaSort('schedule', ls.sort)}><SortHeader colKey="schedule" label={t('am.col_schedule')} sort={ls.sort} toggle={ls.toggle} /></th>
+                  <th className="px-4 py-2 text-start" aria-sort={ariaSort('kind', ls.sort)}><SortHeader colKey="kind" label={t('am.col_kind')} sort={ls.sort} toggle={ls.toggle} /></th>
+                  <th className="px-4 py-2 text-end" aria-sort={ariaSort('total', ls.sort)}><SortHeader colKey="total" label={t('am.col_total')} sort={ls.sort} toggle={ls.toggle} /></th>
+                  <th className="px-4 py-2 text-end" aria-sort={ariaSort('amortized', ls.sort)}><SortHeader colKey="amortized" label={t('am.col_amortized')} sort={ls.sort} toggle={ls.toggle} /></th>
+                  <th className="px-4 py-2 text-end" aria-sort={ariaSort('remaining', ls.sort)}><SortHeader colKey="remaining" label={t('am.col_remaining')} sort={ls.sort} toggle={ls.toggle} /></th>
+                  <th className="px-4 py-2 text-start" aria-sort={ariaSort('status', ls.sort)}><SortHeader colKey="status" label={t('am.col_status')} sort={ls.sort} toggle={ls.toggle} /></th>
                 </tr>
               </thead>
               <tbody>
@@ -401,7 +414,7 @@ export default function AmortizationPage() {
                 {!isLoading && visible.length === 0 && (
                   <tr><td colSpan={6} className="sb-empty text-center">{t('am.empty')}</td></tr>
                 )}
-                {visible.map((s) => (
+                {ls.rows.map((s) => (
                   <tr
                     key={s.id}
                     onClick={() => setSelectedId(s.id)}

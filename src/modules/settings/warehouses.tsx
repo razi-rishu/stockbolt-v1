@@ -15,6 +15,8 @@ import type { WarehouseRow } from '@/data/adapter';
 import { useFormInvalidBanner } from '@/hooks/use-form-invalid-banner';
 import { FormErrorBanner } from '@/ui/form-error-banner';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
+import { ariaSort, useListSort, type SortableColumn } from '@/hooks/use-list-sort';
+import { SortHeader, SortSelect } from '@/ui/sort-select';
 
 const schema = z.object({
   code:     z.string().min(1, 'Required'),
@@ -41,6 +43,15 @@ export default function WarehousesPage() {
     queryFn: () => getAdapter().warehouses.list(company_id!),
     enabled: !!company_id,
   });
+
+  // Sorting (2026-12): click a column header.
+  const sortCols: SortableColumn<WarehouseRow>[] = [
+    { key: 'code', header: t('settings.warehouses.code'), sortValue: (r) => r.code },
+    { key: 'name', header: t('settings.warehouses.name'), sortValue: (r) => r.name },
+    ...(arabicOn ? [{ key: 'name_ar', header: t('settings.warehouses.name_ar'), sortValue: (r: WarehouseRow) => r.name_ar }] : []),
+    { key: 'city', header: t('settings.warehouses.city'), sortValue: (r) => r.city },
+  ];
+  const ls = useListSort('warehouses', sortCols, warehouses);
 
   const { onInvalid, bannerMessage, clearBanner } = useFormInvalidBanner('warehouses');
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<FormValues>({
@@ -121,9 +132,10 @@ export default function WarehousesPage() {
           <div className="sb-card sb-empty">{t('settings.warehouses.empty')}</div>
         ) : (
           <>
+            <div className="sb-sort-bar sb-sort-phone"><SortSelect options={ls.options} sort={ls.sort} setSort={ls.setSort} /></div>
             {/* Phone: one card per warehouse. */}
             <ul className="sb-clist-cards" aria-label={t('settingsNav.items.warehouses.title')}>
-              {warehouses.map((r) => (
+              {ls.rows.map((r) => (
                 <li key={r.id} className="sb-card sb-ccard">
                   <div className="sb-ccard-main" style={{ cursor: 'default' }}>
                     <span className="sb-avatar" aria-hidden="true"><Warehouse size={20} /></span>
@@ -150,16 +162,16 @@ export default function WarehousesPage() {
               <table className="sb-ctable sb-wh-table">
                 <thead>
                   <tr>
-                    <th>{t('settings.warehouses.code')}</th>
-                    <th>{t('settings.warehouses.name')}</th>
-                    {arabicOn && <th>{t('settings.warehouses.name_ar')}</th>}
-                    <th>{t('settings.warehouses.city')}</th>
+                    <th aria-sort={ariaSort('code', ls.sort)}><SortHeader colKey="code" label={t('settings.warehouses.code')} sort={ls.sort} toggle={ls.toggle} /></th>
+                    <th aria-sort={ariaSort('name', ls.sort)}><SortHeader colKey="name" label={t('settings.warehouses.name')} sort={ls.sort} toggle={ls.toggle} /></th>
+                    {arabicOn && <th aria-sort={ariaSort('name_ar', ls.sort)}><SortHeader colKey="name_ar" label={t('settings.warehouses.name_ar')} sort={ls.sort} toggle={ls.toggle} /></th>}
+                    <th aria-sort={ariaSort('city', ls.sort)}><SortHeader colKey="city" label={t('settings.warehouses.city')} sort={ls.sort} toggle={ls.toggle} /></th>
                     <th aria-label={t('common.active')} />
                     <th aria-label={t('common.edit')} />
                   </tr>
                 </thead>
                 <tbody>
-                  {warehouses.map((r) => (
+                  {ls.rows.map((r) => (
                     <tr key={r.id}>
                       <td><bdi dir="ltr" className="sb-wh-code">{r.code}</bdi></td>
                       <td style={{ fontWeight: 600 }}>{r.name}</td>

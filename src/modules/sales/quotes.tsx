@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import type { Column } from '@/ui/table';
+import { statusRank } from '@/hooks/use-list-sort';
 import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { Plus, ArrowRightLeft } from 'lucide-react';
 import { StatusBadge } from '@/ui/status-badge';
@@ -62,12 +63,12 @@ export default function QuotesPage() {
   });
 
   const columns: Column<SalesQuoteRow>[] = [
-    { key: 'no', header: t('sales.quote_number'), render: (q) => <bdi dir="ltr" className="sb-inv-no">{q.quote_number}</bdi> },
-    { key: 'cust', header: t('sales.customer'), render: (q) => <span style={{ fontWeight: 600 }}>{customerMap[q.contact_id] ?? '—'}</span> },
-    { key: 'date', header: t('sales.date'), render: (q) => <bdi dir="ltr">{formatDate(q.date)}</bdi> },
-    { key: 'exp', header: t('sales.expiry_date'), render: (q) => <bdi dir="ltr">{q.expiry_date ?? '—'}</bdi> },
-    { key: 'amt', header: t('sales.total_amount'), align: 'end', render: (q) => <bdi dir="ltr" className="sb-dash-num">{ccyLabel(q.currency)} {fmt(Number(q.total_amount))}</bdi> },
-    { key: 'status', header: '', render: (q) => <StatusBadge status={q.status} /> },
+    { key: 'no', header: t('sales.quote_number'), sortValue: (q) => q.quote_number, render: (q) => <bdi dir="ltr" className="sb-inv-no">{q.quote_number}</bdi> },
+    { key: 'cust', header: t('sales.customer'), sortValue: (q) => customerMap[q.contact_id], render: (q) => <span style={{ fontWeight: 600 }}>{customerMap[q.contact_id] ?? '—'}</span> },
+    { key: 'date', header: t('sales.date'), sortValue: (q) => q.date, render: (q) => <bdi dir="ltr">{formatDate(q.date)}</bdi> },
+    { key: 'exp', header: t('sales.expiry_date'), sortValue: (q) => q.expiry_date, sortKind: 'date', render: (q) => <bdi dir="ltr">{q.expiry_date ?? '—'}</bdi> },
+    { key: 'amt', header: t('sales.total_amount'), sortValue: (q) => Number(q.total_amount), align: 'end', render: (q) => <bdi dir="ltr" className="sb-dash-num">{ccyLabel(q.currency)} {fmt(Number(q.total_amount))}</bdi> },
+    { key: 'status', header: '', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (r) => statusRank(r.status), render: (q) => <StatusBadge status={q.status} /> },
     {
       key: 'convert', header: '', align: 'end',
       // phase146 — a quote that needs approval is invoiced only once approved.
@@ -96,7 +97,7 @@ export default function QuotesPage() {
     >
       {isLoading
         ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-        : <OceanTable columns={columns} rows={quotes as SalesQuoteRow[]} keyFn={(q) => q.id} cardTitleKey="cust"
+        : <OceanTable columns={columns} rows={quotes as SalesQuoteRow[]} keyFn={(q) => q.id} cardTitleKey="cust" sortId="quotes"
             onRowClick={(q) => navigate(`/sales/quotes/${q.id}`)} rowMuted={(q) => q.status === 'void'} emptyMessage={t('sales.quotes_empty')} />}
     </OceanPage>
   );

@@ -46,19 +46,19 @@ export default function EInvoiceInboxPage() {
   const count = (s: EInvoiceInboundStatus) => docs.filter((d) => d.status === s).length;
 
   const columns: Column<EInvoiceInboundDocument>[] = [
-    { key: 'sup', header: t('common.supplier'), render: (d) => (
+    { key: 'sup', sortValue: (d) => supplierName(d), header: t('common.supplier'), render: (d) => (
       <span style={{ fontWeight: 600 }}>
         {supplierName(d)}
         {!d.supplier_id && <span className="sb-pill sb-pill-warn" style={{ marginInlineStart: 8, marginTop: 0 }}>{t('uaeEinv.inbox_new_supplier')}</span>}
       </span>
     ) },
-    { key: 'no', header: t('uaeEinv.inbox_number'), render: (d) => <bdi dir="ltr" className="sb-inv-no">{d.document_number ?? '—'}</bdi> },
-    { key: 'kind', header: t('uaeEinv.inbox_kind'), render: (d) => t(`uaeEinv.inbox_kinds.${d.kind}`) },
-    { key: 'date', header: t('common.date'), render: (d) => <bdi dir="ltr">{d.issue_date ? formatDate(d.issue_date) : '—'}</bdi> },
-    { key: 'amt', header: t('uaeEinv.inbox_total'), align: 'end', render: (d) => (
+    { key: 'no', sortValue: (d) => d.document_number, header: t('uaeEinv.inbox_number'), render: (d) => <bdi dir="ltr" className="sb-inv-no">{d.document_number ?? '—'}</bdi> },
+    { key: 'kind', sortValue: (d) => t(`uaeEinv.inbox_kinds.${d.kind}`), header: t('uaeEinv.inbox_kind'), render: (d) => t(`uaeEinv.inbox_kinds.${d.kind}`) },
+    { key: 'date', sortValue: (d) => d.issue_date, header: t('common.date'), render: (d) => <bdi dir="ltr">{d.issue_date ? formatDate(d.issue_date) : '—'}</bdi> },
+    { key: 'amt', sortValue: (d) => d.total_amount, header: t('uaeEinv.inbox_total'), align: 'end', render: (d) => (
       <bdi dir="ltr" className="sb-dash-num">{d.total_amount == null ? '—' : `${d.currency ?? ''} ${fmt(d.total_amount)}`}</bdi>
     ) },
-    { key: 'rcv', header: t('uaeEinv.inbox_received'), render: (d) => <bdi dir="ltr">{formatDate(d.received_at.slice(0, 10))}</bdi> },
+    { key: 'rcv', sortValue: (d) => d.received_at, header: t('uaeEinv.inbox_received'), render: (d) => <bdi dir="ltr">{formatDate(d.received_at.slice(0, 10))}</bdi> },
   ];
 
   return (
@@ -75,7 +75,7 @@ export default function EInvoiceInboxPage() {
       }>
       {isLoading
         ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-        : <OceanTable columns={columns} rows={rows} keyFn={(d) => d.id} cardTitleKey="sup"
+        : <OceanTable columns={columns} rows={rows} keyFn={(d) => d.id} cardTitleKey="sup" sortId="einvoice-inbox"
             onRowClick={(d) => navigate(`/purchasing/einvoice-inbox/${d.id}`)}
             emptyMessage={t(`uaeEinv.inbox_empty.${tab}`)} />}
     </OceanPage>

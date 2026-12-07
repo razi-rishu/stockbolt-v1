@@ -142,7 +142,7 @@ export default function BrandsPage() {
       ),
     },
     {
-      key: 'name', header: t('catalog.brands.name'),
+      key: 'name', sortValue: (r) => r.name, header: t('catalog.brands.name'),
       render: (r) => (
         <div>
           <div className="font-medium">{r.name}</div>
@@ -150,8 +150,8 @@ export default function BrandsPage() {
         </div>
       ),
     },
-    { key: 'manufacturer', header: t('catalog.brands.manufacturer'), render: (r) => (r as any).manufacturer ?? '—' },
-    { key: 'country', header: t('catalog.brands.country'), render: (r) => (r as any).country ?? '—' },
+    { key: 'manufacturer', sortValue: (r) => (r as { manufacturer?: string | null }).manufacturer, header: t('catalog.brands.manufacturer'), render: (r) => (r as any).manufacturer ?? '—' },
+    { key: 'country', sortValue: (r) => (r as { country?: string | null }).country, header: t('catalog.brands.country'), render: (r) => (r as any).country ?? '—' },
     {
       key: 'actions', header: '', width: '170px', align: 'end',
       render: (r) => (
@@ -208,7 +208,7 @@ export default function BrandsPage() {
 
       {isLoading
         ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-        : <OceanTable columns={columns} rows={filtered} keyFn={(r) => r.id} emptyMessage={t('catalog.brands.empty')} />
+        : <OceanTable columns={columns} rows={filtered} keyFn={(r) => r.id} emptyMessage={t('catalog.brands.empty')} sortId="brands" />
       }
 
       {/* Add / Edit modal */}

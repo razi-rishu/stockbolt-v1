@@ -11,6 +11,8 @@ import { Input } from '@/ui/input';
 import { Select } from '@/ui/select';
 import { DocLink } from '@/ui/doc-link';
 import { OceanPage } from '@/components/ocean-list';
+import { ariaSort, useListSort, type SortableColumn } from '@/hooks/use-list-sort';
+import { SortHeader } from '@/ui/sort-select';
 import { Ban, Building2, CalendarClock, FileClock, PlayCircle, Plus, Receipt, Search, Undo2 } from 'lucide-react';
 import { monthlyCharge, projectSchedule, type DepreciationAsset } from '@/lib/depreciation';
 import type {
@@ -169,6 +171,18 @@ export default function FixedAssetsPage() {
       return a.name.toLowerCase().includes(q) || (a.asset_tag ?? '').toLowerCase().includes(q);
     });
   }, [assets, statusFilter, search]);
+
+  // Sorting (2026-12): click a column header.
+  const sortCols: SortableColumn<FixedAssetRow>[] = [
+    { key: 'asset', sortValue: (a) => a.name },
+    { key: 'qty', sortValue: (a) => qtyOf(a) },
+    { key: 'in_service', sortValue: (a) => a.in_service_date },
+    { key: 'cost', sortValue: (a) => Number(a.cost) },
+    { key: 'accum', sortValue: (a) => Number(a.accumulated_depreciation) },
+    { key: 'book', sortValue: (a) => Number(a.cost) - Number(a.accumulated_depreciation) },
+    { key: 'status', sortValue: (a) => a.status },
+  ];
+  const ls = useListSort('fixed-assets', sortCols, visible);
 
   const totals = useMemo(() => visible.reduce(
     (acc, a) => {
@@ -380,13 +394,13 @@ export default function FixedAssetsPage() {
             <table className="w-full text-sm" style={{ minWidth: 640 }}>
               <thead>
                 <tr>
-                  <th className="px-4 py-2 text-start">{t('fa.col_asset')}</th>
-                  <th className="px-4 py-2 text-end">{t('fa.col_qty')}</th>
-                  <th className="px-4 py-2 text-start">{t('fa.col_in_service')}</th>
-                  <th className="px-4 py-2 text-end">{t('fa.col_cost')}</th>
-                  <th className="px-4 py-2 text-end">{t('fa.col_accumulated')}</th>
-                  <th className="px-4 py-2 text-end">{t('fa.col_book_value')}</th>
-                  <th className="px-4 py-2 text-start">{t('fa.col_status')}</th>
+                  <th className="px-4 py-2 text-start" aria-sort={ariaSort('asset', ls.sort)}><SortHeader colKey="asset" label={t('fa.col_asset')} sort={ls.sort} toggle={ls.toggle} /></th>
+                  <th className="px-4 py-2 text-end" aria-sort={ariaSort('qty', ls.sort)}><SortHeader colKey="qty" label={t('fa.col_qty')} sort={ls.sort} toggle={ls.toggle} /></th>
+                  <th className="px-4 py-2 text-start" aria-sort={ariaSort('in_service', ls.sort)}><SortHeader colKey="in_service" label={t('fa.col_in_service')} sort={ls.sort} toggle={ls.toggle} /></th>
+                  <th className="px-4 py-2 text-end" aria-sort={ariaSort('cost', ls.sort)}><SortHeader colKey="cost" label={t('fa.col_cost')} sort={ls.sort} toggle={ls.toggle} /></th>
+                  <th className="px-4 py-2 text-end" aria-sort={ariaSort('accum', ls.sort)}><SortHeader colKey="accum" label={t('fa.col_accumulated')} sort={ls.sort} toggle={ls.toggle} /></th>
+                  <th className="px-4 py-2 text-end" aria-sort={ariaSort('book', ls.sort)}><SortHeader colKey="book" label={t('fa.col_book_value')} sort={ls.sort} toggle={ls.toggle} /></th>
+                  <th className="px-4 py-2 text-start" aria-sort={ariaSort('status', ls.sort)}><SortHeader colKey="status" label={t('fa.col_status')} sort={ls.sort} toggle={ls.toggle} /></th>
                 </tr>
               </thead>
               <tbody>
@@ -396,7 +410,7 @@ export default function FixedAssetsPage() {
                 {!isLoading && visible.length === 0 && (
                   <tr><td colSpan={7} className="sb-empty text-center">{t('fa.empty')}</td></tr>
                 )}
-                {visible.map((a) => (
+                {ls.rows.map((a) => (
                   <tr
                     key={a.id}
                     onClick={() => setSelectedId(a.id)}

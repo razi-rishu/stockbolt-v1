@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import type { Column } from '@/ui/table';
+import { statusRank } from '@/hooks/use-list-sort';
 import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { Plus } from 'lucide-react';
 import { StatusBadge } from '@/ui/status-badge';
@@ -58,18 +59,19 @@ export default function PurchaseReturnsPage() {
   const supplierMap = Object.fromEntries(suppliers.map(s => [s.id, s]));
 
   const columns: Column<PurchaseReturnRow>[] = [
-    { key: 'no', header: t('returns.return_number'), render: (pr) => <bdi dir="ltr" className="sb-inv-no">{pr.return_number}</bdi> },
-    { key: 'date', header: t('common.date'), render: (pr) => <bdi dir="ltr">{formatDate(pr.date)}</bdi> },
+    { key: 'no', sortValue: (pr) => pr.return_number, header: t('returns.return_number'), render: (pr) => <bdi dir="ltr" className="sb-inv-no">{pr.return_number}</bdi> },
+    { key: 'date', sortValue: (pr) => pr.date, header: t('common.date'), render: (pr) => <bdi dir="ltr">{formatDate(pr.date)}</bdi> },
     {
       key: 'sup', header: t('common.supplier'),
+      sortValue: (pr) => { const bill = billMap[pr.bill_id]; return bill ? supplierMap[bill.supplier_id]?.name : null; },
       render: (pr) => {
         const bill = billMap[pr.bill_id];
         return <span style={{ fontWeight: 600 }}>{(bill ? supplierMap[bill.supplier_id]?.name : undefined) ?? '—'}</span>;
       },
     },
-    { key: 'bill', header: t('purchasing.bill'), render: (pr) => billMap[pr.bill_id]?.bill_number ? <bdi dir="ltr">{billMap[pr.bill_id].bill_number}</bdi> : '—' },
-    { key: 'reason', header: t('returns.reason'), render: (pr) => pr.reason ? t(`returns.${pr.reason}`) : '—' },
-    { key: 'status', header: '', render: (pr) => <StatusBadge status={pr.status} /> },
+    { key: 'bill', sortValue: (pr) => billMap[pr.bill_id]?.bill_number, header: t('purchasing.bill'), render: (pr) => billMap[pr.bill_id]?.bill_number ? <bdi dir="ltr">{billMap[pr.bill_id].bill_number}</bdi> : '—' },
+    { key: 'reason', sortValue: (pr) => (pr.reason ? t(`returns.${pr.reason}`) : null), header: t('returns.reason'), render: (pr) => pr.reason ? t(`returns.${pr.reason}`) : '—' },
+    { key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (r) => statusRank(r.status), header: '', render: (pr) => <StatusBadge status={pr.status} /> },
   ];
 
   // Ocean Teal (UI v1.1): look only — same legacy returns, period and voided
@@ -89,7 +91,7 @@ export default function PurchaseReturnsPage() {
     >
       {isLoading
         ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-        : <OceanTable columns={columns} rows={returns} keyFn={(pr) => pr.id} cardTitleKey="sup"
+        : <OceanTable columns={columns} rows={returns} keyFn={(pr) => pr.id} cardTitleKey="sup" sortId="purchase-returns"
             onRowClick={(pr) => navigate(`/purchasing/returns/${pr.id}`)} rowMuted={(pr) => pr.status === 'void'} emptyMessage={t('returns.no_purchase_returns')} />}
     </OceanPage>
   );

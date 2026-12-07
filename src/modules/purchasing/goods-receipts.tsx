@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import type { Column } from '@/ui/table';
+import { statusRank } from '@/hooks/use-list-sort';
 import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { Plus } from 'lucide-react';
 import { StatusBadge } from '@/ui/status-badge';
@@ -44,10 +45,10 @@ export default function GoodsReceiptsPage() {
   const supplierName = (id: string) => suppliers.find(s => s.id === id)?.name ?? `${id.slice(0, 8)}…`;
 
   const columns: Column<GoodsReceiptRow>[] = [
-    { key: 'no', header: t('purchasing.grn_number'), render: (g) => <bdi dir="ltr" className="sb-inv-no">{g.grn_number}</bdi> },
-    { key: 'sup', header: t('purchasing.supplier'), render: (g) => <span style={{ fontWeight: 600 }}>{supplierName(g.supplier_id)}</span> },
-    { key: 'date', header: t('purchasing.date'), render: (g) => <bdi dir="ltr">{formatDate(g.date as string)}</bdi> },
-    { key: 'status', header: '', render: (g) => <StatusBadge status={g.status} /> },
+    { key: 'no', sortValue: (g) => g.grn_number, header: t('purchasing.grn_number'), render: (g) => <bdi dir="ltr" className="sb-inv-no">{g.grn_number}</bdi> },
+    { key: 'sup', sortValue: (g) => supplierName(g.supplier_id), header: t('purchasing.supplier'), render: (g) => <span style={{ fontWeight: 600 }}>{supplierName(g.supplier_id)}</span> },
+    { key: 'date', sortValue: (g) => g.date as string, header: t('purchasing.date'), render: (g) => <bdi dir="ltr">{formatDate(g.date as string)}</bdi> },
+    { key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (r) => statusRank(r.status), header: '', render: (g) => <StatusBadge status={g.status} /> },
   ];
 
   // Ocean Teal (UI v1.1): look only — same receipts, period and voided toggle.
@@ -64,7 +65,7 @@ export default function GoodsReceiptsPage() {
     >
       {isLoading
         ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-        : <OceanTable columns={columns} rows={grns} keyFn={(g) => g.id} cardTitleKey="sup"
+        : <OceanTable columns={columns} rows={grns} keyFn={(g) => g.id} cardTitleKey="sup" sortId="goods-receipts"
             onRowClick={(g) => navigate(`/purchasing/grns/${g.id}`)} rowMuted={(g) => g.status === 'void'} emptyMessage={t('purchasing.no_grns')} />}
     </OceanPage>
   );

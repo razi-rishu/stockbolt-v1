@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import type { Column } from '@/ui/table';
+import { statusRank } from '@/hooks/use-list-sort';
 import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { Plus } from 'lucide-react';
 import { StatusBadge } from '@/ui/status-badge';
@@ -59,13 +60,13 @@ export default function DebitNotesPage() {
   const supplierName = (id: string) => suppliers.find(s => s.id === id)?.name ?? `${id.slice(0, 8)}…`;
 
   const columns: Column<DebitNoteRow>[] = [
-    { key: 'no', header: t('returns.dn_number'), render: (dn) => <bdi dir="ltr" className="sb-inv-no">{dn.debit_note_number}</bdi> },
-    { key: 'date', header: t('common.date'), render: (dn) => <bdi dir="ltr">{formatDate(dn.date)}</bdi> },
-    { key: 'sup', header: t('common.supplier'), render: (dn) => <span style={{ fontWeight: 600 }}>{supplierName(dn.supplier_id)}</span> },
-    { key: 'reason', header: t('returns.reason'), render: (dn) => dn.reason ? t(`returns.reason_${dn.reason}`, { defaultValue: dn.reason }) : '—' },
-    { key: 'amt', header: t('returns.total_amount'), align: 'end', render: (dn) => <bdi dir="ltr" className="sb-dash-num">{fmt(dn.total_amount)}</bdi> },
+    { key: 'no', sortValue: (dn) => dn.debit_note_number, header: t('returns.dn_number'), render: (dn) => <bdi dir="ltr" className="sb-inv-no">{dn.debit_note_number}</bdi> },
+    { key: 'date', sortValue: (dn) => dn.date, header: t('common.date'), render: (dn) => <bdi dir="ltr">{formatDate(dn.date)}</bdi> },
+    { key: 'sup', sortValue: (dn) => supplierName(dn.supplier_id), header: t('common.supplier'), render: (dn) => <span style={{ fontWeight: 600 }}>{supplierName(dn.supplier_id)}</span> },
+    { key: 'reason', sortValue: (dn) => (dn.reason ? t(`returns.reason_${dn.reason}`, { defaultValue: dn.reason }) : null), header: t('returns.reason'), render: (dn) => dn.reason ? t(`returns.reason_${dn.reason}`, { defaultValue: dn.reason }) : '—' },
+    { key: 'amt', sortValue: (dn) => Number(dn.total_amount), header: t('returns.total_amount'), align: 'end', render: (dn) => <bdi dir="ltr" className="sb-dash-num">{fmt(dn.total_amount)}</bdi> },
     {
-      key: 'status', header: '',
+      key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (r) => statusRank(r.status), header: '',
       // Z5b — a debit note can be confirmed AND already refunded: two pills.
       render: (dn) => (
         <span className="sb-wh-badges">
@@ -100,7 +101,7 @@ export default function DebitNotesPage() {
     >
       {isLoading
         ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-        : <OceanTable columns={columns} rows={notes} keyFn={(dn) => dn.id} cardTitleKey="sup"
+        : <OceanTable columns={columns} rows={notes} keyFn={(dn) => dn.id} cardTitleKey="sup" sortId="debit-notes"
             onRowClick={(dn) => navigate(`/purchasing/debit-notes/${dn.id}`)} rowMuted={(dn) => dn.status === 'void'} emptyMessage={t('returns.no_debit_notes')} />}
     </OceanPage>
   );

@@ -58,9 +58,9 @@ export default function ProductsListPage() {
   const loading = isLoading || searching;
 
   const columns: Column<ProductRow>[] = [
-    { key: 'sku', header: t('products.sku'), render: (r) => <bdi dir="ltr" className="sb-inv-no">{r.sku}</bdi> },
+    { key: 'sku', sortValue: (r) => r.sku, header: t('products.sku'), render: (r) => <bdi dir="ltr" className="sb-inv-no">{r.sku}</bdi> },
     {
-      key: 'name', header: t('products.name'),
+      key: 'name', sortValue: (r) => r.name, header: t('products.name'),
       render: (r) => (
         <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
           <span style={{ fontWeight: 600 }}>{r.name}</span>
@@ -68,19 +68,19 @@ export default function ProductsListPage() {
         </span>
       ),
     },
-    { key: 'oe', header: t('products.oe_number'), render: (r) => r.oe_number ? <bdi dir="ltr" style={{ fontFamily: 'ui-monospace, monospace', fontSize: 12 }}>{r.oe_number}</bdi> : '—' },
+    { key: 'oe', sortValue: (r) => r.oe_number, header: t('products.oe_number'), render: (r) => r.oe_number ? <bdi dir="ltr" style={{ fontFamily: 'ui-monospace, monospace', fontSize: 12 }}>{r.oe_number}</bdi> : '—' },
     {
-      key: 'quality', header: t('products.quality_tier'),
+      key: 'quality', sortValue: (r) => (r.quality_tier ? t(`products.quality_${r.quality_tier}`) : null), header: t('products.quality_tier'),
       render: (r) => r.quality_tier
         ? <span className={`sb-pill ${QUALITY_TONE[r.quality_tier] ?? 'sb-pill-muted'}`} style={{ marginTop: 0 }}>{t(`products.quality_${r.quality_tier}`)}</span>
         : '—',
     },
     {
-      key: 'price', header: t('products.selling_price'), align: 'end',
+      key: 'price', sortValue: (r) => Number(r.selling_price), header: t('products.selling_price'), align: 'end',
       render: (r) => <bdi dir="ltr" className="sb-dash-num">{Number(r.selling_price).toFixed(2)}</bdi>,
     },
     {
-      key: 'stock', header: t('invOcean.stock'), align: 'end',
+      key: 'stock', sortValue: (r) => ((r as { type?: string }).type === 'service' ? null : stockMap[r.id]?.qty ?? 0), header: t('invOcean.stock'), align: 'end',
       render: (r) => {
         // Services are never stock-tracked (Phase 36) — show a pill, not a qty.
         if ((r as { type?: string }).type === 'service') {
@@ -108,7 +108,7 @@ export default function ProductsListPage() {
       },
     },
     {
-      key: 'status', header: '',
+      key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (r) => (r.is_active ? 0 : 1), header: '',
       render: (r) => <span className={`sb-pill ${r.is_active ? 'sb-pill-good' : 'sb-pill-muted'}`} style={{ marginTop: 0 }}>{r.is_active ? t('common.active') : t('common.inactive')}</span>,
     },
   ];
@@ -141,7 +141,7 @@ export default function ProductsListPage() {
     >
       {loading
         ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-        : <OceanTable columns={columns} rows={rows} keyFn={(r) => r.id} cardTitleKey="name"
+        : <OceanTable columns={columns} rows={rows} keyFn={(r) => r.id} cardTitleKey="name" sortId="products"
             onRowClick={(r) => navigate(`/products/${r.id}`)} rowMuted={(r) => !r.is_active}
             emptyMessage={search ? t('products.no_results') : t('products.empty')} />}
     </OceanPage>

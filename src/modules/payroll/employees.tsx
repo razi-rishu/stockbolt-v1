@@ -27,6 +27,7 @@ import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { ReportFigures } from '@/components/ocean-report';
 import { Pagination, paginate } from '@/ui/pagination';
 import type { Column } from '@/ui/table';
+import { useListSort } from '@/hooks/use-list-sort';
 import { computeGratuity } from './gratuity';
 import { useServiceLabel } from './use-service-label';
 import type { BranchRow, EmployeeRow, SalespersonRow } from '@/data/adapter';
@@ -92,7 +93,6 @@ export default function EmployeesPage() {
   const branchName = (id: string | null) => branches.find(b => b.id === id)?.name ?? '';
 
   const shown = useMemo(() => filterEmployees(employees, filter, gcc), [employees, filter, gcc]);
-  const pageRows = paginate(shown, page, PAGE_SIZE);
   const departments = useMemo(() => [...new Set(employees.map(e => (e.department ?? '').trim()).filter(Boolean))].sort(), [employees]);
   const active = employees.filter(e => e.is_active);
   const monthlyPackage = active.reduce((s, e) => s + totalPackage(e), 0);
@@ -110,31 +110,31 @@ export default function EmployeesPage() {
   }
 
   const columns: Column<EmployeeRow>[] = [
-    { key: 'name', header: t('payOcean.col_name'), render: e => (
+    { key: 'name', sortValue: (e) => e.name, header: t('payOcean.col_name'), render: e => (
       <span className="sb-pay-namecode">
         <span style={{ fontWeight: 600 }}>{e.name}</span>
         {e.code && <bdi dir="ltr" className="sb-acct-code">{e.code}</bdi>}
       </span>
     ) },
-    { key: 'designation', header: t('payOcean.col_designation'), render: e => (
+    { key: 'designation', sortValue: (e) => e.designation, header: t('payOcean.col_designation'), render: e => (
       <span>
         {e.designation ?? '—'}
         {e.department && <span className="sb-fx-name" style={{ display: 'block', fontSize: 12 }}>{e.department}</span>}
       </span>
     ) },
-    ...(branches.length > 0 ? [{ key: 'branch', header: t('emp360.f_branch'), render: (e: EmployeeRow) => branchName(e.branch_id) || '—' }] : []),
+    ...(branches.length > 0 ? [{ key: 'branch', sortValue: (e: EmployeeRow) => branchName(e.branch_id), header: t('emp360.f_branch'), render: (e: EmployeeRow) => branchName(e.branch_id) || '—' }] : []),
     { key: 'roles', header: t('staff.col_roles'), render: e => (
       <span style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap' }}>
         {roleOf(e.id)?.is_active && <span className="sb-pill sb-pill-good">{t('staff.role_sales')}</span>}
         {e.is_purchaser && <span className="sb-pill sb-pill-good">{t('staff.role_purchasing')}</span>}
       </span>
     ) },
-    { key: 'service', header: t('payOcean.col_service'), render: e => service(e.joining_date as string | null) },
+    { key: 'service', sortValue: (e) => e.joining_date as string | null, header: t('payOcean.col_service'), render: e => service(e.joining_date as string | null) },
     ...(canPay ? [
-      { key: 'package', header: t('payOcean.col_package'), align: 'end' as const, render: (e: EmployeeRow) => <bdi dir="ltr" className="sb-dash-num">{fmt(totalPackage(e))}</bdi> },
-      { key: 'gratuity', header: t('payOcean.col_gratuity'), align: 'end' as const, render: (e: EmployeeRow) => <bdi dir="ltr" className="sb-dash-num" style={{ color: 'var(--sb-primary-dark)' }}>{fmt(gratuityOf(e))}</bdi> },
+      { key: 'package', sortValue: (e: EmployeeRow) => totalPackage(e), header: t('payOcean.col_package'), align: 'end' as const, render: (e: EmployeeRow) => <bdi dir="ltr" className="sb-dash-num">{fmt(totalPackage(e))}</bdi> },
+      { key: 'gratuity', sortValue: (e: EmployeeRow) => gratuityOf(e), header: t('payOcean.col_gratuity'), align: 'end' as const, render: (e: EmployeeRow) => <bdi dir="ltr" className="sb-dash-num" style={{ color: 'var(--sb-primary-dark)' }}>{fmt(gratuityOf(e))}</bdi> },
     ] : []),
-    { key: 'status', header: '', render: e => {
+    { key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (e) => (e.is_active ? 0 : 1), header: '', render: e => {
       const ds = e.is_active ? docState(e, gcc) : null;
       return (
         <span style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap' }}>
@@ -155,6 +155,9 @@ export default function EmployeesPage() {
       </button>
     ) }] : []),
   ];
+  // Sort the whole list, then page it â€” page 1 is the top of the sort.
+  const sorted = useListSort('employees', columns, shown, () => setPage(1));
+  const pageRows = paginate(sorted.rows, page, PAGE_SIZE);
 
   return (
     // Ocean Teal (UI v1.1): look only — same employee record and salary
@@ -236,7 +239,7 @@ export default function EmployeesPage() {
         {isLoading
           ? <div className="sb-card sb-empty">{t('common.loading')}</div>
           : <OceanTable
-              columns={columns} rows={pageRows} keyFn={e => e.id} onRowClick={openProfile}
+              columns={columns} rows={pageRows} sort={sorted} keyFn={e => e.id} onRowClick={openProfile}
               rowMuted={e => !e.is_active} emptyMessage={filtered ? t('empDir.no_match') : t('payOcean.emp_empty')} cardTitleKey="name"
             />}
         {shown.length > PAGE_SIZE && <Pagination page={page} pageSize={PAGE_SIZE} total={shown.length} onChange={setPage} />}

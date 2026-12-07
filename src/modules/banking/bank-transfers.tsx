@@ -11,6 +11,7 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { VoidedToggle } from '@/ui/voided-toggle';
 import { useHideVoided, showsInList } from '@/hooks/use-hide-voided';
 import type { Column } from '@/ui/table';
+import { statusRank } from '@/hooks/use-list-sort';
 import { OceanPage, OceanTable } from '@/components/ocean-list';
 import type { BankTransferRow, BankAccountRow } from '@/data/adapter';
 
@@ -53,12 +54,12 @@ export default function BankTransfersPage() {
 
   const columns: Column<BankTransferRow>[] = [
     {
-      key: 'number', header: t('banking.transfer_number'),
+      key: 'number', sortValue: (r) => r.transfer_number, header: t('banking.transfer_number'),
       render: (r) => <bdi dir="ltr" className="sb-inv-no">{r.transfer_number}</bdi>,
     },
-    { key: 'date', header: t('common.date'), render: (r) => <bdi dir="ltr">{formatDate(r.date)}</bdi> },
+    { key: 'date', sortValue: (r) => r.date, header: t('common.date'), render: (r) => <bdi dir="ltr">{formatDate(r.date)}</bdi> },
     {
-      key: 'route', header: `${t('banking.from_account')} → ${t('banking.to_account')}`,
+      key: 'route', sortValue: (r) => accountMap[r.from_account_id] ?? r.from_account_id, header: `${t('banking.from_account')} → ${t('banking.to_account')}`,
       render: (r) => (
         <span className="sb-bt-route">
           <span>{accountMap[r.from_account_id] ?? r.from_account_id}</span>
@@ -68,10 +69,10 @@ export default function BankTransfersPage() {
       ),
     },
     {
-      key: 'amount', header: t('banking.amount'), align: 'end',
+      key: 'amount', sortValue: (r) => Number(r.amount), header: t('banking.amount'), align: 'end',
       render: (r) => <bdi dir="ltr" className="sb-dash-num">{fmt(r.amount)}</bdi>,
     },
-    { key: 'status', header: '', render: (r) => <StatusBadge status={r.status} /> },
+    { key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (r) => statusRank(r.status), header: '', render: (r) => <StatusBadge status={r.status} /> },
   ];
 
   return (
@@ -92,7 +93,7 @@ export default function BankTransfersPage() {
       ) : (
         <OceanTable
           columns={columns}
-          rows={transfers}
+          rows={transfers} sortId="bank-transfers"
           keyFn={(r) => r.id}
           cardTitleKey="number"
           onRowClick={(r) => navigate(`/banking/transfers/${r.id}`)}

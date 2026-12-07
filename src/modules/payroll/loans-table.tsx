@@ -9,6 +9,8 @@ import { Link } from 'react-router-dom';
 import type { EmployeeLoanRow } from '@/data/adapter';
 import { InstalmentModal, VoidLoanModal } from './loan-modals';
 import { fmtMoney } from './loan-helpers';
+import { ariaSort, useListSort, type SortableColumn } from '@/hooks/use-list-sort';
+import { SortHeader } from '@/ui/sort-select';
 
 export function LoansTable({ loans, names, owed, canWrite, showEmployee }: {
   loans: EmployeeLoanRow[]; names?: Record<string, string>; owed: Record<string, number | undefined>;
@@ -18,18 +20,29 @@ export function LoansTable({ loans, names, owed, canWrite, showEmployee }: {
   const [voiding, setVoiding] = useState<EmployeeLoanRow | null>(null);
   const [inst, setInst] = useState<EmployeeLoanRow | null>(null);
   const statusOf = (l: EmployeeLoanRow) => (l.status === 'active' && owed[l.employee_id] === 0 ? 'recovered' : l.status);
+
+  // Sorting (2026-12): click a column header.
+  const sortCols: SortableColumn<EmployeeLoanRow>[] = [
+    { key: 'employee', sortValue: (l) => names?.[l.employee_id] },
+    { key: 'date', sortValue: (l) => l.date },
+    { key: 'kind', sortValue: (l) => t(`payH3.lk_${l.kind}`) },
+    { key: 'amount', sortValue: (l) => Number(l.amount) },
+    { key: 'instalment', sortValue: (l) => Number(l.monthly_installment) },
+    { key: 'status', sortValue: (l) => statusOf(l) },
+  ];
+  const ls = useListSort(showEmployee ? 'loans' : 'employee-loans', sortCols, loans);
   return (
     <>
       <div className="sb-e360-table-wrap">
         <table className="sb-e360-table" data-testid="loans-table">
           <thead><tr>
-            {showEmployee && <th>{t('payOcean.col_employee')}</th>}
-            <th>{t('payH3.date_given')}</th><th>{t('payH3.loan_kind')}</th>
-            <th className="is-num">{t('payH3.amount')}</th><th className="is-num">{t('payH3.monthly_instalment')}</th>
-            <th>{t('emp360.col_status')}</th><th />
+            {showEmployee && <th aria-sort={ariaSort('employee', ls.sort)}><SortHeader colKey="employee" label={t('payOcean.col_employee')} sort={ls.sort} toggle={ls.toggle} /></th>}
+            <th aria-sort={ariaSort('date', ls.sort)}><SortHeader colKey="date" label={t('payH3.date_given')} sort={ls.sort} toggle={ls.toggle} /></th><th aria-sort={ariaSort('kind', ls.sort)}><SortHeader colKey="kind" label={t('payH3.loan_kind')} sort={ls.sort} toggle={ls.toggle} /></th>
+            <th className="is-num" aria-sort={ariaSort('amount', ls.sort)}><SortHeader colKey="amount" label={t('payH3.amount')} sort={ls.sort} toggle={ls.toggle} /></th><th className="is-num" aria-sort={ariaSort('instalment', ls.sort)}><SortHeader colKey="instalment" label={t('payH3.monthly_instalment')} sort={ls.sort} toggle={ls.toggle} /></th>
+            <th aria-sort={ariaSort('status', ls.sort)}><SortHeader colKey="status" label={t('emp360.col_status')} sort={ls.sort} toggle={ls.toggle} /></th><th />
           </tr></thead>
           <tbody>
-            {loans.map((l) => {
+            {ls.rows.map((l) => {
               const st = statusOf(l);
               return (
                 <tr key={l.id} style={{ opacity: l.status === 'void' ? 0.55 : 1 }}>

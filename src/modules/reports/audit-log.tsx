@@ -8,6 +8,8 @@ import { usePeriodPicker } from '@/hooks/use-period-picker';
 import { PeriodPicker } from '@/ui/period-picker';
 import { ReportActions } from '@/ui/report-actions';
 import { OceanPage } from '@/components/ocean-list';
+import { ariaSort, useListSort, type SortableColumn } from '@/hooks/use-list-sort';
+import { SortHeader } from '@/ui/sort-select';
 
 export default function AuditLogPage() {
   const { t } = useTranslation();
@@ -42,6 +44,15 @@ export default function AuditLogPage() {
   }));
   const exportHeaders = [H.time, H.user, H.action, H.entity, H.id];
 
+  // Sorting (2026-12): click a column header.
+  const sortCols: SortableColumn<(typeof rows)[number]>[] = [
+    { key: 'time', sortValue: (r) => r.created_at },
+    { key: 'user', sortValue: (r) => r.user_email },
+    { key: 'action', sortValue: (r) => r.action },
+    { key: 'entity', sortValue: (r) => r.entity_type },
+  ];
+  const ls = useListSort('audit-log', sortCols, rows);
+
   return (
     // Ocean Teal (UI v1.1): look only — same period filter, export / print,
     // rows, drill-down links and change diff.
@@ -64,16 +75,16 @@ export default function AuditLogPage() {
           <table className="sb-dtable">
             <thead>
               <tr>
-                <th>{t('reports.timestamp')}</th>
-                <th>{t('reports.user')}</th>
-                <th>{t('reports.action')}</th>
-                <th>{t('reports.entity')}</th>
+                <th aria-sort={ariaSort('time', ls.sort)}><SortHeader colKey="time" label={t('reports.timestamp')} sort={ls.sort} toggle={ls.toggle} /></th>
+                <th aria-sort={ariaSort('user', ls.sort)}><SortHeader colKey="user" label={t('reports.user')} sort={ls.sort} toggle={ls.toggle} /></th>
+                <th aria-sort={ariaSort('action', ls.sort)}><SortHeader colKey="action" label={t('reports.action')} sort={ls.sort} toggle={ls.toggle} /></th>
+                <th aria-sort={ariaSort('entity', ls.sort)}><SortHeader colKey="entity" label={t('reports.entity')} sort={ls.sort} toggle={ls.toggle} /></th>
                 <th>{t('reports.entity_id')}</th>
                 <th>{t('reports.changes')}</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map(r => (
+              {ls.rows.map(r => (
                 <Fragment key={r.id}>
                   <tr>
                     <td style={{ whiteSpace: 'nowrap' }}><bdi dir="ltr">{new Date(r.created_at).toLocaleString()}</bdi></td>

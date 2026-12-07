@@ -13,6 +13,8 @@ import { StatusBadge } from '@/ui/status-badge';
 import { Plus } from 'lucide-react';
 import '@/styles/stockbolt-ocean-teal.css';
 import { ListFilters } from '@/ui/list-filters';
+import { SortSelect } from '@/ui/sort-select';
+import { statusRank, useListSort, type SortableColumn } from '@/hooks/use-list-sort';
 import { useState } from 'react';
 import type { InvoiceRow, ContactRow } from '@/data/adapter';
 
@@ -104,6 +106,18 @@ export default function InvoicesPage() {
   const allRows = allInvoices as InvoiceRow[];
   const today = new Date().toISOString().slice(0, 10);
   const outstandingOf = (i: InvoiceRow) => Math.max(0, Number(i.total_amount ?? 0) - (appliedMap[i.id] ?? 0));
+
+  // Sorting (2026-12): the list is cards, so the Sort-by menu is the control.
+  const sortColumns: SortableColumn<InvoiceRow>[] = [
+    { key: 'date', header: t('sales.date'), sortValue: (i) => i.date as string },
+    { key: 'no', header: t('sales.invoice_number'), sortValue: (i) => i.invoice_number },
+    { key: 'cust', header: t('sales.customer'), sortValue: (i) => customerMap[i.contact_id] },
+    { key: 'amt', header: t('sales.total_amount'), sortValue: (i) => Number(i.total_amount ?? 0) },
+    { key: 'due', header: t('salesOcean.outstanding'), sortValue: (i) => (i.status === 'confirmed' ? outstandingOf(i) : null) },
+    { key: 'due_date', header: t('sales.due_date'), sortValue: (i) => i.due_date, sortKind: 'date' },
+    { key: 'status', header: t('sales.status'), sortValue: (i) => statusRank(i.status), sortKind: 'rank' },
+  ];
+  const sorted = useListSort('invoices', sortColumns, filtered);
   const totalOutstanding = allRows.filter(i => i.status === 'confirmed').reduce((s, i) => s + outstandingOf(i), 0);
   const totalOverdue = allRows.filter(i => i.status === 'confirmed' && i.due_date && i.due_date < today).reduce((s, i) => s + outstandingOf(i), 0);
   const countConfirmed = allRows.filter(i => i.status === 'confirmed').length;
@@ -173,6 +187,7 @@ export default function InvoicesPage() {
               {!statusFilter && (
                 <VoidedToggle hideVoided={hideVoided} onChange={setHideVoided} count={voidedCount} />
               )}
+              <SortSelect options={sorted.options} sort={sorted.sort} setSort={sorted.setSort} className="ms-auto" />
             </div>
             <div className={`sb-card sb-inv-list ${selectedId ? 'is-narrow' : ''}`}>
               {isLoading ? (
@@ -180,7 +195,7 @@ export default function InvoicesPage() {
               ) : filtered.length === 0 ? (
                 <div className="sb-empty" style={{ textAlign: 'center' }}>{t('sales.invoices_empty')}</div>
               ) : (
-                filtered.map((inv) => {
+                sorted.rows.map((inv) => {
                   const active = inv.id === selectedId;
                   return (
                     <button

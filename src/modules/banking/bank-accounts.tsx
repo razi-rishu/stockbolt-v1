@@ -322,7 +322,7 @@ export default function BankAccountsPage() {
 
   const columns: Column<BankAccountRow>[] = [
     {
-      key: 'name', header: t('banking.col_account_name'),
+      key: 'name', sortValue: (r) => r.name, header: t('banking.col_account_name'),
       render: (r) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
           <AccountIcon kind={r.account_type ?? 'bank'} />
@@ -358,7 +358,7 @@ export default function BankAccountsPage() {
       ),
     },
     {
-      key: 'coa', header: t('banking.col_gl_code'),
+      key: 'coa', sortValue: (r) => (r.coa_account_id ? coaName(r.coa_account_id) : null), header: t('banking.col_gl_code'),
       render: (r) => (
         <bdi dir="ltr" className="sb-acct-code" style={{ fontWeight: 600 }}>
           {r.coa_account_id ? coaName(r.coa_account_id) : '—'}
@@ -366,7 +366,7 @@ export default function BankAccountsPage() {
       ),
     },
     {
-      key: 'opening', header: t('banking.col_opening'), align: 'end', width: '130px',
+      key: 'opening', sortValue: (r) => Number(r.opening_balance ?? 0), header: t('banking.col_opening'), align: 'end', width: '130px',
       render: (r) => (
         <bdi dir="ltr" className="text-ink-secondary" title={t('banking.opening_hint')}>
           {fmt(Number(r.opening_balance ?? 0))}
@@ -374,7 +374,7 @@ export default function BankAccountsPage() {
       ),
     },
     {
-      key: 'balance', header: t('banking.col_current'), align: 'end', width: '140px',
+      key: 'balance', sortValue: (r) => balanceOf(r.id), header: t('banking.col_current'), align: 'end', width: '140px',
       render: (r) => {
         const bal = balanceOf(r.id);
         if (bal === null) {
@@ -391,7 +391,7 @@ export default function BankAccountsPage() {
       },
     },
     {
-      key: 'last', header: t('banking.col_last_txn'), width: '170px',
+      key: 'last', sortValue: (r) => (activity as Record<string, { last_date?: string | null }>)[r.id]?.last_date, header: t('banking.col_last_txn'), width: '170px',
       render: (r) => {
         const a = (activity as Record<string, import('@/data/adapter').BankAccountActivity>)[r.id];
         if (!a?.last_date) return <span className="sb-fx-name">{'—'}</span>;
@@ -408,7 +408,7 @@ export default function BankAccountsPage() {
       },
     },
     {
-      key: 'status', header: t('banking.col_status'), width: '120px',
+      key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (r) => (r.is_active ? 0 : 1), header: t('banking.col_status'), width: '120px',
       render: (r) => (
         <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
           <span className={`sb-pill ${r.is_active ? 'sb-pill-good' : 'sb-pill-muted'}`}>
@@ -517,7 +517,7 @@ export default function BankAccountsPage() {
           : <>
               <OceanTable
                 columns={columns}
-                rows={visible}
+                rows={visible} sortId="bank-accounts"
                 keyFn={(r) => r.id}
                 rowMuted={(r) => !r.is_active}
                 emptyMessage={accounts.length === 0 ? t('banking.empty') : t('banking.empty_filtered')}

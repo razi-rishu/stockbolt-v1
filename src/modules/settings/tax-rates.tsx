@@ -98,10 +98,10 @@ export default function TaxRatesSettingsPage() {
   const activeRates = rates.filter(r => r.is_active);
 
   const columns: Column<TaxRateRow>[] = [
-    { key: 'name', header: t('settingsPages.tax.name'), render: (r) => <span style={{ fontWeight: 600 }}>{r.name}</span> },
-    { key: 'cat', header: t('settingsPages.tax.category'), render: (r) => catLabel(r.tax_type) },
-    { key: 'rate', header: t('settingsPages.tax.rate'), align: 'end', render: (r) => <bdi dir="ltr" className="sb-mono">{Number(r.rate).toFixed(2)}%</bdi> },
-    { key: 'status', header: '', render: (r) => <span className={`sb-pill ${r.is_active ? 'sb-pill-good' : 'sb-pill-muted'}`}>{r.is_active ? t('common.active') : t('common.inactive')}</span> },
+    { key: 'name', sortValue: (r) => r.name, header: t('settingsPages.tax.name'), render: (r) => <span style={{ fontWeight: 600 }}>{r.name}</span> },
+    { key: 'cat', sortValue: (r) => catLabel(r.tax_type), header: t('settingsPages.tax.category'), render: (r) => catLabel(r.tax_type) },
+    { key: 'rate', sortValue: (r) => Number(r.rate), header: t('settingsPages.tax.rate'), align: 'end', render: (r) => <bdi dir="ltr" className="sb-mono">{Number(r.rate).toFixed(2)}%</bdi> },
+    { key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (r) => (r.is_active ? 0 : 1), header: '', render: (r) => <span className={`sb-pill ${r.is_active ? 'sb-pill-good' : 'sb-pill-muted'}`}>{r.is_active ? t('common.active') : t('common.inactive')}</span> },
     {
       key: 'toggle', header: '', align: 'end',
       render: (r) => (
@@ -185,7 +185,7 @@ export default function TaxRatesSettingsPage() {
             <button type="button" className="sb-row-link text-brand-600" onClick={() => seedMut.mutate()}>{t('settingsPages.tax.seed_link')}</button>
           </div>
         ) : (
-          <OceanTable columns={columns} rows={rates} keyFn={(r) => r.id} rowMuted={(r) => !r.is_active} />
+          <OceanTable columns={columns} rows={rates} keyFn={(r) => r.id} sortId="tax-rates" rowMuted={(r) => !r.is_active} />
         )}
       </section>
 

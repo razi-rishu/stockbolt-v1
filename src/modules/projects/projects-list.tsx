@@ -19,6 +19,7 @@ import { useFormInvalidBanner } from '@/hooks/use-form-invalid-banner';
 import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { ReportFigures } from '@/components/ocean-report';
 import type { Column } from '@/ui/table';
+import { statusRank } from '@/hooks/use-list-sort';
 import type { ProjectRow, ProjectStatus } from '@/data/adapter';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 
@@ -174,20 +175,20 @@ export default function ProjectsListPage() {
   const countOf = (st: string) => projects.filter(p => p.status === st).length;
 
   const columns: Column<ProjectRow>[] = [
-    { key: 'name', header: t('projects.name'), render: p => (
+    { key: 'name', sortValue: (p) => p.name, header: t('projects.name'), render: p => (
       <span className="sb-pay-namecode">
         <span style={{ fontWeight: 600 }}>{p.name}</span>
         {p.name_ar && <span dir="rtl" style={{ fontSize: 13, color: 'var(--sb-text-secondary)' }}>{p.name_ar}</span>}
       </span>
     ) },
-    { key: 'customer', header: t('projects.customer'), render: p => contactName(p.contact_id) },
+    { key: 'customer', sortValue: (p) => contactName(p.contact_id), header: t('projects.customer'), render: p => contactName(p.contact_id) },
     // Dates and numbers stay LTR inside RTL text — AGENTS.md section 15.
-    { key: 'dates', header: t('projects.dates'), render: p => (
+    { key: 'dates', sortValue: (p) => p.start_date, header: t('projects.dates'), render: p => (
       <bdi dir="ltr">{p.start_date || '—'}{p.end_date ? ' → ' + p.end_date : ''}</bdi>
     ) },
-    { key: 'rev', header: t('projects.est_revenue'), align: 'end', render: p => <bdi dir="ltr" className="sb-dash-num" style={{ fontWeight: 500 }}>{fmt(Number(p.estimated_revenue ?? 0))}</bdi> },
-    { key: 'cost', header: t('projects.est_cost'), align: 'end', render: p => <bdi dir="ltr" className="sb-dash-num" style={{ fontWeight: 500 }}>{fmt(Number(p.estimated_cost ?? 0))}</bdi> },
-    { key: 'status', header: '', render: p => <StatusBadge status={p.status} /> },
+    { key: 'rev', sortValue: (p) => Number(p.estimated_revenue ?? 0), header: t('projects.est_revenue'), align: 'end', render: p => <bdi dir="ltr" className="sb-dash-num" style={{ fontWeight: 500 }}>{fmt(Number(p.estimated_revenue ?? 0))}</bdi> },
+    { key: 'cost', sortValue: (p) => Number(p.estimated_cost ?? 0), header: t('projects.est_cost'), align: 'end', render: p => <bdi dir="ltr" className="sb-dash-num" style={{ fontWeight: 500 }}>{fmt(Number(p.estimated_cost ?? 0))}</bdi> },
+    { key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (r) => statusRank(r.status), header: '', render: p => <StatusBadge status={p.status} /> },
     { key: 'actions', header: '', width: '96px', align: 'end', render: p => (
       <div className="sb-row-actions">
         <button type="button" className="sb-icon-btn" onClick={(e) => { e.stopPropagation(); openEdit(p); }}
@@ -247,7 +248,7 @@ export default function ProjectsListPage() {
         {isLoading
           ? <div className="sb-card sb-empty">{t('common.loading')}</div>
           : <OceanTable
-              columns={columns} rows={visible} keyFn={p => p.id} onRowClick={openEdit}
+              columns={columns} rows={visible} keyFn={p => p.id} sortId="projects" onRowClick={openEdit}
               rowMuted={p => p.status === 'cancelled'} emptyMessage={t('projects.empty')} cardTitleKey="name"
             />}
       </div>

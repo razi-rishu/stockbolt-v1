@@ -14,6 +14,8 @@
 import { ModuleGear } from '@/components/module-gear';
 import type { ReactNode } from 'react';
 import type { Column } from '@/ui/table';
+import { ariaSort, useListSort, type ListSort } from '@/hooks/use-list-sort';
+import { SortHeader, SortSelect } from '@/ui/sort-select';
 import '@/styles/stockbolt-ocean-teal.css';
 
 export interface OceanPageProps {
@@ -65,6 +67,14 @@ export interface OceanTableProps<T> {
   cardTitleKey?: string;
   /** Many or input-heavy columns: keep cards until there is more room. */
   wide?: boolean;
+  /**
+   * Turns on sorting for columns with `sortValue`, remembered under this list
+   * id. Use it when OceanTable gets the whole list. A page that pages its
+   * rows itself sorts first with `useListSort` and passes `sort` instead.
+   */
+  sortId?: string;
+  /** A `useListSort` result owned by the page (rows already sorted + paged). */
+  sort?: ListSort<T>;
 }
 
 /**
@@ -74,7 +84,12 @@ export interface OceanTableProps<T> {
  * other titled columns become label/value lines; remaining header-less
  * columns (badges, actions) form the foot.
  */
-export function OceanTable<T>({ columns, rows, keyFn, onRowClick, emptyMessage, rowMuted, rowActive, cardTitleKey, wide }: OceanTableProps<T>) {
+export function OceanTable<T>({ columns, rows: inRows, keyFn, onRowClick, emptyMessage, rowMuted, rowActive, cardTitleKey, wide, sortId, sort: outer }: OceanTableProps<T>) {
+  // Always called (hook rules); inert when the page owns the sort or no id.
+  const own = useListSort(outer ? undefined : sortId, columns, inRows);
+  const ls = outer ?? own;
+  const rows = outer ? inRows : own.rows;
+  const sortableKeys = new Set(ls.options.map((o) => o.key));
   if (rows.length === 0) {
     return <div className="sb-card sb-empty">{emptyMessage}</div>;
   }
@@ -92,6 +107,9 @@ export function OceanTable<T>({ columns, rows, keyFn, onRowClick, emptyMessage, 
 
   return (
     <div className={`sb-otable-host ${wide ? 'is-wide' : ''}`}>
+      {ls.options.length > 0 && (
+        <div className="sb-osort"><SortSelect options={ls.options} sort={ls.sort} setSort={ls.setSort} /></div>
+      )}
       {/* Narrow: one card per row. */}
       <ul className="sb-ocards">
         {rows.map((r) => (
@@ -130,7 +148,11 @@ export function OceanTable<T>({ columns, rows, keyFn, onRowClick, emptyMessage, 
           <thead>
             <tr>
               {columns.map((c) => (
-                <th key={c.key} style={{ width: c.width, textAlign: align(c) }}>{c.header}</th>
+                <th key={c.key} style={{ width: c.width, textAlign: align(c) }} aria-sort={ariaSort(c.key, ls.sort)}>
+                  {sortableKeys.has(c.key) && c.header
+                    ? <SortHeader colKey={c.key} label={c.header} sort={ls.sort} toggle={ls.toggle} />
+                    : c.header}
+                </th>
               ))}
             </tr>
           </thead>

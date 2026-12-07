@@ -12,6 +12,7 @@ import { useInventorySettings } from '@/hooks/use-inventory-settings';
 import { usePeriodPicker } from '@/hooks/use-period-picker';
 import { useHideVoided, showsInList } from '@/hooks/use-hide-voided';
 import type { Column } from '@/ui/table';
+import { statusRank } from '@/hooks/use-list-sort';
 import { StatusBadge } from '@/ui/status-badge';
 import { PeriodPicker } from '@/ui/period-picker';
 import { VoidedToggle } from '@/ui/voided-toggle';
@@ -48,14 +49,14 @@ export default function RepacksPage() {
   const warehouse = new Map(warehouses.map((w) => [w.id, w.name]));
 
   const columns: Column<StockRepackRow>[] = [
-    { key: 'no', header: t('repack.number'), render: (r) => <bdi dir="ltr" className="sb-inv-no">{r.repack_number}</bdi> },
+    { key: 'no', sortValue: (r) => r.repack_number, header: t('repack.number'), render: (r) => <bdi dir="ltr" className="sb-inv-no">{r.repack_number}</bdi> },
     {
-      key: 'made', header: t('repack.made'),
+      key: 'made', sortValue: (r) => product.get(r.output_product_id)?.name, header: t('repack.made'),
       render: (r) => <span style={{ fontWeight: 600 }}><bdi dir="ltr">{fmtQty(Number(r.output_quantity))} ×</bdi> {product.get(r.output_product_id)?.name ?? '—'}</span>,
     },
-    { key: 'wh', header: t('inventory.warehouse'), render: (r) => warehouse.get(r.warehouse_id) ?? '—' },
-    { key: 'date', header: t('inventory.date'), render: (r) => <bdi dir="ltr">{formatDate(r.date)}</bdi> },
-    { key: 'status', header: '', render: (r) => <StatusBadge status={r.status} /> },
+    { key: 'wh', sortValue: (r) => warehouse.get(r.warehouse_id), header: t('inventory.warehouse'), render: (r) => warehouse.get(r.warehouse_id) ?? '—' },
+    { key: 'date', sortValue: (r) => r.date, header: t('inventory.date'), render: (r) => <bdi dir="ltr">{formatDate(r.date)}</bdi> },
+    { key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (r) => statusRank(r.status), header: '', render: (r) => <StatusBadge status={r.status} /> },
   ];
 
   return (
@@ -73,7 +74,7 @@ export default function RepacksPage() {
     >
       {isLoading
         ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-        : <OceanTable columns={columns} rows={rows} keyFn={(r) => r.id} cardTitleKey="made"
+        : <OceanTable columns={columns} rows={rows} keyFn={(r) => r.id} cardTitleKey="made" sortId="repacks"
             onRowClick={(r) => navigate(`/inventory/repack/${r.id}`)} rowMuted={(r) => r.status === 'void'} emptyMessage={t('repack.empty')} />}
     </OceanPage>
   );

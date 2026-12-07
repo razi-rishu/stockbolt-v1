@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import type { Column } from '@/ui/table';
+import { statusRank } from '@/hooks/use-list-sort';
 import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { Plus } from 'lucide-react';
 import { StatusBadge } from '@/ui/status-badge';
@@ -67,13 +68,13 @@ export default function VendorPaymentsPage() {
   const reconciledSet = new Set(reconciledIds);
 
   const columns: Column<PaymentWithAlloc>[] = [
-    { key: 'no', header: t('purchasing.vp_number'), render: (p) => <bdi dir="ltr" className="sb-inv-no">{p.payment_number}</bdi> },
-    { key: 'sup', header: t('purchasing.supplier'), render: (p) => <span style={{ fontWeight: 600 }}>{supplierName(p.contact_id)}</span> },
-    { key: 'date', header: t('purchasing.date'), render: (p) => <bdi dir="ltr">{formatDate(p.date as string)}</bdi> },
-    { key: 'amt', header: t('purchasing.amount'), align: 'end', render: (p) => <bdi dir="ltr" className="sb-dash-num">{fmt(Number(p.amount))}</bdi> },
-    { key: 'type', header: t('purchasing.type'), render: (p) => t(`purchasing.${p.classification}`, { defaultValue: p.classification.replace('_', ' ') }) },
+    { key: 'no', sortValue: (p) => p.payment_number, header: t('purchasing.vp_number'), render: (p) => <bdi dir="ltr" className="sb-inv-no">{p.payment_number}</bdi> },
+    { key: 'sup', sortValue: (p) => supplierName(p.contact_id), header: t('purchasing.supplier'), render: (p) => <span style={{ fontWeight: 600 }}>{supplierName(p.contact_id)}</span> },
+    { key: 'date', sortValue: (p) => p.date as string, header: t('purchasing.date'), render: (p) => <bdi dir="ltr">{formatDate(p.date as string)}</bdi> },
+    { key: 'amt', sortValue: (p) => Number(p.amount), header: t('purchasing.amount'), align: 'end', render: (p) => <bdi dir="ltr" className="sb-dash-num">{fmt(Number(p.amount))}</bdi> },
+    { key: 'type', sortValue: (p) => t(`purchasing.${p.classification}`, { defaultValue: p.classification.replace('_', ' ') }), header: t('purchasing.type'), render: (p) => t(`purchasing.${p.classification}`, { defaultValue: p.classification.replace('_', ' ') }) },
     {
-      key: 'status', header: '',
+      key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (r) => statusRank(r.status), header: '',
       render: (p) => {
         const alloc = p.status === 'confirmed' && p.allocation_status ? ALLOC[p.allocation_status] : null;
         return (
@@ -102,7 +103,7 @@ export default function VendorPaymentsPage() {
     >
       {isLoading
         ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-        : <OceanTable columns={columns} rows={payments} keyFn={(p) => p.id} cardTitleKey="sup"
+        : <OceanTable columns={columns} rows={payments} keyFn={(p) => p.id} cardTitleKey="sup" sortId="vendor-payments"
             onRowClick={(p) => navigate(`/purchasing/payments/${p.id}`)} rowMuted={(p) => p.status === 'void'} emptyMessage={t('purchasing.no_vps')} />}
     </OceanPage>
   );

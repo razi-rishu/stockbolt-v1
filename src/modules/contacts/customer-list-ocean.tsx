@@ -23,6 +23,8 @@ import ImportExportButton from '@/modules/settings/import-export/ImportExportBut
 import { Pagination, paginate } from '@/ui/pagination';
 import type { ContactRow } from '@/data/adapter';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
+import { ariaSort, useListSort, type SortableColumn } from '@/hooks/use-list-sort';
+import { SortHeader, SortSelect } from '@/ui/sort-select';
 import '@/styles/stockbolt-ocean-teal.css';
 
 type TermsFilter = 'all' | 'cod' | 'credit';
@@ -52,8 +54,18 @@ export function CustomerListOcean(p: CustomerListOceanProps) {
   const [filter, setFilter] = useState<TermsFilter>('all');
 
   const shown = p.rows.filter(r => filter === 'all' || (filter === 'cod' ? r.payment_terms_days <= 0 : r.payment_terms_days > 0));
-  const paged = paginate(shown, p.page, p.pageSize);
   const supplier = p.side === 'supplier';
+  // Sorting (2026-12): sort everything shown, then page it.
+  const sortCols: SortableColumn<ContactRow>[] = [
+    { key: 'name', header: t('contacts.name'), sortValue: (r) => r.name },
+    ...(arabicOn ? [{ key: 'name_ar', header: t('contacts.name_ar'), sortValue: (r: ContactRow) => r.name_ar }] : []),
+    { key: 'phone', header: t('contacts.phone'), sortValue: (r) => r.phone ?? r.mobile },
+    { key: 'email', header: t('contacts.email'), sortValue: (r) => r.email },
+    { key: 'terms', header: t('contacts.payment_terms'), sortValue: (r) => Number(r.payment_terms_days ?? 0), sortKind: 'number' },
+    { key: 'city', header: t('contacts.city'), sortValue: (r) => r.address_city },
+  ];
+  const ls = useListSort(supplier ? 'suppliers' : 'customers', sortCols, shown, () => p.onPage(1));
+  const paged = paginate(ls.rows, p.page, p.pageSize);
   const L = supplier
     ? { title: 'contacts.suppliers_title', one: 'contacts.supplier', count: 'customerList.count_suppliers', empty: 'customerList.empty_filter_suppliers', base: '/contacts/suppliers' }
     : { title: 'contacts.customers_title', one: 'contacts.customer', count: 'customerList.count', empty: 'customerList.empty_filter', base: '/contacts/customers' };
@@ -114,6 +126,7 @@ export function CustomerListOcean(p: CustomerListOceanProps) {
               {c.label}<span className="sb-chip-count">{c.count}</span>
             </button>
           ))}
+          <SortSelect options={ls.options} sort={ls.sort} setSort={ls.setSort} className="sb-sort-phone ms-auto" />
         </div>
       </div>
 
@@ -161,12 +174,12 @@ export function CustomerListOcean(p: CustomerListOceanProps) {
               <table className="sb-ctable">
                 <thead>
                   <tr>
-                    <th>{t('contacts.name')}</th>
-                    {arabicOn && <th>{t('contacts.name_ar')}</th>}
-                    <th>{t('contacts.phone')}</th>
-                    <th>{t('contacts.email')}</th>
-                    <th>{t('contacts.payment_terms')}</th>
-                    <th>{t('contacts.city')}</th>
+                    <th aria-sort={ariaSort('name', ls.sort)}><SortHeader colKey="name" label={t('contacts.name')} sort={ls.sort} toggle={ls.toggle} /></th>
+                    {arabicOn && <th aria-sort={ariaSort('name_ar', ls.sort)}><SortHeader colKey="name_ar" label={t('contacts.name_ar')} sort={ls.sort} toggle={ls.toggle} /></th>}
+                    <th aria-sort={ariaSort('phone', ls.sort)}><SortHeader colKey="phone" label={t('contacts.phone')} sort={ls.sort} toggle={ls.toggle} /></th>
+                    <th aria-sort={ariaSort('email', ls.sort)}><SortHeader colKey="email" label={t('contacts.email')} sort={ls.sort} toggle={ls.toggle} /></th>
+                    <th aria-sort={ariaSort('terms', ls.sort)}><SortHeader colKey="terms" label={t('contacts.payment_terms')} sort={ls.sort} toggle={ls.toggle} /></th>
+                    <th aria-sort={ariaSort('city', ls.sort)}><SortHeader colKey="city" label={t('contacts.city')} sort={ls.sort} toggle={ls.toggle} /></th>
                     <th aria-label={t('common.edit')} />
                   </tr>
                 </thead>

@@ -8,6 +8,7 @@ import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import { Pagination, paginate } from '@/ui/pagination';
 import type { Column } from '@/ui/table';
+import { statusRank, useListSort } from '@/hooks/use-list-sort';
 import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { Plus } from 'lucide-react';
 import { StatusBadge } from '@/ui/status-badge';
@@ -72,16 +73,14 @@ export default function PaymentsPage() {
   });
   const customerMap = Object.fromEntries(customers.map(c => [c.id, c.name]));
 
-  const paged = paginate(allPayments as PaymentWithAlloc[], page, PAGE_SIZE);
-
   const columns: Column<PaymentWithAlloc>[] = [
-    { key: 'no', header: t('payments.payment_number'), render: (p) => <bdi dir="ltr" className="sb-inv-no">{p.payment_number}</bdi> },
-    { key: 'cust', header: t('sales.customer'), render: (p) => <span style={{ fontWeight: 600 }}>{customerMap[p.contact_id] ?? '—'}</span> },
-    { key: 'date', header: t('payments.date'), render: (p) => <bdi dir="ltr">{formatDate(p.date)}</bdi> },
-    { key: 'class', header: t('payments.classification'), render: (p) => t(`salesOcean.class_${p.classification}`, { defaultValue: p.classification.replace('_', ' ') }) },
-    { key: 'amt', header: t('payments.amount'), align: 'end', render: (p) => <bdi dir="ltr" className="sb-dash-num">{ccyLabel(p.currency)} {fmt(Number(p.amount))}</bdi> },
+    { key: 'no', header: t('payments.payment_number'), sortValue: (p) => p.payment_number, render: (p) => <bdi dir="ltr" className="sb-inv-no">{p.payment_number}</bdi> },
+    { key: 'cust', header: t('sales.customer'), sortValue: (p) => customerMap[p.contact_id], render: (p) => <span style={{ fontWeight: 600 }}>{customerMap[p.contact_id] ?? '—'}</span> },
+    { key: 'date', header: t('payments.date'), sortValue: (p) => p.date, render: (p) => <bdi dir="ltr">{formatDate(p.date)}</bdi> },
+    { key: 'class', header: t('payments.classification'), sortValue: (p) => t(`salesOcean.class_${p.classification}`, { defaultValue: p.classification.replace('_', ' ') }), render: (p) => t(`salesOcean.class_${p.classification}`, { defaultValue: p.classification.replace('_', ' ') }) },
+    { key: 'amt', header: t('payments.amount'), sortValue: (p) => Number(p.amount), align: 'end', render: (p) => <bdi dir="ltr" className="sb-dash-num">{ccyLabel(p.currency)} {fmt(Number(p.amount))}</bdi> },
     {
-      key: 'status', header: '',
+      key: 'status', header: '', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (p) => statusRank(p.status),
       render: (p) => {
         const alloc = p.status === 'confirmed' && p.allocation_status ? ALLOC[p.allocation_status] : null;
         return (
@@ -94,6 +93,9 @@ export default function PaymentsPage() {
       },
     },
   ];
+  // Sort the whole list, then page it — page 1 is the top of the sort.
+  const sorted = useListSort('payments', columns, allPayments as PaymentWithAlloc[], () => setPage(1));
+  const paged = paginate(sorted.rows, page, PAGE_SIZE);
 
   // Ocean Teal (UI v1.1): look only — same receipts, period, voided toggle,
   // pills and pagination as before.
@@ -116,7 +118,7 @@ export default function PaymentsPage() {
         <div className="sb-card sb-empty">{t('common.loading')}</div>
       ) : (
         <>
-          <OceanTable columns={columns} rows={paged} keyFn={(p) => p.id} cardTitleKey="cust"
+          <OceanTable columns={columns} rows={paged} sort={sorted} keyFn={(p) => p.id} cardTitleKey="cust"
             onRowClick={(p) => navigate(`/sales/payments/${p.id}`)} rowMuted={(p) => p.status === 'void'} emptyMessage={t('payments.empty')} />
           {allPayments.length > 0 && <Pagination page={page} pageSize={PAGE_SIZE} total={allPayments.length} onChange={setPage} />}
         </>

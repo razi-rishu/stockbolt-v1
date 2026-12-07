@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import type { Column } from '@/ui/table';
+import { statusRank } from '@/hooks/use-list-sort';
 import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { Plus } from 'lucide-react';
 import { StatusBadge } from '@/ui/status-badge';
@@ -63,14 +64,14 @@ export default function CreditNotesPage() {
   });
 
   const columns: Column<CreditNoteRow>[] = [
-    { key: 'no', header: t('returns.cn_number'), render: (cn) => <bdi dir="ltr" className="sb-inv-no">{cn.credit_note_number}</bdi> },
-    { key: 'cust', header: t('sales.customer'), render: (cn) => <span style={{ fontWeight: 600 }}>{customerMap[cn.contact_id] ?? '—'}</span> },
-    { key: 'date', header: t('common.date'), render: (cn) => <bdi dir="ltr">{formatDate(cn.date)}</bdi> },
+    { key: 'no', header: t('returns.cn_number'), sortValue: (cn) => cn.credit_note_number, render: (cn) => <bdi dir="ltr" className="sb-inv-no">{cn.credit_note_number}</bdi> },
+    { key: 'cust', header: t('sales.customer'), sortValue: (cn) => customerMap[cn.contact_id], render: (cn) => <span style={{ fontWeight: 600 }}>{customerMap[cn.contact_id] ?? '—'}</span> },
+    { key: 'date', header: t('common.date'), sortValue: (cn) => cn.date, render: (cn) => <bdi dir="ltr">{formatDate(cn.date)}</bdi> },
     { key: 'reason', header: t('returns.reason'), render: (cn) => cn.reason ? t(`returns.reason_${cn.reason}`, { defaultValue: cn.reason }) : '—' },
     { key: 'restock', header: t('returns.restock'), render: (cn) => cn.restock ? <span className="sb-pill sb-pill-good" style={{ marginTop: 0 }}>{t('returns.yes')}</span> : <span className="sb-fx-name">{t('returns.no')}</span> },
-    { key: 'amt', header: t('returns.total_amount'), align: 'end', render: (cn) => <bdi dir="ltr" className="sb-dash-num">{fmt(cn.total_amount)}</bdi> },
+    { key: 'amt', header: t('returns.total_amount'), sortValue: (cn) => Number(cn.total_amount), align: 'end', render: (cn) => <bdi dir="ltr" className="sb-dash-num">{fmt(cn.total_amount)}</bdi> },
     {
-      key: 'status', header: '',
+      key: 'status', header: '', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (r) => statusRank(r.status), 
       // Z5b — a credit note can be confirmed AND already refunded: two pills.
       render: (cn) => (
         <span className="sb-wh-badges">
@@ -103,7 +104,7 @@ export default function CreditNotesPage() {
     >
       {isLoading
         ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-        : <OceanTable columns={columns} rows={notes} keyFn={(cn) => cn.id} cardTitleKey="cust"
+        : <OceanTable columns={columns} rows={notes} keyFn={(cn) => cn.id} cardTitleKey="cust" sortId="credit-notes"
             onRowClick={(cn) => navigate(`/sales/credit-notes/${cn.id}`)} rowMuted={(cn) => cn.status === 'void'} emptyMessage={t('returns.no_credit_notes')} />}
     </OceanPage>
   );

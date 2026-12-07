@@ -48,18 +48,18 @@ export default function JournalEntriesPage() {
   const srcLabel = (src: string) => t(`jeOcean.src_${src}`, { defaultValue: src.replace(/_/g, ' ') });
 
   const columns: Column<JeRow>[] = [
-    { key: 'no', header: t('accounting.entry_number'), render: (je) => <bdi dir="ltr" className="sb-inv-no">{je.entry_number}</bdi> },
-    { key: 'date', header: t('accounting.date'), render: (je) => <bdi dir="ltr">{formatDate(je.date)}</bdi> },
-    { key: 'desc', header: t('accounting.description'), render: (je) => <span style={{ fontWeight: 600 }}>{je.description ?? '—'}</span> },
+    { key: 'no', sortValue: (je) => je.entry_number, header: t('accounting.entry_number'), render: (je) => <bdi dir="ltr" className="sb-inv-no">{je.entry_number}</bdi> },
+    { key: 'date', sortValue: (je) => je.date, header: t('accounting.date'), render: (je) => <bdi dir="ltr">{formatDate(je.date)}</bdi> },
+    { key: 'desc', sortValue: (je) => je.description, header: t('accounting.description'), render: (je) => <span style={{ fontWeight: 600 }}>{je.description ?? '—'}</span> },
     {
-      key: 'src', header: t('accounting.source_type'),
+      key: 'src', sortValue: (je) => (je.source_type ? srcLabel(je.source_type) : null), header: t('accounting.source_type'),
       render: (je) => je.source_type
         ? <span className={`sb-pill ${je.source_type === 'manual' ? '' : 'sb-pill-muted'}`} style={{ marginTop: 0 }}>{srcLabel(je.source_type)}</span>
         : '—',
     },
-    { key: 'amt', header: t('accounting.debit'), align: 'end', render: (je) => <bdi dir="ltr" className="sb-dash-num">{fmt(Number(je.total_debit))}</bdi> },
+    { key: 'amt', sortValue: (je) => Number(je.total_debit), header: t('accounting.debit'), align: 'end', render: (je) => <bdi dir="ltr" className="sb-dash-num">{fmt(Number(je.total_debit))}</bdi> },
     {
-      key: 'status', header: '',
+      key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (je) => (je.reversed_by_id ? 1 : 0), header: '',
       render: (je) => je.reversed_by_id
         ? <span className="sb-pill sb-pill-bad" style={{ marginTop: 0 }}>{t('accounting.reversed')}</span>
         : <span className="sb-pill sb-pill-good" style={{ marginTop: 0 }}>{t('accounting.posted')}</span>,
@@ -95,7 +95,7 @@ export default function JournalEntriesPage() {
     >
       {isLoading
         ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-        : <OceanTable columns={columns} rows={filtered} keyFn={(je) => je.id} cardTitleKey="desc"
+        : <OceanTable columns={columns} rows={filtered} keyFn={(je) => je.id} cardTitleKey="desc" sortId="journal-entries"
             onRowClick={(je) => navigate(`/accounting/journal-entries/${je.id}`)} rowMuted={(je) => !!je.reversed_by_id} emptyMessage={emptyMessage} />}
     </OceanPage>
   );

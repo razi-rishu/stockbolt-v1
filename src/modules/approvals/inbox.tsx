@@ -10,6 +10,8 @@ import { useTranslation } from 'react-i18next';
 import { getAdapter } from '@/data/index';
 import type { ApprovalRequestRow } from '@/data/adapter';
 import { OceanPage } from '@/components/ocean-list';
+import { useListSort, type SortableColumn } from '@/hooks/use-list-sort';
+import { SortSelect } from '@/ui/sort-select';
 import { useHasPermission } from '@/hooks/use-permissions';
 import { formatDate } from '@/lib/locale';
 import { moneyLabel } from '@/lib/currency-display';
@@ -30,7 +32,15 @@ export default function ApprovalsInboxPage() {
     queryFn: () => getAdapter().approvals.list(scope, all),
     refetchInterval: 60_000,
   });
-  const rows = q.data ?? [];
+  const loaded = q.data ?? [];
+  // Sorting (2026-12): the inbox is a card list, so a Sort-by menu.
+  const sortCols: SortableColumn<ApprovalRequestRow>[] = [
+    { key: 'date', header: t('common.date'), sortValue: (r) => r.created_at },
+    { key: 'amount', header: t('common.amount'), sortValue: (r) => Number(r.amount_base ?? 0) },
+    { key: 'type', header: t('common.sort_doc_type'), sortValue: (r) => docTypeLabel(t, r.doc_type) },
+  ];
+  const ls = useListSort('approvals-inbox', sortCols, loaded);
+  const rows = ls.rows;
   const statusLabel = (s: ApprovalRequestRow['status']) =>
     s === 'pending' ? t('apprOcean.st_pending') : s === 'approved' ? t('apprOcean.st_approved')
       : s === 'rejected' ? t('apprOcean.st_rejected') : t('apprOcean.st_cancelled');
@@ -54,6 +64,7 @@ export default function ApprovalsInboxPage() {
               {t('apprOcean.show_all')}
             </label>
           )}
+          <SortSelect options={ls.options} sort={ls.sort} setSort={ls.setSort} className="ms-auto" />
         </div>
       }>
       <section className="sb-card sb-team-tree">

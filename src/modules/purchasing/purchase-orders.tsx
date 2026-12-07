@@ -8,6 +8,7 @@ import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import { Pagination, paginate } from '@/ui/pagination';
 import type { Column } from '@/ui/table';
+import { statusRank, useListSort } from '@/hooks/use-list-sort';
 import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { Plus, ArrowRightLeft } from 'lucide-react';
 import { StatusBadge } from '@/ui/status-badge';
@@ -65,14 +66,13 @@ export default function PurchaseOrdersPage() {
     onSettled: () => setConverting(null),
   });
 
-  const paged = paginate(orders, page, PAGE_SIZE);
 
   const columns: Column<PurchaseOrderRow>[] = [
-    { key: 'no', header: t('purchasing.po_number'), render: (po) => <bdi dir="ltr" className="sb-inv-no">{po.po_number}</bdi> },
-    { key: 'sup', header: t('purchasing.supplier'), render: (po) => <span style={{ fontWeight: 600 }}>{supplierName(po.supplier_id)}</span> },
-    { key: 'date', header: t('purchasing.date'), render: (po) => <bdi dir="ltr">{formatDate(po.date as string)}</bdi> },
-    { key: 'amt', header: t('purchasing.total_amount'), align: 'end', render: (po) => <bdi dir="ltr" className="sb-dash-num">{fmt(Number(po.total_amount))}</bdi> },
-    { key: 'status', header: '', render: (po) => <StatusBadge status={po.status} /> },
+    { key: 'no', sortValue: (po) => po.po_number, header: t('purchasing.po_number'), render: (po) => <bdi dir="ltr" className="sb-inv-no">{po.po_number}</bdi> },
+    { key: 'sup', sortValue: (po) => supplierName(po.supplier_id), header: t('purchasing.supplier'), render: (po) => <span style={{ fontWeight: 600 }}>{supplierName(po.supplier_id)}</span> },
+    { key: 'date', sortValue: (po) => po.date as string, header: t('purchasing.date'), render: (po) => <bdi dir="ltr">{formatDate(po.date as string)}</bdi> },
+    { key: 'amt', sortValue: (po) => Number(po.total_amount), header: t('purchasing.total_amount'), align: 'end', render: (po) => <bdi dir="ltr" className="sb-dash-num">{fmt(Number(po.total_amount))}</bdi> },
+    { key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (r) => statusRank(r.status), header: '', render: (po) => <StatusBadge status={po.status} /> },
     {
       key: 'convert', header: '', align: 'end',
       render: (po) => {
@@ -91,6 +91,9 @@ export default function PurchaseOrdersPage() {
       },
     },
   ];
+  // Sort the whole list, then page it — page 1 is the top of the sort.
+  const sorted = useListSort('purchase-orders', columns, orders, () => setPage(1));
+  const paged = paginate(sorted.rows, page, PAGE_SIZE);
 
   // Ocean Teal (UI v1.1): look only — same orders, period, voided toggle,
   // convert-to-bill and pagination as before.
@@ -113,7 +116,7 @@ export default function PurchaseOrdersPage() {
         <div className="sb-card sb-empty">{t('common.loading')}</div>
       ) : (
         <>
-          <OceanTable columns={columns} rows={paged} keyFn={(po) => po.id} cardTitleKey="sup"
+          <OceanTable columns={columns} rows={paged} sort={sorted} keyFn={(po) => po.id} cardTitleKey="sup"
             onRowClick={(po) => navigate(`/purchasing/orders/${po.id}`)} rowMuted={(po) => po.status === 'void'} emptyMessage={t('purchasing.no_pos')} />
           {orders.length > 0 && <Pagination page={page} pageSize={PAGE_SIZE} total={orders.length} onChange={setPage} />}
         </>

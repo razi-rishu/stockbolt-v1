@@ -72,8 +72,8 @@ export default function UnitsOfMeasurePage() {
   });
 
   const columns: Column<UnitRow>[] = [
-    { key: 'code', header: t('settings.units.code'), width: '80px', render: (r) => <bdi dir="ltr" className="sb-wh-code">{r.code}</bdi> },
-    { key: 'name', header: t('settings.units.name'), render: (r) => r.name },
+    { key: 'code', sortValue: (r) => r.code, header: t('settings.units.code'), width: '80px', render: (r) => <bdi dir="ltr" className="sb-wh-code">{r.code}</bdi> },
+    { key: 'name', sortValue: (r) => r.name, header: t('settings.units.name'), render: (r) => r.name },
     ...(arabicOn ? [{ key: 'name_ar', header: t('settings.units.name_ar'), render: (r: UnitRow) => <span dir="rtl">{r.name_ar ?? '—'}</span> }] : []),
     ...(packs_enabled ? [{ key: 'decimals', header: t('packs.decimals_col'), width: '140px', render: (r: UnitRow) => (decimalsOf(r) ? t('packs.decimals_yes') : t('packs.decimals_no')) }] : []),
     {
@@ -100,7 +100,7 @@ export default function UnitsOfMeasurePage() {
     >
       {isLoading
         ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-        : <OceanTable columns={columns} rows={units} keyFn={(r) => r.id} cardTitleKey="name" emptyMessage={t('settings.units.empty')} />
+        : <OceanTable columns={columns} rows={units} keyFn={(r) => r.id} sortId="units" cardTitleKey="name" emptyMessage={t('settings.units.empty')} />
       }
 
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? t('settings.units.edit') : t('settings.units.add')}>

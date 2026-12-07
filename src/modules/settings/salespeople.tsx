@@ -139,7 +139,7 @@ export default function SalespeoplePage() {
 
   const columns: Column<SalespersonRow>[] = [
     {
-      key: 'name', header: t('settingsPages.sales.name'),
+      key: 'name', sortValue: (r) => r.name, header: t('settingsPages.sales.name'),
       render: (r) => (
         <span>
           <span style={{ fontWeight: 600 }}>{r.name}</span>
@@ -147,10 +147,10 @@ export default function SalespeoplePage() {
         </span>
       ),
     },
-    { key: 'email', header: t('settingsPages.sales.email'), render: (r) => r.email ?? '—' },
-    { key: 'phone', header: t('settingsPages.sales.phone'), render: (r) => r.phone ? <bdi dir="ltr">{r.phone}</bdi> : '—' },
-    { key: 'pct', header: t('settingsPages.sales.commission'), align: 'end', render: (r) => <bdi dir="ltr" className="sb-mono">{fmt(Number(r.commission_pct))}</bdi> },
-    { key: 'status', header: '', render: (r) => <span className={`sb-pill ${r.is_active ? 'sb-pill-good' : 'sb-pill-muted'}`}>{r.is_active ? t('common.active') : t('common.inactive')}</span> },
+    { key: 'email', sortValue: (r) => r.email, header: t('settingsPages.sales.email'), render: (r) => r.email ?? '—' },
+    { key: 'phone', sortValue: (r) => r.phone, header: t('settingsPages.sales.phone'), render: (r) => r.phone ? <bdi dir="ltr">{r.phone}</bdi> : '—' },
+    { key: 'pct', sortValue: (r) => Number(r.commission_pct), header: t('settingsPages.sales.commission'), align: 'end', render: (r) => <bdi dir="ltr" className="sb-mono">{fmt(Number(r.commission_pct))}</bdi> },
+    { key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (r) => (r.is_active ? 0 : 1), header: '', render: (r) => <span className={`sb-pill ${r.is_active ? 'sb-pill-good' : 'sb-pill-muted'}`}>{r.is_active ? t('common.active') : t('common.inactive')}</span> },
     {
       key: 'actions', header: '', align: 'end',
       render: (r) => (
@@ -228,7 +228,7 @@ export default function SalespeoplePage() {
       {/* List */}
       {isLoading
         ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-        : <OceanTable columns={columns} rows={rows} keyFn={(r) => r.id} rowMuted={(r) => !r.is_active} emptyMessage={t('settingsPages.sales.empty')} />}
+        : <OceanTable columns={columns} rows={rows} keyFn={(r) => r.id} sortId="salespeople" rowMuted={(r) => !r.is_active} emptyMessage={t('settingsPages.sales.empty')} />}
 
       <StaffQuickCreate open={qcOpen} role="sales" onClose={() => setQcOpen(false)} onPicked={() => setQcOpen(false)} />
     </OceanPage>

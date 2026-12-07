@@ -46,19 +46,19 @@ function Inbox() {
   });
 
   const columns: Column<SupportInboxRow>[] = [
-    { key: 'no', header: t('support.col_ticket'), render: (x) => (
+    { key: 'no', sortValue: (x) => x.ticket_number, header: t('support.col_ticket'), render: (x) => (
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
         {x.unread && <UnreadDot label={t('support.unread_message')} />}
         <bdi dir="ltr" className="sb-acct-code">{x.ticket_number}</bdi>
       </span>) },
-    { key: 'subject', header: t('support.col_subject'), render: (x) => <span style={{ fontWeight: x.unread ? 700 : 500 }}>{x.subject}</span> },
-    { key: 'company', header: t('support.col_company'), render: (x) => (
+    { key: 'subject', sortValue: (x) => x.subject, header: t('support.col_subject'), render: (x) => <span style={{ fontWeight: x.unread ? 700 : 500 }}>{x.subject}</span> },
+    { key: 'company', sortValue: (x) => x.company_name, header: t('support.col_company'), render: (x) => (
       <span><span>{x.company_name}</span>
         <span className="sb-fx-name" style={{ display: 'block', fontSize: 12 }}><bdi dir="ltr">{x.requester_email ?? ''}</bdi></span></span>) },
-    { key: 'category', header: t('support.col_category'), render: (x) => t(`support.cat_${x.category}`) },
-    { key: 'priority', header: t('support.col_priority'), render: (x) => t(`support.priority_${x.priority}`) },
-    { key: 'status', header: t('support.col_status'), render: (x) => <StatusPill status={x.status} /> },
-    { key: 'updated', header: t('support.col_updated'), render: (x) => <bdi dir="ltr">{fmtDateTime(x.updated_at, i18n.language)}</bdi> },
+    { key: 'category', sortValue: (x) => t(`support.cat_${x.category}`), header: t('support.col_category'), render: (x) => t(`support.cat_${x.category}`) },
+    { key: 'priority', sortValue: (x) => ({ urgent: 0, high: 1, normal: 2, low: 3 } as Record<string, number>)[x.priority] ?? 4, header: t('support.col_priority'), render: (x) => t(`support.priority_${x.priority}`) },
+    { key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (x) => x.status, header: t('support.col_status'), render: (x) => <StatusPill status={x.status} /> },
+    { key: 'updated', sortValue: (x) => x.updated_at, header: t('support.col_updated'), render: (x) => <bdi dir="ltr">{fmtDateTime(x.updated_at, i18n.language)}</bdi> },
   ];
   const sel = (value: string, set: (v: string) => void, all: string, opts: { v: string; l: string }[], label: string) => (
     <select className="sb-pc-select" style={{ width: 'auto' }} aria-label={label} value={value} onChange={(e) => { set(e.target.value); setPage(0); }}>
@@ -88,7 +88,7 @@ function Inbox() {
     >
       {isLoading
         ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-        : <OceanTable columns={columns} rows={rows} keyFn={(x) => x.id} onRowClick={(x) => navigate(`/support/tickets/${x.id}`)}
+        : <OceanTable columns={columns} rows={rows} keyFn={(x) => x.id} sortId="support-inbox" onRowClick={(x) => navigate(`/support/tickets/${x.id}`)}
             emptyMessage={t('support.inbox_empty')} cardTitleKey="subject" />}
       <div className="flex justify-end gap-2" style={{ marginTop: 12 }}>
         <button type="button" className="sb-secondary-btn" disabled={page === 0} onClick={() => setPage(page - 1)}>{t('support.prev_page')}</button>

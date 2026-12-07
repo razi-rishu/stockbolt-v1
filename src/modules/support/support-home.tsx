@@ -36,16 +36,16 @@ export default function SupportHomePage() {
     !!x.last_operator_message_at && x.last_operator_message_at > x.user_last_read_at;
 
   const columns: Column<SupportTicketRow>[] = [
-    { key: 'no', header: t('support.col_ticket'), render: (x) => (
+    { key: 'no', sortValue: (x) => x.ticket_number, header: t('support.col_ticket'), render: (x) => (
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
         {unread(x) && <UnreadDot label={t('support.unread_reply')} />}
         <bdi dir="ltr" className="sb-acct-code">{x.ticket_number}</bdi>
       </span>
     ) },
-    { key: 'subject', header: t('support.col_subject'), render: (x) => <span style={{ fontWeight: unread(x) ? 700 : 500 }}>{x.subject}</span> },
-    { key: 'category', header: t('support.col_category'), render: (x) => t(`support.cat_${x.category}`) },
-    { key: 'status', header: t('support.col_status'), render: (x) => <StatusPill status={x.status} /> },
-    { key: 'updated', header: t('support.col_updated'), render: (x) => <bdi dir="ltr">{fmtDateTime(x.updated_at, i18n.language)}</bdi> },
+    { key: 'subject', sortValue: (x) => x.subject, header: t('support.col_subject'), render: (x) => <span style={{ fontWeight: unread(x) ? 700 : 500 }}>{x.subject}</span> },
+    { key: 'category', sortValue: (x) => t(`support.cat_${x.category}`), header: t('support.col_category'), render: (x) => t(`support.cat_${x.category}`) },
+    { key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (x) => x.status, header: t('support.col_status'), render: (x) => <StatusPill status={x.status} /> },
+    { key: 'updated', sortValue: (x) => x.updated_at, header: t('support.col_updated'), render: (x) => <bdi dir="ltr">{fmtDateTime(x.updated_at, i18n.language)}</bdi> },
   ];
 
   return (
@@ -86,7 +86,7 @@ export default function SupportHomePage() {
       <h2 className="sb-doc-card-title" style={{ margin: '20px 0 10px' }}>{t('support.my_requests')}</h2>
       {isLoading
         ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-        : <OceanTable columns={columns} rows={mine} keyFn={(x) => x.id} onRowClick={(x) => navigate(`/support/tickets/${x.id}`)}
+        : <OceanTable columns={columns} rows={mine} keyFn={(x) => x.id} sortId="support-tickets" onRowClick={(x) => navigate(`/support/tickets/${x.id}`)}
             emptyMessage={t('support.no_requests')} cardTitleKey="subject" />}
     </OceanPage>
   );
