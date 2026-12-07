@@ -1,54 +1,20 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import { useNavigate } from 'react-router-dom';
 import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import { useProjectsEnabled } from '@/hooks/use-company-currency';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { Button } from '@/ui/button';
-import { Input } from '@/ui/input';
-import { Select } from '@/ui/select';
-import { Textarea } from '@/ui/textarea';
-import { Modal } from '@/ui/modal';
 import { StatusBadge } from '@/ui/status-badge';
-import { FormErrorBanner } from '@/ui/form-error-banner';
-import { useFormInvalidBanner } from '@/hooks/use-form-invalid-banner';
 import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { ReportFigures } from '@/components/ocean-report';
 import type { Column } from '@/ui/table';
 import { statusRank } from '@/hooks/use-list-sort';
-import type { ProjectRow, ProjectStatus } from '@/data/adapter';
-import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
+import type { ProjectProfitabilityRow, ProjectRow } from '@/data/adapter';
+import { ProjectFormModal, PROJECT_STATUSES as STATUSES, PROJECT_STATUS_LABEL as STATUS_LABEL } from './project-form-modal';
 
-const STATUSES: ProjectStatus[] = ['planned', 'active', 'completed', 'cancelled'];
-// Spelled out (not built from a prefix) so every key is a literal the
-// translation-key test can find.
-const STATUS_LABEL: Record<ProjectStatus, string> = {
-  planned: 'projects.status_planned', active: 'projects.status_active',
-  completed: 'projects.status_completed', cancelled: 'projects.status_cancelled',
-};
 const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-const schema = z.object({
-  name:              z.string().min(1, 'Required'),
-  name_ar:           z.string(),
-  contact_id:        z.string(),
-  status:            z.enum(['planned', 'active', 'completed', 'cancelled']),
-  estimated_revenue: z.coerce.number().min(0),
-  estimated_cost:    z.coerce.number().min(0),
-  start_date:        z.string(),
-  end_date:          z.string(),
-  notes:             z.string(),
-});
-type FormValues = z.infer<typeof schema>;
-
-const EMPTY: FormValues = {
-  name: '', name_ar: '', contact_id: '', status: 'planned',
-  estimated_revenue: 0, estimated_cost: 0, start_date: '', end_date: '', notes: '',
-};
 
 /**
  * Projects / Jobs — list and CRUD (phase104 Stage 3).
@@ -62,10 +28,14 @@ const EMPTY: FormValues = {
  * costing never sees the module. The nav entry is gated on the same flag; this
  * second check matters because a bookmarked or hand-typed URL would otherwise
  * reach the page with the module switched off.
+ *
+ * 2026-12: a row opens the project page (/projects/:id); the pencil still
+ * edits in place. Actual revenue / cost / margin columns come from the same
+ * ledger RPC as the Project profitability report — read, never stored.
  */
 export default function ProjectsListPage() {
   const { t } = useTranslation();
-  const arabicOn = useArabicEnabled();   // India companies: English only
+  const navigate = useNavigate();
   const { company_id } = useAuthStore();
   const projectsEnabled = useProjectsEnabled();
   const qc = useQueryClient();
@@ -87,11 +57,14 @@ export default function ProjectsListPage() {
     enabled: !!company_id && projectsEnabled,
   });
 
-  const { onInvalid, bannerMessage, clearBanner } = useFormInvalidBanner('projects');
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<FormValues>({
-    resolver: zodResolver(schema) as never,
-    defaultValues: EMPTY,
+  // Lifetime actuals per project, from the ledger (phase108 RPC). Same query
+  // key as the report on all-time, so the two share one cache entry.
+  const { data: actualRows = [] } = useQuery<ProjectProfitabilityRow[]>({
+    queryKey: ['report_project_profitability', company_id, null, null],
+    queryFn: () => getAdapter().reports.projectProfitability(company_id!, null, null),
+    enabled: !!company_id && projectsEnabled,
   });
+  const actual = useMemo(() => new Map(actualRows.map(r => [r.project_id, r])), [actualRows]);
 
   const visible = useMemo(
     () => (statusFilter ? projects.filter(p => p.status === statusFilter) : projects),
@@ -103,55 +76,8 @@ export default function ProjectsListPage() {
     return (id: string | null) => (id ? m.get(id) ?? '—' : '—');
   }, [customers]);
 
-  function openAdd() {
-    setEditing(null);
-    reset(EMPTY);
-    setOpen(true);
-  }
-
-  function openEdit(row: ProjectRow) {
-    setEditing(row);
-    reset({
-      name: row.name,
-      name_ar: row.name_ar ?? '',
-      contact_id: row.contact_id ?? '',
-      status: row.status,
-      estimated_revenue: Number(row.estimated_revenue ?? 0),
-      estimated_cost: Number(row.estimated_cost ?? 0),
-      start_date: row.start_date ?? '',
-      end_date: row.end_date ?? '',
-      notes: row.notes ?? '',
-    });
-    setOpen(true);
-  }
-
-  const saveMutation = useMutation({
-    mutationFn: async (values: FormValues) => {
-      // Empty strings are neither dates nor uuids — send NULL, or Postgres
-      // rejects '' for a date column and for the contact foreign key.
-      const base = {
-        name: values.name,
-        name_ar: values.name_ar || null,
-        contact_id: values.contact_id || null,
-        status: values.status,
-        estimated_revenue: values.estimated_revenue,
-        estimated_cost: values.estimated_cost,
-        start_date: values.start_date || null,
-        end_date: values.end_date || null,
-        notes: values.notes || null,
-      };
-      if (editing) {
-        await getAdapter().projects.update(editing.id, base);
-      } else {
-        // company_id is a UUID, never a name — AGENTS.md Rule 4.
-        await getAdapter().projects.create({ ...base, company_id: company_id!, created_by: null });
-      }
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['projects', company_id] });
-      setOpen(false);
-    },
-  });
+  function openAdd() { setEditing(null); setOpen(true); }
+  function openEdit(row: ProjectRow) { setEditing(row); setOpen(true); }
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => getAdapter().projects.remove(id),
@@ -186,8 +112,22 @@ export default function ProjectsListPage() {
     { key: 'dates', sortValue: (p) => p.start_date, header: t('projects.dates'), render: p => (
       <bdi dir="ltr">{p.start_date || '—'}{p.end_date ? ' → ' + p.end_date : ''}</bdi>
     ) },
-    { key: 'rev', sortValue: (p) => Number(p.estimated_revenue ?? 0), header: t('projects.est_revenue'), align: 'end', render: p => <bdi dir="ltr" className="sb-dash-num" style={{ fontWeight: 500 }}>{fmt(Number(p.estimated_revenue ?? 0))}</bdi> },
-    { key: 'cost', sortValue: (p) => Number(p.estimated_cost ?? 0), header: t('projects.est_cost'), align: 'end', render: p => <bdi dir="ltr" className="sb-dash-num" style={{ fontWeight: 500 }}>{fmt(Number(p.estimated_cost ?? 0))}</bdi> },
+    { key: 'rev', sortValue: (p) => Number(actual.get(p.id)?.revenue ?? 0), header: t('projects.revenue'), align: 'end', render: p => (
+      <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+        <bdi dir="ltr" className="sb-dash-num">{fmt(Number(actual.get(p.id)?.revenue ?? 0))}</bdi>
+        <span className="sb-fx-name" style={{ fontSize: 12 }}>{t('projPage.of_est')} <bdi dir="ltr">{fmt(Number(p.estimated_revenue ?? 0))}</bdi></span>
+      </span>
+    ) },
+    { key: 'cost', sortValue: (p) => Number(actual.get(p.id)?.cost ?? 0), header: t('projects.cost'), align: 'end', render: p => (
+      <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+        <bdi dir="ltr" className="sb-dash-num">{fmt(Number(actual.get(p.id)?.cost ?? 0))}</bdi>
+        <span className="sb-fx-name" style={{ fontSize: 12 }}>{t('projPage.of_est')} <bdi dir="ltr">{fmt(Number(p.estimated_cost ?? 0))}</bdi></span>
+      </span>
+    ) },
+    { key: 'margin', sortValue: (p) => Number(actual.get(p.id)?.margin ?? 0), header: t('projects.margin'), align: 'end', render: p => {
+      const m = Number(actual.get(p.id)?.margin ?? 0);
+      return <bdi dir="ltr" className="sb-dash-num" style={{ color: m < 0 ? 'var(--sb-danger)' : undefined }}>{fmt(m)}</bdi>;
+    } },
     { key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (r) => statusRank(r.status), header: '', render: p => <StatusBadge status={p.status} /> },
     { key: 'actions', header: '', width: '96px', align: 'end', render: p => (
       <div className="sb-row-actions">
@@ -248,78 +188,12 @@ export default function ProjectsListPage() {
         {isLoading
           ? <div className="sb-card sb-empty">{t('common.loading')}</div>
           : <OceanTable
-              columns={columns} rows={visible} keyFn={p => p.id} sortId="projects" onRowClick={openEdit}
+              columns={columns} rows={visible} keyFn={p => p.id} sortId="projects" onRowClick={(p) => navigate(`/projects/${p.id}`)}
               rowMuted={p => p.status === 'cancelled'} emptyMessage={t('projects.empty')} cardTitleKey="name"
             />}
       </div>
 
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
-        title={editing ? t('projects.edit') : t('projects.add')}
-      >
-        <form
-          onSubmit={handleSubmit((v) => { clearBanner(); return saveMutation.mutateAsync(v); }, onInvalid)}
-          className="sb-ocean sb-modal-form flex flex-col gap-4"
-        >
-          <FormErrorBanner message={bannerMessage} onDismiss={clearBanner} />
-          <Input label={t('projects.name')} required error={errors.name?.message ? t('projOcean.required') : undefined} {...register('name')} />
-          {arabicOn && (
-          <Input label={t('projects.name_ar')} dir="rtl" {...register('name_ar')} />
-          )}
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Select
-              label={t('projects.customer')}
-              options={[
-                { value: '', label: t('projects.no_customer') },
-                ...customers.map(c => ({ value: c.id, label: c.name })),
-              ]}
-              {...register('contact_id')}
-            />
-            <Select
-              label={t('projects.status')}
-              options={STATUSES.map(s => ({ value: s, label: t(STATUS_LABEL[s]) }))}
-              {...register('status')}
-            />
-          </div>
-
-          {/* The budget, and the only stored numbers on a project. Actuals are
-              never stored — they are read back from the ledger. */}
-          <div className="grid grid-cols-2 gap-4">
-            <Input
-              label={t('projects.est_revenue')}
-              type="number" step="0.01" dir="ltr"
-              error={errors.estimated_revenue?.message}
-              {...register('estimated_revenue')}
-            />
-            <Input
-              label={t('projects.est_cost')}
-              type="number" step="0.01" dir="ltr"
-              error={errors.estimated_cost?.message}
-              {...register('estimated_cost')}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <Input label={t('projects.start_date')} type="date" {...register('start_date')} />
-            <Input label={t('projects.end_date')} type="date" {...register('end_date')} />
-          </div>
-
-          <Textarea label={t('projects.notes')} rows={2} {...register('notes')} />
-
-          {saveMutation.error && (
-            <p className="sb-alert sb-alert-danger" role="alert">{String(saveMutation.error)}</p>
-          )}
-
-          <div className="flex justify-end gap-3 pt-2">
-            <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" loading={isSubmitting}>{t('common.save')}</Button>
-          </div>
-        </form>
-      </Modal>
+      <ProjectFormModal open={open} onClose={() => setOpen(false)} editing={editing} customers={customers} />
     </OceanPage>
   );
 }

@@ -27,7 +27,7 @@ import { useApprovalGate, useDocApproval } from '@/components/approvals/use-appr
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ccy as ccyLabel } from '@/lib/currency-display';
 import { useDocumentPayments } from '@/hooks/use-document-payments';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getAdapter } from '@/data/index';
@@ -144,7 +144,9 @@ export default function ExpenseEditorPage() {
   const [date, setDate]           = useState(today);
   const [paidFromId, setPaidFromId] = useState('');
   const [supplierId, setSupplierId] = useState('');
-  const [projectId, setProjectId]   = useState('');
+  // 2026-12 — the project page's "New expense" button opens ?project=<id>.
+  const [preselectParams] = useSearchParams();
+  const [projectId, setProjectId]   = useState(() => (isNew ? preselectParams.get('project') ?? '' : ''));
   const [reference, setReference] = useState('');
   const [description, setDescription] = useState('');
   const [voidReason, setVoidReason] = useState('');

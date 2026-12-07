@@ -238,7 +238,11 @@ export default function VendorBillEditorPage() {
   const [preselectParams] = useSearchParams();
   useEffect(() => {
     const pre = preselectParams.get('contact');
-    if (!isNew || !pre) return;
+    // 2026-12 — the project page's "New bill" button tags the bill too.
+    const preProject = preselectParams.get('project');
+    if (!isNew) return;
+    if (preProject) setHeader(h => h.project_id ? h : { ...h, project_id: preProject });
+    if (!pre) return;
     setHeader(h => h.supplier_id ? h : { ...h, supplier_id: pre });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

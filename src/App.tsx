@@ -79,6 +79,7 @@ const ImportExportPage    = lazy(() => import('@/modules/settings/import-export'
 const DeveloperSettingsPage = lazy(() => import('@/modules/settings/developer'));
 const CategoriesPage     = lazy(() => import('@/modules/catalog/categories'));
 const ProjectsListPage   = lazy(() => import('@/modules/projects/projects-list'));
+const ProjectDetailPage  = lazy(() => import('@/modules/projects/project-detail'));
 const ProjectProfitPage  = lazy(() => import('@/modules/reports/project-profitability'));
 const BrandsPage         = lazy(() => import('@/modules/catalog/brands'));
 const VehicleMakesPage   = lazy(() => import('@/modules/catalog/vehicle-makes'));
@@ -393,6 +394,7 @@ function AppRoutes() {
               {/* phase104 Stage 3 — the page itself re-checks projects_enabled,
                   so a hand-typed URL cannot reach it with the module off. */}
               <Route path="/projects"                 element={<ProjectsListPage />} />
+              <Route path="/projects/:id"             element={<ProjectDetailPage />} />
               <Route path="/reports/project-profitability" element={<ProjectProfitPage />} />
               <Route path="/products/categories"      element={<CategoriesPage />} />
               <Route path="/products/brands"          element={<BrandsPage />} />

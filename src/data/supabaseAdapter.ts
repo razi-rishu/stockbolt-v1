@@ -24,7 +24,7 @@ import type {
   CoaRow, CoaInsert, TaxRateInsert, PaymentMethodInsert, UnitInsert,
   WarehouseInsert, BankAccountInsert, CompanyUpdate, OnboardingRpcInput,
   CategoryRow, CategoryInsert,
-  ProjectRow, ProjectInsert, ProjectUpdate, ProjectProfitabilityRow, CategoryUpdate,
+  ProjectRow, ProjectDocumentRow, ProjectInsert, ProjectUpdate, ProjectProfitabilityRow, CategoryUpdate,
   BrandRow, BrandInsert, BrandUpdate,
   WarehouseRow, UnitRow,
   VehicleMakeRow, VehicleMakeInsert, VehicleModelRow, VehicleModelInsert,
@@ -1154,6 +1154,37 @@ export function createSupabaseAdapter(
           .select('*').eq('id', id).maybeSingle();
         assertNoError(error, 'projects.getById');
         return (data ?? null) as ProjectRow | null;
+      },
+      // The four tables that carry project_id (phase104). Each read uses the
+      // partial project_id index; the explicit company_id states the intent
+      // (RLS enforces it). Totals here are for display only — the project's
+      // revenue and cost come from the ledger.
+      async listDocuments(company_id, project_id): Promise<ProjectDocumentRow[]> {
+        const sel = (table: string, cols: string) => (client as any).from(table).select(cols)
+          .eq('company_id', company_id).eq('project_id', project_id);
+        const [q, inv, bill, exp] = await Promise.all([
+          sel('sales_quotes', 'id, quote_number, date, contact_id, status, currency, total_amount'),
+          sel('invoices', 'id, invoice_number, date, contact_id, status, currency, total_amount'),
+          sel('vendor_bills', 'id, bill_number, date, supplier_id, status, currency, total_amount'),
+          sel('expenses', 'id, expense_number, date, supplier_id, status, total_amount'),
+        ]);
+        assertNoError(q.error, 'projects.listDocuments.quotes');
+        assertNoError(inv.error, 'projects.listDocuments.invoices');
+        assertNoError(bill.error, 'projects.listDocuments.bills');
+        assertNoError(exp.error, 'projects.listDocuments.expenses');
+        type Raw = Record<string, unknown>;
+        const map = (rows: Raw[] | null, kind: ProjectDocumentRow['kind'], numKey: string, contactKey: string) =>
+          (rows ?? []).map((r): ProjectDocumentRow => ({
+            kind, id: r.id as string, number: (r[numKey] as string) ?? '', date: r.date as string,
+            contact_id: (r[contactKey] as string | null) ?? null, status: r.status as string,
+            currency: (r.currency as string | undefined) ?? null, total_amount: Number(r.total_amount ?? 0),
+          }));
+        return [
+          ...map(q.data, 'quote', 'quote_number', 'contact_id'),
+          ...map(inv.data, 'invoice', 'invoice_number', 'contact_id'),
+          ...map(bill.data, 'vendor_bill', 'bill_number', 'supplier_id'),
+          ...map(exp.data, 'expense', 'expense_number', 'supplier_id'),
+        ].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
       },
       async create(row: ProjectInsert): Promise<ProjectRow> {
         const { data, error } = await (client as any).from('projects')

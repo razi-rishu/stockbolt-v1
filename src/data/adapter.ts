@@ -443,9 +443,30 @@ export interface ProjectProfitabilityRow {
   gl_rows:           number;
 }
 
+/**
+ * A document tagged to a project, in one shape for the project page (2026-12).
+ * Read straight from the four document tables — a LIST of what was tagged,
+ * not money: the project's revenue and cost still come from the ledger
+ * (get_project_profitability), never from summing these totals.
+ */
+export type ProjectDocKind = 'quote' | 'invoice' | 'vendor_bill' | 'expense';
+export interface ProjectDocumentRow {
+  kind:         ProjectDocKind;
+  id:           string;
+  number:       string;
+  date:         string;
+  /** Customer for quotes / invoices, supplier for bills / expenses. */
+  contact_id:   string | null;
+  status:       string;
+  currency:     string | null;
+  total_amount: number;
+}
+
 export interface ProjectsAPI {
   list(company_id: string): Promise<ProjectRow[]>;
   getById(id: string): Promise<ProjectRow | null>;
+  /** Quotes, invoices, vendor bills and expenses tagged to the project. */
+  listDocuments(company_id: string, project_id: string): Promise<ProjectDocumentRow[]>;
   create(row: ProjectInsert): Promise<ProjectRow>;
   update(id: string, row: ProjectUpdate): Promise<void>;
   /**

@@ -51,6 +51,7 @@ export function createSelfHostedAdapter(): DataAdapter {
     projects: {
       list:    () => notImplemented('projects.list'),
       getById: () => notImplemented('projects.getById'),
+      listDocuments: () => notImplemented('projects.listDocuments'),
       create:  () => notImplemented('projects.create'),
       update:  () => notImplemented('projects.update'),
       remove:  () => notImplemented('projects.remove'),
