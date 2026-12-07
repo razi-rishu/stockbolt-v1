@@ -149,6 +149,7 @@ const PurchasingExpenseEditorPage = lazy(() => import('@/modules/purchasing/expe
 
 // Payroll P1 (owner override 2026-06-13)
 const EmployeesPage        = lazy(() => import('@/modules/payroll/employees'));
+const HrOverviewPage       = lazy(() => import('@/modules/payroll/hr-overview'));
 const Employee360Page      = lazy(() => import('@/modules/payroll/employee-360'));
 const PayrollRunsPage      = lazy(() => import('@/modules/payroll/payroll-runs'));
 const PayrollRunEditorPage = lazy(() => import('@/modules/payroll/payroll-run-editor'));
@@ -472,6 +473,7 @@ function AppRoutes() {
 
               {/* phase169 — people and leave settings: HR (admins pass every check). */}
               <Route element={<RequirePermission perm="hr.read" />}>
+                <Route path="/hr"                                 element={<HrOverviewPage />} />
                 <Route path="/payroll/employees"                  element={<EmployeesPage />} />
                 <Route path="/payroll/employees/:id"              element={<Employee360Page />} />
                 <Route path="/leave/settings"                     element={<LeaveSettingsPage />} />

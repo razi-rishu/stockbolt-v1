@@ -1405,6 +1405,12 @@
 .sb-ocean .sb-inv-row-top, .sb-ocean .sb-inv-row-mid { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .sb-ocean .sb-inv-amt { font-size: 14px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sb-ocean .sb-chips .sb-chip { font: inherit; }
+/* Invoices summary (2026-12): one slim row of four equal figures, 2 × 2 on phones. */
+.sb-ocean .sb-inv-kpis { margin-top: 14px; }
+@media (min-width: 900px) { .sb-ocean .sb-exp-kpis.sb-inv-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 899px) { .sb-ocean .sb-exp-kpis.sb-inv-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sb-ocean .sb-exp-kpi-ico.is-bad { background: var(--sb-danger-bg); color: var(--sb-danger); }
+.sb-ocean .sb-exp-kpi-val.is-bad { color: var(--sb-danger); }
 
 /* ── Sales documents: invoice view + editor (shared with later editors) ──── */
 .sb-ocean.sb-docx { display: flex; flex-direction: column; gap: 14px; padding-bottom: 48px; background: transparent; }

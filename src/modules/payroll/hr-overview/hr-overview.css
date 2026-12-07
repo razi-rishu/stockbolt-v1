@@ -1,0 +1,37 @@
+/* HR overview (2026-12) — builds on the employee page styles (employee-360.css). Tokens only; logical properties for RTL. */
+.sb-hro { display: flex; flex-direction: column; gap: 14px; }
+.sb-hro-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 700px) { .sb-hro-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1600px) { .sb-hro-kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } }
+/* Compact figure cards: icon beside the number so the row stays one line tall. */
+.sb-hro-kpis .sb-e360-kpi { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 10px; row-gap: 0; align-content: start; padding: 12px 14px; }
+.sb-hro-kpis .sb-e360-kpi-icon { grid-row: span 3; width: 34px; height: 34px; margin-bottom: 0; }
+.sb-hro-kpis .sb-e360-kpi-num { font-size: 20px; }
+.sb-hro-kpis .sb-e360-kpi-label, .sb-hro-kpis .sb-e360-kpi-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Phones: icon on top and labels may wrap, so nothing is cut off. */
+@media (max-width: 699px) {
+  .sb-hro-kpis .sb-e360-kpi { display: flex; padding: 12px; }
+  .sb-hro-kpis .sb-e360-kpi-icon { margin-bottom: 6px; width: 30px; height: 30px; }
+  .sb-hro-kpis .sb-e360-kpi-num { font-size: 17px; }
+  .sb-hro-kpis .sb-e360-kpi-label, .sb-hro-kpis .sb-e360-kpi-note { white-space: normal; }
+}
+a.sb-hro-kpi-link { text-decoration: none; color: inherit; transition: border-color .15s; }
+a.sb-hro-kpi-link:hover { border-color: var(--sb-primary); }
+a.sb-hro-kpi-link:focus-visible { outline: 2px solid var(--sb-primary); outline-offset: 2px; }
+
+.sb-hro-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: stretch; }
+@media (min-width: 900px) { .sb-hro-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1280px) {
+  .sb-hro-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sb-hro-span2 { grid-column: span 2; }
+}
+
+.sb-hro-name { font-weight: 600; color: var(--sb-text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.sb-hro-name:hover { color: var(--sb-primary); text-decoration: underline; }
+.sb-hro-away { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--sb-border); font-size: 12.5px; color: var(--sb-text-secondary); }
+
+.sb-hro-paybars { display: flex; align-items: flex-end; gap: 8px; height: 96px; margin-top: 6px; }
+.sb-hro-paybars > div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; min-width: 0; }
+.sb-hro-paybars span { display: block; width: 100%; max-width: 34px; border-radius: 6px 6px 2px 2px; background: var(--sb-primary-soft); }
+.sb-hro-paybars > div.is-last span { background: var(--sb-primary); }
+.sb-hro-paybars small { font-size: 11px; color: var(--sb-text-secondary); }

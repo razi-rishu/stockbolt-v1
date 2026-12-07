@@ -293,7 +293,7 @@ function useNavSections(t: (k: string) => string): NavSection[] {
       icon: <PayrollIcon />,
       badge: leaveOn ? (hrCtx?.pending_approvals ?? 0) : 0,
       groups: [
-        { label: t('hrNav.people'), perm: 'hr.read', items: [{ to: '/payroll/employees', label: t('navOcean.employees') }] },
+        { label: t('hrNav.people'), perm: 'hr.read', items: [{ to: '/hr', label: t('hrOv.nav'), end: true }, { to: '/payroll/employees', label: t('navOcean.employees') }] },
         ...(leaveOn ? [{ label: t('hrNav.leave'), items: [
           { to: '/leave', label: t('leave.nav'), end: true, badge: hrCtx?.pending_approvals ?? 0 },
           { to: '/leave/settings', label: t('hrNav.leave_settings'), perm: 'hr.read' as Permission },

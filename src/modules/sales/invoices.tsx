@@ -10,7 +10,9 @@ import { useCompanyCurrency } from '@/hooks/use-company-currency';
 import { VoidedToggle } from '@/ui/voided-toggle';
 import { useHideVoided } from '@/hooks/use-hide-voided';
 import { StatusBadge } from '@/ui/status-badge';
-import { Plus } from 'lucide-react';
+import { AlertTriangle, CalendarRange, Hourglass, Plus, Wallet } from 'lucide-react';
+import { OceanTable } from '@/components/ocean-list';
+import type { Column } from '@/ui/table';
 import '@/styles/stockbolt-ocean-teal.css';
 import { ListFilters } from '@/ui/list-filters';
 import { SortSelect } from '@/ui/sort-select';
@@ -41,6 +43,19 @@ function PayBadge({ status, total, applied, dueDate, today }: {
       ? { key: 'partial', tone: 'sb-pill-warn' }
       : { key: 'unpaid',  tone: '' };
   return <span className={`sb-pill ${cfg.tone}`} style={{ marginTop: 0, fontSize: 12, padding: '2px 10px' }}>{t(`docStatus.${cfg.key}`)}</span>;
+}
+
+function Kpi({ icon, label, value, sub, tone }: { icon: React.ReactNode; label: string; value: string; sub: string; tone?: 'bad' | 'warn' }) {
+  return (
+    <div className="sb-exp-kpi">
+      <span className={`sb-exp-kpi-ico ${tone ? `is-${tone}` : ''}`} aria-hidden="true">{icon}</span>
+      <div className="sb-exp-kpi-txt">
+        <span className="sb-exp-kpi-label">{label}</span>
+        <bdi dir="ltr" className={`sb-exp-kpi-val ${tone ? `is-${tone}` : ''}`}>{value}</bdi>
+        <span className="sb-exp-kpi-sub">{sub}</span>
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -122,9 +137,28 @@ export default function InvoicesPage() {
   const totalOverdue = allRows.filter(i => i.status === 'confirmed' && i.due_date && i.due_date < today).reduce((s, i) => s + outstandingOf(i), 0);
   const countConfirmed = allRows.filter(i => i.status === 'confirmed').length;
   const countOverdue = allRows.filter(i => i.status === 'confirmed' && i.due_date && i.due_date < today).length;
+  const drafts = allRows.filter(i => i.status === 'draft');
+  const draftValue = drafts.reduce((s, i) => s + Number(i.total_amount ?? 0), 0);
+  const thisMonth = allRows.filter(i => i.status === 'confirmed' && String(i.date).startsWith(today.slice(0, 7)));
+  const billedMonth = thisMonth.reduce((s, i) => s + Number(i.total_amount ?? 0), 0);
   // With no invoices yet there is no row to read; the company's own currency
   // is the honest label, not a fixed 'AED'.
   const currency = allRows[0]?.currency ?? companyCurrency;
+
+  // Full-width view (2026-12): a table on desktop, cards on phones — the same
+  // OceanTable every other list uses. The narrow list beside an open invoice
+  // stays as it was.
+  const columns: Column<InvoiceRow>[] = [
+    { key: 'no', header: t('sales.invoice_number'), render: (i) => <bdi dir="ltr" className="sb-inv-no">{i.invoice_number}</bdi> },
+    { key: 'cust', header: t('sales.customer'), render: (i) => <span className="sb-dash-ellipsis" style={{ fontWeight: 600, display: 'block', maxWidth: 280 }}>{customerMap[i.contact_id] ?? '—'}</span> },
+    { key: 'date', header: t('sales.date'), render: (i) => <bdi dir="ltr">{formatDate(i.date)}</bdi> },
+    { key: 'due_date', header: t('sales.due_date'), render: (i) => <bdi dir="ltr">{i.due_date ? formatDate(i.due_date) : '—'}</bdi> },
+    { key: 'amt', header: t('sales.total_amount'), align: 'end', render: (i) => <bdi dir="ltr" className="sb-dash-num">{ccyLabel(i.currency)} {fmt(Number(i.total_amount ?? 0))}</bdi> },
+    { key: 'due', header: t('salesOcean.outstanding'), align: 'end', render: (i) => (i.status === 'confirmed'
+      ? <bdi dir="ltr" className={outstandingOf(i) > 0.005 ? 'sb-dash-num' : 'sb-fx-name'}>{fmt(outstandingOf(i))}</bdi>
+      : <span className="sb-fx-name">—</span>) },
+    { key: 'status', header: '', render: (i) => <PayBadge status={i.status} total={Number(i.total_amount ?? 0)} applied={appliedMap[i.id] ?? 0} dueDate={i.due_date ?? null} today={today} /> },
+  ];
 
   // A single-line stat segment inside the slim strip below — label, value
   // and sub-count share one row instead of stacking across three.
@@ -147,17 +181,17 @@ export default function InvoicesPage() {
           </div>
         </div>
         {!isLoading && allRows.length > 0 && (
-          <div className="sb-inv-stats">
-            <div className="sb-card sb-inv-stat">
-              <span className="sb-info-label">{t('salesOcean.outstanding')}</span>
-              <bdi dir="ltr" className="sb-inv-stat-val">{ccyLabel(currency)} {fmt(totalOutstanding)}</bdi>
-              <span className="sb-fx-name">{t('salesOcean.confirmed_count', { count: countConfirmed })}</span>
-            </div>
-            <div className="sb-card sb-inv-stat">
-              <span className="sb-info-label">{t('salesOcean.overdue')}</span>
-              <bdi dir="ltr" className="sb-inv-stat-val is-bad">{ccyLabel(currency)} {fmt(totalOverdue)}</bdi>
-              <span className="sb-fx-name">{t('salesOcean.past_due_count', { count: countOverdue })}</span>
-            </div>
+          // One slim row of four figures (2026-12) — was two tall cards with
+          // most of their width empty.
+          <div className="sb-exp-kpis sb-inv-kpis" data-testid="invoices-kpis">
+            <Kpi icon={<Wallet size={17} />} label={t('salesOcean.outstanding')}
+              value={`${ccyLabel(currency)} ${fmt(totalOutstanding)}`} sub={t('salesOcean.confirmed_count', { count: countConfirmed })} />
+            <Kpi icon={<AlertTriangle size={17} />} tone={totalOverdue > 0 ? 'bad' : undefined} label={t('salesOcean.overdue')}
+              value={`${ccyLabel(currency)} ${fmt(totalOverdue)}`} sub={t('salesOcean.past_due_count', { count: countOverdue })} />
+            <Kpi icon={<Hourglass size={17} />} tone={drafts.length > 0 ? 'warn' : undefined} label={t('purchOcean.drafts')}
+              value={String(drafts.length)} sub={`${ccyLabel(currency)} ${fmt(draftValue)}`} />
+            <Kpi icon={<CalendarRange size={17} />} label={t('salesOcean.billed_month')}
+              value={`${ccyLabel(currency)} ${fmt(billedMonth)}`} sub={t('salesOcean.invoices_count', { count: thisMonth.length })} />
           </div>
         )}
       </div>
@@ -187,9 +221,18 @@ export default function InvoicesPage() {
               {!statusFilter && (
                 <VoidedToggle hideVoided={hideVoided} onChange={setHideVoided} count={voidedCount} />
               )}
-              <SortSelect options={sorted.options} sort={sorted.sort} setSort={sorted.setSort} className="ms-auto" />
+              {/* The full-width table sorts from its headers (and shows its
+                  own Sort menu on phones); the narrow list keeps this one. */}
+              {selectedId && <SortSelect options={sorted.options} sort={sorted.sort} setSort={sorted.setSort} className="ms-auto" />}
             </div>
-            <div className={`sb-card sb-inv-list ${selectedId ? 'is-narrow' : ''}`}>
+            {!selectedId ? (
+              isLoading
+                ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+                : <OceanTable columns={columns} rows={sorted.rows} sort={sorted} keyFn={(i) => i.id} cardTitleKey="cust"
+                    onRowClick={(i) => navigate(`/sales/invoices/${i.id}`)} rowMuted={(i) => i.status === 'void'}
+                    emptyMessage={t('sales.invoices_empty')} />
+            ) : (
+            <div className="sb-card sb-inv-list is-narrow">
               {isLoading ? (
                 <div className="sb-empty">{t('common.loading')}</div>
               ) : filtered.length === 0 ? (
@@ -219,6 +262,7 @@ export default function InvoicesPage() {
                 })
               )}
             </div>
+            )}
           </aside>
 
           {/* RIGHT — the opened invoice, in its own scroll box. */}
