@@ -2675,3 +2675,11 @@
   .sb-ocean .sb-clist-head:has(.sb-actions > :nth-child(3) ~ .sb-gear-wrap, .sb-actions > .sb-gear-wrap:nth-child(3)) > :first-child { padding-inline-end: 52px; }
   .sb-ocean .sb-clist-head .sb-actions > .sb-gear-wrap:nth-child(n+3) { position: absolute; top: 0; inset-inline-end: 0; }
 }
+
+/* phase179 — final settlement: how the gratuity due was worked out. */
+.sb-ocean .sb-settle-due { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 0; padding: 12px 14px;
+  border: 1px solid var(--sb-border); border-radius: 12px; background: var(--sb-background); font-size: 13px; }
+.sb-ocean .sb-settle-due > div { display: flex; justify-content: space-between; gap: 12px; }
+.sb-ocean .sb-settle-due dt { color: var(--sb-text-secondary); }
+.sb-ocean .sb-settle-due dd { margin: 0; text-align: end; color: var(--sb-text); }
+.sb-ocean .sb-settle-due small { color: var(--sb-text-secondary); }

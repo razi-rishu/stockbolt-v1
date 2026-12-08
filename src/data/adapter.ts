@@ -3938,7 +3938,16 @@ export interface PayrollLineCalc {
   partly_paid_days: number; partly_paid_amount: number;
   leave: { type: string; request_id: string; days?: number; pay_pct?: number; banded?: boolean }[];
   component_earnings: number; component_deductions: number;
+  /** phase179 (QC-1): leave salary already paid in advance for leave in these days. */
+  leave_salary_days?: number; leave_salary_amount?: number;
 }
+/** phase179 — gratuity owed on a date by the company rule (one DB calculation). */
+export interface GratuityDue {
+  rule: GratuityRule; as_of: string; joining_date: string | null; service_days: number; unpaid_days: number;
+  years: number; counted_years: number; min_years: number | null; eligible: boolean; basic: number; cap: number | null;
+  amount: number; accrued: number; settled: number;
+}
+export interface GratuityEstimate { employee_id: string; amount: number; eligible: boolean; years: number }
 export type PayDayBasis = 'thirty' | 'calendar' | 'working';
 export type UnpaidBase = 'gross' | 'basic';
 export type GratuityRule = 'uae' | 'india' | 'none';
@@ -4210,7 +4219,13 @@ export interface PayrollAPI {
   // ── P3a: gratuity settlement ──
   /** End-of-service payout: Dr 2360 / Cr bank, optionally deactivate. */
   /** phase171 (LOAN-01): refused while a loan is owed unless loan_ack is true. */
-  settleGratuity(employee_id: string, amount: number, bank_account_id: string, opts?: { date?: string; deactivate?: boolean; loan_ack?: boolean }): Promise<{ je_id: string; entry_number: string }>;
+  settleGratuity(employee_id: string, amount: number, bank_account_id: string, opts?: { date?: string; deactivate?: boolean; loan_ack?: boolean; reason?: string | null }): Promise<{ je_id: string; entry_number: string }>;
+  /** phase179 — gratuity owed on a date (company rule, minimum service, unpaid leave excluded). */
+  gratuityDue(employee_id: string, as_of: string): Promise<GratuityDue>;
+  /** phase179 — every active employee's gratuity owed on a date. */
+  gratuityEstimates(as_of?: string): Promise<GratuityEstimate[]>;
+  /** phase179 — the daily rate payroll uses (prices leave salary paid in advance). */
+  dailyRate(employee_id: string, on: string): Promise<number>;
 
   // ── P3a: leave salary (standalone) ──
   listLeaveSalary(company_id: string): Promise<LeaveSalaryRow[]>;

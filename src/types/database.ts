@@ -2225,6 +2225,7 @@ export type Database = {
           id: string
           journal_entry_id: string | null
           leave_from: string | null
+          leave_request_id: string | null
           leave_to: string | null
           notes: string | null
           status: string
@@ -2241,6 +2242,7 @@ export type Database = {
           id?: string
           journal_entry_id?: string | null
           leave_from?: string | null
+          leave_request_id?: string | null
           leave_to?: string | null
           notes?: string | null
           status?: string
@@ -2257,6 +2259,7 @@ export type Database = {
           id?: string
           journal_entry_id?: string | null
           leave_from?: string | null
+          leave_request_id?: string | null
           leave_to?: string | null
           notes?: string | null
           status?: string

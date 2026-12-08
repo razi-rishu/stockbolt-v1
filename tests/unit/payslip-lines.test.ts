@@ -47,4 +47,18 @@ describe('payslip lines', () => {
     expect(s.deductions).toEqual([]);
     expect(s.net).toBe(0);
   });
+
+  it('phase179 (QC-1): leave salary paid in advance is its own deduction, not "other"', () => {
+    const i = {
+      ...base, overtime: 0, other_allowance: 1400, deductions: 2300, loan_repayment: 0,
+      calc: { basis: 'thirty', unpaid_base: 'gross', paid_from: '2028-02-01', paid_to: '2028-02-29', full_month: true,
+        daily_rate: 230, unpaid_days: 0, unpaid_amount: 0, partly_paid_days: 0, partly_paid_amount: 0,
+        leave: [], component_earnings: 0, component_deductions: 0, leave_salary_days: 10, leave_salary_amount: 2300 },
+    } as unknown as PayrollRunItemRow;
+    const s = buildSlip(i, [], () => null);
+    expect(s.deductions.map((d) => d.key)).toEqual(['ls_advance']);
+    expect(s.deductions[0]?.amount).toBe(2300);
+    expect(s.gross).toBe(6900);
+    expect(s.net).toBe(4600);                 // + the 2,300 paid before the leave = one month's salary
+  });
 });

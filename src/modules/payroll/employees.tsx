@@ -28,9 +28,8 @@ import { ReportFigures } from '@/components/ocean-report';
 import { Pagination, paginate } from '@/ui/pagination';
 import type { Column } from '@/ui/table';
 import { useListSort } from '@/hooks/use-list-sort';
-import { computeGratuity } from './gratuity';
 import { useServiceLabel } from './use-service-label';
-import type { BranchRow, EmployeeRow, SalespersonRow } from '@/data/adapter';
+import type { BranchRow, EmployeeRow, GratuityEstimate, SalespersonRow } from '@/data/adapter';
 import { useCompanyCountry } from '@/hooks/use-company-currency';
 import { useHasPermission } from '@/hooks/use-permissions';
 import { downloadCSV, downloadXLSX } from '@/lib/io-export';
@@ -89,7 +88,15 @@ export default function EmployeesPage() {
   const totalPackage = (e: EmployeeRow) =>
     Number(e.basic_salary) + Number(e.housing_allowance) + Number(e.transport_allowance) + Number(e.other_allowance);
   const service = useServiceLabel();
-  const gratuityOf = (e: EmployeeRow) => computeGratuity(e.joining_date as string | null, Number(e.basic_salary));
+  // phase179 (QC-3): gratuity owed today by the company rule — the same database
+  // figure the final settlement uses, never a second formula here.
+  const { data: estimates = [] } = useQuery<GratuityEstimate[]>({
+    queryKey: ['gratuity-estimates', company_id],
+    queryFn: () => getAdapter().payroll.gratuityEstimates(),
+    enabled: !!company_id && canPay,
+  });
+  const gratuityBy = useMemo(() => new Map(estimates.map(g => [g.employee_id, g.amount])), [estimates]);
+  const gratuityOf = (e: EmployeeRow) => gratuityBy.get(e.id) ?? 0;
   const branchName = (id: string | null) => branches.find(b => b.id === id)?.name ?? '';
 
   const shown = useMemo(() => filterEmployees(employees, filter, gcc), [employees, filter, gcc]);

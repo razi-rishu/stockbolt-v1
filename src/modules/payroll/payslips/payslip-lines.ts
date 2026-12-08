@@ -32,10 +32,13 @@ export function buildSlip(item: PayrollRunItemRow, comps: PayrollLineComponent[]
 
   const unpaid = item.calc ? n(item.calc.unpaid_amount) : 0;
   const partly = item.calc ? n(item.calc.partly_paid_amount) : 0;
-  const knownDed = item.calc ? r2(unpaid + partly + dedComp) : 0;
+  // phase179 (QC-1): leave salary paid in advance for leave in this month.
+  const advance = item.calc ? n(item.calc.leave_salary_amount) : 0;
+  const knownDed = item.calc ? r2(unpaid + partly + advance + dedComp) : 0;
   const deductions: SlipLine[] = [
     { key: 'unpaid', label_key: 'unpaid_leave', amount: unpaid },
     { key: 'partly', label_key: 'partly_paid', amount: partly },
+    { key: 'ls_advance', label_key: 'leave_salary_advance', amount: advance },
     ...(item.calc ? compDed.map((c) => ({ key: c.id, name: c.name, name_ar: nameAr(c.component_id), amount: n(c.amount) })) : []),
     // Anything HR typed on top of (or instead of) the builder's figures.
     { key: 'other_ded', label_key: 'other_deductions', amount: r2(n(item.deductions) - knownDed) },

@@ -25,6 +25,8 @@ export function LineBreakdown({ calc, components, payslipTo }: { calc: PayrollLi
   ];
   if (calc.unpaid_days > 0) rows.push([t('payH3.unpaid_leave'), <span key="u">{t('payH3.n_days', { n: days(calc.unpaid_days) })} · <Num>{fmt(calc.unpaid_amount)}</Num></span>]);
   if (calc.partly_paid_amount > 0) rows.push([t('payH3.partly_paid'), <span key="p">{t('payH3.n_days', { n: days(calc.partly_paid_days) })} · <Num>{fmt(calc.partly_paid_amount)}</Num></span>]);
+  // phase179 (QC-1): leave salary already paid in advance for leave in these days.
+  if (Number(calc.leave_salary_amount ?? 0) > 0) rows.push([t('payQc.ls_advance'), <span key="ls">{t('payH3.n_days', { n: days(Number(calc.leave_salary_days ?? 0)) })} · <Num>{fmt(Number(calc.leave_salary_amount))}</Num></span>]);
   return (
     <div className="sb-pay-why" data-testid="pay-line-why">
       <dl>

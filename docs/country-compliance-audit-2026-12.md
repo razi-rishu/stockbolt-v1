@@ -1,0 +1,252 @@
+# Country compliance audit — all 7 countries (2026-12-08)
+
+StockBolt is sold in **7 countries**: UAE (AE), Saudi Arabia (SA), Bahrain (BH),
+Oman (OM), Kuwait (KW), Qatar (QA) and India (IN) — `companies.country_code`
+accepts only these, and the setup wizard offers all of them
+(`src/core/global-config/country-packs.ts`).
+
+This audit lists, for every country, what the law requires in each area the
+ERP touches, what StockBolt does today, and the gap. Nothing was changed.
+
+**How to read the law columns.** Laws were checked on 2026-12-08 against law
+firm and Big-4 publications (sources at the end). Where sources disagree the
+cell says **(verify)** — confirm with the official gazette or a local
+adviser before building on it. Laws change; each rule we build must carry a
+"checked on" date, the same way the VAT rates already do.
+
+Legend: ✅ built · ⚠️ partial / wrong · ❌ missing · — not required by law
+
+---
+
+## 1. The short version
+
+| Area | AE | SA | BH | OM | KW | QA | IN |
+|---|---|---|---|---|---|---|---|
+| Money with 3 decimals (KWD, BHD, OMR) | — | — | ❌ | ❌ | ❌ | — | — |
+| VAT / GST rate + tax codes | ✅ | ✅ | ✅ | ✅ | — (no VAT) | — (no VAT) | ✅ |
+| Tax number check | ✅ | ✅ | ✅ | ✅ | — | — | ✅ |
+| Tax return in the official layout | ✅ | ⚠️ UAE layout | ⚠️ UAE layout | ⚠️ UAE layout | — | — | ✅ |
+| Invoice legal content (QR, Arabic, fields) | ⚠️ | ❌ QR missing | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ |
+| E-invoicing (government platform) | ⚠️ docs only | ❌ | ❌ (pilot) | ❌ (Apr 2027) | — | ❌ (Apr 2027) | ⚠️ docs only |
+| Withholding / TDS / TCS | — | ❌ WHT | — | ❌ WHT | ❌ WHT | ❌ WHT | ⚠️ TDS yes, TCS no |
+| Leave rules (template) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| End-of-service / gratuity | ⚠️ (QC-3/4) | ❌ none | ❌ none | ❌ none | ❌ none | ❌ none | ⚠️ UAE formula on settlement |
+| Social insurance / pension deductions | ❌ GPSSA | ❌ GOSI | ❌ SIO | ❌ SPF | ❌ PIFSS | ❌ GRSIA | ❌ PF / ESI / PT |
+| Salary file to bank (WPS) | ✅ SIF | ❌ Mudad | ❌ | ❌ | ❌ | ❌ | — |
+| Salary income tax | — | — | — | — | — | — | ❌ TDS on salary |
+| Weekend days | ✅ Sat–Sun | ✅ Fri–Sat | ✅ | ✅ | ✅ | ✅ | ✅ Sun |
+| Financial year | ✅ Jan | ✅ Jan (no Hijri option) | ✅ | ✅ | ✅ | ✅ | ✅ Apr |
+
+**Bottom line:** accounting and VAT/GST are in good shape everywhere. Two
+things are seriously wrong outside the UAE:
+
+1. **Kuwait, Bahrain and Oman money has 3 decimals** (1 KWD = 1,000 fils), but
+   every amount column is `numeric(15,2)` and every screen rounds to 2. A
+   Kuwaiti invoice of 12.345 KWD is stored as 12.35.
+2. **HR and payroll only know UAE law.** In the other five Gulf countries no
+   gratuity is set aside at all (the default rule is "none"), there are no
+   leave rules, no social insurance, and no bank salary file.
+
+Saudi Arabia also needs the **ZATCA QR code** on every invoice (law since
+Dec 2021) and **Fatoora phase 2** for any business above SAR 187,500
+turnover by 1 Feb 2027 (wave 25).
+
+---
+
+## 2. Things that apply to every screen
+
+| Item | Law / practice | StockBolt today | Gap |
+|---|---|---|---|
+| **Currency decimals** | KWD, BHD, OMR: 3 decimals. AED, SAR, QAR, INR: 2 | All money columns `numeric(15,2)` (62 columns), 50 migrations `ROUND(x,2)`, `formatCurrency` fixed at 2 decimals, ~340 `toFixed(2)` in the app | ❌ **Critical** for KW/BH/OM. Needs a currency-aware rounding rule in the database and the app (see §8) |
+| Weekend | AE Sat–Sun; other GCC Fri–Sat; IN Sunday | Set per country in `_weekend_days` (phase165) | ✅ |
+| Financial year | IN April–March; GCC usually January, Saudi companies may use the Hijri year | IN April, others January | ⚠️ No Hijri year option for SA (low priority) |
+| Arabic on documents | SA: tax invoice must be in Arabic (other languages allowed alongside). Others: Arabic common, not always required | Bilingual print exists | ⚠️ Confirm every SA print template shows Arabic by default |
+| Dates | SA authorities accept Gregorian; Hijri shown on some official forms | Gregorian only | — (Hijri display optional) |
+
+---
+
+## 3. Tax (VAT / GST)
+
+| Item | AE | SA | BH | OM | KW | QA | IN |
+|---|---|---|---|---|---|---|---|
+| Standard rate | 5% ✅ | 15% ✅ | 10% ✅ | 5% ✅ | none | none | GST 0/5/18/40 + specials ✅ |
+| Registration number check | TRN 15 digits ✅ | 15 digits, 3…3 ✅ | ✅ | ✅ | — | — | GSTIN ✅ |
+| Return layout | FTA VAT 201 ✅ | ZATCA return has its own boxes (e.g. private health/education to citizens, exports, imports under reverse charge) ⚠️ we show the UAE boxes and call it "UAE VAT" | NBR return ⚠️ UAE boxes | OTA return ⚠️ UAE boxes | — | — | GSTR-3B / GSTR-1 ✅ |
+| Reverse charge on imports | ✅ | ⚠️ check | ⚠️ check | ⚠️ check | — | — | ✅ RCM |
+| Place of supply / CGST-SGST-IGST | — | — | — | — | — | — | ✅ (phase122) |
+| E-way bill (goods > ₹50,000 moved) | — | — | — | — | — | — | ❌ |
+| TCS (tax collected at source) | — | — | — | — | — | — | ❌ |
+| MSME 45-day payment rule (s.43B(h)) | — | — | — | — | — | — | ❌ no MSME flag / overdue report |
+| Withholding tax on payments to non-residents | — | 5–20% ❌ | — | 10% ❌ | 5% retention ❌ | 5–7% ❌ | TDS ✅ (bills) |
+
+Code: `jurisdictionForCountry()` in `src/lib/tax-return.ts` returns
+`'AE_VAT'` for every country except India, so SA/BH/OM returns are built and
+labelled as UAE returns. The country pack correctly marks SA/BH/OM as
+`tax_configuration` (no compliance claim), but the screen does not say so.
+
+**Corporate tax / Zakat** (filed outside the ERP, but the books feed them):
+AE corporate tax 9% above AED 375,000; SA Zakat 2.5% (Saudi/GCC-owned) and 20%
+income tax (foreign share); OM 15%; QA 10% (foreign share); KW 15% on foreign
+companies (a wider Business Profits Tax law is still a proposal); BH none
+(except oil / 15% DMTT for large groups). StockBolt has no tax provision
+helper or disallowed-expense tagging — ❌, low priority, after the items above.
+
+---
+
+## 4. Invoices and e-invoicing
+
+| Country | Law | StockBolt | Gap |
+|---|---|---|---|
+| **SA** | **Phase 1 (since 4 Dec 2021):** every invoice generated electronically; simplified (B2C) invoices carry a QR code (TLV: seller name, VAT no., time, total, VAT). **Phase 2:** XML (UBL), cryptographic stamp, cleared/reported via Fatoora, by waves; **wave 25 = turnover > SAR 187,500, deadline 1 Feb 2027** | `qr_payload: null` on every print adapter ("TLV builder pending"); no Fatoora | ❌ **Critical.** Phase 1 QR is cheap; phase 2 needs ZATCA onboarding (CSID) and is a project |
+| **AE** | Voluntary pilot 1 Jul 2026; **AED 50m+ businesses live 1 Jan 2027** (ASP needed); others live 1 Jul 2027 (ASP by 31 Mar 2027); government 1 Oct 2027 (verify dates) | PINT-AE documents built (E1–E5); no ASP connected (E6 on hold) | ⚠️ Need an ASP before 1 Jul 2027 for every UAE customer |
+| **OM** | Fawtara: voluntary Aug–Oct 2026; **mandatory 1 Apr 2027 (supplies > OMR 5m), 1 Oct 2027 (all others)** (Decision 189/2026, verify) | Nothing | ❌ |
+| **QA** | E-invoicing law approved May 2026; pilot Q3 2026; **go-live April 2027**, Peppol model (verify) | Nothing | ❌ |
+| **BH** | Pilot launched, no mandatory date yet | Nothing | ❌ (watch) |
+| **KW** | No announcement | — | — |
+| **IN** | IRN e-invoice for turnover > ₹5 crore; e-way bill | IRN documents built (AC-4); no GSP connected; no e-way bill | ⚠️ |
+
+---
+
+## 5. HR — leave, per country
+
+All figures are the legal minimum for private-sector staff. "Template" means
+StockBolt should install these as leave policies, the way `ae_mainland` does
+today (`install_leave_template`, phase165/166). **Today only `ae_mainland` exists.**
+
+| Leave | AE ✅ | SA ❌ | BH ❌ | OM ❌ | KW ❌ | QA ❌ | IN ❌ |
+|---|---|---|---|---|---|---|---|
+| Annual | 30 days/yr; 2 days/month from 6 months | 21 days; **30 after 5 years** | 30 days (2.5/month) | 30 days after 6 months; carry up to 30 | 30 working days (verify start: 6 or 9 months) | **3 weeks < 5 yrs, 4 weeks ≥ 5 yrs** | By state Shops & Establishments Act (often 12–18 days earned leave) |
+| Sick | 90 days: 15 full, 30 half, 45 unpaid (after probation) | 30 full, 60 at 75%, 30 unpaid (verify) | 15 full, 20 half, 20 unpaid (verify) | **182 days**: 1–21 full, 22–35 75%, 36–70 50%, 71–182 35% | 15 full, 10 75%, 10 50%, 10 25%, 30 unpaid | After 3 months: 2 wks full, 4 wks half, 6 wks unpaid | By state; ESI pays covered staff |
+| Maternity | 60 days (45 full, 15 half) | **12 weeks** full (since Feb 2025) | 60 days paid | 98 days | 70 days | 50 days (after 1 year) | **26 weeks** |
+| Paternity | 5 working days | 3 days | 1 day | 7 days | — | — | — |
+| Bereavement | 3–5 days | 5 days; **3 days for a sibling** (2025) | 3 days | 3–10 days | 3 days | — | — |
+| Hajj | Unpaid (practice) | 10–15 days once, after 2 years | 14 days once | 15 days once | 21 days once | Unpaid up to 20 days once (verify) | — |
+| Emergency | Not in law (company policy) | — | — | **Repealed (2023)**, replaced by unpaid special leave | — | — | Casual leave by state |
+| Marriage | — | 5 days | 3 days | 3 days | — | — | — |
+
+Gap: build one template per country (SA, BH, OM, KW, QA, IN-by-state), each
+with a "checked on" date, plus an **emergency leave** setting (own balance or
+taken from annual leave) for companies that offer it.
+
+---
+
+## 6. HR — end of service (gratuity) and social insurance
+
+### 6.1 End of service
+
+| Country | Law | StockBolt |
+|---|---|---|
+| **AE** | 21 days' basic per year for the first 5 years, 30 days after; **nothing under 1 year**; cap 2 years' wage; unpaid leave days excluded | ⚠️ Accrual ✅ (`gratuity_rule='uae'`), but the settlement estimate pays under 1 year (QC-3) and the typed amount is not checked (QC-4) |
+| **SA** | **Half a month per year for the first 5 years, a full month after.** On resignation: nothing < 2 yrs, 1/3 for 2–5, 2/3 for 5–10, full ≥ 10 | ❌ Default rule is "none" — **nothing is set aside** |
+| **BH** | **Since 1 Mar 2024 expatriate gratuity is paid monthly to SIO: 4.2% of wage (first 3 years), 8.4% after**; SIO pays the worker at exit. Service before Mar 2024 stays employer-paid (old law: half month/yr first 3 years, a month after) | ❌ Not a lump-sum accrual — needs a monthly contribution line + payable to SIO |
+| **OM** | Expatriates: one month's basic per year (2023 law; verify — some sources still quote 15 days for the first 3 years). Omanis: covered by the Social Protection Fund instead | ❌ none |
+| **KW** | 15 days per year for the first 5 years, a month after, capped at 1.5 years' pay (verify); full on termination, reduced on resignation | ❌ none |
+| **QA** | At least **3 weeks' basic per year** after 1 year (21 days) | ❌ none |
+| **IN** | Payment of Gratuity Act: 15/26 × last wage × years, after **5 years** (cap ₹20 lakh). **Labour codes (in force 21 Nov 2025): fixed-term staff qualify after 1 year**; "wages" must be at least 50% of pay | ⚠️ Accrual rule `india` exists; settlement uses UAE formula (QC-3); fixed-term 1-year rule and 50% wage rule not built |
+
+`src/modules/payroll/payroll-settings.tsx:66`: `byCountry = country === 'AE' ? 'uae' : 'none'`.
+`GratuityRule = 'uae' | 'india' | 'none'` (adapter.ts:3944).
+
+### 6.2 Social insurance / pension (deducted in payroll)
+
+| Country | Who | Employer | Employee | StockBolt |
+|---|---|---|---|---|
+| AE | UAE nationals (GPSSA); GCC nationals (home scheme) | 12.5% (+2.5% govt) | 5% | ❌ |
+| SA | Saudis (GOSI) | Pension 9% (new joiners from 3 Jul 2024: rising 0.5/yr to 11%), SANED 0.75%, hazards 2% | Pension 9% (same rise), SANED 0.75% | ❌ |
+| SA | Non-Saudis | Hazards 2% | — | ❌ |
+| BH | Bahrainis (SIO) | ~12% | ~7% | ❌ |
+| BH | Expatriates | 3% + EOS 4.2/8.4% | 1% | ❌ |
+| OM | Omanis (Social Protection Fund) | rates by fund (verify) | rates by fund | ❌ |
+| KW | Kuwaitis (PIFSS) | ~11.5% (verify) | ~10.5% (verify) | ❌ |
+| QA | Qataris (GRSIA) | rates by fund (verify) | rates by fund | ❌ |
+| IN | PF (wage ≤ ₹15,000 mandatory) | 12% | 12% | ❌ |
+| IN | ESI (wage ≤ ₹21,000) | 3.25% | 0.75% | ❌ |
+| IN | Professional tax, Labour Welfare Fund | by state | by state | ❌ |
+| IN | TDS on salary (Form 16 / 24Q) | — | by slab | ❌ |
+
+Every one of these needs: an employee field (nationality / scheme / member
+number), a payroll deduction and employer-cost line, a liability account to
+the fund, a monthly contribution report — and **a Doc 3 posting rule**
+(Dr 6100 employer cost / Cr fund payable; employee share Dr 2350 / Cr fund
+payable). Per AGENTS §4.1 these rules must be agreed before building.
+
+### 6.3 Salary payment file (WPS)
+
+| AE | SA | BH | OM | KW | QA | IN |
+|---|---|---|---|---|---|---|
+| ✅ SIF | ❌ Mudad / bank file | ❌ LMRA WPS | ❌ CBO WPS | ❌ bank transfer file | ❌ WPS (QCB) | — (bank NEFT file optional) |
+
+### 6.4 Other payroll rules
+
+| Rule | AE | SA | BH | OM | KW | QA | IN |
+|---|---|---|---|---|---|---|---|
+| Overtime | +25%; +50% night / rest day | +50% of basic | +25% day, +50% night, +50% rest day | +25% day, +50% night | +25%; +50% rest day, +100% holiday | +25%; +50% night/rest | 2× (Factories Act) |
+| Notice | 30–90 days | 30 / 60 days | 30 days | 30 days | 3 months (verify) | 1–2 months by service | by contract / state |
+| Air ticket | practice | practice | practice | practice | practice | practice | — |
+
+StockBolt: overtime is a typed amount (no hours × rate) — ❌ in all countries;
+notice / last working day — ❌ everywhere (H6).
+
+---
+
+## 7. What this means for existing customers
+
+Run this **read-only** query on production to see how many live companies
+each gap affects (it changes nothing):
+
+```sql
+SELECT country_code, count(*) AS companies,
+       count(*) FILTER (WHERE created_at > now() - interval '90 days') AS new_90d
+FROM public.companies
+GROUP BY country_code
+ORDER BY companies DESC;
+```
+
+If any KW / BH / OM company already has posted documents, the 3-decimal fix
+must be planned with them: historical amounts were rounded to 2 decimals and
+must not be rewritten.
+
+---
+
+## 8. Recommended order
+
+Each step is its own piece of work with its own approval. Posting rules marked
+**Doc 3** need your decision before building (AGENTS §4.1).
+
+| # | Work | Countries | Why first |
+|---|---|---|---|
+| 1 | **Currency decimals**: 3-decimal money for KWD/BHD/OMR (DB columns widened additively, rounding by currency, screens and print) | KW, BH, OM | Every number is wrong today |
+| 2 | **HR money fixes QC-1–QC-4** (leave salary double pay, balance days, gratuity estimate, settlement check) | AE, IN (all later) | Pays wrong amounts today |
+| 3 | **End-of-service rules per country** (SA, BH-SIO monthly, OM, KW, QA, IN fixed-term) | all | Nothing is accrued in 5 countries — **Doc 3** for BH SIO contributions |
+| 4 | **Saudi ZATCA QR** on every invoice (phase 1) + Arabic default on SA prints | SA | Legal since 2021, small |
+| 5 | **Leave templates** per country + emergency leave setting | SA, BH, OM, KW, QA, IN | HR has to type rules by hand today |
+| 6 | **Tax return layouts** for SA, BH, OM (own boxes, own labels) | SA, BH, OM | Return labelled "UAE VAT" |
+| 7 | **Social insurance** (GOSI, SIO, PIFSS, GRSIA, SPF, GPSSA, PF, ESI, PT) | all | Large — **Doc 3** |
+| 8 | **H6 exit workflow** (resignation, notice, last day, final settlement) | all | Uses #3 |
+| 9 | **H5 attendance light** + overtime hours × legal rate per country | all | |
+| 10 | **Salary bank files** (Mudad, other WPS formats) | SA, BH, OM, KW, QA | |
+| 11 | **E-invoicing connections**: ZATCA Fatoora phase 2 (SA, by 1 Feb 2027 for > SAR 187.5k), UAE ASP (1 Jul 2027), Oman Fawtara (Apr/Oct 2027), Qatar (Apr 2027) | SA, AE, OM, QA | Deadlines in 2027 |
+| 12 | India extras: e-way bill, TCS, MSME 45-day report, salary TDS | IN | |
+| 13 | Withholding tax on non-resident payments; corporate-tax / Zakat helpers | SA, OM, KW, QA, AE | |
+
+Carried forward from earlier in the session (not country-specific):
+- **Full-screen windows**: all 94 popups use one `Modal` (`src/ui/modal.tsx`);
+  proposal = form windows open full screen, short yes/no confirmations stay
+  small. Awaiting your choice.
+
+---
+
+## Sources (checked 2026-12-08)
+
+- Saudi labour amendments 2025 — [Clyde & Co, resignations](https://www.clydeco.com/en/insights/2025/03/ksa-labour-law-amendments-resignations), [Clyde & Co, leave](https://www.clydeco.com/en/insights/2025/04/KSA-Labour-Law-amendments-leave-entitlement), [Gulf News, maternity 12 weeks](https://gulfnews.com/world/gulf/saudi/saudi-arabia-maternity-leave-increased-to-12-weeks-from-10-1.103757932), [HRSD](https://www.hrsd.gov.sa/en/knowledge-centre/articles/317-0)
+- Saudi GOSI — [Lockton](https://global.lockton.com/us/en/news-insights/saudi-arabia-introduces-new-social-insurance-reforms), [PwC GCC social security 2026](https://www.pwc.com/m1/en/tax/documents/2026/gcc-social-security-employment-updates.pdf)
+- ZATCA waves — [ZATCA wave 25](https://zatca.gov.sa/en/MediaCenter/News/Pages/Wave25-E-invoicing.aspx), [KPMG SAR 187,500](https://kpmg.com/us/en/taxnewsflash/news/2026/07/saudi-arabia-e-invoicing-mandatory-for-taxpayers-with-revenue-above-sar-187500.html)
+- Bahrain EOS via SIO — [EY](https://www.ey.com/en_gl/technical/tax-alerts/bahrain-implements-new-end-of-service-benefit-system-from-1-marc), [Lockton](https://global.lockton.com/us/en/news-insights/bahrain-implements-new-end-of-service-gratuity-for-expatriates), [Fragomen](https://www.fragomen.com/insights/bahrain-changes-implemented-to-the-end-of-service-gratuity-system-for-foreign-employees.html)
+- Oman labour law 53/2023 — [PwC](https://pwc.com/m1/en/services/tax/me-tax-legal-news/2023/sultanate-of-oman-key-changes-to-the-new-oman-labour-law.html), [Tamimi](https://turtl.tamimi.com/story/omans-long-awaited-new-labour-law-is-finally-issued/), [Clyde & Co](https://www.clydeco.com/en/insights/2023/08/the-new-omani-labour-law)
+- Oman e-invoicing — [Gulf News](https://gulfnews.com/business/economy/oman-mandates-e-invoicing-for-vat-registered-businesses-from-april-2027-1.500635473), [PwC 2026](https://www.pwc.com/m1/en/services/tax/middle-east-tax-news-alerts/2026/oman-e-invoicing-implementation-developments.html)
+- Kuwait labour law — [DLA Piper](https://intelligence.dlapiper.com/global-expansion-employment/?c=kw), [Lockton](https://global.lockton.com/us/en/news-insights/kuwait-amends-labor-law-concerning-leave-and-end-of-service-indemnity), [Deloitte Kuwait 2026](https://www.deloitte.com/content/dam/assets-shared/docs/services/tax/2026/dttl-tax-kuwaithighlights-2026.pdf), [Tamimi Kuwait 2026](https://www.tamimi.com/our-knowledge/publications/through-the-looking-glass/kuwait-2026-the-strategic-shifts-investors-need-to-watch-now/)
+- Qatar labour law — [Pinsent Masons](https://www.pinsentmasons.com/out-law/guides/qatar-labour-law-employers-need-know), [DLA Piper](https://intelligence.dlapiper.com/global-expansion-employment/?c=qa), [Tamimi 2025 roundup](https://www.tamimi.com/news/state-of-qatar-qatar-financial-centre-2025-roundup-what-employers-need-to-know/)
+- GCC VAT / e-invoicing status — [PwC GCC indirect tax Q3 2026](https://www.pwc.com/m1/en/services/tax/middle-east-tax-news-alerts/2026/gcc-indirect-tax-news-roundup-q3-2026.html), [EY Qatar e-invoicing law](https://www.ey.com/en_gl/technical/tax-alerts/qatar-approves-draft-e-invoicing-law-and-implementing-regulations)
+- UAE e-invoicing — [Deloitte](https://www.deloitte.com/middle-east/en/services/tax/perspectives/release-of-uae-einvoicing-legislation.html), [KPMG](https://kpmg.com/us/en/taxnewsflash/news/2026/07/tnf-uae-phased-implementation-of-e-invoicing-beginning-january-1-2027.html), [RSM](https://www.rsm.global/uae/node/272)
+- India labour codes — [KPMG](https://kpmg.com/in/en/blogs/2025/12/implementation-of-labour-codes-what-changes-and-road-ahead.html), [HSF Kramer](https://www.hsfkramer.com/th/notes/employment/2025-posts/india-labour-codes-implemented-a-landmark-reform)
+- UAE labour law (Federal Decree-Law 33/2021), India GST/TDS rules: from the existing project documents and earlier verified phases (phase122/123, AC-7).

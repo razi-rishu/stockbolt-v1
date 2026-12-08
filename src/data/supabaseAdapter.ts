@@ -19,7 +19,7 @@ import {
 } from '@/lib/returns-analysis';
 import type {
   CompanyConfigurationRow, BranchRow, BranchInsert, BranchUpdate, ProfileBranchRow, SetupDraftRow,
-  DataAdapter, Company, Profile, AppRole, CompanyInviteRow, PendingInvite, RoleRow,
+  DataAdapter, GratuityDue, Company, Profile, AppRole, CompanyInviteRow, PendingInvite, RoleRow,
   ApiKeyRow, ApiScope,
   CoaRow, CoaInsert, TaxRateInsert, PaymentMethodInsert, UnitInsert,
   WarehouseInsert, BankAccountInsert, CompanyUpdate, OnboardingRpcInput,
@@ -8530,10 +8530,30 @@ export function createSupabaseAdapter(
         const { data, error } = await client.rpc('settle_gratuity' as never, {
           p_employee_id: employee_id, p_amount: amount, p_bank_account_id: bank_account_id,
           p_date: opts?.date ?? null, p_deactivate: opts?.deactivate ?? true,
-          p_loan_ack: opts?.loan_ack ?? false,
+          p_loan_ack: opts?.loan_ack ?? false, p_reason: opts?.reason ?? null,
         } as never);
         assertNoError(error, 'payroll.settleGratuity');
         return data as unknown as { je_id: string; entry_number: string };
+      },
+      async gratuityDue(employee_id, as_of) {
+        const { data, error } = await rpcAny('gratuity_entitlement', { p_employee: employee_id, p_as_of: as_of });
+        if (error) throw new SupabaseDataError((error as { message: string }).message);
+        const d = data as Record<string, unknown>;
+        const n = (v: unknown) => Number(v ?? 0);
+        return { ...(d as unknown as GratuityDue), service_days: n(d.service_days), unpaid_days: n(d.unpaid_days), years: n(d.years),
+          counted_years: n(d.counted_years), basic: n(d.basic), amount: n(d.amount), accrued: n(d.accrued), settled: n(d.settled),
+          min_years: d.min_years == null ? null : n(d.min_years), cap: d.cap == null ? null : n(d.cap) };
+      },
+      async gratuityEstimates(as_of) {
+        const { data, error } = await rpcAny('gratuity_estimates', as_of ? { p_as_of: as_of } : {});
+        if (error) throw new SupabaseDataError((error as { message: string }).message);
+        return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+          employee_id: String(r.employee_id), amount: Number(r.amount ?? 0), eligible: !!r.eligible, years: Number(r.years ?? 0) }));
+      },
+      async dailyRate(employee_id, on) {
+        const { data, error } = await rpcAny('payroll_daily_rate', { p_employee: employee_id, p_on: on });
+        if (error) throw new SupabaseDataError((error as { message: string }).message);
+        return Number(data ?? 0);
       },
       async listLeaveSalary(company_id) {
         const { data, error } = await client.from('leave_salary_payments').select('*')

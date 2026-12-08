@@ -24,6 +24,13 @@
  * database (LS-01) — the draft created for that attempt is removed again so
  * no orphan row is left. A paid row can be voided (LS-02): the payment entry
  * is reversed at its own date and the days go back to the balance.
+ *
+ * phase179 (QC-1/QC-2): two kinds of leave salary.
+ *   - For approved leave (paid in advance): linked to the leave request. The
+ *     days are the leave's own days (the balance is charged once, by the
+ *     leave), the amount is priced at the payroll daily rate, and the payroll
+ *     of those days takes it off, so the days are never paid twice.
+ *   - Cash for unused days: as before (encashment of the balance).
  */
 import { useEffect, useState } from 'react';
 import { formatDate } from '@/lib/locale';
@@ -41,7 +48,7 @@ import { StatusBadge } from '@/ui/status-badge';
 import { OceanPage } from '@/components/ocean-list';
 import { ReportCard, ReportFigures, ReportMessage, ReportTable, Num, type ReportColumn } from '@/components/ocean-report';
 import { useServiceLabel } from './use-service-label';
-import type { EmployeeRow, BankAccountRow, LeaveSalaryRow, LeaveSalaryInsert, LeaveBalance, LeaveType } from '@/data/adapter';
+import type { EmployeeRow, BankAccountRow, LeaveSalaryRow, LeaveSalaryInsert, LeaveBalance, LeaveType, LeaveRequestRow } from '@/data/adapter';
 
 const ANNUAL_LEAVE_DAYS = 30;
 const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -80,6 +87,8 @@ export default function LeaveSalaryPage() {
   const [bankId, setBankId] = useState('');
   const [date, setDate] = useState(today);
   const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<'advance' | 'cash'>('advance');
+  const [reqId, setReqId] = useState('');
   const [voidRow, setVoidRow] = useState<LeaveSalaryRow | null>(null);
   const [voidReason, setVoidReason] = useState('');
   const [voidError, setVoidError] = useState<string | null>(null);
@@ -123,6 +132,22 @@ export default function LeaveSalaryPage() {
   /** Ledger balance when a policy covers the employee, else undefined (use the formula). */
   const ledger = (id: string) => { const b = ledgerOf[id]; return b && b.policy_id ? b : undefined; };
 
+  // phase179 — the employee's approved annual leave that has no leave salary yet.
+  const { data: empRequests = [] } = useQuery<LeaveRequestRow[]>({
+    queryKey: ['leave-requests-employee', empId],
+    queryFn: async () => { try { return await getAdapter().leave.listForEmployee(empId); } catch { return []; } },
+    enabled: open && !!empId && !!annual,
+  });
+  const advanced = new Set(rows.filter(r => r.leave_request_id && r.status !== 'void').map(r => r.leave_request_id));
+  const advanceable = empRequests.filter(q => q.status === 'approved' && q.leave_type_id === annual?.id && !advanced.has(q.id))
+    .sort((a, b) => a.date_from.localeCompare(b.date_from));
+  const req = advanceable.find(q => q.id === reqId);
+  const rateQ = useQuery<number>({
+    queryKey: ['payroll-daily-rate', empId, req?.date_from],
+    queryFn: () => getAdapter().payroll.dailyRate(empId, req!.date_from),
+    enabled: open && mode === 'advance' && !!req,
+  });
+
   // Paid leave days per employee (only PAID records reduce the balance).
   const paidDaysByEmp: Record<string, number> = {};
   for (const r of rows) {
@@ -138,17 +163,27 @@ export default function LeaveSalaryPage() {
   }
 
   // Auto-recompute the payout amount whenever employee or days change.
+  // Cash for unused days keeps its own rate; leave paid in advance uses the
+  // payroll daily rate, because that payroll takes it off again.
   useEffect(() => {
+    if (mode === 'advance') {
+      if (req) setDays(String(Number(req.days)));
+      if (req && rateQ.data != null) setAmount(String(round2(rateQ.data * Number(req.days))));
+      else setAmount('');
+      return;
+    }
     const e = empMap[empId];
     const d = parseFloat(days) || 0;
     if (e && d > 0) setAmount(String(round2(dailyWage(e, isIndia) * d)));
     else setAmount('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [empId, days, isIndia]);
+  }, [empId, days, isIndia, mode, req?.id, rateQ.data]);
 
   function openPay(e: EmployeeRow) {
     const { balance } = balanceOf(e);
     setEmpId(e.id);
+    setMode(annual ? 'advance' : 'cash');
+    setReqId('');
     setDays(String(balance));
     setBankId(banks[0]?.id ?? '');
     setDate(today);
@@ -162,11 +197,13 @@ export default function LeaveSalaryPage() {
       if (!bankId) throw new Error(t('payOcean.err_pick_bank'));
       const d = parseFloat(days) || 0;
       const amt = parseFloat(amount) || 0;
+      if (mode === 'advance' && !req) throw new Error(t('payQc.err_pick_leave'));
       if (d <= 0) throw new Error(t('payOcean.err_days'));
       if (amt <= 0) throw new Error(t('payOcean.err_amount'));
       const row: LeaveSalaryInsert = {
         company_id: company_id!, employee_id: empId,
-        leave_from: null, leave_to: null,
+        // The database copies the leave's dates and days onto an advance.
+        leave_from: null, leave_to: null, leave_request_id: mode === 'advance' ? req!.id : null,
         days: d, amount: amt, bank_account_id: bankId, date, status: 'draft',
       };
       const created = await getAdapter().payroll.createLeaveSalary(row);
@@ -182,6 +219,7 @@ export default function LeaveSalaryPage() {
       await invalidateBooks();
       qc.invalidateQueries({ queryKey: ['leave_salary', company_id] });
       qc.invalidateQueries({ queryKey: ['leave-balance'] });
+      qc.invalidateQueries({ queryKey: ['leave-requests-employee'] });
       setOpen(false); setError(null);
     },
     onError: (e: Error) => setError(e.message),
@@ -220,7 +258,7 @@ export default function LeaveSalaryPage() {
     { key: 'balance', header: t('payOcean.col_balance_days'), num: true, cls: 'strong', cell: e => balanceOf(e).balance, foot: totalBalance },
     { key: 'payable', header: t('payOcean.col_payable'), num: true, cls: 'strong', cell: e => fmt(payableOf(e)), foot: fmt(totalPayable) },
     { key: 'pay', header: '', cell: e => (
-      <Button size="sm" variant="secondary" disabled={balanceOf(e).balance <= 0} onClick={() => openPay(e)}>
+      <Button size="sm" variant="secondary" disabled={balanceOf(e).balance <= 0 && !annual} onClick={() => openPay(e)}>
         <Wallet size={14} aria-hidden="true" /> {t('payOcean.pay')}
       </Button>
     ) },
@@ -229,6 +267,9 @@ export default function LeaveSalaryPage() {
   const paymentCols: ReportColumn<LeaveSalaryRow>[] = [
     { key: 'emp', header: t('payOcean.col_employee'), cls: 'strong', cell: r => empMap[r.employee_id]?.name ?? '—' },
     { key: 'days', header: t('payOcean.col_days'), num: true, cls: 'muted', cell: r => Number(r.days) },
+    { key: 'kind', header: t('payQc.col_for'), cls: 'muted', cell: r => r.leave_request_id && r.leave_from
+      ? <span>{t('payQc.for_leave')} <Num>{formatDate(r.leave_from)} → {formatDate(r.leave_to ?? r.leave_from)}</Num></span>
+      : t('payQc.for_unused') },
     { key: 'date', header: t('payOcean.col_date_paid'), cls: 'muted', cell: r => <Num>{formatDate(r.date)}</Num> },
     { key: 'amount', header: t('common.amount'), num: true, cls: 'strong', cell: r => fmt(Number(r.amount)) },
     { key: 'status', header: '', cell: r => <StatusBadge status={r.status} /> },
@@ -296,8 +337,24 @@ export default function LeaveSalaryPage() {
             </div>
           )}
 
+          {annual && (
+            <div className="sb-adm-chips" role="radiogroup" aria-label={t('payQc.kind')} data-testid="ls-kind">
+              <button type="button" role="radio" aria-checked={mode === 'advance'} className={`sb-adm-chip ${mode === 'advance' ? 'is-on' : ''}`}
+                onClick={() => { setMode('advance'); setReqId(''); }}>{t('payQc.kind_advance')}</button>
+              <button type="button" role="radio" aria-checked={mode === 'cash'} className={`sb-adm-chip ${mode === 'cash' ? 'is-on' : ''}`}
+                onClick={() => { setMode('cash'); setReqId(''); setDays(String(selBal?.balance ?? '')); }}>{t('payQc.kind_cash')}</button>
+            </div>
+          )}
+          {mode === 'advance' && (
+            advanceable.length === 0
+              ? <p className="sb-info-note" style={{ fontSize: 13 }}>{t('payQc.no_leave_to_advance')}</p>
+              : <Select label={t('payQc.f_leave')} value={reqId} onChange={e => setReqId(e.target.value)} data-testid="ls-leave"
+                  options={[{ value: '', label: t('payQc.pick_leave') }, ...advanceable.map(q => ({
+                    value: q.id, label: `${formatDate(q.date_from)} → ${formatDate(q.date_to)} · ${t('payQc.n_days', { count: Number(q.days) })}` }))]} />
+          )}
           <div className="grid grid-cols-2 gap-3">
-            <Input label={t('payOcean.f_days_to_pay')} dir="ltr" type="number" min="0" step="0.5" value={days} onChange={e => setDays(e.target.value)} />
+            <Input label={t('payOcean.f_days_to_pay')} dir="ltr" type="number" min="0" step="0.5" value={days} onChange={e => setDays(e.target.value)}
+              readOnly={mode === 'advance'} hint={mode === 'advance' ? t('payQc.days_from_leave') : undefined} />
             <Input label={t('payOcean.f_amount_auto')} dir="ltr" type="number" min="0" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -306,12 +363,12 @@ export default function LeaveSalaryPage() {
               options={[{ value: '', label: t('payOcean.select_bank') }, ...banks.map(b => ({ value: b.id, label: b.name }))]} />
           </div>
           <p className="sb-info-note" style={{ fontSize: 13 }}>
-            {t('payOcean.leave_explain', { count: Number(days) || 0 })}{' '}
+            {mode === 'advance' ? t('payQc.advance_explain') : t('payOcean.leave_explain', { count: Number(days) || 0 })}{' '}
             <bdi dir="ltr"><strong>Dr 6100 / Cr {t('payOcean.bank')}</strong></bdi>
           </p>
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="ghost" onClick={() => setOpen(false)} disabled={payMutation.isPending}>{t('common.cancel')}</Button>
-            <Button onClick={() => payMutation.mutate()} disabled={payMutation.isPending || !empId || !bankId || !(parseFloat(amount) > 0)}>
+            <Button onClick={() => payMutation.mutate()} disabled={payMutation.isPending || !empId || !bankId || !(parseFloat(amount) > 0) || (mode === 'advance' && !req)}>
               {payMutation.isPending ? t('payOcean.posting') : t('payOcean.record_pay')}
             </Button>
           </div>
