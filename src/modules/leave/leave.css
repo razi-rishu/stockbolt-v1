@@ -46,3 +46,10 @@
 .sb-leave-hols { list-style: none; margin: 0; padding: 0; }
 .sb-leave-hols li { display: grid; grid-template-columns: 100px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--sb-border); font-size: 13px; }
 .sb-leave-hols li:first-child { border-top: 0; }
+
+/* phase180 — gratuity rule figures (Payroll settings) */
+.sb-eos-figures { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--sb-border); }
+.sb-eos-bands { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.sb-eos-bands li { display: flex; align-items: center; gap: 10px; color: var(--sb-text); }
+.sb-eos-bands li > span:first-child { min-width: 150px; }
+.sb-eos-bands li > div { width: 110px; flex: none; }

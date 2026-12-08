@@ -11,6 +11,12 @@
  * date by the company rule (database gratuity_entitlement: minimum service,
  * unpaid leave not counted, cap). Paying a different amount, or settling a
  * second time, needs a reason, which is kept in the audit log.
+ *
+ * phase180: the reason for leaving changes the amount due (e.g. a Saudi
+ * resignation pays a share) and is kept on the employee. When the amount
+ * paid differs from the provision set aside, the person settling chooses
+ * whether the difference is released to 6100 (Doc 3 P4). Nothing is blocked:
+ * the amount stays editable with a reason.
  */
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -21,7 +27,7 @@ import { Button } from '@/ui/button';
 import { Modal } from '@/ui/modal';
 import { Input } from '@/ui/input';
 import { Select } from '@/ui/select';
-import type { BankAccountRow, EmployeeRow, GratuityDue } from '@/data/adapter';
+import { LEAVING_REASONS, type BankAccountRow, type EmployeeRow, type GratuityDue, type LeavingReason } from '@/data/adapter';
 
 export function FinalSettlementModal({ employee, onClose, onDone }: {
   employee: EmployeeRow; onClose: () => void; onDone: () => void;
@@ -38,9 +44,11 @@ export function FinalSettlementModal({ employee, onClose, onDone }: {
   const [bankId, setBankId] = useState('');
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [reason, setReason] = useState('');
+  const [leaving, setLeaving] = useState<LeavingReason | ''>('');
+  const [release, setRelease] = useState(true);
   const dueQ = useQuery<GratuityDue>({
-    queryKey: ['gratuity-due', employee.id, date],
-    queryFn: () => getAdapter().payroll.gratuityDue(employee.id, date),
+    queryKey: ['gratuity-due', employee.id, date, leaving],
+    queryFn: () => getAdapter().payroll.gratuityDue(employee.id, date, leaving || null),
     enabled: /^\d{4}-\d{2}-\d{2}$/.test(date),
   });
   const due = dueQ.data;
@@ -49,6 +57,8 @@ export function FinalSettlementModal({ employee, onClose, onDone }: {
   useEffect(() => { if (due && !typed) setAmount(String(due.amount)); }, [due, typed]);
   const differs = !!due && Math.abs((parseFloat(amount) || 0) - due.amount) > 0.005;
   const needsReason = differs || (!!due && due.settled > 0);
+  // Provision left over (or missing) after this payment: the release choice.
+  const leftover = due ? Math.round((due.provision - (parseFloat(amount) || 0)) * 100) / 100 : 0;
   const money = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const [error, setError] = useState<string | null>(null);
   const [loanAck, setLoanAck] = useState(false);
@@ -60,7 +70,7 @@ export function FinalSettlementModal({ employee, onClose, onDone }: {
   const needsAck = owed > 0;
 
   const settle = useMutation({
-    mutationFn: () => getAdapter().payroll.settleGratuity(employee.id, parseFloat(amount) || 0, bank, { date, deactivate: true, loan_ack: loanAck, reason: needsReason ? reason.trim() : null }),
+    mutationFn: () => getAdapter().payroll.settleGratuity(employee.id, parseFloat(amount) || 0, bank, { date, deactivate: true, loan_ack: loanAck, reason: needsReason ? reason.trim() : null, leaving_reason: leaving || null, release: leftover !== 0 && release }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['employees'] });
       qc.invalidateQueries({ queryKey: ['gratuity-estimates'] });
@@ -84,7 +94,8 @@ export function FinalSettlementModal({ employee, onClose, onDone }: {
             <div><dt>{t('payQc.rule')}</dt><dd>{t(`payQc.rule_${due.rule}`)}{due.min_years != null && <small> · {t('payQc.min_years', { count: due.min_years })}</small>}</dd></div>
             <div><dt>{t('payQc.due')}</dt><dd><strong><bdi dir="ltr">{money(due.amount)}</bdi></strong>
               {!due.eligible && due.rule !== 'none' && <small> · {t('payQc.not_eligible')}</small>}</dd></div>
-            <div><dt>{t('payQc.accrued')}</dt><dd><bdi dir="ltr">{money(due.accrued)}</bdi></dd></div>
+            {due.share < 1 && <div><dt>{t('payEos.share')}</dt><dd><bdi dir="ltr">{Math.round(due.share * 1000) / 10}%</bdi> · {t(`payEos.lr_${leaving || 'termination'}`)}</dd></div>}
+            <div><dt>{t('payEos.provision')}</dt><dd><bdi dir="ltr">{money(due.provision)}</bdi></dd></div>
           </dl>
         )}
         {due && due.settled > 0 && <p className="sb-alert sb-alert-warn" role="alert">{t('payQc.already_settled', { amount: money(due.settled) })}</p>}
@@ -100,6 +111,11 @@ export function FinalSettlementModal({ employee, onClose, onDone }: {
           </div>
         )}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <Select label={t('payEos.leaving_reason')} value={leaving} data-testid="settle-leaving"
+              onChange={(e) => { setLeaving(e.target.value as LeavingReason | ''); setTyped(false); }}
+              options={[{ value: '', label: t('payEos.pick_reason') }, ...LEAVING_REASONS.map((k) => ({ value: k, label: t(`payEos.lr_${k}`) }))]} />
+          </div>
           <Input label={t('payOcean.f_gratuity_amount')} dir="ltr" type="number" min="0" step="0.01" value={amount} onChange={(e) => { setTyped(true); setAmount(e.target.value); }} />
           <Input label={t('payOcean.f_settle_date')} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           {needsReason && (
@@ -108,6 +124,15 @@ export function FinalSettlementModal({ employee, onClose, onDone }: {
                 hint={differs ? t('payQc.reason_hint', { amount: money(due!.amount) }) : undefined} data-testid="settle-reason" />
             </div>
           )}
+          {due && leftover !== 0 && (
+            <fieldset className="sm:col-span-2 sb-settle-release" data-testid="settle-release">
+              <legend>{leftover > 0 ? t('payEos.left_over', { amount: money(leftover) }) : t('payEos.above', { amount: money(-leftover) })}</legend>
+              <label><input type="radio" name="release" checked={release} onChange={() => setRelease(true)} />
+                <span>{leftover > 0 ? t('payEos.release_yes_less') : t('payEos.release_yes_more')} <bdi dir="ltr">{leftover > 0 ? 'Dr 2360 / Cr 6100' : 'Dr 6100 / Cr 2360'}</bdi></span></label>
+              <label><input type="radio" name="release" checked={!release} onChange={() => setRelease(false)} />
+                <span>{t('payEos.release_no')}</span></label>
+            </fieldset>
+          )}
           <div className="sm:col-span-2">
             <Select label={t('payOcean.f_pay_from')} value={bank} onChange={(e) => setBankId(e.target.value)}
               options={[{ value: '', label: t('payOcean.select_bank') }, ...banks.map((b) => ({ value: b.id, label: b.name }))]} />
@@ -115,7 +140,7 @@ export function FinalSettlementModal({ employee, onClose, onDone }: {
         </div>
         <div className="flex justify-end gap-2 pt-1">
           <Button variant="ghost" onClick={onClose} disabled={settle.isPending}>{t('common.cancel')}</Button>
-          <Button onClick={() => settle.mutate()} disabled={settle.isPending || !due || !bank || !(parseFloat(amount) > 0) || (needsAck && !loanAck) || (needsReason && !reason.trim())}>
+          <Button onClick={() => settle.mutate()} disabled={settle.isPending || !due || !bank || !leaving || !(parseFloat(amount) > 0) || (needsAck && !loanAck) || (needsReason && !reason.trim())}>
             {settle.isPending ? t('payOcean.posting') : t('payOcean.pay_and_leave')}
           </Button>
         </div>

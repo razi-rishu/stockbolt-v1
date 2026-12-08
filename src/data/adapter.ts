@@ -3946,11 +3946,25 @@ export interface GratuityDue {
   rule: GratuityRule; as_of: string; joining_date: string | null; service_days: number; unpaid_days: number;
   years: number; counted_years: number; min_years: number | null; eligible: boolean; basic: number; cap: number | null;
   amount: number; accrued: number; settled: number;
+  /** phase180 — the wage the rule uses, the share paid for the reason for leaving,
+   *  and the provision still set aside for the employee (accrued − settled). */
+  wage: number; wage_basis: GratuityWageBasis | null; leaving_reason: LeavingReason | null; share: number;
+  provision: number; params: GratuityParams | null;
 }
+/** phase180 — a gratuity rule's figures (country defaults, editable per company). */
+export type GratuityWageBasis = 'basic' | 'basic_housing' | 'gross';
+export interface GratuityParams {
+  days_first: number; first_years: number; days_after: number; month_days: number;
+  min_years: number; contract_min_years: number | null; cap_months: number | null; cap_amount: number | null;
+  wage_basis: GratuityWageBasis; exclude_unpaid: boolean; part_year: 'prorata' | 'over_half';
+  resignation: { under: number; share: number }[] | null;
+}
+export type LeavingReason = 'resignation' | 'termination' | 'contract_end' | 'retirement' | 'death' | 'other';
+export const LEAVING_REASONS: LeavingReason[] = ['termination', 'resignation', 'contract_end', 'retirement', 'death', 'other'];
 export interface GratuityEstimate { employee_id: string; amount: number; eligible: boolean; years: number }
 export type PayDayBasis = 'thirty' | 'calendar' | 'working';
 export type UnpaidBase = 'gross' | 'basic';
-export type GratuityRule = 'uae' | 'india' | 'none';
+export type GratuityRule = 'uae' | 'india' | 'saudi' | 'qatar' | 'none';
 export interface PayrollLineComponent {
   id: string; run_item_id: string; component_id: string | null; code: string; name: string;
   kind: 'earning' | 'deduction'; amount: number;
@@ -4219,9 +4233,15 @@ export interface PayrollAPI {
   // ── P3a: gratuity settlement ──
   /** End-of-service payout: Dr 2360 / Cr bank, optionally deactivate. */
   /** phase171 (LOAN-01): refused while a loan is owed unless loan_ack is true. */
-  settleGratuity(employee_id: string, amount: number, bank_account_id: string, opts?: { date?: string; deactivate?: boolean; loan_ack?: boolean; reason?: string | null }): Promise<{ je_id: string; entry_number: string }>;
+  settleGratuity(employee_id: string, amount: number, bank_account_id: string, opts?: { date?: string; deactivate?: boolean; loan_ack?: boolean; reason?: string | null;
+    /** phase180 — kept on the employee; changes the amount due (e.g. Saudi resignation). */
+    leaving_reason?: LeavingReason | null;
+    /** phase180 (Doc 3 P4) — release provision − amount to 6100 so the provision ends at zero. */
+    release?: boolean }): Promise<{ je_id: string; entry_number: string }>;
   /** phase179 — gratuity owed on a date (company rule, minimum service, unpaid leave excluded). */
-  gratuityDue(employee_id: string, as_of: string): Promise<GratuityDue>;
+  gratuityDue(employee_id: string, as_of: string, leaving_reason?: LeavingReason | null): Promise<GratuityDue>;
+  /** phase180 — a rule's standard figures (no rule = the company's). */
+  gratuityRuleDefaults(rule?: GratuityRule | null): Promise<GratuityParams | null>;
   /** phase179 — every active employee's gratuity owed on a date. */
   gratuityEstimates(as_of?: string): Promise<GratuityEstimate[]>;
   /** phase179 — the daily rate payroll uses (prices leave salary paid in advance). */
@@ -4557,6 +4577,8 @@ export interface HrSettings {
   approval_chain: ('manager' | 'branch_manager' | 'hr')[]; escalate_after_days: number;
   // phase167 — payroll rules (P1, P2; gratuity_rule read by phase168). NULL rule = by country.
   pay_day_basis?: PayDayBasis; unpaid_base?: UnpaidBase; gratuity_rule?: GratuityRule | null;
+  /** phase180 — the company's changes to the rule's figures (only what differs). */
+  gratuity_params?: Partial<GratuityParams> | null;
 }
 export interface LeaveBalance {
   as_of: string; policy_id: string | null; policy_name: string | null; accrual: string | null; needs_verification: boolean | null;

@@ -19,7 +19,7 @@ import {
 } from '@/lib/returns-analysis';
 import type {
   CompanyConfigurationRow, BranchRow, BranchInsert, BranchUpdate, ProfileBranchRow, SetupDraftRow,
-  DataAdapter, GratuityDue, Company, Profile, AppRole, CompanyInviteRow, PendingInvite, RoleRow,
+  DataAdapter, GratuityDue, GratuityParams, Company, Profile, AppRole, CompanyInviteRow, PendingInvite, RoleRow,
   ApiKeyRow, ApiScope,
   CoaRow, CoaInsert, TaxRateInsert, PaymentMethodInsert, UnitInsert,
   WarehouseInsert, BankAccountInsert, CompanyUpdate, OnboardingRpcInput,
@@ -8531,18 +8531,25 @@ export function createSupabaseAdapter(
           p_employee_id: employee_id, p_amount: amount, p_bank_account_id: bank_account_id,
           p_date: opts?.date ?? null, p_deactivate: opts?.deactivate ?? true,
           p_loan_ack: opts?.loan_ack ?? false, p_reason: opts?.reason ?? null,
+          p_leaving_reason: opts?.leaving_reason ?? null, p_release: opts?.release ?? false,
         } as never);
         assertNoError(error, 'payroll.settleGratuity');
         return data as unknown as { je_id: string; entry_number: string };
       },
-      async gratuityDue(employee_id, as_of) {
-        const { data, error } = await rpcAny('gratuity_entitlement', { p_employee: employee_id, p_as_of: as_of });
+      async gratuityDue(employee_id, as_of, leaving_reason) {
+        const { data, error } = await rpcAny('gratuity_entitlement', { p_employee: employee_id, p_as_of: as_of, p_leaving_reason: leaving_reason ?? null });
         if (error) throw new SupabaseDataError((error as { message: string }).message);
         const d = data as Record<string, unknown>;
         const n = (v: unknown) => Number(v ?? 0);
         return { ...(d as unknown as GratuityDue), service_days: n(d.service_days), unpaid_days: n(d.unpaid_days), years: n(d.years),
           counted_years: n(d.counted_years), basic: n(d.basic), amount: n(d.amount), accrued: n(d.accrued), settled: n(d.settled),
-          min_years: d.min_years == null ? null : n(d.min_years), cap: d.cap == null ? null : n(d.cap) };
+          min_years: d.min_years == null ? null : n(d.min_years), cap: d.cap == null ? null : n(d.cap),
+          wage: n(d.wage), share: d.share == null ? 1 : n(d.share), provision: n(d.provision) };
+      },
+      async gratuityRuleDefaults(rule) {
+        const { data, error } = await rpcAny('gratuity_rule_defaults', { p_rule: rule ?? null });
+        if (error) throw new SupabaseDataError((error as { message: string }).message);
+        return (data ?? null) as GratuityParams | null;
       },
       async gratuityEstimates(as_of) {
         const { data, error } = await rpcAny('gratuity_estimates', as_of ? { p_as_of: as_of } : {});

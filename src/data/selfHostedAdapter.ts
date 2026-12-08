@@ -803,6 +803,7 @@ export function createSelfHostedAdapter(): DataAdapter {
       listLeaveSalary:   () => notImplemented('payroll.listLeaveSalary'),
       createLeaveSalary: () => notImplemented('payroll.createLeaveSalary'),
       gratuityDue: () => notImplemented('payroll.gratuityDue'),
+      gratuityRuleDefaults: () => notImplemented('payroll.gratuityRuleDefaults'),
       gratuityEstimates: () => notImplemented('payroll.gratuityEstimates'),
       dailyRate: () => notImplemented('payroll.dailyRate'),
       payLeaveSalary:    () => notImplemented('payroll.payLeaveSalary'),

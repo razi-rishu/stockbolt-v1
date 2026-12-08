@@ -30,6 +30,11 @@ const COUNTRIES = [
   { value: 'QA', currency: 'QAR' },
   { value: 'IN', currency: 'INR' },
 ];
+// Kuwait, Bahrain and Oman count money in 3 decimals (1,000 fils), but
+// amounts are still stored and rounded to 2 places. Until 3-decimal money
+// ships (country audit 2026-12, task B1) a new company cannot pick them:
+// they show as "coming soon". Remove a code here once B1 is live.
+const COMING_SOON = new Set(['KW', 'BH', 'OM']);
 const COUNTRY_KEY: Record<string, string> = {
   AE: 'wizOcean.country_AE', SA: 'wizOcean.country_SA', KW: 'wizOcean.country_KW', BH: 'wizOcean.country_BH',
   OM: 'wizOcean.country_OM', QA: 'wizOcean.country_QA', IN: 'wizOcean.country_IN',
@@ -40,7 +45,7 @@ const schema = z.object({
   company_name:      z.string().min(2, 'Required'),
   company_name_ar:   z.string(),
   address:           z.string(),
-  country_code:      z.string().min(2),
+  country_code:      z.string().min(2).refine((c) => !COMING_SOON.has(c), 'Required'),
   fiscal_year_start_month: z.string().min(2),
   is_tax_registered: z.boolean(),
   tax_id:            z.string(),
@@ -170,6 +175,8 @@ export default function SetupWizardPage() {
     for (const k of Object.keys(form) as (keyof FormValues)[]) {
       if (FORM_KEYS.includes(k)) setValue(k, form[k] as never);
     }
+    // A draft saved before a country was paused falls back to the default.
+    if (COMING_SOON.has(getValues('country_code'))) setValue('country_code', 'AE');
     globalSetup.restore((d.payload.global ?? {}) as Parameters<typeof globalSetup.restore>[0]);
     const at = STEP_KEYS.indexOf(d.step as StepKey);
     if (at >= 0 && at < TOTAL_STEPS - 1) setStep(at);
@@ -449,7 +456,9 @@ export default function SetupWizardPage() {
                       }}
                     >
                       {COUNTRIES.map((c) => (
-                        <option key={c.value} value={c.value}>{countryLabel(c.value)}</option>
+                        <option key={c.value} value={c.value} disabled={COMING_SOON.has(c.value)}>
+                          {COMING_SOON.has(c.value) ? t('wizOcean.country_coming_soon', { country: countryLabel(c.value) }) : countryLabel(c.value)}
+                        </option>
                       ))}
                     </select>
                   </Field>

@@ -20,6 +20,7 @@ import { Modal } from '@/ui/modal';
 import { Select } from '@/ui/select';
 import type { GratuityRule, HrSettings, PayDayBasis, SalaryComponent, UnpaidBase } from '@/data/adapter';
 import { useHrContext } from '../leave/use-hr-context';
+import { GratuityFigures } from './gratuity-figures';
 import '../leave/leave.css';
 
 // Same defaults as the database's _leave_weekend (phase165) for a company with no settings row.
@@ -63,8 +64,13 @@ function PayRulesCard({ canWrite }: { canWrite: boolean }) {
   });
   if (!s) return null;
   const country = (company.data as { country_code?: string } | undefined)?.country_code ?? '';
-  const byCountry: GratuityRule = country === 'AE' ? 'uae' : 'none';
+  // Same country defaults as the database's _gratuity_rule (phase180).
+  const byCountry: GratuityRule = country === 'AE' ? 'uae' : country === 'SA' ? 'saudi' : country === 'QA' ? 'qatar' : 'none';
   const rule = s.gratuity_rule ?? null;
+  // Only this country's rule (and one already chosen) plus "none": other
+  // countries' rules are never offered (feedback: country-relevant options).
+  const offered: GratuityRule[] = [...new Set<GratuityRule>([byCountry, ...(country === 'IN' ? ['india' as const] : []), ...(rule ? [rule] : [])])]
+    .filter((k): k is GratuityRule => k !== 'none').concat('none' as GratuityRule);
   return (
     <section className="sb-card sb-e360-card" data-testid="pay-rules">
       <p className="sb-e360-sec">{t('payH3.rules')}</p>
@@ -76,15 +82,18 @@ function PayRulesCard({ canWrite }: { canWrite: boolean }) {
           onChange={(e) => setS({ ...s, unpaid_base: e.target.value as UnpaidBase })}
           options={(['gross', 'basic'] as const).map((k) => ({ value: k, label: t(`payH3.ub_${k}`) }))} />
         <Select label={t('payH3.gratuity_rule')} disabled={!canWrite} value={rule ?? ''} data-testid="pay-gratuity"
-          onChange={(e) => setS({ ...s, gratuity_rule: (e.target.value || null) as GratuityRule | null })}
+          // A different rule starts from its own standard figures.
+          onChange={(e) => setS({ ...s, gratuity_rule: (e.target.value || null) as GratuityRule | null, gratuity_params: null })}
           options={[{ value: '', label: t('payH3.gr_country', { rule: t(`payH3.gr_${byCountry}`) }) },
-            ...(['uae', 'india', 'none'] as const).map((k) => ({ value: k, label: t(`payH3.gr_${k}`) }))]} />
+            ...offered.map((k) => ({ value: k, label: t(`payH3.gr_${k}`) }))]} />
       </div>
       <ul className="sb-e360-muted" style={{ margin: '10px 0 0', paddingInlineStart: 18, fontSize: 13 }}>
         <li>{t(`payH3.basis_hint_${s.pay_day_basis ?? 'thirty'}`)}</li>
         <li>{t(`payH3.gr_hint_${rule ?? byCountry}`)}</li>
         <li>{t('payH3.rules_apply')}</li>
       </ul>
+      <GratuityFigures rule={rule ?? byCountry} overrides={s.gratuity_params} canWrite={canWrite}
+        onChange={(next) => setS({ ...s, gratuity_params: next })} />
       {(rule ?? byCountry) !== 'none' && (
         <p className="sb-alert sb-alert-warn" style={{ fontWeight: 400, marginTop: 10 }}>
           <ShieldAlert size={14} aria-hidden="true" /> {t('payH3.verify_law')}

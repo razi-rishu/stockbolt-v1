@@ -1578,6 +1578,8 @@ Dr  6100 Salaries & Benefits      [leave salary]
 
 **Gratuity accrual (phase168, decision P5):** the accrual line follows the company gratuity rule (`hr_settings.gratuity_rule`; when not set: UAE for companies in the UAE, none elsewhere). UAE = 21 days of basic per year for the first five years, 30 after (unchanged). India = 15/26 of monthly basic per year, accrued monthly (Payment of Gratuity Act — to be verified by the company). None = no accrual line. Only new confirmations follow the rule; posted runs are never recalculated.
 
+**Gratuity accrual by country (phase180):** the rules are now `uae`, `india`, `saudi` (half a month's wage — basic + fixed allowances — per year for the first five years, a full month after) and `qatar` (21 days of basic per year). No rule chosen = the country's rule (AE, SA, QA) or none. The figures of each rule are editable per company (Payroll settings); the accrual line is the same Dr 6100 / Cr 2360 and is kept per employee (`payroll_gratuity_accruals`).
+
 ## P4. Gratuity Settlement (end of service)
 
 **Source type:** `gratuity_settlement` (engine `settle_gratuity`)
@@ -1586,6 +1588,21 @@ Dr  6100 Salaries & Benefits      [leave salary]
 Dr  2360 Gratuity Provision       [amount settled]
     Cr  Bank / Cash                    [same]
 ```
+
+**Release of the provision (phase180, decided 2026-12-08):** the amount due follows the company rule and the reason for leaving (e.g. a Saudi resignation pays 1/3 or 2/3), and the person settling may pay a different amount with a reason. When the amount paid differs from the employee's provision (set aside by payroll − earlier settlements), the person settling chooses:
+
+- **Release** — the provision ends at zero:
+  ```
+  Paid less than the provision:
+  Dr  2360 Gratuity Provision       [provision − amount paid]
+      Cr  6100 Salaries & Benefits       [same]
+
+  Paid more than the provision:
+  Dr  6100 Salaries & Benefits      [amount paid − provision]
+      Cr  2360 Gratuity Provision        [same]
+  ```
+  Both lines sit in the same `gratuity_settlement` entry as the payment.
+- **Leave it** — only the payment above is posted; the difference stays in 2360 for the accountant (as before phase180, and the default for older apps).
 
 ## P5. Employee Loan / Salary Advance Given
 

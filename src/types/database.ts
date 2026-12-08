@@ -1192,6 +1192,7 @@ export type Database = {
           branch_id: string | null
           warehouse_id: string | null
           employment_type: string | null
+          leaving_reason: string | null
           nationality: string | null
           date_of_birth: string | null
           emergency_contact_name: string | null
@@ -1244,6 +1245,7 @@ export type Database = {
           branch_id?: string | null
           warehouse_id?: string | null
           employment_type?: string | null
+          leaving_reason?: string | null
           nationality?: string | null
           date_of_birth?: string | null
           emergency_contact_name?: string | null
@@ -1296,6 +1298,7 @@ export type Database = {
           branch_id?: string | null
           warehouse_id?: string | null
           employment_type?: string | null
+          leaving_reason?: string | null
           nationality?: string | null
           date_of_birth?: string | null
           emergency_contact_name?: string | null

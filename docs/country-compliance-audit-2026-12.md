@@ -137,11 +137,11 @@ taken from annual leave) for companies that offer it.
 | Country | Law | StockBolt |
 |---|---|---|
 | **AE** | 21 days' basic per year for the first 5 years, 30 days after; **nothing under 1 year**; cap 2 years' wage; unpaid leave days excluded | ⚠️ Accrual ✅ (`gratuity_rule='uae'`), but the settlement estimate pays under 1 year (QC-3) and the typed amount is not checked (QC-4) |
-| **SA** | **Half a month per year for the first 5 years, a full month after.** On resignation: nothing < 2 yrs, 1/3 for 2–5, 2/3 for 5–10, full ≥ 10 | ❌ Default rule is "none" — **nothing is set aside** |
+| **SA** | **Half a month per year for the first 5 years, a full month after.** On resignation: nothing < 2 yrs, 1/3 for 2–5, 2/3 for 5–10, full ≥ 10 | ✅ phase180: `saudi` rule (default for SA), resignation shares, figures editable |
 | **BH** | **Since 1 Mar 2024 expatriate gratuity is paid monthly to SIO: 4.2% of wage (first 3 years), 8.4% after**; SIO pays the worker at exit. Service before Mar 2024 stays employer-paid (old law: half month/yr first 3 years, a month after) | ❌ Not a lump-sum accrual — needs a monthly contribution line + payable to SIO |
 | **OM** | Expatriates: one month's basic per year (2023 law; verify — some sources still quote 15 days for the first 3 years). Omanis: covered by the Social Protection Fund instead | ❌ none |
 | **KW** | 15 days per year for the first 5 years, a month after, capped at 1.5 years' pay (verify); full on termination, reduced on resignation | ❌ none |
-| **QA** | At least **3 weeks' basic per year** after 1 year (21 days) | ❌ none |
+| **QA** | At least **3 weeks' basic per year** after 1 year (21 days) | ✅ phase180: `qatar` rule (default for QA), figures editable |
 | **IN** | Payment of Gratuity Act: 15/26 × last wage × years, after **5 years** (cap ₹20 lakh). **Labour codes (in force 21 Nov 2025): fixed-term staff qualify after 1 year**; "wages" must be at least 50% of pay | ⚠️ Accrual rule `india` exists; settlement uses UAE formula (QC-3); fixed-term 1-year rule and 50% wage rule not built |
 
 `src/modules/payroll/payroll-settings.tsx:66`: `byCountry = country === 'AE' ? 'uae' : 'none'`.
