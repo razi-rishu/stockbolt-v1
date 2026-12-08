@@ -1746,7 +1746,18 @@
 
 /* Accounting step 4 — fixed assets, amortization (master-detail) */
 .sb-ocean .sb-acct-md { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
-@media (min-width: 1100px) { .sb-ocean .sb-acct-md { grid-template-columns: minmax(0, 1fr) 380px; } }
+@media (min-width: 1100px) { .sb-ocean .sb-acct-md.has-detail { grid-template-columns: minmax(0, 1fr) 380px; } }
+/* Nothing opened yet: no empty placeholder panel squeezing the register (2026-12). */
+.sb-ocean .sb-acct-md.no-detail > .sb-acct-detail { display: none; }
+.sb-ocean .sb-acct-close { flex: none; }
+/* Expenses: top categories as one short strip, four across on wide screens (2026-12). */
+.sb-ocean .sb-exp-cats { padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+.sb-ocean .sb-exp-cats ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 20px; }
+@media (min-width: 700px) { .sb-ocean .sb-exp-cats ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .sb-ocean .sb-exp-cats ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.sb-ocean .sb-exp-cats li { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.sb-ocean .sb-exp-cat-row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; min-width: 0; }
+.sb-ocean .sb-appr-doc { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .sb-ocean .sb-acct-row td bdi, .sb-ocean .sb-acct-row .sb-pill { white-space: nowrap; }
 .sb-ocean .sb-acct-row td { vertical-align: top; }
 .sb-ocean .sb-acct-filterbar { flex-wrap: wrap; gap: 8px; }

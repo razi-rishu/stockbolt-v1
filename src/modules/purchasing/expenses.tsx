@@ -98,7 +98,6 @@ export default function ExpensesPage() {
       draftCount: drafts.length, draftValue: drafts.reduce((s, e) => s + Number(e.total_amount ?? 0), 0),
       inputVat: sum(thisMonth, 'tax_amount'),
       spark, sparkMax: Math.max(1, ...spark),
-      recent: expenses.slice(0, 4),
     };
   }, [expenses]);
 
@@ -209,54 +208,27 @@ export default function ExpensesPage() {
               </div>
             </div>
 
-            <div className="sb-dash-row">
-              <div className="sb-card sb-dash-card">
-                <div className="sb-dash-card-head"><h2 className="sb-dash-card-title">{t('purchOcean.top_categories')}</h2></div>
-                <div className="sb-dash-card-body">
-                  {categories.top.length === 0 ? (
-                    <div className="sb-dash-empty">{t('purchOcean.no_spend')}</div>
-                  ) : (
-                    <ul className="sb-dash-low">
-                      {categories.top.map((c, i) => (
-                        <li key={i}>
-                          <div className="sb-dash-low-row" style={{ justifyContent: 'space-between' }}>
-                            <span className="sb-dash-ellipsis" style={{ fontSize: 13 }}>{c.name}</span>
-                            <bdi dir="ltr" className="sb-fx-name" style={{ fontSize: 12 }}>{c.pct}%</bdi>
-                          </div>
-                          <span className="sb-dash-bar" style={{ background: 'var(--sb-primary-soft)' }}>
-                            <i style={{ width: `${c.pct}%`, background: catShades[i] ?? 'var(--sb-primary)' }} />
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </div>
-
-              <div className="sb-card sb-dash-card">
-                <div className="sb-dash-card-head"><h2 className="sb-dash-card-title">{t('purchOcean.recent')}</h2></div>
-                <div className="sb-dash-card-body" style={{ gap: 0 }}>
-                  {m.recent.map((e, i) => (
-                    <button
-                      key={e.id}
-                      type="button"
-                      onClick={() => navigate(`/purchasing/expenses/${e.id}`)}
-                      className="sb-inv-row"
-                      style={{ borderBottom: i < m.recent.length - 1 ? '1px solid var(--sb-border)' : 'none', borderRadius: 0, paddingInline: 0 }}
-                    >
-                      <span className="sb-inv-row-top">
-                        <bdi dir="ltr" className="sb-inv-no">{e.expense_number}</bdi>
-                        <StatusBadge status={e.status} />
+            {/* Top categories as one short strip (2026-12). The "Recent
+                expenses" card that sat beside it repeated the first rows of
+                the list just below, so it is gone. */}
+            {categories.top.length > 0 && (
+              <div className="sb-card sb-exp-cats" data-testid="expenses-categories">
+                <h2 className="sb-dash-card-title">{t('purchOcean.top_categories')}</h2>
+                <ul>
+                  {categories.top.map((c, i) => (
+                    <li key={i}>
+                      <span className="sb-exp-cat-row">
+                        <span className="sb-dash-ellipsis">{c.name}</span>
+                        <bdi dir="ltr" className="sb-fx-name">{c.pct}%</bdi>
                       </span>
-                      <span className="sb-inv-row-mid">
-                        <span className="sb-dash-ellipsis sb-fx-name">{e.description || '—'}</span>
-                        <bdi dir="ltr" className="sb-inv-amt">{fmt(Number(e.total_amount))}</bdi>
+                      <span className="sb-dash-bar" style={{ background: 'var(--sb-primary-soft)' }}>
+                        <i style={{ width: `${c.pct}%`, background: catShades[i] ?? 'var(--sb-primary)' }} />
                       </span>
-                    </button>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
-            </div>
+            )}
           </>
         )}
 

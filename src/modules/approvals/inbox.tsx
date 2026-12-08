@@ -9,9 +9,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getAdapter } from '@/data/index';
 import type { ApprovalRequestRow } from '@/data/adapter';
-import { OceanPage } from '@/components/ocean-list';
+import { OceanPage, OceanTable } from '@/components/ocean-list';
+import type { Column } from '@/ui/table';
 import { useListSort, type SortableColumn } from '@/hooks/use-list-sort';
-import { SortSelect } from '@/ui/sort-select';
 import { useHasPermission } from '@/hooks/use-permissions';
 import { formatDate } from '@/lib/locale';
 import { moneyLabel } from '@/lib/currency-display';
@@ -33,7 +33,7 @@ export default function ApprovalsInboxPage() {
     refetchInterval: 60_000,
   });
   const loaded = q.data ?? [];
-  // Sorting (2026-12): the inbox is a card list, so a Sort-by menu.
+  // Sorting (2026-12): table headers on desktop, the Sort menu on phones.
   const sortCols: SortableColumn<ApprovalRequestRow>[] = [
     { key: 'date', header: t('common.date'), sortValue: (r) => r.created_at },
     { key: 'amount', header: t('common.amount'), sortValue: (r) => Number(r.amount_base ?? 0) },
@@ -44,6 +44,23 @@ export default function ApprovalsInboxPage() {
   const statusLabel = (s: ApprovalRequestRow['status']) =>
     s === 'pending' ? t('apprOcean.st_pending') : s === 'approved' ? t('apprOcean.st_approved')
       : s === 'rejected' ? t('apprOcean.st_rejected') : t('apprOcean.st_cancelled');
+  // 2026-12: a table on desktop (History grows long and every row has the
+  // same fields), cards on phones. Opening a row still goes to the document.
+  const columns: Column<ApprovalRequestRow>[] = [
+    { key: 'type', header: t('apprOcean.col_doc'), render: (r) => (
+      <span className="sb-appr-doc">
+        <span className="sb-team-row-name">{docTypeLabel(t, r.doc_type)} <bdi dir="ltr">{r.doc_number ?? ''}</bdi></span>
+        {r.note && <span className="sb-team-muted">“{r.note}”</span>}
+      </span>
+    ) },
+    { key: 'from', header: t('apprOcean.col_from'), render: (r) => r.submitted_by ?? '—' },
+    { key: 'to', header: t('apprOcean.col_to'), render: (r) => r.assignee ?? '—' },
+    { key: 'date', header: t('common.date'), render: (r) => <bdi dir="ltr">{formatDate(r.created_at)}</bdi> },
+    { key: 'amount', header: t('common.amount'), align: 'end', render: (r) => <bdi dir="ltr" className="sb-appr-amount">{moneyLabel(r.amount_base, base)}</bdi> },
+    { key: 'status', header: '', render: (r) => (
+      <span className={`sb-team-tag is-${r.status}`}>{r.can_act && r.status === 'pending' ? t('apprOcean.your_turn') : statusLabel(r.status)}</span>
+    ) },
+  ];
   const tab = (s: Scope, label: string) => (
     <button type="button" role="tab" aria-selected={scope === s} className={`sb-adm-chip ${scope === s ? 'is-on' : ''}`}
       onClick={() => setScope(s)} data-testid={`inbox-tab-${s}`}>{label}</button>
@@ -64,35 +81,17 @@ export default function ApprovalsInboxPage() {
               {t('apprOcean.show_all')}
             </label>
           )}
-          <SortSelect options={ls.options} sort={ls.sort} setSort={ls.setSort} className="ms-auto" />
         </div>
       }>
-      <section className="sb-card sb-team-tree">
-        {q.isLoading ? <p className="sb-team-muted">{t('common.loading')}</p>
-          : q.isError ? <p className="sb-alert sb-alert-danger" role="alert">{approvalError(q.error)}</p>
-          : rows.length === 0 ? <p className="sb-team-muted">{scope === 'waiting' ? t('apprOcean.empty_waiting') : t('apprOcean.empty')}</p>
-          : (
-            <ul className="sb-team-list" data-testid="inbox-list">
-              {rows.map((r) => (
-                <li key={r.id}>
-                  <button type="button" className="sb-team-row sb-appr-row" onClick={() => navigate(docRoute(r.doc_type, r.doc_id))}>
-                    <span className="sb-team-row-main">
-                      <span className="sb-team-row-name">{docTypeLabel(t, r.doc_type)} <bdi dir="ltr">{r.doc_number ?? ''}</bdi></span>
-                      <span className="sb-team-muted">
-                        {t('apprOcean.row_meta', { who: r.submitted_by ?? '—', to: r.assignee ?? '—', date: formatDate(r.created_at) })}
-                      </span>
-                      {r.note && <span className="sb-team-muted">“{r.note}”</span>}
-                    </span>
-                    <span className="sb-appr-row-end">
-                      <bdi dir="ltr" className="sb-appr-amount">{moneyLabel(r.amount_base, base)}</bdi>
-                      <span className={`sb-team-tag is-${r.status}`}>{r.can_act && r.status === 'pending' ? t('apprOcean.your_turn') : statusLabel(r.status)}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-      </section>
+      {q.isLoading ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+        : q.isError ? <p className="sb-alert sb-alert-danger" role="alert">{approvalError(q.error)}</p>
+        : (
+          <div data-testid="inbox-list">
+            <OceanTable columns={columns} rows={rows} sort={ls} keyFn={(r) => r.id} cardTitleKey="type"
+              onRowClick={(r) => navigate(docRoute(r.doc_type, r.doc_id))}
+              emptyMessage={scope === 'waiting' ? t('apprOcean.empty_waiting') : t('apprOcean.empty')} />
+          </div>
+        )}
     </OceanPage>
   );
 }

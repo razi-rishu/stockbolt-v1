@@ -13,7 +13,7 @@ import { DocLink } from '@/ui/doc-link';
 import { OceanPage } from '@/components/ocean-list';
 import { ariaSort, useListSort, type SortableColumn } from '@/hooks/use-list-sort';
 import { SortHeader } from '@/ui/sort-select';
-import { Ban, Building2, CalendarClock, FileClock, PlayCircle, Plus, Receipt, Search, Undo2 } from 'lucide-react';
+import { Ban, Building2, CalendarClock, FileClock, PlayCircle, Plus, Receipt, Search, Undo2, X } from 'lucide-react';
 import { monthlyCharge, projectSchedule, type DepreciationAsset } from '@/lib/depreciation';
 import type {
   Company, CoaRow, FixedAssetRow, FixedAssetInsert, DepreciationEntryRow,
@@ -348,7 +348,9 @@ export default function FixedAssetsPage() {
         </>
       ) : undefined}
     >
-      <div className="sb-acct-md">
+      {/* 2026-12: the register uses the full width until a row is opened;
+          the schedule panel appears beside it then, with a Close button. */}
+      <div className={`sb-acct-md ${selected ? 'has-detail' : 'no-detail'}`}>
         {/* ── Register ────────────────────────────────────────────────────── */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
         {draftPurchases.length > 0 && (
@@ -473,7 +475,12 @@ export default function FixedAssetsPage() {
                   </p>
                   </div>
                 </div>
-                {statusPill(selected.status)}
+                <div className="flex items-center gap-2">
+                  {statusPill(selected.status)}
+                  <button type="button" className="sb-icon-btn sb-acct-close" onClick={() => setSelectedId(null)} aria-label={t('common.close')} title={t('common.close')}>
+                  <X size={16} aria-hidden="true" />
+                </button>
+                </div>
               </div>
 
               {selected.purchase_id && (

@@ -12,7 +12,7 @@ import { DocLink } from '@/ui/doc-link';
 import { OceanPage } from '@/components/ocean-list';
 import { ariaSort, useListSort, type SortableColumn } from '@/hooks/use-list-sort';
 import { SortHeader } from '@/ui/sort-select';
-import { AlertTriangle, CalendarClock, CalendarRange, PlayCircle, Plus, Search, Undo2, XCircle } from 'lucide-react';
+import { AlertTriangle, CalendarClock, CalendarRange, PlayCircle, Plus, Search, Undo2, X, XCircle } from 'lucide-react';
 import {
   projectSchedule, duePeriods, AMORTIZATION_KINDS, type AmortizationKind,
 } from '@/lib/amortization';
@@ -359,7 +359,9 @@ export default function AmortizationPage() {
         </div>
       )}
 
-      <div className="sb-acct-md">
+      {/* 2026-12: the register uses the full width until a row is opened;
+          the schedule panel appears beside it then, with a Close button. */}
+      <div className={`sb-acct-md ${selected ? 'has-detail' : 'no-detail'}`}>
         {/* ── Register ────────────────────────────────────────────────────── */}
         <div className="sb-card sb-doc-card sb-doc-lines">
           <div className="sb-doc-lines-head sb-acct-filterbar">
@@ -478,6 +480,9 @@ export default function AmortizationPage() {
                   </div>
                 </div>
                 <div className="flex flex-col items-end gap-1">
+                <button type="button" className="sb-icon-btn sb-acct-close" onClick={() => setSelectedId(null)} aria-label={t('common.close')} title={t('common.close')}>
+                  <X size={16} aria-hidden="true" />
+                </button>
                   {kindPill(selected.kind)}
                   {statusPill(selected.status)}
                 </div>
