@@ -172,16 +172,16 @@ note; the engine does not count it. Not done: India by state.
 
 | Country | Who | Employer | Employee | StockBolt |
 |---|---|---|---|---|
-| AE | UAE nationals (GPSSA); GCC nationals (home scheme) | 12.5% (+2.5% govt) | 5% | ❌ |
-| SA | Saudis (GOSI) | Pension 9% (new joiners from 3 Jul 2024: rising 0.5/yr to 11%), SANED 0.75%, hazards 2% | Pension 9% (same rise), SANED 0.75% | ❌ |
-| SA | Non-Saudis | Hazards 2% | — | ❌ |
-| BH | Bahrainis (SIO) | ~12% | ~7% | ❌ |
-| BH | Expatriates | 3% + EOS 4.2/8.4% | 1% | ❌ |
-| OM | Omanis (Social Protection Fund) | rates by fund (verify) | rates by fund | ❌ |
-| KW | Kuwaitis (PIFSS) | ~11.5% (verify) | ~10.5% (verify) | ❌ |
-| QA | Qataris (GRSIA) | rates by fund (verify) | rates by fund | ❌ |
-| IN | PF (wage ≤ ₹15,000 mandatory) | 12% | 12% | ❌ |
-| IN | ESI (wage ≤ ₹21,000) | 3.25% | 0.75% | ❌ |
+| AE | UAE nationals (GPSSA); GCC nationals (home scheme) | 12.5% (+2.5% govt) | 5% |✅ gpssa_emirati |
+| SA | Saudis (GOSI) | Pension 9% (new joiners from 3 Jul 2024: rising 0.5/yr to 11%), SANED 0.75%, hazards 2% | Pension 9% (same rise), SANED 0.75% |✅ gosi_saudi (new-joiner rise: edit the rate) |
+| SA | Non-Saudis | Hazards 2% | — |✅ gosi_hazards |
+| BH | Bahrainis (SIO) | ~12% | ~7% |✅ sio_bahraini |
+| BH | Expatriates | 3% + EOS 4.2/8.4% | 1% |✅ sio_expat + sio_expat_eos |
+| OM | Omanis (Social Protection Fund) | rates by fund (verify) | rates by fund |✅ spf_omani (verify) |
+| KW | Kuwaitis (PIFSS) | ~11.5% (verify) | ~10.5% (verify) |✅ pifss_kuwaiti (verify) |
+| QA | Qataris (GRSIA) | rates by fund (verify) | rates by fund |✅ grsia_qatari (verify) |
+| IN | PF (wage ≤ ₹15,000 mandatory) | 12% | 12% |✅ pf |
+| IN | ESI (wage ≤ ₹21,000) | 3.25% | 0.75% |✅ esi |
 | IN | Professional tax, Labour Welfare Fund | by state | by state | ❌ |
 | IN | TDS on salary (Form 16 / 24Q) | — | by slab | ❌ |
 
@@ -242,7 +242,7 @@ Each step is its own piece of work with its own approval. Posting rules marked
 | 4 | ✅ **Saudi ZATCA QR** on every invoice (phase 1) + Arabic on SA prints — done 2026-12-09 (B3) | SA | Legal since 2021, small |
 | 5 | ✅ **Leave templates** per country + emergency leave setting — done 2026-12-09 (B5, phase181; India later) | SA, BH, OM, KW, QA, IN | HR has to type rules by hand today |
 | 6 | ✅ **Tax return layouts** for SA, BH, OM (own boxes, own labels) — done 2026-12-09 (B4) | SA, BH, OM | Return labelled "UAE VAT" |
-| 7 | **Social insurance** (GOSI, SIO, PIFSS, GRSIA, SPF, GPSSA, PF, ESI, PT) | all | Large — **Doc 3** |
+| 7 | ✅ **Social insurance** (GOSI, SIO, PIFSS, GRSIA, SPF, GPSSA, PF, ESI) — built 2026-12-09 (C1, phase182; Doc 3 P6/P7). Left: India professional tax / LWF, contribution file exports | all | Large — **Doc 3** |
 | 8 | **H6 exit workflow** (resignation, notice, last day, final settlement) | all | Uses #3 |
 | 9 | **H5 attendance light** + overtime hours × legal rate per country | all | |
 | 10 | **Salary bank files** (Mudad, other WPS formats) | SA, BH, OM, KW, QA | |

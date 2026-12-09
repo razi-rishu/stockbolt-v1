@@ -8330,11 +8330,11 @@ export function createSupabaseAdapter(
       },
       async payrollHistory(employee_id) {
         const { data, error } = await client.from('payroll_run_items')
-          .select('id, run_id, basic_salary, housing_allowance, transport_allowance, other_allowance, overtime, bonus, deductions, loan_repayment, payroll_runs!inner(run_number, period_year, period_month, status, date)')
+          .select('id, run_id, basic_salary, housing_allowance, transport_allowance, other_allowance, overtime, bonus, deductions, loan_repayment, social_employee, payroll_runs!inner(run_number, period_year, period_month, status, date)')
           .eq('employee_id', employee_id).limit(240);
         assertNoError(error, 'employees.payrollHistory');
         type Raw = { id: string; run_id: string; basic_salary: number; housing_allowance: number; transport_allowance: number;
-          other_allowance: number; overtime: number; bonus: number; deductions: number; loan_repayment: number;
+          other_allowance: number; overtime: number; bonus: number; deductions: number; loan_repayment: number; social_employee?: number;
           payroll_runs: { run_number: string; period_year: number; period_month: number; status: string; date: string } };
         return ((data ?? []) as unknown as Raw[]).map((r) => ({
           id: r.id, run_id: r.run_id, run_number: r.payroll_runs.run_number, period_year: r.payroll_runs.period_year,
@@ -8342,6 +8342,7 @@ export function createSupabaseAdapter(
           basic_salary: Number(r.basic_salary), housing_allowance: Number(r.housing_allowance),
           transport_allowance: Number(r.transport_allowance), other_allowance: Number(r.other_allowance),
           overtime: Number(r.overtime), bonus: Number(r.bonus), deductions: Number(r.deductions), loan_repayment: Number(r.loan_repayment),
+          social_employee: Number(r.social_employee ?? 0),
         })).sort((a, b) => (b.period_year - a.period_year) || (b.period_month - a.period_month));
       },
       async history(employee_id) {
@@ -8590,6 +8591,57 @@ export function createSupabaseAdapter(
       },
       async voidLoan(loan_id, reason) {
         const { error } = await rpcAny('void_employee_loan', { p_loan: loan_id, p_reason: reason });
+        if (error) throw new SupabaseDataError((error as { message: string }).message);
+      },
+      // ── phase182: social insurance ──
+      async listSocialSchemes() {
+        const { data, error } = await (client.from as unknown as (t: string) => ReturnType<typeof client.from>)('social_schemes')
+          .select('*').order('sort_order').order('code');
+        if (error) throw new SupabaseDataError(`payroll.listSocialSchemes: ${error.message}`);
+        return (data ?? []) as unknown as import('./adapter').SocialScheme[];
+      },
+      async saveSocialScheme(row) {
+        const { id, ...rest } = row;
+        const tbl = (client.from as unknown as (t: string) => ReturnType<typeof client.from>)('social_schemes');
+        const { error } = id
+          ? await tbl.update({ ...rest, updated_at: new Date().toISOString() } as never).eq('id', id)
+          : await tbl.insert(rest as never);
+        if (error) throw new SupabaseDataError(`payroll.saveSocialScheme: ${error.message}`);
+      },
+      async installSocialSchemes() {
+        const { data, error } = await rpcAny('install_social_schemes', {});
+        if (error) throw new SupabaseDataError((error as { message: string }).message);
+        return data as { added: number; country: string };
+      },
+      async socialContributions(run_id) {
+        const { data, error } = await (client.from as unknown as (t: string) => ReturnType<typeof client.from>)('payroll_social_contributions')
+          .select('id, run_id, run_item_id, employee_id, scheme_code, scheme_name, wage, employee_pct, employer_pct, employee_amount, employer_amount')
+          .eq('run_id' as never, run_id as never);
+        if (error) throw new SupabaseDataError(`payroll.socialContributions: ${error.message}`);
+        return (data ?? []) as unknown as import('./adapter').SocialContribution[];
+      },
+      async socialOwed() {
+        const { data, error } = await rpcAny('social_insurance_owed', {});
+        if (error) throw new SupabaseDataError((error as { message: string }).message);
+        return ((data ?? []) as import('./adapter').SocialOwed[]).map((r) => ({ ...r,
+          employee_share: Number(r.employee_share), employer_share: Number(r.employer_share), paid: Number(r.paid), owed: Number(r.owed) }));
+      },
+      async listSocialPayments() {
+        const { data, error } = await (client.from as unknown as (t: string) => ReturnType<typeof client.from>)('social_insurance_payments')
+          .select('id, number, scheme_code, date, amount, bank_account_id, reference, status, journal_entry_id, void_reason, created_at')
+          .order('date', { ascending: false }).order('number', { ascending: false });
+        if (error) throw new SupabaseDataError(`payroll.listSocialPayments: ${error.message}`);
+        return (data ?? []) as unknown as import('./adapter').SocialPayment[];
+      },
+      async paySocialInsurance(a) {
+        const { data, error } = await rpcAny('pay_social_insurance', {
+          p_scheme: a.scheme_code, p_amount: a.amount, p_bank_account_id: a.bank_account_id, p_date: a.date, p_reference: a.reference ?? null,
+        });
+        if (error) throw new SupabaseDataError((error as { message: string }).message);
+        return data as { id: string; number: string; je_id: string; entry_number: string };
+      },
+      async voidSocialPayment(id, reason) {
+        const { error } = await rpcAny('void_social_insurance_payment', { p_id: id, p_reason: reason });
         if (error) throw new SupabaseDataError((error as { message: string }).message);
       },
       async setLoanInstallment(loan_id, installment) {

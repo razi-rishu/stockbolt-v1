@@ -10,7 +10,9 @@
  * Per-line maths mirrors the RPC exactly:
  *   gross   = basic + housing + transport + other + overtime + bonus
  *   expense = gross − deductions          (absence/fines reduce 6100)
- *   net     = expense − loan_repayment    (loans recover 1450)
+ *   net     = expense − loan_repayment − social_employee
+ *             (loans recover 1450; phase182 employee social insurance → 2370,
+ *              worked out by the database and again at confirm, read-only here)
  */
 import { ApprovalPanel } from '@/components/approvals/approval-panel';
 import { useApprovalGate, useDocApproval } from '@/components/approvals/use-approval';
@@ -47,6 +49,8 @@ interface LineState {
   overtime: string; bonus: string; deductions: string; loan: string;
   // phase167 — kept from the builder; saving updates the line in place.
   item_id?: string; branch_id?: string | null; calc?: PayrollLineCalc | null;
+  // phase182 — social insurance shares from the database (read-only).
+  social: number; social_er: number;
 }
 
 function toLine(i: PayrollRunItemRow): LineState {
@@ -57,6 +61,7 @@ function toLine(i: PayrollRunItemRow): LineState {
     overtime: String(i.overtime), bonus: String(i.bonus),
     deductions: String(i.deductions), loan: String(i.loan_repayment),
     item_id: i.id, branch_id: i.branch_id ?? null, calc: i.calc ?? null,
+    social: Number(i.social_employee ?? 0), social_er: Number(i.social_employer ?? 0),
   };
 }
 
@@ -64,7 +69,7 @@ function lineMath(l: LineState) {
   const p = (s: string) => parseFloat(s) || 0;
   const gross = p(l.basic) + p(l.housing) + p(l.transport) + p(l.other) + p(l.overtime) + p(l.bonus);
   const expense = gross - p(l.deductions);
-  const net = expense - p(l.loan);
+  const net = expense - p(l.loan) - l.social;
   return { gross, expense, net };
 }
 
@@ -224,10 +229,12 @@ export default function PayrollRunEditorPage() {
       const m = lineMath(l);
       const p = (s: string) => parseFloat(s) || 0;
       acc.gross += m.gross; acc.ded += p(l.deductions); acc.loan += p(l.loan); acc.net += m.net;
+      acc.social += l.social; acc.social_er += l.social_er;
       return acc;
     },
-    { gross: 0, ded: 0, loan: 0, net: 0 },
+    { gross: 0, ded: 0, loan: 0, net: 0, social: 0, social_er: 0 },
   );
+  const hasSocial = lines.some(l => l.social > 0 || l.social_er > 0);
   const branchName = (b?: string | null) => (b ? branches.find(x => x.id === b)?.name ?? null : null);
   const busy = recalcMutation.isPending || saveMutation.isPending || confirmMutation.isPending || payMutation.isPending || deleteMutation.isPending || voidMutation.isPending;
 
@@ -316,6 +323,10 @@ export default function PayrollRunEditorPage() {
           { label: t('payOcean.fig_gross'), value: <Num>{fmt(totals.gross)}</Num> },
           { label: t('payOcean.col_deductions'), value: <Num>{fmt(totals.ded)}</Num>, tone: totals.ded > 0 ? 'warn' : undefined },
           { label: t('payOcean.fig_loan'), value: <Num>{fmt(totals.loan)}</Num>, tone: totals.loan > 0 ? 'warn' : undefined },
+          ...(hasSocial ? [
+            { label: t('socialIns.fig_employee'), value: <Num>{fmt(totals.social)}</Num>, tone: 'warn' as const },
+            { label: t('socialIns.fig_employer'), value: <Num>{fmt(totals.social_er)}</Num> },
+          ] : []),
           { label: t('payOcean.col_net'), value: <Num>{fmt(totals.net)}</Num>, tone: 'good' },
           ...(Number(run.total_gratuity) > 0
             ? [{ label: t('payOcean.fig_gratuity_accrued'), value: <Num>{fmt(Number(run.total_gratuity))}</Num>, tone: 'brand' as const }]
@@ -341,6 +352,7 @@ export default function PayrollRunEditorPage() {
               <tr>
                 <th>{t('payOcean.col_employee')}</th>
                 {FIELDS.map(([k, label]) => <th key={k} className="num">{label}</th>)}
+                {hasSocial && <th className="num">{t('socialIns.col_employee')}</th>}
                 <th className="num">{t('payOcean.col_net')}</th>
                 {isDraft && <th aria-label={t('payOcean.remove_line')} />}
               </tr>
@@ -382,6 +394,7 @@ export default function PayrollRunEditorPage() {
                         )}
                       </td>
                     ))}
+                    {hasSocial && <td className="num" data-testid="pay-social"><Num className={l.social === 0 ? 'muted' : undefined}>{fmt(l.social)}</Num></td>}
                     <td className={`num strong ${m.net < 0 ? 'is-down' : ''}`}><Num>{fmt(m.net)}</Num></td>
                     {isDraft && (
                       <td className="num">
@@ -394,7 +407,7 @@ export default function PayrollRunEditorPage() {
                   </tr>
                   {why && (
                     <tr className="sb-pay-why-row">
-                      <td colSpan={FIELDS.length + (isDraft ? 3 : 2)}>
+                      <td colSpan={FIELDS.length + (isDraft ? 3 : 2) + (hasSocial ? 1 : 0)}>
                         <LineBreakdown calc={l.calc} components={comps.filter(c => c.run_item_id === l.item_id)} payslipTo={`/print/payslips/${run.id}?employee=${l.employee_id}`} />
                       </td>
                     </tr>
@@ -407,12 +420,14 @@ export default function PayrollRunEditorPage() {
               <tr className="sb-rpt-total">
                 <td>{t('rptOcean.total')}</td>
                 {FIELDS.map(([key]) => <td key={key} className="num"><Num>{fmt(colSum(key))}</Num></td>)}
+                {hasSocial && <td className="num"><Num>{fmt(totals.social)}</Num></td>}
                 <td className="num"><Num>{fmt(totals.net)}</Num></td>
                 {isDraft && <td />}
               </tr>
             </tfoot>
           </table>
         </ReportTableWrap>
+        {hasSocial && isDraft && <p className="sb-info-note" style={{ fontSize: 13, margin: '10px 16px' }} data-testid="pay-social-note">{t('socialIns.draft_note')}</p>}
         {isDraft && (
           <p className="sb-rpt-foot">
             {t('payOcean.confirm_explain')}{' '}

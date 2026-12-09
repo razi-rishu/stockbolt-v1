@@ -10,7 +10,7 @@ import type { EmployeeRefs } from './refs';
 
 /** Never sent by an HR save (the database would ignore them anyway). */
 const NOT_FOR_HR = ['company_id', 'basic_salary', 'housing_allowance', 'transport_allowance', 'other_allowance',
-  'bank_name', 'iban', 'bank_routing_code', 'pay_method', 'mol_id'];
+  'bank_name', 'iban', 'bank_routing_code', 'pay_method', 'mol_id', 'social_schemes'];
 
 export async function saveEmployee({ draft, before, company_id, canManage, refs, canPay = true }: {
   draft: Draft; before: EmployeeRow | null; company_id: string; canManage: boolean; refs: EmployeeRefs; canPay?: boolean;

@@ -119,6 +119,9 @@ export const BACKUP_TABLES: readonly string[] = [
   'payroll_runs',
   'payroll_run_items',
   'leave_salary_payments',
+  'social_schemes',                // phase182
+  'payroll_social_contributions',
+  'social_insurance_payments',
 
   // ── Subscription & records ────────────────────────────────────────────
   'subscriptions',

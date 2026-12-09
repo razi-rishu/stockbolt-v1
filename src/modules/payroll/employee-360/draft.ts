@@ -31,6 +31,8 @@ export interface Draft {
   is_sales: boolean; commission_pct: string; is_purchaser: boolean;
   /** phase144 — saved through the Team functions (admins only). */
   reports_to_id: string; user_id: string;
+  /** phase182 — social insurance schemes (codes); pay data, payroll users only. */
+  social_schemes: string[];
 }
 
 export const emptyDraft = (code = ''): Draft => ({
@@ -45,6 +47,7 @@ export const emptyDraft = (code = ''): Draft => ({
   probation_end: '', confirmation_date: '', contract_start: '', contract_end: '',
   is_active: true, include_in_payroll: true,
   is_sales: false, commission_pct: '0', is_purchaser: false, reports_to_id: '', user_id: '',
+  social_schemes: [],
 });
 
 const s = (v: unknown) => (v == null ? '' : String(v));
@@ -70,6 +73,7 @@ export function toDraft(e: EmployeeRow, sp: SalespersonRow | undefined): Draft {
     is_active: e.is_active, include_in_payroll: e.include_in_payroll !== false,
     is_sales: !!sp?.is_active, commission_pct: String(sp?.commission_pct ?? 0), is_purchaser: !!e.is_purchaser,
     reports_to_id: s(e.reports_to_id), user_id: s(e.user_id),
+    social_schemes: e.social_schemes ?? [],
   };
 }
 
@@ -99,6 +103,8 @@ export function toRow(d: Draft, company_id: string): EmployeeInsert {
     probation_end: day(d.probation_end), confirmation_date: day(d.confirmation_date),
     contract_start: day(d.contract_start), contract_end: day(d.contract_end),
     is_active: d.is_active, include_in_payroll: d.include_in_payroll,
+    // phase182 (column not in the generated types yet).
+    ...({ social_schemes: d.social_schemes } as Record<string, unknown>),
   };
 }
 

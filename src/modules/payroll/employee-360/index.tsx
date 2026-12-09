@@ -129,7 +129,7 @@ export default function Employee360Page() {
   const dirty = editing && !!draft && JSON.stringify(draft) !== base;
   const confirmLeave = useUnsavedChangesGuard(dirty);
   const readOnly = !canWrite;
-  const set = (key: keyof Draft, value: string | boolean) => setDraft((d) => (d ? { ...d, [key]: value } : d));
+  const set = (key: keyof Draft, value: string | boolean | string[]) => setDraft((d) => (d ? { ...d, [key]: value } : d));
 
   const save = useMutation({
     mutationFn: () => saveEmployee({ draft: draft!, before: emp, company_id: company_id!, canManage, refs, canPay }),

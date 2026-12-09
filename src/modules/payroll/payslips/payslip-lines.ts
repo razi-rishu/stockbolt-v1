@@ -2,7 +2,8 @@
  * Payslip figures for one payroll line. Every amount comes from the line
  * itself (payroll_run_items + its calc + payroll_line_components), so the
  * payslip always adds up to the line: gross = earnings, net = gross −
- * deductions − loan, exactly as confirm_payroll_run posts it (Doc 3 P1).
+ * deductions − loan − social insurance (employee share), exactly as
+ * confirm_payroll_run posts it (Doc 3 P1).
  */
 import type { PayrollLineComponent, PayrollRunItemRow } from '@/data/adapter';
 
@@ -43,6 +44,8 @@ export function buildSlip(item: PayrollRunItemRow, comps: PayrollLineComponent[]
     // Anything HR typed on top of (or instead of) the builder's figures.
     { key: 'other_ded', label_key: 'other_deductions', amount: r2(n(item.deductions) - knownDed) },
     { key: 'loan', label_key: 'loan', amount: n(item.loan_repayment) },
+    // phase182: employee share of social insurance (Doc 3 P1, Cr 2370).
+    { key: 'social', label_key: 'social_insurance', amount: n(item.social_employee) },
   ].filter((l) => l.amount !== 0);
   const total_deductions = r2(deductions.reduce((s, l) => s + l.amount, 0));
   return { earnings, deductions, gross, total_deductions, net: r2(gross - total_deductions) };

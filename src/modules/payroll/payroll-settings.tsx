@@ -21,6 +21,7 @@ import { Select } from '@/ui/select';
 import type { GratuityRule, HrSettings, PayDayBasis, SalaryComponent, UnpaidBase } from '@/data/adapter';
 import { useHrContext } from '../leave/use-hr-context';
 import { GratuityFigures } from './gratuity-figures';
+import { SocialSchemesCard } from './social-schemes-card';
 import '../leave/leave.css';
 
 // Same defaults as the database's _leave_weekend (phase165) for a company with no settings row.
@@ -36,6 +37,7 @@ export default function PayrollSettingsPage() {
       <div className="flex flex-col gap-4">
         <PayRulesCard canWrite={canWrite} />
         <ComponentsCard canWrite={canWrite} />
+        <SocialSchemesCard canWrite={canWrite} />
       </div>
     </OceanPage>
   );

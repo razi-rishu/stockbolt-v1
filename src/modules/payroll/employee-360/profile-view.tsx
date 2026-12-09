@@ -22,7 +22,7 @@ const mask = (v: string) => (v.length > 4 ? `•••• ${v.slice(-4)}` : v);
 /** One payroll line's gross, deductions (incl. loan repayment) and net. */
 export function lineTotals(l: EmployeePayLine) {
   const gross = l.basic_salary + l.housing_allowance + l.transport_allowance + l.other_allowance + l.overtime + l.bonus;
-  const ded = l.deductions + l.loan_repayment;
+  const ded = l.deductions + l.loan_repayment + (l.social_employee ?? 0);  // phase182
   return { gross, ded, net: gross - ded };
 }
 
@@ -144,6 +144,7 @@ export function PayrollSection({ draft, emp, gcc, canWrite }: { draft: Draft; em
         { label: t('payOcean.f_bank_name'), value: draft.bank_name },
         { label: t('payOcean.f_iban'), value: draft.iban ? mask(draft.iban) : '', ltr: true },
         ...(gcc ? [{ label: t('payOcean.f_mol_id'), value: draft.mol_id, ltr: true }] : []),
+        ...(draft.social_schemes.length ? [{ label: t('socialIns.employee_schemes'), value: draft.social_schemes.join(', '), ltr: true }] : []),
       ]} />
 
       <section className="sb-card sb-e360-card" data-testid="e360-profile-payroll">

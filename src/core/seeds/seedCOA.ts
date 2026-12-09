@@ -47,6 +47,8 @@ const ALL_ACCOUNTS: (AccountDef & { gcc_only?: true; india_only?: true })[] = [
   // Payroll P1 (owner override 2026-06-13)
   { code: '2350', name: 'Salaries Payable',            name_ar: 'رواتب مستحقة الدفع',     type: 'liability', sub_type: 'current' },
   { code: '2360', name: 'Gratuity Accrual',            name_ar: 'مخصص مكافأة نهاية الخدمة', type: 'liability', sub_type: 'current' },
+  // phase182 — social insurance owed to the funds (Doc 3 P6 / P7)
+  { code: '2370', name: 'Social Insurance Payable',    name_ar: 'التأمينات الاجتماعية المستحقة', type: 'liability', sub_type: 'current' },
   { code: '2400', name: 'Customer Advances',           name_ar: 'سلف العملاء',             type: 'liability', sub_type: 'current' },
   { code: '2450', name: 'PDC Payable (Vendor)',         name_ar: 'شيكات آجلة صادرة',       type: 'liability', sub_type: 'current' },
   // AC-6 — revenue received up front, recognised over time (distinct from 2400)
@@ -78,6 +80,8 @@ const ALL_ACCOUNTS: (AccountDef & { gcc_only?: true; india_only?: true })[] = [
   // ── Indirect expense / Operating expenses (sits below Gross Profit) ───────
   // 6100 — Payroll P1 (owner override 2026-06-13; was v2-deferred per Doc 5)
   { code: '6100', name: 'Salaries & Benefits',         name_ar: 'الرواتب والمزايا',        type: 'expense', sub_type: 'indirect' },
+  // phase182 — employer share of social insurance (Doc 3 P6)
+  { code: '6110', name: 'Employer Social Insurance',   name_ar: 'حصة صاحب العمل في التأمينات', type: 'expense', sub_type: 'indirect' },
   { code: '6200', name: 'Rent & Utilities',            name_ar: 'إيجار ومرافق',            type: 'expense', sub_type: 'indirect' },
   { code: '6300', name: 'Marketing & Advertising',     name_ar: 'تسويق وإعلان',            type: 'expense', sub_type: 'indirect' },
   { code: '6400', name: 'Logistics & Shipping',        name_ar: 'لوجستيات وشحن',           type: 'expense', sub_type: 'indirect' },

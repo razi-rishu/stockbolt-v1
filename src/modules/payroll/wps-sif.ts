@@ -71,7 +71,8 @@ export function buildSif(
     const gross = Number(it.basic_salary) + Number(it.housing_allowance)
       + Number(it.transport_allowance) + Number(it.other_allowance)
       + Number(it.overtime) + Number(it.bonus);
-    const net = gross - Number(it.deductions) - Number(it.loan_repayment);
+    // phase182: the employee's social insurance share comes off net pay.
+    const net = gross - Number(it.deductions) - Number(it.loan_repayment) - Number(it.social_employee ?? 0);
     if (net <= 0) { skipped.push({ name: emp.name, missing: ['net pay is zero'] }); continue; }
 
     const fixed = Math.min(Number(it.basic_salary), net);

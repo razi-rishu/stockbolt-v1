@@ -157,6 +157,7 @@ const LeaveSalaryPage      = lazy(() => import('@/modules/payroll/leave-salary')
 const PayrollSettingsPage  = lazy(() => import('@/modules/payroll/payroll-settings'));
 const LoansPage            = lazy(() => import('@/modules/payroll/loans-page'));
 const BranchCostPage       = lazy(() => import('@/modules/payroll/branch-cost'));
+const SocialInsurancePage  = lazy(() => import('@/modules/payroll/social-insurance-page'));
 const PayslipPrintPage     = lazy(() => import('@/modules/payroll/payslips/payslip-print'));
 
 // Phase 5 reports
@@ -486,6 +487,7 @@ function AppRoutes() {
                 <Route path="/payroll/settings"                   element={<PayrollSettingsPage />} />
                 <Route path="/payroll/loans"                      element={<LoansPage />} />
                 <Route path="/payroll/branch-cost"                element={<BranchCostPage />} />
+                <Route path="/payroll/social-insurance"           element={<SocialInsurancePage />} />
               </Route>
 
               {/* Phase 5 reports */}

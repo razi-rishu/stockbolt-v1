@@ -3,15 +3,17 @@
  * and work roles, pay, and status / notes. Pure inputs over the draft; saving
  * happens in the page.
  */
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { getAdapter } from '@/data/index';
 import { Banknote, Building2, IdCard as IdIcon, ShieldCheck, StickyNote } from 'lucide-react';
 import { Input } from '@/ui/input';
 import { Select } from '@/ui/select';
-import type { BranchRow, Profile, TeamMember, WarehouseRow } from '@/data/adapter';
+import type { BranchRow, Profile, SocialScheme, TeamMember, WarehouseRow } from '@/data/adapter';
 import { DEPARTMENTS, JOB_TITLES, personLabel } from '../../settings/team/team-lists';
 import { EMPLOYMENT_TYPES, GENDERS, MARITAL, PAY_METHODS, packageOf, type Draft } from './draft';
 
-export type SetField = (key: keyof Draft, value: string | boolean) => void;
+export type SetField = (key: keyof Draft, value: string | boolean | string[]) => void;
 interface Base { draft: Draft; set: SetField; readOnly: boolean }
 
 const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -175,7 +177,32 @@ export function PaySection({ draft, set, readOnly, gcc, banks }: Base & { gcc: b
         {gcc && bankPaid && <Input label={t('payOcean.f_routing')} dir="ltr" placeholder={t('payOcean.f_routing_ph')} value={draft.bank_routing_code} onChange={f('bank_routing_code')} disabled={readOnly} />}
       </div>
       <datalist id="e360-banks">{banks.map((b) => <option key={b} value={b} />)}</datalist>
+      <SocialSchemesPick draft={draft} set={set} readOnly={readOnly} />
     </section>
+  );
+}
+
+/** phase182 — which social insurance schemes this employee belongs to. */
+function SocialSchemesPick({ draft, set, readOnly }: Base) {
+  const { t, i18n } = useTranslation();
+  const q = useQuery<SocialScheme[]>({ queryKey: ['social-schemes'], queryFn: () => getAdapter().payroll.listSocialSchemes() });
+  // Active schemes, plus any the employee still has ticked.
+  const rows = (q.data ?? []).filter((s) => s.is_active || draft.social_schemes.includes(s.code));
+  if (rows.length === 0) return null;
+  const toggle = (code: string, on: boolean) =>
+    set('social_schemes', on ? [...draft.social_schemes.filter((c) => c !== code), code] : draft.social_schemes.filter((c) => c !== code));
+  return (
+    <div style={{ marginTop: 12 }} data-testid="e360-social">
+      <p className="sb-gc-label" style={{ marginBottom: 6 }}>{t('socialIns.employee_schemes')}</p>
+      <div className="sb-e360-roles">
+        {rows.map((s) => (
+          <Check key={s.code} testid={`e360-social-${s.code}`} disabled={readOnly}
+            label={`${i18n.language === 'ar' && s.name_ar ? s.name_ar : s.name}${s.is_active ? '' : ` (${t('emp360.off')})`}`}
+            checked={draft.social_schemes.includes(s.code)} onChange={(v) => toggle(s.code, v)} />
+        ))}
+      </div>
+      <p className="sb-e360-muted" style={{ margin: '6px 0 0' }}>{t('socialIns.employee_hint')}</p>
+    </div>
   );
 }
 

@@ -302,6 +302,7 @@ function useNavSections(t: (k: string) => string): NavSection[] {
           { to: '/payroll/runs', label: t('navOcean.payroll_runs') },
           { to: '/payroll/leave-salary', label: t('navOcean.leave_salary') },
           { to: '/payroll/loans', label: t('payH3.loans') },
+          { to: '/payroll/social-insurance', label: t('socialIns.nav') },
           { to: '/payroll/branch-cost', label: t('payH3.branch_cost') },
           { to: '/payroll/settings', label: t('payH3.nav_settings') },
         ] },

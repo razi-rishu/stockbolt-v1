@@ -1556,6 +1556,15 @@ Dr  6100 Salaries & Benefits      [gratuity accrued this month, if any]
     Cr  2350 Salaries Payable          [net pay]
 ```
 
+**Social insurance (phase182, decided 2026-12-09 — see P6):** when the run has contributions, the same `payroll_run` entry also carries:
+
+```
+Dr  6110 Employer Social Insurance [employer share]
+    Cr  2370 Social Insurance Payable  [employee share + employer share]
+```
+
+and Cr 2350 net pay is smaller by the employee share (net = gross − deductions − loan recoveries − employee social insurance). Runs without contributions post exactly as before.
+
 ## P2. Payroll Run — Pay
 
 **Trigger:** A confirmed run is paid from a bank or cash account.
@@ -1616,6 +1625,33 @@ Dr  1450 Employee Advances        [amount]
 ```
 
 Recovery is not a separate entry: the monthly instalment is the line's loan repayment in the payroll run, credited to 1450 by P1. The balance owed is derived (loans given − recoveries in confirmed runs), never stored.
+
+## P6. Social Insurance Contributions (inside the payroll run)
+
+**Decided 2026-12-09 (phase182):** one liability account **2370 Social Insurance Payable** for every fund (GOSI, SIO, PIFSS, GRSIA, Social Protection Fund, GPSSA, India PF / ESI); the employer share is a cost on **6110 Employer Social Insurance**.
+
+**Trigger:** a payroll run is confirmed (P1) and some employees belong to an active scheme (`social_schemes`, ticked on the employee as `employees.social_schemes`).
+
+**Amounts:** per employee and scheme, `wage × employee % ` and `wage × employer %` (employer % switches to `employer_pct_after` after `after_years` of service — Bahrain expatriate end of service 4.2% → 8.4%). Wage = basic, basic + housing, or basic + fixed allowances; capped at `wage_cap`; not covered above `max_wage` (India ESI). One calculation (`_si_item_contributions`), run when the payroll is built and again at confirm; kept per employee in `payroll_social_contributions`.
+
+```
+Dr  6110 Employer Social Insurance [employer share]
+    Cr  2370 Social Insurance Payable  [employee share + employer share]
+(employee share: Cr 2370 instead of Cr 2350 net pay)
+```
+
+Voiding the run reverses it (P1 reversal); refused while the fund has already been paid more than 2370 would still hold.
+
+## P7. Social Insurance Payment (to the fund)
+
+**Source type:** `social_insurance_payment` (engine `pay_social_insurance`; `void_social_insurance_payment` reverses it at its own date)
+
+```
+Dr  2370 Social Insurance Payable [amount]
+    Cr  Bank / Cash                    [same]
+```
+
+One fund per payment, at most what that fund is owed. Owed per fund is derived (contributions of confirmed / paid runs − posted payments, `social_insurance_owed()`), never stored.
 
 ---
 

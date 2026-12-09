@@ -3923,12 +3923,16 @@ export interface DocumentSequencesAPI {
 }
 
 // ── Payroll P1 — row types + APIs ───────────────────────────────────────────
-export type EmployeeRow       = Tables['employees']['Row'];
+// phase182 — social insurance schemes the employee belongs to (codes).
+export type EmployeeRow       = Tables['employees']['Row'] & { social_schemes?: string[] };
 export type EmployeeInsert    = Omit<Tables['employees']['Insert'], 'id' | 'created_at' | 'updated_at'>;
-export type PayrollRunRow     = Tables['payroll_runs']['Row'];
+// phase182 — social insurance totals posted at confirm.
+export type PayrollRunRow     = Tables['payroll_runs']['Row'] & { total_social_employee?: number; total_social_employer?: number };
 export type PayrollRunInsert  = Omit<Tables['payroll_runs']['Insert'], 'id' | 'created_at' | 'updated_at'>;
 // phase167 — branch kept on each line and how the builder made it (calc).
-export type PayrollRunItemRow    = Tables['payroll_run_items']['Row'] & { branch_id?: string | null; calc?: PayrollLineCalc | null };
+export type PayrollRunItemRow    = Tables['payroll_run_items']['Row'] & { branch_id?: string | null; calc?: PayrollLineCalc | null;
+  /** phase182 — social insurance shares (worked out again at confirm). The employee share comes off net pay. */
+  social_employee?: number; social_employer?: number };
 export type PayrollRunItemInsert = Omit<Tables['payroll_run_items']['Insert'], 'id' | 'created_at'> & { id?: string };
 
 /** phase167 — written by build_payroll_run on each line; read-only for the app. */
@@ -4054,7 +4058,29 @@ export interface EmployeePayLine {
   run_status: string; date: string;
   basic_salary: number; housing_allowance: number; transport_allowance: number; other_allowance: number;
   overtime: number; bonus: number; deductions: number; loan_repayment: number;
+  /** phase182 — employee share of social insurance (comes off net pay). */
+  social_employee: number;
 }
+
+// ── phase182 — social insurance (Doc 3 P1 / P6 / P7) ────────────────────────
+export type SocialWageBase = 'basic' | 'basic_housing' | 'gross';
+export interface SocialScheme {
+  id: string; company_id: string; code: string; name: string; name_ar: string | null; country_code: string | null;
+  employee_pct: number; employer_pct: number; employer_pct_after: number | null; after_years: number | null;
+  wage_base: SocialWageBase; wage_cap: number | null; max_wage: number | null;
+  is_active: boolean; needs_verification: boolean; source_note: string | null; sort_order: number;
+}
+export interface SocialContribution {
+  id: string; run_id: string; run_item_id: string; employee_id: string; scheme_code: string; scheme_name: string;
+  wage: number; employee_pct: number; employer_pct: number; employee_amount: number; employer_amount: number;
+}
+/** What each fund is owed: contributions of confirmed runs − posted payments (derived). */
+export interface SocialOwed { scheme_code: string; scheme_name: string; employee_share: number; employer_share: number; paid: number; owed: number }
+export interface SocialPayment {
+  id: string; number: string; scheme_code: string; date: string; amount: number; bank_account_id: string;
+  reference: string | null; status: 'posted' | 'void'; journal_entry_id: string | null; void_reason: string | null; created_at: string;
+}
+export interface PaySocialArgs { scheme_code: string; amount: number; bank_account_id: string; date: string; reference?: string | null }
 
 // ── phase129 — one staff identity (employees) shared by Sales / Purchasing / Payroll
 export type StaffRole = 'sales' | 'purchasing';
@@ -4229,6 +4255,18 @@ export interface PayrollAPI {
   giveLoan(a: GiveLoanArgs): Promise<{ loan_id: string; je_id: string; entry_number: string }>;
   voidLoan(loan_id: string, reason: string): Promise<void>;
   setLoanInstallment(loan_id: string, installment: number): Promise<void>;
+
+  // ── phase182: social insurance ──
+  listSocialSchemes(): Promise<SocialScheme[]>;
+  saveSocialScheme(row: Partial<SocialScheme> & { company_id: string }): Promise<void>;
+  /** Adds the company's country schemes, switched off and marked "check before use". */
+  installSocialSchemes(): Promise<{ added: number; country: string }>;
+  socialContributions(run_id: string): Promise<SocialContribution[]>;
+  socialOwed(): Promise<SocialOwed[]>;
+  listSocialPayments(): Promise<SocialPayment[]>;
+  /** Dr 2370 / Cr bank (Doc 3 P7), up to what the fund is owed. */
+  paySocialInsurance(a: PaySocialArgs): Promise<{ id: string; number: string; je_id: string; entry_number: string }>;
+  voidSocialPayment(id: string, reason: string): Promise<void>;
 
   // ── P3a: gratuity settlement ──
   /** End-of-service payout: Dr 2360 / Cr bank, optionally deactivate. */

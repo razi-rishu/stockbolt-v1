@@ -121,7 +121,7 @@ export default function PayrollRunsPage() {
     ) },
     { key: 'date', sortValue: (r) => r.date, header: t('payOcean.col_posting_date'), render: r => <bdi dir="ltr">{formatDate(r.date)}</bdi> },
     { key: 'gross', sortValue: (r) => Number(r.total_gross), header: t('payOcean.col_gross'), align: 'end', render: r => <bdi dir="ltr" className="sb-dash-num" style={{ fontWeight: 500 }}>{fmt(Number(r.total_gross))}</bdi> },
-    { key: 'deductions', sortValue: (r) => Number(r.total_deductions) + Number(r.total_loan_repayment), header: t('payOcean.col_deductions'), align: 'end', render: r => <bdi dir="ltr" className="sb-dash-num" style={{ fontWeight: 500, color: 'var(--sb-text-secondary)' }}>{fmt(Number(r.total_deductions) + Number(r.total_loan_repayment))}</bdi> },
+    { key: 'deductions', sortValue: (r) => Number(r.total_deductions) + Number(r.total_loan_repayment) + Number(r.total_social_employee ?? 0), header: t('payOcean.col_deductions'), align: 'end', render: r => <bdi dir="ltr" className="sb-dash-num" style={{ fontWeight: 500, color: 'var(--sb-text-secondary)' }}>{fmt(Number(r.total_deductions) + Number(r.total_loan_repayment) + Number(r.total_social_employee ?? 0))}</bdi> },
     { key: 'net', sortValue: (r) => Number(r.total_net), header: t('payOcean.col_net'), align: 'end', render: r => <bdi dir="ltr" className="sb-dash-num">{fmt(Number(r.total_net))}</bdi> },
     { key: 'status', sortLabel: t('common.status'), sortKind: 'rank', sortValue: (r) => statusRank(r.status), header: '', render: r => <StatusBadge status={r.status} /> },
   ];
