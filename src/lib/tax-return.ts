@@ -9,6 +9,8 @@
  * subtracts/compares.
  */
 
+import type { VatFormCountry, VatFormLine } from './vat-return-form';
+
 // ── Types ────────────────────────────────────────────────────────────────────
 export type TaxJurisdiction = 'AE_VAT' | 'IN_GST';
 export type FilingFrequency = 'monthly' | 'quarterly';
@@ -53,6 +55,8 @@ export interface TaxReturn {
   output_boxes: TaxReturnBox[];
   input_boxes: TaxReturnBox[];
   reconciliation: TaxReconciliation;
+  /** B4 — the authority's own box layout (Saudi Arabia, Bahrain, Oman); null elsewhere. */
+  form?: { country: VatFormCountry; lines: VatFormLine[] } | null;
 }
 
 /** A row of the tax_filings register (phase57 migration). */
@@ -108,6 +112,17 @@ export function jurisdictionForCountry(country_code: string | null | undefined):
 
 export function jurisdictionLabel(j: TaxJurisdiction): string {
   return j === 'IN_GST' ? 'India GST' : 'UAE VAT';
+}
+
+/**
+ * The name shown for a return. AE_VAT is the stored code for every GCC VAT
+ * return (they share the 2200/1500 accounts), so the country decides the name:
+ * a Saudi company's return is "Saudi VAT (ZATCA)", not "UAE VAT".
+ */
+export function returnLabelKey(j: TaxJurisdiction, country_code: string | null | undefined): string {
+  const c = (country_code ?? '').toUpperCase();
+  if (j === 'AE_VAT' && (c === 'SA' || c === 'BH' || c === 'OM')) return `jur_${c}`;
+  return `jur_${j}`;
 }
 
 export interface TaxAccounts { output: string[]; input: string[] }

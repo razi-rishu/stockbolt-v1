@@ -13,10 +13,11 @@ import { OceanPage } from '@/components/ocean-list';
 import { ChevronLeft, ChevronRight, CheckCircle2, FileCheck2, FileDown, History } from 'lucide-react';
 import { downloadCSV } from '@/lib/io-export';
 import {
-  jurisdictionForCountry, jurisdictionLabel, resolveFilingPeriod,
+  jurisdictionForCountry, jurisdictionLabel, resolveFilingPeriod, returnLabelKey,
   type FilingFrequency, type TaxReturn, type TaxFiling, type TaxFileResult,
 } from '@/lib/tax-return';
 import type { Company } from '@/data/adapter';
+import { VatReturnFormTable } from './vat-return-form-table';
 
 /**
  * AC-3B — VAT/GST Tax Return page (Accounting → Tax Return).
@@ -47,7 +48,8 @@ export default function TaxReturnPage() {
   });
   const currency = (company as any)?.currency ?? '';
   const frequency = (((company as any)?.tax_filing_frequency as FilingFrequency) ?? 'quarterly');
-  const jurisdiction = jurisdictionForCountry((company as any)?.country_code);
+  const countryCode = company?.country_code ?? undefined;
+  const jurisdiction = jurisdictionForCountry(countryCode);
 
   // Resolve the selected filing period from the frequency + navigation offset.
   const period = useMemo(() => stepPeriod(frequency, offset), [frequency, offset]);
@@ -91,7 +93,7 @@ export default function TaxReturnPage() {
       output_tax: ret!.output_tax,
       input_tax: ret!.input_tax,
       net_payable: ret!.net_payable,
-      boxes: { output: ret!.output_boxes, input: ret!.input_boxes },
+      boxes: { output: ret!.output_boxes, input: ret!.input_boxes, ...(ret!.form ? { form: ret!.form } : {}) },
       reconciliation: ret!.reconciliation,
       reference: reference.trim() || null,
     }),
@@ -116,12 +118,20 @@ export default function TaxReturnPage() {
     for (const b of ret.output_boxes) exportRows.push({ Section: 'Output', Item: b.label, Taxable: b.taxable_amount.toFixed(2), Tax: b.tax_amount.toFixed(2) });
     for (const b of ret.input_boxes) exportRows.push({ Section: 'Input', Item: b.label, Taxable: b.taxable_amount.toFixed(2), Tax: b.tax_amount.toFixed(2) });
     exportRows.push({ Section: 'Summary', Item: 'Net Payable/(Refundable)', Taxable: '', Tax: ret.net_payable.toFixed(2) });
+    // B4 — the authority's boxes, in form order, after the summary.
+    for (const l of ret.form?.lines ?? []) {
+      exportRows.push({
+        Section: `Box ${l.box}`, Item: t(`vatForm.${l.key}`),
+        Taxable: l.kind === 'manual' ? t('vatForm.manual_short') : (l.amount == null ? '' : l.amount.toFixed(2)),
+        Tax: l.kind === 'manual' ? '' : (l.vat == null ? '' : l.vat.toFixed(2)),
+      });
+    }
   }
   const exportHeaders = ['Section', 'Item', 'Taxable', 'Tax'];
   const exportName = `tax-return-${jurisdiction}-${period.period_start}_${period.period_end}`;
 
   const periodLabel = `${fmtDate(period.period_start)} – ${fmtDate(period.period_end)}`;
-  const jurLabel = t(`acctOcean.jur_${jurisdiction}`, { defaultValue: jurisdictionLabel(jurisdiction) });
+  const jurLabel = t(`acctOcean.${returnLabelKey(jurisdiction, countryCode)}`, { defaultValue: jurisdictionLabel(jurisdiction) });
 
   return (
     <OceanPage
@@ -186,6 +196,8 @@ export default function TaxReturnPage() {
                 <span className="sb-fx-name" style={{ fontSize: 12, color: ret.net_payable < 0 ? 'var(--sb-success)' : 'var(--sb-warning)' }}>{netLabel(ret.net_payable)}</span>
               </div>
             </div>
+
+            {ret.form && <VatReturnFormTable country={ret.form.country} lines={ret.form.lines} fmt={fmt} />}
 
             {/* Reconciliation */}
             <div className="sb-acct-section">
@@ -270,7 +282,7 @@ export default function TaxReturnPage() {
                   {(filings ?? []).map((f) => (
                     <tr key={f.id}>
                       <td className="px-4 py-2 font-medium"><bdi dir="ltr">{fmtDate(f.period_start)} – {fmtDate(f.period_end)}</bdi></td>
-                      <td className="px-4 py-2 text-ink-secondary">{t(`acctOcean.jur_${f.jurisdiction}`, { defaultValue: jurisdictionLabel(f.jurisdiction) })}</td>
+                      <td className="px-4 py-2 text-ink-secondary">{t(`acctOcean.${returnLabelKey(f.jurisdiction, countryCode)}`, { defaultValue: jurisdictionLabel(f.jurisdiction) })}</td>
                       <td className="px-4 py-2"><StatusPill status={f.status} t={t} /></td>
                       <td className="px-4 py-2 text-ink-secondary"><bdi dir="ltr">{fmtDate(f.filed_at)}</bdi></td>
                       <td className="px-4 py-2 text-ink-secondary">{f.reference_number || '—'}</td>

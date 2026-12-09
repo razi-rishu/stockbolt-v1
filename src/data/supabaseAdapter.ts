@@ -103,6 +103,7 @@ import {
   jurisdictionForCountry, taxAccountsFor, netPayable, reconciliation as buildReconciliation,
   type TaxReturn, type TaxFiling, type TaxFileResult, type TaxReopenResult,
 } from '@/lib/tax-return';
+import { vatFormCountry, sumFacts, buildVatForm, type TaxDoc, type TaxDocLine } from '@/lib/vat-return-form';
 import { apAgingBucket } from '@/core/purchasing/purchase-calc';
 import { stockAgingDays, stockAgingBucket } from '@/core/inventory/inventory-calc';
 import { getSupabaseClient } from './supabase-client';
@@ -5180,6 +5181,74 @@ export function createSupabaseAdapter(
         const outLabel = jurisdiction === 'IN_GST' ? 'Output GST (taxable outward supplies)' : 'Output VAT (standard-rated supplies)';
         const inLabel  = jurisdiction === 'IN_GST' ? 'Input Tax Credit (ITC)' : 'Input VAT (standard-rated expenses)';
 
+        // B4 — Saudi Arabia, Bahrain and Oman: the authority's own boxes. VAT
+        // stays the GL figure above; only the amounts before VAT are split by
+        // supply type from the confirmed documents. UAE and India are untouched.
+        const formCountry = vatFormCountry((company as { country_code?: string | null } | null)?.country_code);
+        let form: TaxReturn['form'] = null;
+        if (formCountry) {
+          interface Row {
+            id?: string; total_amount: number | null; tax_amount: number | null; round_off_amount?: number | null;
+            is_export?: boolean | null; is_opening?: boolean | null; linked_invoice_id?: string | null;
+            invoice_items?: TaxDocLine[]; credit_note_items?: TaxDocLine[]; vendor_bill_items?: TaxDocLine[];
+            debit_note_items?: TaxDocLine[]; expense_items?: TaxDocLine[];
+          }
+          const docs = (ctx: string, table: string, cols: string) => fetchAllPages<Row>(
+            `getTaxReturn:form:${ctx}`,
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- five tables, one shape; Row above types the result
+            (f, t) => (client.from(table as any) as any)
+              .select(cols).eq('company_id', company_id).eq('status', 'confirmed')
+              .gte('date', from).lte('date', to).order('id').range(f, t),
+            assertNoError,
+          );
+          const LINE = 'line_total, tax_amount, tax_category';
+          const [inv, cns, bills, dns, exps] = await Promise.all([
+            docs('invoices', 'invoices', `total_amount, tax_amount, round_off_amount, is_export, invoice_items(${LINE}, tax_treatment)`),
+            docs('credit_notes', 'credit_notes', `total_amount, tax_amount, round_off_amount, linked_invoice_id, credit_note_items(${LINE})`),
+            docs('vendor_bills', 'vendor_bills', `total_amount, tax_amount, round_off_amount, is_opening, vendor_bill_items(${LINE})`),
+            docs('debit_notes', 'debit_notes', `total_amount, tax_amount, round_off_amount, debit_note_items(${LINE})`),
+            docs('expenses', 'expenses', 'total_amount, tax_amount, expense_items(line_total, tax_amount)'),
+          ]);
+          // A credit note against an export invoice is an export correction.
+          const linked = [...new Set(cns.map((c) => c.linked_invoice_id).filter(Boolean))] as string[];
+          const exportInv = new Set<string>();
+          for (let i = 0; i < linked.length; i += 200) {
+            const { data, error } = await client.from('invoices').select('id, is_export').in('id', linked.slice(i, i + 200));
+            assertNoError(error, 'getTaxReturn:form:linked');
+            // is_export (phase58) is live but not yet in the generated types.
+            for (const r of (data ?? []) as unknown as { id: string; is_export: boolean | null }[]) if (r.is_export) exportInv.add(r.id);
+          }
+          const doc = (r: Row, sign: 1 | -1, lines: TaxDocLine[] | null | undefined, is_export = false): TaxDoc => ({
+            sign, total_amount: r.total_amount, tax_amount: r.tax_amount, round_off_amount: r.round_off_amount ?? 0, is_export, lines: lines ?? [],
+          });
+          // Expenses: only lines that carry VAT are purchases on the return;
+          // rent, salaries and other untaxed costs are not.
+          const expenseDocs: TaxDoc[] = [];
+          for (const e of exps) {
+            const items = (e.expense_items ?? []).filter((l) => Number(l.tax_amount ?? 0) !== 0);
+            if (items.length) {
+              const total = items.reduce((s, l) => s + Number(l.line_total ?? 0), 0);
+              const tax = items.reduce((s, l) => s + Number(l.tax_amount ?? 0), 0);
+              expenseDocs.push({ sign: 1, total_amount: total, tax_amount: tax, lines: items });
+            } else if (!(e.expense_items ?? []).length && Number(e.tax_amount ?? 0) !== 0) {
+              expenseDocs.push({ sign: 1, total_amount: e.total_amount, tax_amount: e.tax_amount, lines: [] });
+            }
+          }
+          const facts = sumFacts(
+            [
+              ...inv.map((r) => doc(r, 1, r.invoice_items, !!r.is_export)),
+              ...cns.map((r) => doc(r, -1, r.credit_note_items, !!r.linked_invoice_id && exportInv.has(r.linked_invoice_id))),
+            ],
+            [
+              ...bills.filter((r) => !r.is_opening).map((r) => doc(r, 1, r.vendor_bill_items)),
+              ...dns.map((r) => doc(r, -1, r.debit_note_items)),
+              ...expenseDocs,
+            ],
+            glOutput, glInput,
+          );
+          form = { country: formCountry, lines: buildVatForm(formCountry, facts) };
+        }
+
         return {
           jurisdiction, period_start: from, period_end: to,
           output_tax: glOutput, input_tax: glInput,
@@ -5187,6 +5256,7 @@ export function createSupabaseAdapter(
           output_boxes: [{ code: 'OUT', label: outLabel, taxable_amount: taxableSales,    tax_amount: glOutput }],
           input_boxes:  [{ code: 'IN',  label: inLabel,  taxable_amount: taxableExpenses, tax_amount: glInput  }],
           reconciliation: buildReconciliation(glOutput, docOutput, glInput, docInput),
+          form,
         };
       },
 

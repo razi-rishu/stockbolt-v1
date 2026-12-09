@@ -71,13 +71,26 @@ turnover by 1 Feb 2027 (wave 25).
 |---|---|---|---|---|---|---|---|
 | Standard rate | 5% ✅ | 15% ✅ | 10% ✅ | 5% ✅ | none | none | GST 0/5/18/40 + specials ✅ |
 | Registration number check | TRN 15 digits ✅ | 15 digits, 3…3 ✅ | ✅ | ✅ | — | — | GSTIN ✅ |
-| Return layout | FTA VAT 201 ✅ | ZATCA return has its own boxes (e.g. private health/education to citizens, exports, imports under reverse charge) ⚠️ we show the UAE boxes and call it "UAE VAT" | NBR return ⚠️ UAE boxes | OTA return ⚠️ UAE boxes | — | — | GSTR-3B / GSTR-1 ✅ |
+| Return layout | FTA VAT 201 ✅ | ✅ ZATCA 16 boxes (B4) | ✅ NBR 17 boxes (B4) | ✅ OTA 1(a)–7 (B4) | — | — | GSTR-3B / GSTR-1 ✅ |
 | Reverse charge on imports | ✅ | ⚠️ check | ⚠️ check | ⚠️ check | — | — | ✅ RCM |
 | Place of supply / CGST-SGST-IGST | — | — | — | — | — | — | ✅ (phase122) |
 | E-way bill (goods > ₹50,000 moved) | — | — | — | — | — | — | ❌ |
 | TCS (tax collected at source) | — | — | — | — | — | — | ❌ |
 | MSME 45-day payment rule (s.43B(h)) | — | — | — | — | — | — | ❌ no MSME flag / overdue report |
 | Withholding tax on payments to non-residents | — | 5–20% ❌ | — | 10% ❌ | 5% retention ❌ | 5–7% ❌ | TDS ✅ (bills) |
+
+**B4 (2026-12-09):** the Tax return page now shows each authority's own form,
+box by box (`src/lib/vat-return-form.ts`), named "Saudi VAT (ZATCA)",
+"Bahrain VAT (NBR)" or "Oman VAT (Tax Authority)". VAT comes from the GL
+(2200/1500); amounts before VAT are split by line supply type from confirmed
+invoices, credit notes, bills, debit notes and taxed expense lines. Boxes with
+no data in StockBolt say "Enter on portal": imports (customs / reverse charge),
+SA private health/education to citizens, GCC and domestic reverse charge,
+corrections, credit carried forward, OM fixed-asset input VAT 6(c) (it sits in
+6(a)). Box lists from published form guides; Oman 5(a), 6(e) and 7 wording
+(verify) on the OTA portal. The stored filing code stays `AE_VAT` (shared
+2200/1500 accounts); the filed snapshot now also keeps the form boxes. Before
+B4 (kept for the record):
 
 Code: `jurisdictionForCountry()` in `src/lib/tax-return.ts` returns
 `'AE_VAT'` for every country except India, so SA/BH/OM returns are built and
@@ -220,7 +233,7 @@ Each step is its own piece of work with its own approval. Posting rules marked
 | 3 | **End-of-service rules per country** (SA, BH-SIO monthly, OM, KW, QA, IN fixed-term) | all | Nothing is accrued in 5 countries — **Doc 3** for BH SIO contributions |
 | 4 | ✅ **Saudi ZATCA QR** on every invoice (phase 1) + Arabic on SA prints — done 2026-12-09 (B3) | SA | Legal since 2021, small |
 | 5 | **Leave templates** per country + emergency leave setting | SA, BH, OM, KW, QA, IN | HR has to type rules by hand today |
-| 6 | **Tax return layouts** for SA, BH, OM (own boxes, own labels) | SA, BH, OM | Return labelled "UAE VAT" |
+| 6 | ✅ **Tax return layouts** for SA, BH, OM (own boxes, own labels) — done 2026-12-09 (B4) | SA, BH, OM | Return labelled "UAE VAT" |
 | 7 | **Social insurance** (GOSI, SIO, PIFSS, GRSIA, SPF, GPSSA, PF, ESI, PT) | all | Large — **Doc 3** |
 | 8 | **H6 exit workflow** (resignation, notice, last day, final settlement) | all | Uses #3 |
 | 9 | **H5 attendance light** + overtime hours × legal rate per country | all | |
