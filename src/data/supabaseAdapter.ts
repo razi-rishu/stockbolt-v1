@@ -8474,7 +8474,7 @@ export function createSupabaseAdapter(
         assertNoError(error, 'payroll.createRun');
         if (items.length > 0) {
           const withRun = items.map(i => ({ ...i, run_id: data!.id }));
-          const { error: e2 } = await client.from('payroll_run_items').insert(withRun);
+          const { error: e2 } = await client.from('payroll_run_items').insert(withRun as never);   // phase184 hours columns are not in the generated types
           assertNoError(e2, 'payroll.createRun.items');
         }
         return data!;
@@ -8722,6 +8722,23 @@ export function createSupabaseAdapter(
         const { data, error } = await rpcAny('gratuity_entitlement', { p_employee: employee_id, p_as_of: as_of, p_leaving_reason: leaving_reason ?? null });
         if (error) throw new SupabaseDataError((error as { message: string }).message);
         return normGratuityDue(data as Record<string, unknown>);
+      },
+      async overtimeRates(run_id) {
+        const { data, error } = await rpcAny('payroll_overtime_rates', { p_run: run_id });
+        if (error) throw new SupabaseDataError((error as { message: string }).message);
+        return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+          employee_id: String(r.employee_id), hourly: Number(r.hourly ?? 0), rate_normal: Number(r.rate_normal ?? 0),
+          rate_rest: Number(r.rate_rest ?? 0), rate_holiday: Number(r.rate_holiday ?? 0),
+        }));
+      },
+      async overtimeDefaults() {
+        const { data, error } = await rpcAny('overtime_settings', {});
+        if (error) throw new SupabaseDataError((error as { message: string }).message);
+        const d = (data as { defaults?: Record<string, unknown> } | null)?.defaults;
+        return d ? ({
+          wage_basis: d.wage_basis, days_per_month: Number(d.days_per_month), hours_per_day: Number(d.hours_per_day),
+          rate_normal: Number(d.rate_normal), rate_rest: Number(d.rate_rest), rate_holiday: Number(d.rate_holiday),
+        } as import('./adapter').OvertimeParams) : null;
       },
       async gratuityRuleDefaults(rule) {
         const { data, error } = await rpcAny('gratuity_rule_defaults', { p_rule: rule ?? null });

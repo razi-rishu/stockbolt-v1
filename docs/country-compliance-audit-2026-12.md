@@ -201,7 +201,7 @@ payable). Per AGENTS §4.1 these rules must be agreed before building.
 
 | Rule | AE | SA | BH | OM | KW | QA | IN |
 |---|---|---|---|---|---|---|---|
-| Overtime | +25%; +50% night / rest day | +50% of basic | +25% day, +50% night, +50% rest day | +25% day, +50% night | +25%; +50% rest day, +100% holiday | +25%; +50% night/rest | 2× (Factories Act) |
+| Overtime (✅ phase184 defaults: AE/BH/OM/QA 125/150/150, SA 150, KW 125/150/200, IN 200) | +25%; +50% night / rest day | +50% of basic | +25% day, +50% night, +50% rest day | +25% day, +50% night | +25%; +50% rest day, +100% holiday | +25%; +50% night/rest | 2× (Factories Act) |
 | Notice | 30–90 days | 30 / 60 days | 30 days | 30 days | 3 months (verify) | 1–2 months by service | by contract / state |
 | Air ticket | practice | practice | practice | practice | practice | practice | — |
 
@@ -244,7 +244,7 @@ Each step is its own piece of work with its own approval. Posting rules marked
 | 6 | ✅ **Tax return layouts** for SA, BH, OM (own boxes, own labels) — done 2026-12-09 (B4) | SA, BH, OM | Return labelled "UAE VAT" |
 | 7 | ✅ **Social insurance** (GOSI, SIO, PIFSS, GRSIA, SPF, GPSSA, PF, ESI) — built 2026-12-09 (C1, phase182; Doc 3 P6/P7). Left: India professional tax / LWF, contribution file exports | all | Large — **Doc 3** |
 | 8 | ✅ **H6 exit workflow** (resignation, notice, last day, final settlement) — built 2026-12-09 (phase183: exit record + checklist, final salary to the last day, unused leave, gratuity with loan recovery, login off) | all | Uses #3 |
-| 9 | **H5 attendance light** + overtime hours × legal rate per country | all | |
+| 9 | ✅ **Overtime hours × legal rate per country** — built 2026-12-09 (phase184: hours by kind on each payroll line, country rates editable in Payroll settings). Daily attendance (H5) not built, by decision | all | |
 | 10 | **Salary bank files** (Mudad, other WPS formats) | SA, BH, OM, KW, QA | |
 | 11 | **E-invoicing connections**: ZATCA Fatoora phase 2 (SA, by 1 Feb 2027 for > SAR 187.5k), UAE ASP (1 Jul 2027), Oman Fawtara (Apr/Oct 2027), Qatar (Apr 2027) | SA, AE, OM, QA | Deadlines in 2027 |
 | 12 | India extras: e-way bill, TCS, MSME 45-day report, salary TDS | IN | |

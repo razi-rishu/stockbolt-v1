@@ -1565,6 +1565,8 @@ Dr  6110 Employer Social Insurance [employer share]
 
 and Cr 2350 net pay is smaller by the employee share (net = gross − deductions − loan recoveries − employee social insurance). Runs without contributions post exactly as before.
 
+**Overtime hours (phase184, 2026-12-09):** overtime stays part of gross (Dr 6100); no new posting. When a line has overtime hours, its overtime amount is worked out by the database: hourly wage (basic by default ÷ 30 ÷ 8) × (normal hours × normal rate + night/rest-day hours × rest rate + public-holiday hours × holiday rate), at the country's rates or the company's own (Payroll settings). A line with no hours keeps the typed amount.
+
 ## P2. Payroll Run — Pay
 
 **Trigger:** A confirmed run is paid from a bank or cash account.

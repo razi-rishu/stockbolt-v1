@@ -2068,6 +2068,12 @@
 .sb-ocean .sb-pay-sub .sb-pill { font-size: 11px; padding: 1px 7px; }
 .sb-ocean .sb-pay-why-btn { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; color: var(--sb-primary); cursor: pointer; }
 .sb-ocean .sb-pay-why-btn:hover { text-decoration: underline; }
+/* phase184 — overtime hours strip inside a payroll line's "how" row */
+.sb-ocean .sb-pay-ot { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 18px; padding: 4px 0 12px; font-size: 13px; color: var(--sb-text); }
+.sb-ocean .sb-pay-ot .strong { font-weight: 600; align-self: center; }
+.sb-ocean .sb-pay-ot .muted { color: var(--sb-text-secondary); }
+.sb-ocean .sb-pay-ot-field { display: flex; flex-direction: column; gap: 4px; }
+.sb-ocean .sb-pay-ot-field .sb-pay-in { width: 96px; }
 .sb-ocean .sb-pay-why-row td { background: var(--sb-primary-soft); padding-block: 10px; }
 .sb-ocean .sb-pay-why { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: flex-start; font-size: 13px;
   /* the lines table scrolls sideways on phones: keep the breakdown in view */

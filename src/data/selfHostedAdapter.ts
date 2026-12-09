@@ -791,6 +791,8 @@ export function createSelfHostedAdapter(): DataAdapter {
       getNextRunNumber: () => notImplemented('payroll.getNextRunNumber'),
       buildRun:         () => notImplemented('payroll.buildRun'),
       lineComponents:   () => notImplemented('payroll.lineComponents'),
+      overtimeRates:    () => notImplemented('payroll.overtimeRates'),
+      overtimeDefaults: () => notImplemented('payroll.overtimeDefaults'),
       listComponents:   () => notImplemented('payroll.listComponents'),
       saveComponent:    () => notImplemented('payroll.saveComponent'),
       salaryHistory:    () => notImplemented('payroll.salaryHistory'),

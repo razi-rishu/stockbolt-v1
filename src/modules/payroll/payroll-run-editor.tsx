@@ -36,7 +36,7 @@ import { buildSif, downloadSif, type SifResult } from './wps-sif';
 import { LineBreakdown } from './run-line-breakdown';
 import type {
   PayrollRunRow, PayrollRunItemRow, PayrollRunItemInsert,
-  EmployeeRow, BankAccountRow, BranchRow, PayrollLineCalc, PayrollLineComponent,
+  EmployeeRow, BankAccountRow, BranchRow, PayrollLineCalc, PayrollLineComponent, OvertimeRate,
 } from '@/data/adapter';
 
 const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -51,6 +51,18 @@ interface LineState {
   item_id?: string; branch_id?: string | null; calc?: PayrollLineCalc | null;
   // phase182 — social insurance shares from the database (read-only).
   social: number; social_er: number;
+  // phase184 — overtime hours by kind; when any is set the amount is worked out.
+  h_n: string; h_r: string; h_h: string;
+}
+type HourKey = 'h_n' | 'h_r' | 'h_h';
+const HOURS: Array<[HourKey, 'normal' | 'rest' | 'holiday']> = [['h_n', 'normal'], ['h_r', 'rest'], ['h_h', 'holiday']];
+const hoursOf = (l: LineState) => (parseFloat(l.h_n) || 0) + (parseFloat(l.h_r) || 0) + (parseFloat(l.h_h) || 0);
+/** The amount the database will save for these hours (_overtime_amount), shown as they are typed. */
+function overtimeFor(l: LineState, r: OvertimeRate | undefined): string | null {
+  if (!r || hoursOf(l) <= 0) return null;
+  const amt = r.hourly * ((parseFloat(l.h_n) || 0) * r.rate_normal + (parseFloat(l.h_r) || 0) * r.rate_rest
+                        + (parseFloat(l.h_h) || 0) * r.rate_holiday);
+  return String(Math.round(amt * 100) / 100);
 }
 
 function toLine(i: PayrollRunItemRow): LineState {
@@ -62,6 +74,7 @@ function toLine(i: PayrollRunItemRow): LineState {
     deductions: String(i.deductions), loan: String(i.loan_repayment),
     item_id: i.id, branch_id: i.branch_id ?? null, calc: i.calc ?? null,
     social: Number(i.social_employee ?? 0), social_er: Number(i.social_employer ?? 0),
+    h_n: String(i.ot_hours_normal ?? 0), h_r: String(i.ot_hours_rest ?? 0), h_h: String(i.ot_hours_holiday ?? 0),
   };
 }
 
@@ -125,6 +138,13 @@ export default function PayrollRunEditorPage() {
     queryFn: () => getAdapter().payroll.lineComponents(id!),
     enabled: !!id,
   });
+  // phase184 — hourly wage and rates, to show overtime as hours are typed.
+  const { data: otRates = [] } = useQuery<OvertimeRate[]>({
+    queryKey: ['payroll_overtime_rates', id],
+    queryFn: () => getAdapter().payroll.overtimeRates(id!),
+    enabled: !!id,
+  });
+  const otMap = Object.fromEntries(otRates.map(r => [r.employee_id, r]));
   const { data: branches = [] } = useQuery<BranchRow[]>({
     queryKey: ['e360-branches', company_id],
     queryFn: () => getAdapter().branches.list(company_id!),
@@ -147,7 +167,13 @@ export default function PayrollRunEditorPage() {
   useEffect(() => { setLines(items.map(toLine)); }, [items]);
 
   function setLine(idx: number, patch: Partial<LineState>) {
-    setLines(ls => ls.map((l, i) => (i === idx ? { ...l, ...patch } : l)));
+    setLines(ls => ls.map((l, i) => {
+      if (i !== idx) return l;
+      const next = { ...l, ...patch };
+      // Hours set: the amount follows them (the database saves the same figure).
+      const ot = overtimeFor(next, otMap[next.employee_id]);
+      return ot !== null ? { ...next, overtime: ot } : next;
+    }));
   }
   function removeLine(idx: number) {
     setLines(ls => ls.filter((_, i) => i !== idx));
@@ -162,6 +188,7 @@ export default function PayrollRunEditorPage() {
       transport_allowance: p(l.transport), other_allowance: p(l.other),
       overtime: p(l.overtime), bonus: p(l.bonus),
       deductions: p(l.deductions), loan_repayment: p(l.loan),
+      ot_hours_normal: p(l.h_n), ot_hours_rest: p(l.h_r), ot_hours_holiday: p(l.h_h),
     };
   });
 
@@ -170,6 +197,7 @@ export default function PayrollRunEditorPage() {
     qc.invalidateQueries({ queryKey: ['payroll_run_items', id] });
     qc.invalidateQueries({ queryKey: ['payroll_runs', company_id] });
     qc.invalidateQueries({ queryKey: ['payroll_line_components', id] });
+    qc.invalidateQueries({ queryKey: ['payroll_overtime_rates', id] });
   };
 
   // Saves what HR typed first: the builder keeps overtime, bonus, loan and notes.
@@ -381,9 +409,11 @@ export default function PayrollRunEditorPage() {
                         </button>
                       </span>
                     </td>
-                    {FIELDS.map(([key]) => (
+                    {FIELDS.map(([key]) => {
+                      const byHours = key === 'overtime' && hoursOf(l) > 0;
+                      return (
                       <td key={key} className="num">
-                        {isDraft ? (
+                        {isDraft && !byHours ? (
                           <input
                             type="number" min="0" step="0.01" dir="ltr" className="sb-pay-in"
                             aria-label={`${emp?.name ?? ''} ${FIELDS.find(f => f[0] === key)?.[1] ?? ''}`}
@@ -392,8 +422,14 @@ export default function PayrollRunEditorPage() {
                         ) : (
                           <Num className={(parseFloat(l[key]) || 0) === 0 ? 'muted' : undefined}>{fmt(parseFloat(l[key]) || 0)}</Num>
                         )}
+                        {key === 'overtime' && (isDraft || byHours) && (
+                          <button type="button" className="sb-pay-why-btn" style={{ display: 'block', marginInlineStart: 'auto' }}
+                            onClick={() => setOpenWhy(why ? null : l.employee_id)} data-testid="pay-ot-hours-toggle">
+                            {byHours ? t('payOt.hours_short', { n: hoursOf(l) }) : t('payOt.add_hours')}
+                          </button>
+                        )}
                       </td>
-                    ))}
+                    );})}
                     {hasSocial && <td className="num" data-testid="pay-social"><Num className={l.social === 0 ? 'muted' : undefined}>{fmt(l.social)}</Num></td>}
                     <td className={`num strong ${m.net < 0 ? 'is-down' : ''}`}><Num>{fmt(m.net)}</Num></td>
                     {isDraft && (
@@ -408,6 +444,8 @@ export default function PayrollRunEditorPage() {
                   {why && (
                     <tr className="sb-pay-why-row">
                       <td colSpan={FIELDS.length + (isDraft ? 3 : 2) + (hasSocial ? 1 : 0)}>
+                        <OvertimeHoursRow line={l} rate={otMap[l.employee_id]} editable={isDraft}
+                          onChange={(patch) => setLine(idx, patch)} />
                         <LineBreakdown calc={l.calc} components={comps.filter(c => c.run_item_id === l.item_id)} payslipTo={`/print/payslips/${run.id}?employee=${l.employee_id}`} />
                       </td>
                     </tr>
@@ -532,6 +570,30 @@ export default function PayrollRunEditorPage() {
           </div>
         </div>
       </Modal>
+    </div>
+  );
+}
+
+/** phase184 — overtime hours of one line, by kind, with the hourly wage. */
+function OvertimeHoursRow({ line, rate, editable, onChange }: {
+  line: LineState; rate: OvertimeRate | undefined; editable: boolean; onChange: (patch: Partial<LineState>) => void;
+}) {
+  const { t } = useTranslation();
+  if (!editable && hoursOf(line) <= 0) return null;
+  return (
+    <div className="sb-pay-ot" data-testid="pay-ot-hours">
+      <span className="strong">{t('payOt.hours_title')}</span>
+      {HOURS.map(([k, kind]) => (
+        <label key={k} className="sb-pay-ot-field">
+          <span>{t(`payOt.h_${kind}`)}{rate && <span className="muted"> · {Math.round((rate[`rate_${kind}`] ?? 0) * 100)}%</span>}</span>
+          {editable ? (
+            <input type="number" min="0" step="0.25" dir="ltr" className="sb-pay-in" value={line[k]}
+              data-testid={`pay-ot-${kind}`} onChange={e => onChange({ [k]: e.target.value } as Partial<LineState>)} />
+          ) : <Num>{parseFloat(line[k]) || 0}</Num>}
+        </label>
+      ))}
+      {rate && <span className="muted">{t('payOt.hourly', { amount: fmt(rate.hourly) })}</span>}
+      {editable && hoursOf(line) <= 0 && <span className="muted">{t('payOt.hours_hint')}</span>}
     </div>
   );
 }

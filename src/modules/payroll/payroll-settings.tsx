@@ -21,6 +21,7 @@ import { Select } from '@/ui/select';
 import type { GratuityRule, HrSettings, PayDayBasis, SalaryComponent, UnpaidBase } from '@/data/adapter';
 import { useHrContext } from '../leave/use-hr-context';
 import { GratuityFigures } from './gratuity-figures';
+import { OvertimeFigures } from './overtime-figures';
 import { SocialSchemesCard } from './social-schemes-card';
 import '../leave/leave.css';
 
@@ -96,6 +97,8 @@ function PayRulesCard({ canWrite }: { canWrite: boolean }) {
       </ul>
       <GratuityFigures rule={rule ?? byCountry} overrides={s.gratuity_params} canWrite={canWrite}
         onChange={(next) => setS({ ...s, gratuity_params: next })} />
+      <OvertimeFigures overrides={s.overtime_params} canWrite={canWrite}
+        onChange={(next) => setS({ ...s, overtime_params: next })} />
       {(rule ?? byCountry) !== 'none' && (
         <p className="sb-alert sb-alert-warn" style={{ fontWeight: 400, marginTop: 10 }}>
           <ShieldAlert size={14} aria-hidden="true" /> {t('payH3.verify_law')}

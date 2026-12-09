@@ -3932,8 +3932,18 @@ export type PayrollRunInsert  = Omit<Tables['payroll_runs']['Insert'], 'id' | 'c
 // phase167 — branch kept on each line and how the builder made it (calc).
 export type PayrollRunItemRow    = Tables['payroll_run_items']['Row'] & { branch_id?: string | null; calc?: PayrollLineCalc | null;
   /** phase182 — social insurance shares (worked out again at confirm). The employee share comes off net pay. */
-  social_employee?: number; social_employer?: number };
-export type PayrollRunItemInsert = Omit<Tables['payroll_run_items']['Insert'], 'id' | 'created_at'> & { id?: string };
+  social_employee?: number; social_employer?: number } & OvertimeHours;
+export type PayrollRunItemInsert = Omit<Tables['payroll_run_items']['Insert'], 'id' | 'created_at'> & { id?: string } & OvertimeHours;
+/** phase184 — overtime hours by kind. When any is above 0 the database works
+ *  out `overtime` from them at the company's rates (one calculation). */
+export interface OvertimeHours { ot_hours_normal?: number; ot_hours_rest?: number; ot_hours_holiday?: number }
+/** phase184 — overtime rates: hourly wage = wage ÷ days_per_month ÷ hours_per_day;
+ *  rates are multipliers of it (1.25 = 125%). Country defaults in the database. */
+export interface OvertimeParams {
+  wage_basis: GratuityWageBasis; days_per_month: number; hours_per_day: number;
+  rate_normal: number; rate_rest: number; rate_holiday: number;
+}
+export interface OvertimeRate { employee_id: string; hourly: number; rate_normal: number; rate_rest: number; rate_holiday: number }
 
 /** phase167 — written by build_payroll_run on each line; read-only for the app. */
 export interface PayrollLineCalc {
@@ -4273,6 +4283,10 @@ export interface PayrollAPI {
   buildRun(run_id: string): Promise<PayrollBuildResult>;
   /** phase167 — component lines of a run (for the breakdown and the payslip). */
   lineComponents(run_id: string): Promise<PayrollLineComponent[]>;
+  /** phase184 — hourly wage and overtime rates per line of a run (for showing the amount as hours are typed). */
+  overtimeRates(run_id: string): Promise<OvertimeRate[]>;
+  /** phase184 — the country's standard overtime figures for the user's company. */
+  overtimeDefaults(): Promise<OvertimeParams | null>;
   listComponents(): Promise<SalaryComponent[]>;
   saveComponent(row: Partial<SalaryComponent> & { company_id: string }): Promise<void>;
   /** phase167 — salary history, newest first; setSalary records one from a date. */
@@ -4666,6 +4680,8 @@ export interface HrSettings {
   pay_day_basis?: PayDayBasis; unpaid_base?: UnpaidBase; gratuity_rule?: GratuityRule | null;
   /** phase180 — the company's changes to the rule's figures (only what differs). */
   gratuity_params?: Partial<GratuityParams> | null;
+  /** phase184 — the company's changes to the country overtime rates (only what differs). */
+  overtime_params?: Partial<OvertimeParams> | null;
 }
 export interface LeaveBalance {
   as_of: string; policy_id: string | null; policy_name: string | null; accrual: string | null; needs_verification: boolean | null;

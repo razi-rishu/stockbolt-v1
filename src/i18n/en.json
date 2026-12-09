@@ -6603,5 +6603,22 @@
     "qa_record": "Exit record",
     "qa_start": "Start exit",
     "leaving_on": "Leaving"
+  },
+  "payOt": {
+    "figures": "Overtime rates",
+    "figures_hint": "Hourly wage = {{wage}} ÷ {{n}} hours. Enter overtime hours on a payroll line and the amount is worked out at these rates. Check them against your labour law and contracts.",
+    "f_days_per_month": "Days in a month",
+    "f_hours_per_day": "Hours in a working day",
+    "f_rate_normal": "Normal day (% of hourly wage)",
+    "f_rate_rest": "Night or rest day (%)",
+    "f_rate_holiday": "Public holiday (%)",
+    "hours_title": "Overtime hours",
+    "h_normal": "Normal day",
+    "h_rest": "Night or rest day",
+    "h_holiday": "Public holiday",
+    "hourly": "Hourly wage {{amount}}",
+    "hours_hint": "Enter hours and the overtime amount is worked out. Leave at 0 to type an amount instead.",
+    "hours_short": "{{n}} h",
+    "add_hours": "Hours"
   }
 }
