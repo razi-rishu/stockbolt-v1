@@ -520,7 +520,7 @@ export default function PaymentEditorPage() {
   // the editor form so a receipt can be removed/reversed from either place.
   const dangerModalsEl = (
     <>
-      <Modal open={deleteModal} onClose={() => setDeleteModal(false)} title={t('payments.delete_payment')}>
+      <Modal size="dialog" open={deleteModal} onClose={() => setDeleteModal(false)} title={t('payments.delete_payment')}>
         <div className="sb-ocean sb-form sb-modal-form">
           <p className="text-sm text-ink-secondary">{t('payments.delete_confirm_text')}</p>
           <div className="flex justify-end gap-2">
@@ -531,7 +531,7 @@ export default function PaymentEditorPage() {
           </div>
         </div>
       </Modal>
-      <Modal open={voidModal} onClose={() => setVoidModal(false)} title={t('payments.void_payment')}>
+      <Modal size="dialog" open={voidModal} onClose={() => setVoidModal(false)} title={t('payments.void_payment')}>
         <div className="sb-ocean sb-form sb-modal-form">
           <p className="text-sm text-ink-secondary">{t('payments.void_confirm_text')}</p>
           <Input label={t('payments.void_reason')} value={voidReason} onChange={e => setVoidReason(e.target.value)} />
@@ -544,7 +544,7 @@ export default function PaymentEditorPage() {
         </div>
       </Modal>
       {/* Phase 18 — confirm before reversing a posted receipt for editing. */}
-      <Modal open={reopenModal} onClose={() => setReopenModal(false)} title={t('payments.edit_payment') || 'Edit payment'}>
+      <Modal size="dialog" open={reopenModal} onClose={() => setReopenModal(false)} title={t('payments.edit_payment') || 'Edit payment'}>
         <div className="sb-ocean sb-form sb-modal-form">
           <p className="text-sm text-ink-secondary">
             {t('payments.reopen_confirm_text') || 'Editing this payment reverses its posted journal entries and reopens it as a draft. Any invoices it paid will reopen. You can change it and confirm again.'}

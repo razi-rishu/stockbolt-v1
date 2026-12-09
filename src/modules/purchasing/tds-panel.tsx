@@ -245,7 +245,7 @@ export function TdsPanel({ bill, supplier }: TdsPanelProps) {
       </Modal>
 
       {/* Reverse confirm */}
-      <Modal open={!!reverseId} onClose={() => setReverseId(null)} title={t('tds.reverse')} width="md">
+      <Modal size="dialog" open={!!reverseId} onClose={() => setReverseId(null)} title={t('tds.reverse')} width="md">
         <div className="sb-ocean sb-form sb-modal-form"><p className="text-sm text-ink-secondary">{t('tds.reverse_confirm')}</p></div>
         {reverseMutation.error && <p className="mt-2 text-xs text-danger-600">{(reverseMutation.error as Error).message}</p>}
         <div className="mt-4 flex justify-end gap-2">

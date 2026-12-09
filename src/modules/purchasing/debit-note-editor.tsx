@@ -661,7 +661,7 @@ export default function DebitNoteEditorPage() {
       )}
 
       {/* Void dialog */}
-      <Modal open={showVoidDlg} onClose={() => setShowVoidDlg(false)} title={t('common.void_confirm')} width="sm">
+      <Modal size="dialog" open={showVoidDlg} onClose={() => setShowVoidDlg(false)} title={t('common.void_confirm')} width="sm">
           <div className="sb-ocean sb-form sb-modal-form">
             <input
               value={voidReason}

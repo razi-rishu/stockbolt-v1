@@ -143,7 +143,7 @@ export function ApprovalPanel({ docType, docId, isDraft, onChanged, confirmArgs,
       </div>
 
       {packGate.modal}
-      <Modal open={rejecting} onClose={() => setRejecting(false)} title={t('apprOcean.reject_title')}>
+      <Modal size="dialog" open={rejecting} onClose={() => setRejecting(false)} title={t('apprOcean.reject_title')}>
         <div className="sb-ocean sb-appr-pick">
           <label className="sb-gc-field">
             <span className="sb-gc-label">{t('apprOcean.reason')} <span className="text-danger-500">*</span></span>

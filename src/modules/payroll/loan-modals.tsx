@@ -81,7 +81,7 @@ export function VoidLoanModal({ loan, onClose }: { loan: EmployeeLoanRow; onClos
     onError: (e: Error) => setErr(e.message),
   });
   return (
-    <Modal open onClose={onClose} title={t('payH3.void_loan')}>
+    <Modal size="dialog" open onClose={onClose} title={t('payH3.void_loan')}>
       <div className="sb-ocean sb-modal-form flex flex-col gap-3">
         {err && <p className="sb-alert sb-alert-danger" role="alert">{err}</p>}
         <p className="sb-alert sb-alert-warn" style={{ fontWeight: 400 }}>{t('payH3.void_loan_body', { amount: fmtMoney(Number(loan.amount)), date: loan.date })}</p>

@@ -311,7 +311,7 @@ export default function YearEndClosePage() {
       </div>
 
       {/* ── Close confirmation / success modal ───────────────────────────── */}
-      <Modal
+      <Modal size="dialog"
         open={showClose}
         onClose={() => { if (!closeMutation.isPending) { setShowClose(false); setCloseResult(null); closeMutation.reset(); } }}
         title={closeResult ? t('accounting.yec_close_success_title') : t('accounting.yec_close_confirm_title', { year: nextYear ?? '' })}
@@ -360,7 +360,7 @@ export default function YearEndClosePage() {
       </Modal>
 
       {/* ── Reopen confirmation / success modal ──────────────────────────── */}
-      <Modal
+      <Modal size="dialog"
         open={reopenYear != null}
         onClose={() => { if (!reopenMutation.isPending) { setReopenYear(null); setReopenResult(null); reopenMutation.reset(); } }}
         title={reopenResult ? t('accounting.yec_reopen_success_title') : t('accounting.yec_reopen_confirm_title', { year: reopenYear ?? '' })}

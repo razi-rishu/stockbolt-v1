@@ -285,7 +285,7 @@ export default function TransferEditorPage() {
       </div>
 
       {/* Confirm Modal */}
-      <Modal open={confirmOpen} onClose={() => setConfirmOpen(false)} title={t('inventory.confirm_transfer')}>
+      <Modal size="dialog" open={confirmOpen} onClose={() => setConfirmOpen(false)} title={t('inventory.confirm_transfer')}>
         <div className="sb-ocean sb-form sb-modal-form">
         <p className="text-sm text-ink-secondary">{t('inventory.confirm_transfer_desc')}</p>
         <div className="flex justify-end gap-3">

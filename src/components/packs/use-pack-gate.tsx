@@ -35,7 +35,7 @@ export function usePackGate(opts: { loading?: boolean; continueLabel?: string } 
   const blocked = (check?.problems.length ?? 0) > 0;
 
   const modal = (
-    <Modal open={!!open} onClose={close} title={blocked ? t('packs.fix_title') : t('packs.warn_title')}>
+    <Modal size="dialog" open={!!open} onClose={close} title={blocked ? t('packs.fix_title') : t('packs.warn_title')}>
       {check && (
         <div className="sb-ocean sb-form sb-modal-form" data-testid="pack-warning">
           {blocked ? (

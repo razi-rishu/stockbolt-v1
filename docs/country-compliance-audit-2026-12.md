@@ -252,8 +252,11 @@ Each step is its own piece of work with its own approval. Posting rules marked
 
 Carried forward from earlier in the session (not country-specific):
 - **Full-screen windows**: all 94 popups use one `Modal` (`src/ui/modal.tsx`);
-  proposal = form windows open full screen, short yes/no confirmations stay
-  small. Awaiting your choice.
+  form windows open full screen, short yes/no confirmations stay small.
+  **Done (F1, 2026-12-09):** `Modal` opens full screen by default (title bar,
+  form centred in a card, phone status bar cleared, page behind locked);
+  36 confirmations (void, delete, reverse, reopen, approve/reject, confirm
+  posting) pass `size="dialog"` and stay a small box. App-only, no migration.
 
 ---
 

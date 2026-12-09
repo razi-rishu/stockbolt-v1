@@ -274,7 +274,7 @@ export default function PDCIssuedPage() {
       </Modal>
 
       {/* Clear PDC Modal */}
-      <Modal open={!!clearPdcId} onClose={() => setClearPdcId(null)} title={t('banking.clear_pdc_issued')}>
+      <Modal size="dialog" open={!!clearPdcId} onClose={() => setClearPdcId(null)} title={t('banking.clear_pdc_issued')}>
         <div className="sb-ocean sb-modal-form space-y-3 mb-4">
           <p className="sb-info-note">{t('banking.clear_pdc_issued_desc')}</p>
           <div>

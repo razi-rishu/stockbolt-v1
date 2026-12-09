@@ -498,7 +498,7 @@ export default function VendorPaymentEditorPage() {
         {/* phase138 — who did what, and what followed (screen only). */}
         <DocumentActivity kind="vendor_payment" id={existing.id} />
         {/* Phase 18 — confirm before reversing a posted payment for editing. */}
-        <Modal open={reopenModal} onClose={() => setReopenModal(false)} title={t('purchasing.edit_payment') || 'Edit payment'}>
+        <Modal size="dialog" open={reopenModal} onClose={() => setReopenModal(false)} title={t('purchasing.edit_payment') || 'Edit payment'}>
             <div className="sb-ocean sb-form sb-modal-form">
               <p className="text-sm text-ink-secondary">
                 {t('purchasing.reopen_confirm_text') || 'Editing this payment reverses its posted journal entries and reopens it as a draft. Any bills it paid will reopen. You can change it and confirm again.'}

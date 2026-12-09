@@ -71,7 +71,7 @@ function CloseSessionDialog({ session, onClose, onCancel }: {
   const [reason, setReason] = useState('');
 
   return (
-    <Modal open onClose={onCancel} title={t('pos.close_session')}>
+    <Modal size="dialog" open onClose={onCancel} title={t('pos.close_session')}>
       <div className="space-y-3 mb-4">
         <div className="grid grid-cols-2 gap-3 text-sm">
           <div className="bg-surface-muted rounded p-3">
@@ -548,7 +548,7 @@ export default function POSScreen() {
       {packGate.modal}
       {/* ── Payment Confirm Modal ─────────────────────────────────────────── */}
       {paymentModal && (
-        <Modal open onClose={() => setPaymentModal(null)}
+        <Modal size="dialog" open onClose={() => setPaymentModal(null)}
           title={paymentModal === 'cash' ? t('pos.confirm_cash') : paymentModal === 'card' ? t('pos.confirm_card') : t('pos.confirm_credit')}>
           <div className="space-y-3 mb-5">
             {paymentModal === 'credit' && !customerId && (

@@ -766,7 +766,7 @@ export default function InvoiceEditorPage() {
   // place (not only after entering edit mode).
   const dangerModals = (
     <>
-      <Modal open={voidModal} onClose={() => setVoidModal(false)} title={t('sales.void_invoice')}>
+      <Modal size="dialog" open={voidModal} onClose={() => setVoidModal(false)} title={t('sales.void_invoice')}>
         <div className="sb-ocean sb-form sb-modal-form">
           <p className="text-sm text-ink-secondary">{t('sales.void_confirm_text')}</p>
           <Input label={t('sales.void_reason')} value={voidReason} onChange={e => setVoidReason(e.target.value)} />
@@ -778,7 +778,7 @@ export default function InvoiceEditorPage() {
           </div>
         </div>
       </Modal>
-      <Modal open={deleteModal} onClose={() => setDeleteModal(false)} title={t('sales.delete_invoice')}>
+      <Modal size="dialog" open={deleteModal} onClose={() => setDeleteModal(false)} title={t('sales.delete_invoice')}>
         <div className="sb-ocean sb-form sb-modal-form">
           <p className="text-sm text-ink-secondary">{t('sales.delete_confirm_text')}</p>
           <div className="flex justify-end gap-2">

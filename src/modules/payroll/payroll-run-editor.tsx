@@ -421,7 +421,7 @@ export default function PayrollRunEditorPage() {
         )}
       </div>
 
-      <Modal open={recalcOpen} onClose={() => setRecalcOpen(false)} title={t('payH3.recalc_title')}>
+      <Modal size="dialog" open={recalcOpen} onClose={() => setRecalcOpen(false)} title={t('payH3.recalc_title')}>
         <div className="sb-ocean sb-modal-form flex flex-col gap-4">
           <p className="sb-info-note" style={{ fontSize: 13 }}>{t('payH3.recalc_body')}</p>
           <div className="flex justify-end gap-2">
@@ -434,7 +434,7 @@ export default function PayrollRunEditorPage() {
       </Modal>
 
       {/* ── Pay modal ── */}
-      <Modal open={voidOpen} onClose={() => setVoidOpen(false)} title={t('staff.void_run_title', { run: run.run_number })}>
+      <Modal size="dialog" open={voidOpen} onClose={() => setVoidOpen(false)} title={t('staff.void_run_title', { run: run.run_number })}>
         <div className="sb-ocean sb-modal-form flex flex-col gap-4">
           <p className="sb-alert sb-alert-warn" style={{ fontWeight: 400 }}>
             {run.status === 'paid' ? t('staff.void_run_paid') : t('staff.void_run_confirmed')}
@@ -449,7 +449,7 @@ export default function PayrollRunEditorPage() {
         </div>
       </Modal>
 
-      <Modal open={payOpen} onClose={() => setPayOpen(false)}
+      <Modal size="dialog" open={payOpen} onClose={() => setPayOpen(false)}
         title={t('payOcean.pay_title', { run: run.run_number, amount: fmt(Number(run.total_net)) })}>
         <div className="sb-ocean sb-modal-form flex flex-col gap-4">
           <Select label={t('payOcean.f_pay_from')} value={payBankId} onChange={e => setPayBankId(e.target.value)}

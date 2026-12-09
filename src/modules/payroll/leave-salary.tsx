@@ -376,7 +376,7 @@ export default function LeaveSalaryPage() {
       </Modal>
 
       {/* ── Void modal (phase171, LS-02) ── */}
-      <Modal open={!!voidRow} onClose={() => setVoidRow(null)}
+      <Modal size="dialog" open={!!voidRow} onClose={() => setVoidRow(null)}
         title={t('payH3.ls_void_title', { name: voidRow ? (empMap[voidRow.employee_id]?.name ?? '') : '' })}>
         <div className="sb-ocean sb-modal-form flex flex-col gap-4">
           {voidError && <p className="sb-alert sb-alert-danger" role="alert">{voidError}</p>}

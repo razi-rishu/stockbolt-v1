@@ -355,7 +355,7 @@ export default function AdjustmentEditorPage() {
       </div>
 
       {/* Confirm Modal */}
-      <Modal open={confirmOpen} onClose={() => setConfirmOpen(false)} title={t('inventory.confirm_adjustment')}>
+      <Modal size="dialog" open={confirmOpen} onClose={() => setConfirmOpen(false)} title={t('inventory.confirm_adjustment')}>
         <div className="sb-ocean sb-form sb-modal-form">
         <p className="text-sm text-ink-secondary">{t('inventory.confirm_adjustment_desc')}</p>
         <div className="grid grid-cols-2 gap-3 text-sm">

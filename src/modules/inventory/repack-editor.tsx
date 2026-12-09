@@ -327,7 +327,7 @@ export default function RepackEditorPage() {
       {(canEdit || lines.some((l) => l.kind === 'waste')) && lineTable('waste')}
       {!isNew && existing && <DocumentActivity kind="stock_repack" id={existing.id} />}
 
-      <Modal open={asking} onClose={() => setAsking(false)} title={check.problems.length ? t('packs.fix_title') : t('repack.ask_title')}>
+      <Modal size="dialog" open={asking} onClose={() => setAsking(false)} title={check.problems.length ? t('packs.fix_title') : t('repack.ask_title')}>
         <div className="sb-ocean sb-form sb-modal-form" data-testid="repack-ask">
           {check.problems.length > 0 ? check.problems.map((p, i) => <p key={i} className="sb-alert sb-alert-danger" role="alert">{problemText(p)}</p>) : (
             <>
@@ -363,7 +363,7 @@ export default function RepackEditorPage() {
         </div>
       </Modal>
 
-      <Modal open={voiding} onClose={() => setVoiding(false)} title={t('repack.void_title')}>
+      <Modal size="dialog" open={voiding} onClose={() => setVoiding(false)} title={t('repack.void_title')}>
         <div className="sb-ocean sb-form sb-modal-form">
           <p className="sb-form-hint">{t('repack.void_body')}</p>
           <Input label={t('common.void_reason')} value={reason} onChange={(e) => setReason(e.target.value)} />

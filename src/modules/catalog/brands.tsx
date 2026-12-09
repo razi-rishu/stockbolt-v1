@@ -234,7 +234,7 @@ export default function BrandsPage() {
       </Modal>
 
       {/* Merge duplicates modal */}
-      <Modal open={mergeOpen} onClose={() => setMergeOpen(false)} title={t('catalog.brands.merge_title')}>
+      <Modal size="dialog" open={mergeOpen} onClose={() => setMergeOpen(false)} title={t('catalog.brands.merge_title')}>
         <div className="sb-ocean sb-form sb-modal-form">
           <Select label={t('catalog.brands.merge_keep')} options={brandOptions} value={keepId} onChange={(e) => setKeepId(e.target.value)} />
           <Select label={t('catalog.brands.merge_dup')} options={brandOptions} value={dupId} onChange={(e) => setDupId(e.target.value)} />

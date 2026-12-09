@@ -723,7 +723,7 @@ export default function VendorBillEditorPage() {
   // Delete-draft confirmation — rendered in BOTH the view template and the
   // editor form, so a wrong draft can be removed from either place.
   const deleteModalEl = (
-    <Modal open={deleteModal} onClose={() => setDeleteModal(false)} title={t('purchasing.delete_bill')}>
+    <Modal size="dialog" open={deleteModal} onClose={() => setDeleteModal(false)} title={t('purchasing.delete_bill')}>
       <div className="sb-ocean sb-form sb-modal-form">
         <p className="text-sm text-ink-secondary">{t('purchasing.delete_bill_desc')}</p>
         <div className="flex gap-2 justify-end">

@@ -813,7 +813,7 @@ export default function FixedAssetsPage() {
       </Modal>
 
       {/* ── Void (phase127) ──────────────────────────────────────────────── */}
-      <Modal open={voidOpen} onClose={() => setVoidOpen(false)} title={t('fa.void_title')} width="md">
+      <Modal size="dialog" open={voidOpen} onClose={() => setVoidOpen(false)} title={t('fa.void_title')} width="md">
         <div className="sb-ocean sb-modal-form space-y-3">
           <p className="sb-alert sb-alert-warn">{t('fa.void_confirm')}</p>
           <Input label={t('fa.void_reason')} required value={voidReason} onChange={(e) => setVoidReason(e.target.value)} />
@@ -828,7 +828,7 @@ export default function FixedAssetsPage() {
       </Modal>
 
       {/* ── Reverse last depreciation ────────────────────────────────────── */}
-      <Modal open={reverseOpen} onClose={() => setReverseOpen(false)} title={t('fa.reverse_last')} width="md">
+      <Modal size="dialog" open={reverseOpen} onClose={() => setReverseOpen(false)} title={t('fa.reverse_last')} width="md">
         <div className="sb-ocean sb-modal-form space-y-3">
           <p className="sb-alert sb-alert-warn">{t('fa.reverse_confirm')}</p>
           {reverseMutation.error && <p className="sb-alert sb-alert-danger">{(reverseMutation.error as Error).message}</p>}

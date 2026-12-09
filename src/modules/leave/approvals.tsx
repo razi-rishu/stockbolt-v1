@@ -81,7 +81,7 @@ export function ApprovalsTab({ isHr }: { isHr: boolean }) {
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f && attachFor) attach.mutate({ row: attachFor, f }); }} />
 
       {acting && (
-        <Modal open onClose={() => setActing(null)} title={t(`leave.${acting.act}_title`, { name: acting.row.employee })}>
+        <Modal size="dialog" open onClose={() => setActing(null)} title={t(`leave.${acting.act}_title`, { name: acting.row.employee })}>
           <div className="sb-ocean sb-modal-form flex flex-col gap-3">
             {err && <p className="sb-alert sb-alert-danger" role="alert">{err}</p>}
             {acting.act === 'delegate' && (

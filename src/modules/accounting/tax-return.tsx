@@ -304,7 +304,7 @@ export default function TaxReturnPage() {
       </div>
 
       {/* ── File confirmation / success modal ────────────────────────────── */}
-      <Modal
+      <Modal size="dialog"
         open={showFile}
         onClose={() => { if (!fileMutation.isPending) { setShowFile(false); setFileResult(null); fileMutation.reset(); } }}
         title={fileResult ? t('accounting.tr_file_success_title') : t('accounting.tr_file_confirm_title')}
@@ -347,7 +347,7 @@ export default function TaxReturnPage() {
       </Modal>
 
       {/* ── Reopen confirmation / success modal ──────────────────────────── */}
-      <Modal
+      <Modal size="dialog"
         open={reopenRow != null}
         onClose={() => { if (!reopenMutation.isPending) { setReopenRow(null); setReopenDone(false); reopenMutation.reset(); } }}
         title={reopenDone ? t('accounting.tr_reopen_success_title') : t('accounting.tr_reopen_confirm_title')}

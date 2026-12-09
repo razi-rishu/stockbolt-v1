@@ -704,7 +704,7 @@ export default function AmortizationPage() {
       </Modal>
 
       {/* ── Cancel schedule ──────────────────────────────────────────────── */}
-      <Modal open={cancelOpen} onClose={() => setCancelOpen(false)} title={t('am.cancel_schedule')} width="md">
+      <Modal size="dialog" open={cancelOpen} onClose={() => setCancelOpen(false)} title={t('am.cancel_schedule')} width="md">
         <div className="sb-ocean sb-modal-form space-y-3">
           <p className="sb-alert sb-alert-warn">{t('am.cancel_confirm', { remaining: MONEY(remaining) })}</p>
           <Input label={t('am.cancel_reason')} value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} />
@@ -719,7 +719,7 @@ export default function AmortizationPage() {
       </Modal>
 
       {/* ── Reverse last installment ─────────────────────────────────────── */}
-      <Modal open={reverseOpen} onClose={() => setReverseOpen(false)} title={t('am.reverse_last')} width="md">
+      <Modal size="dialog" open={reverseOpen} onClose={() => setReverseOpen(false)} title={t('am.reverse_last')} width="md">
         <div className="sb-ocean sb-modal-form space-y-3">
           <p className="sb-alert sb-alert-warn">{t('am.reverse_confirm')}</p>
           {reverseMutation.error && <p className="sb-alert sb-alert-danger">{(reverseMutation.error as Error).message}</p>}

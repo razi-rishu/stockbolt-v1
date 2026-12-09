@@ -311,7 +311,7 @@ function EInvoicePanelCore({ kind, docId, docNumber, customer, loadItems, assemb
       </Modal>
 
       {/* Cancel */}
-      <Modal open={cancelOpen} onClose={() => setCancelOpen(false)} title={t('einvoice.cancel_title')} width="md">
+      <Modal size="dialog" open={cancelOpen} onClose={() => setCancelOpen(false)} title={t('einvoice.cancel_title')} width="md">
         <div className="sb-ocean sb-form sb-modal-form">
           <Input label={t('einvoice.cancel_reason')} value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} />
         </div>
