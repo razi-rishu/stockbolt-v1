@@ -26,7 +26,7 @@ Legend: ✅ built · ⚠️ partial / wrong · ❌ missing · — not required b
 | VAT / GST rate + tax codes | ✅ | ✅ | ✅ | ✅ | — (no VAT) | — (no VAT) | ✅ |
 | Tax number check | ✅ | ✅ | ✅ | ✅ | — | — | ✅ |
 | Tax return in the official layout | ✅ | ⚠️ UAE layout | ⚠️ UAE layout | ⚠️ UAE layout | — | — | ✅ |
-| Invoice legal content (QR, Arabic, fields) | ⚠️ | ❌ QR missing | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ |
+| Invoice legal content (QR, Arabic, fields) | ⚠️ | ✅ QR + Arabic (B3) | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ |
 | E-invoicing (government platform) | ⚠️ docs only | ❌ | ❌ (pilot) | ❌ (Apr 2027) | — | ❌ (Apr 2027) | ⚠️ docs only |
 | Withholding / TDS / TCS | — | ❌ WHT | — | ❌ WHT | ❌ WHT | ❌ WHT | ⚠️ TDS yes, TCS no |
 | Leave rules (template) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
@@ -97,7 +97,7 @@ helper or disallowed-expense tagging — ❌, low priority, after the items abov
 
 | Country | Law | StockBolt | Gap |
 |---|---|---|---|
-| **SA** | **Phase 1 (since 4 Dec 2021):** every invoice generated electronically; simplified (B2C) invoices carry a QR code (TLV: seller name, VAT no., time, total, VAT). **Phase 2:** XML (UBL), cryptographic stamp, cleared/reported via Fatoora, by waves; **wave 25 = turnover > SAR 187,500, deadline 1 Feb 2027** | `qr_payload: null` on every print adapter ("TLV builder pending"); no Fatoora | ❌ **Critical.** Phase 1 QR is cheap; phase 2 needs ZATCA onboarding (CSID) and is a project |
+| **SA** | **Phase 1 (since 4 Dec 2021):** every invoice generated electronically; simplified (B2C) invoices carry a QR code (TLV: seller name, VAT no., time, total, VAT). **Phase 2:** XML (UBL), cryptographic stamp, cleared/reported via Fatoora, by waves; **wave 25 = turnover > SAR 187,500, deadline 1 Feb 2027** | B3 (2026-12-09): phase 1 QR (TLV tags 1–5) on every invoice and credit note of a VAT-registered Saudi company; titles Tax Invoice (buyer has VAT no.) / Simplified Tax Invoice, bilingual English · Arabic labels, "VAT No." instead of TRN. No Fatoora | ✅ Phase 1 done. ⚠️ Phase 2 needs ZATCA onboarding (CSID) and is a project — wave 25 deadline 1 Feb 2027 |
 | **AE** | Voluntary pilot 1 Jul 2026; **AED 50m+ businesses live 1 Jan 2027** (ASP needed); others live 1 Jul 2027 (ASP by 31 Mar 2027); government 1 Oct 2027 (verify dates) | PINT-AE documents built (E1–E5); no ASP connected (E6 on hold) | ⚠️ Need an ASP before 1 Jul 2027 for every UAE customer |
 | **OM** | Fawtara: voluntary Aug–Oct 2026; **mandatory 1 Apr 2027 (supplies > OMR 5m), 1 Oct 2027 (all others)** (Decision 189/2026, verify) | Nothing | ❌ |
 | **QA** | E-invoicing law approved May 2026; pilot Q3 2026; **go-live April 2027**, Peppol model (verify) | Nothing | ❌ |
@@ -218,7 +218,7 @@ Each step is its own piece of work with its own approval. Posting rules marked
 | 1 | **Currency decimals**: 3-decimal money for KWD/BHD/OMR (DB columns widened additively, rounding by currency, screens and print) | KW, BH, OM | Every number is wrong today |
 | 2 | **HR money fixes QC-1–QC-4** (leave salary double pay, balance days, gratuity estimate, settlement check) | AE, IN (all later) | Pays wrong amounts today |
 | 3 | **End-of-service rules per country** (SA, BH-SIO monthly, OM, KW, QA, IN fixed-term) | all | Nothing is accrued in 5 countries — **Doc 3** for BH SIO contributions |
-| 4 | **Saudi ZATCA QR** on every invoice (phase 1) + Arabic default on SA prints | SA | Legal since 2021, small |
+| 4 | ✅ **Saudi ZATCA QR** on every invoice (phase 1) + Arabic on SA prints — done 2026-12-09 (B3) | SA | Legal since 2021, small |
 | 5 | **Leave templates** per country + emergency leave setting | SA, BH, OM, KW, QA, IN | HR has to type rules by hand today |
 | 6 | **Tax return layouts** for SA, BH, OM (own boxes, own labels) | SA, BH, OM | Return labelled "UAE VAT" |
 | 7 | **Social insurance** (GOSI, SIO, PIFSS, GRSIA, SPF, GPSSA, PF, ESI, PT) | all | Large — **Doc 3** |

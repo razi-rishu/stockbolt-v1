@@ -24,6 +24,8 @@ import { amountInWords } from './amount-in-words';
 import { splitNoteDetails } from './note-details';
 import { FitToWidth } from '@/ui/fit-to-width';
 import { PaymentDetailsSection } from './payment-details';
+import { printLabels, printsArabic } from './print-arabic';
+import { ZatcaQrSvg } from './zatca-qr-svg';
 
 interface Props {
   data:     DocumentData;
@@ -93,6 +95,8 @@ export function ElegantDocTemplate({ data, template, settings: s }: Props) {
   const qty = (n: number) => Number.isInteger(n) ? String(n).padStart(2, '0') : String(+n.toFixed(3));
 
   const title = data.title ?? 'Tax Invoice';
+  // B3 — Saudi companies print Arabic beside the English labels.
+  const L = printLabels(data.company.country);
   const isPayment = !!data.allocations;
   const isPurchase = data.type === 'purchase_order' || /bill|goods receipt|voucher|debit/i.test(title);
   const isQuote = data.type === 'quotation';
@@ -159,7 +163,7 @@ export function ElegantDocTemplate({ data, template, settings: s }: Props) {
         {s.subtitle && <div style={{ ...tracked(base * 0.72, C.text, '0.42em'), fontWeight: 400, marginTop: '3mm' }}>{s.subtitle}</div>}
         {data.company.trn && (
           <div style={{ fontSize: base * 0.8, color: C.text, marginTop: '2mm' }}>
-            {tax.registrationName}: <span style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{data.company.trn}</span>
+            {L(tax.registrationName)}: <span style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{data.company.trn}</span>
           </div>
         )}
         {bar}
@@ -175,23 +179,23 @@ export function ElegantDocTemplate({ data, template, settings: s }: Props) {
   const DetailsPanel = (
     <div style={{ position: 'relative', zIndex: 3, margin: '0 12mm', background: panel, borderRadius: '4mm', padding: '4.5mm 7mm', display: 'flex', gap: '7mm', breakInside: 'avoid' }}>
       <div style={{ flex: 1.1, minWidth: 0 }}>
-        <SectionHead>{data.party_label ? `${data.party_label}` : isPurchase ? 'Supplier Details' : 'Client Details'}</SectionHead>
-        <DetailRow icon={User} label={data.party_label ? 'Name' : isPurchase ? 'Supplier' : 'Client Name'} value={p.name} />
+        <SectionHead>{data.party_label ? `${data.party_label}` : isPurchase ? 'Supplier Details' : L('Client Details')}</SectionHead>
+        <DetailRow icon={User} label={data.party_label ? 'Name' : isPurchase ? 'Supplier' : L('Client Name')} value={p.name} />
         {p.phone && <DetailRow icon={Phone} label="Phone" value={p.phone} />}
         {p.email && <DetailRow icon={Mail} label="Email" value={p.email} />}
         {address && <DetailRow icon={Building2} label="Address" value={address} />}
-        {s.showCustomerTaxNumber && p.trn && <DetailRow icon={Hash} label={tax.registrationName} value={p.trn} />}
+        {s.showCustomerTaxNumber && p.trn && <DetailRow icon={Hash} label={L(tax.registrationName)} value={p.trn} />}
         {noteDetails.map(([l, v], i) => (
           <DetailRow key={i} icon={DETAIL_ICONS[Object.keys(DETAIL_ICONS).find(k => l.toLowerCase().includes(k)) ?? ''] ?? FileText} label={l} value={v} />
         ))}
       </div>
       <div style={{ width: 1, background: mix(panel, C.muted, 0.25) }} />
       <div style={{ flex: 1, minWidth: 0 }}>
-        <SectionHead>{title} Details</SectionHead>
-        <DetailRow icon={FileText} label={`${isQuote ? 'Quote' : 'Document'} No.`} value={data.number} />
-        <DetailRow icon={CalendarDays} label="Issue Date" value={formatDate(data.date)} />
+        <SectionHead>{printsArabic(data.company.country) ? title : `${title} Details`}</SectionHead>
+        <DetailRow icon={FileText} label={isQuote ? 'Quote No.' : L('Document No.')} value={data.number} />
+        <DetailRow icon={CalendarDays} label={L('Issue Date')} value={formatDate(data.date)} />
         {s.showDueDate && dueValue && <DetailRow icon={Clock} label={dueLabel} value={formatDate(dueValue)} />}
-        {s.showReferenceNumber && data.reference && <DetailRow icon={Hash} label="Reference" value={data.reference} />}
+        {s.showReferenceNumber && data.reference && <DetailRow icon={Hash} label={L('Reference')} value={data.reference} />}
         {s.showSalesperson && data.salesperson_name && <DetailRow icon={User} label="Salesperson" value={data.salesperson_name} />}
         {s.showWarehouse && data.warehouse_name && <DetailRow icon={Building2} label="Warehouse" value={data.warehouse_name} />}
         {isPayment && <DetailRow icon={CreditCard} label="Method" value={data.payment_method ?? 'Not recorded'} />}
@@ -209,7 +213,7 @@ export function ElegantDocTemplate({ data, template, settings: s }: Props) {
     { head: `Amount (${cur})`, align: 'end', cell: i => { const a = data.allocations![i].original_amount; return a != null ? num(a) : '—'; } },
     { head: `Paid (${cur})`, align: 'end', cell: i => num(data.allocations![i].applied_amount) },
   ] : [
-    { head: 'Item Description', align: 'start', cell: i => {
+    { head: L('Item Description'), align: 'start', cell: i => {
       const it = data.items[i];
       return (
         <div>
@@ -219,11 +223,11 @@ export function ElegantDocTemplate({ data, template, settings: s }: Props) {
         </div>
       );
     } },
-    { head: 'Qty', align: 'center', width: '17mm', cell: i => `${qty(data.items[i].quantity)}${data.items[i].unit_code ? ' ' + data.items[i].unit_code : ''}` },
-    ...(s.showUnitPrice ? [{ head: `Unit Price (${cur})`, align: 'end' as const, width: '33mm', cell: (i: number) => num(data.items[i].unit_price) }] : []),
-    ...(s.showDiscount && data.items.some(it => it.discount_amount) ? [{ head: 'Disc', align: 'end' as const, width: '18mm', cell: (i: number) => data.items[i].discount_amount ? num(data.items[i].discount_amount!) : '—' }] : []),
-    ...(s.showTaxBreakdown && data.tax_total ? [{ head: tax.taxName, align: 'end' as const, width: '20mm', cell: (i: number) => num(data.items[i].tax_amount ?? 0) }] : []),
-    { head: `Amount (${cur})`, align: 'end', width: '33mm', cell: i => num(data.items[i].line_total) },
+    { head: L('Qty'), align: 'center', width: '17mm', cell: i => `${qty(data.items[i].quantity)}${data.items[i].unit_code ? ' ' + data.items[i].unit_code : ''}` },
+    ...(s.showUnitPrice ? [{ head: `${L('Unit price')} (${cur})`, align: 'end' as const, width: '33mm', cell: (i: number) => num(data.items[i].unit_price) }] : []),
+    ...(s.showDiscount && data.items.some(it => it.discount_amount) ? [{ head: L('Disc'), align: 'end' as const, width: '18mm', cell: (i: number) => data.items[i].discount_amount ? num(data.items[i].discount_amount!) : '—' }] : []),
+    ...(s.showTaxBreakdown && data.tax_total ? [{ head: L(tax.taxName), align: 'end' as const, width: '20mm', cell: (i: number) => num(data.items[i].tax_amount ?? 0) }] : []),
+    { head: `${L('Amount')} (${cur})`, align: 'end', width: '33mm', cell: i => num(data.items[i].line_total) },
   ];
   const rowCount = isPayment ? data.allocations!.length : data.items.length;
   const sep = `1px solid ${mix(stripe, C.muted, 0.18)}`;
@@ -277,16 +281,16 @@ export function ElegantDocTemplate({ data, template, settings: s }: Props) {
   ) : (
     <div style={{ width: '88mm' }}>
       <div style={{ background: stripe, borderRadius: '3mm', padding: '1mm 0' }}>
-        {tRow('Subtotal', money(data.subtotal))}
-        {!!data.discount_total && data.discount_total > 0 && tRow('Discount', `- ${money(data.discount_total)}`)}
-        {!!data.tax_total && tRow(tax.taxName, money(data.tax_total))}
-        {!!data.shipping_total && data.shipping_total > 0 && tRow('Shipping', money(data.shipping_total))}
-        {!!data.round_off && tRow('Round Off', `${data.round_off > 0 ? '+' : '-'} ${money(Math.abs(data.round_off))}`)}
+        {tRow(L('Subtotal'), money(data.subtotal))}
+        {!!data.discount_total && data.discount_total > 0 && tRow(L('Discount'), `- ${money(data.discount_total)}`)}
+        {!!data.tax_total && tRow(L(tax.taxName), money(data.tax_total))}
+        {!!data.shipping_total && data.shipping_total > 0 && tRow(L('Shipping'), money(data.shipping_total))}
+        {!!data.round_off && tRow(L('Round Off'), `${data.round_off > 0 ? '+' : '-'} ${money(Math.abs(data.round_off))}`)}
       </div>
-      <Pill label="Grand Total" value={data.grand_total} />
+      <Pill label={L('Grand Total')} value={data.grand_total} />
       {Number(data.paid_amount ?? 0) > 0 && <>
-        {tRow('Amount Paid', `- ${money(Number(data.paid_amount))}`)}
-        <Pill label="Balance Due" value={Number(data.balance_due ?? 0)} outline />
+        {tRow(L('Amount Paid'), `- ${money(Number(data.paid_amount))}`)}
+        <Pill label={L('Balance Due')} value={Number(data.balance_due ?? 0)} outline />
       </>}
     </div>
   );
@@ -346,7 +350,7 @@ export function ElegantDocTemplate({ data, template, settings: s }: Props) {
       </div>
       {s.showSignature && (
         <div style={{ width: '44mm', borderInlineStart: `1px solid ${mix('#FFFFFF', C.accent, 0.4)}`, paddingInlineStart: '5mm', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-          <div style={{ borderTop: `1px solid ${C.text}`, paddingTop: '2.5mm', fontSize: base * 0.92, color: C.text }}>{data.signed_by || s.signatureLabel || 'Authorized Signatory'}</div>
+          <div style={{ borderTop: `1px solid ${C.text}`, paddingTop: '2.5mm', fontSize: base * 0.92, color: C.text }}>{data.signed_by || s.signatureLabel || L('Authorized Signatory')}</div>
           <div style={{ fontSize: base * 0.88, color: C.muted, marginTop: '1.5mm' }}>For {data.company.name}</div>
         </div>
       )}
@@ -413,6 +417,12 @@ export function ElegantDocTemplate({ data, template, settings: s }: Props) {
                 baseFont={base} money={money} />
             </div>
             {Closing}
+            {/* B3 — the ZATCA QR (only Saudi documents carry a payload). */}
+            {data.qr_payload && (s.showQR || printsArabic(data.company.country)) && (
+              <div style={{ display: 'flex', justifyContent: 'flex-end', margin: '4mm 12mm 0', breakInside: 'avoid' }}>
+                <ZatcaQrSvg payload={data.qr_payload} />
+              </div>
+            )}
           </td></tr></tbody>
         </table>
         {Footer}

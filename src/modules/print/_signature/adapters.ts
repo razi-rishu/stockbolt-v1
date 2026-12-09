@@ -35,6 +35,34 @@ import type {
 // P1 — one formula for a return line, shared by the editor grid, this
 // printout and (by construction) the posting engines. See return-line-math.
 import { computeReturnLine, sumReturnLines } from '@/lib/return-line-math';
+import { zatcaQrPayload, zatcaTimestamp } from '@/lib/zatca-qr';
+
+/**
+ * B3 — Saudi invoices and credit notes (ZATCA phase 1). A VAT-registered
+ * Saudi company prints a bilingual title — "Tax Invoice" when the buyer has
+ * a VAT number, "Simplified Tax Invoice" (B2C, POS) otherwise — and the QR
+ * code. Every other country is unchanged (null = keep the default).
+ */
+function saudiCompliance(
+  company: CompanyRow | null | undefined, contact: ContactRow | null | undefined,
+  kind: 'invoice' | 'credit_note',
+  doc: { created_at?: string | null; date: string; total: number; tax: number },
+): { title: string; qr_payload: string | null } | null {
+  if ((company?.country_code ?? '').toUpperCase() !== 'SA') return null;
+  const registered = !!company?.is_tax_registered && !!company?.tax_id;
+  if (!registered) return { title: kind === 'invoice' ? 'Invoice · فاتورة' : 'Credit Note · إشعار دائن', qr_payload: null };
+  const b2b = !!contact?.tax_id;
+  const title = kind === 'invoice'
+    ? (b2b ? 'Tax Invoice · فاتورة ضريبية' : 'Simplified Tax Invoice · فاتورة ضريبية مبسطة')
+    : (b2b ? 'Credit Note · إشعار دائن' : 'Simplified Credit Note · إشعار دائن مبسط');
+  return {
+    title,
+    qr_payload: zatcaQrPayload({
+      seller_name: company!.name, vat_number: company!.tax_id!,
+      timestamp: zatcaTimestamp(doc.created_at, doc.date), total_with_vat: doc.total, vat_total: doc.tax,
+    }),
+  };
+}
 
 // ────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -165,6 +193,8 @@ export function invoiceToDocumentData({
     branch:         (company as any).bank_branch ?? null,
   } : null;
 
+  const sa = saudiCompliance(company, contact, 'invoice',
+    { created_at: (invoice as { created_at?: string | null }).created_at, date: invoice.date as unknown as string, total, tax });
   return {
     type:   'tax_invoice',
     number: invoice.invoice_number,
@@ -197,7 +227,8 @@ export function invoiceToDocumentData({
       tax_amount: Number(it.tax_amount ?? 0),
     }))),
 
-    qr_payload: null,                           // TLV builder pending
+    qr_payload: sa?.qr_payload ?? null,         // B3 — ZATCA phase 1 (Saudi only)
+    ...(sa ? { title: sa.title } : {}),
     banking,
     notes: invoice.notes ?? null,
     terms: invoice.terms ?? null,
@@ -533,9 +564,11 @@ export function creditNoteToDocumentData({
   if (linkedInvoiceNumber) refBits.push(`Ref invoice: ${linkedInvoiceNumber}`);
   if (creditNote.reason)   refBits.push(`Reason: ${creditNote.reason}`);
 
+  const sa = saudiCompliance(company, contact, 'credit_note',
+    { created_at: (creditNote as { created_at?: string | null }).created_at, date: creditNote.date as unknown as string, total, tax });
   return {
     type:   'credit_note',
-    title:  'Credit Note',
+    title:  sa?.title ?? 'Credit Note',
     number: creditNote.credit_note_number,
     status: CN_STATUS_MAP[creditNote.status] ?? 'draft',
     date:   creditNote.date as unknown as string,
@@ -565,7 +598,7 @@ export function creditNoteToDocumentData({
       tax_amount: Number(it.tax_amount ?? 0),
     }))),
 
-    qr_payload: null,
+    qr_payload: sa?.qr_payload ?? null,
     banking: null,
     notes: creditNote.notes ?? null,
     terms: null,

@@ -55,6 +55,9 @@ export function getTaxLabels(country?: string | null): { taxName: string; regist
   switch ((country ?? '').toUpperCase()) {
     case 'IN':
       return { taxName: 'GST', registrationName: 'GSTIN' };
+    // Saudi law and ZATCA call it the VAT registration number; TRN is the UAE term.
+    case 'SA':
+      return { taxName: 'VAT', registrationName: 'VAT No.' };
     // GCC (AE/SA/KW/BH/OM/QA) and default
     default:
       return { taxName: 'VAT', registrationName: 'TRN' };

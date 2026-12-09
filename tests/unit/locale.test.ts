@@ -40,10 +40,14 @@ describe('getTaxLabels', () => {
     expect(getTaxLabels('AE')).toEqual({ taxName: 'VAT', registrationName: 'TRN' });
   });
 
-  it('returns VAT / TRN for every GCC country', () => {
-    for (const c of ['SA', 'KW', 'BH', 'OM', 'QA']) {
+  it('returns VAT / TRN for the other GCC countries', () => {
+    for (const c of ['AE', 'KW', 'BH', 'OM', 'QA']) {
       expect(getTaxLabels(c)).toEqual({ taxName: 'VAT', registrationName: 'TRN' });
     }
+  });
+
+  it('Saudi Arabia says VAT No. (ZATCA term), not TRN', () => {
+    expect(getTaxLabels('SA')).toEqual({ taxName: 'VAT', registrationName: 'VAT No.' });
   });
 
   it('returns GST / GSTIN for India', () => {

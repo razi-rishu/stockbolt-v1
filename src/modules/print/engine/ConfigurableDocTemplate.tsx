@@ -23,6 +23,8 @@ import {
 import { amountInWords } from './amount-in-words';
 import { FitToWidth } from '@/ui/fit-to-width';
 import { ElegantDocTemplate } from './ElegantDocTemplate';
+import { printLabels, printsArabic } from './print-arabic';
+import { ZatcaQrSvg } from './zatca-qr-svg';
 import { PaymentDetailsSection } from './payment-details';
 
 interface Props {
@@ -58,6 +60,8 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
   // phase123 — a no-VAT company (Kuwait / Qatar) prints no tax column or row,
   // unless the document itself carries tax (historical records stay as they were).
   const showTax = vatApplies(data.company.country) || !!data.tax_total;
+  // B3 — Saudi companies print Arabic beside the English labels.
+  const L = printLabels(data.company.country);
   const cur = data.currency;
   const money = (n: number) => `${ccy(cur)} ${num(n)}`;
   // Payment receipts/vouchers carry `allocations` instead of line items.
@@ -108,7 +112,7 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
         </div>
         {data.company.trn && (
           <div style={{ fontSize: baseFont * 0.8, color: fg, fontWeight: 600 }}>
-            {tax.registrationName}: <span style={{ fontVariantNumeric: 'tabular-nums' }}>{data.company.trn}</span>
+            {L(tax.registrationName)}: <span style={{ fontVariantNumeric: 'tabular-nums' }}>{data.company.trn}</span>
           </div>
         )}
       </div>
@@ -125,12 +129,12 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
           {data.title ?? 'Tax Invoice'}
         </div>
         <div style={{ fontSize: baseFont, fontWeight: 700, color: fg, fontVariantNumeric: 'tabular-nums' }}>#{data.number}</div>
-        <div style={{ fontSize: baseFont * 0.82, color: fgMuted }}>Date: {formatDate(data.date)}</div>
+        <div style={{ fontSize: baseFont * 0.82, color: fgMuted }}>{L('Date')}: {formatDate(data.date)}</div>
         {s.showDueDate && data.due_date && (
-          <div style={{ fontSize: baseFont * 0.82, color: fgMuted }}>Due: {formatDate(data.due_date)}</div>
+          <div style={{ fontSize: baseFont * 0.82, color: fgMuted }}>{L('Due')}: {formatDate(data.due_date)}</div>
         )}
         {s.showReferenceNumber && data.reference && (
-          <div style={{ fontSize: baseFont * 0.82, color: fgMuted }}>Ref: {data.reference}</div>
+          <div style={{ fontSize: baseFont * 0.82, color: fgMuted }}>{L('Ref')}: {data.reference}</div>
         )}
       </div>
     );
@@ -167,7 +171,7 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
             {data.title ?? 'Tax Invoice'} · #{data.number}
           </div>
           <div style={{ fontSize: baseFont * 0.82, color: C.secondary }}>
-            Date: {formatDate(data.date)}{s.showDueDate && data.due_date ? `  ·  Due: ${formatDate(data.due_date)}` : ''}
+            {L('Date')}: {formatDate(data.date)}{s.showDueDate && data.due_date ? `  ·  ${L('Due')}: ${formatDate(data.due_date)}` : ''}
           </div>
         </div>
       );
@@ -209,7 +213,7 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
         </div>}
         {s.showCustomerTaxNumber && p.trn && (
           <div style={{ fontSize: baseFont * 0.8, color: C.text }}>
-            {getTaxLabels(preset.forceGstLabels ? 'IN' : (p.country ?? taxCountry)).registrationName}: {p.trn}
+            {L(getTaxLabels(preset.forceGstLabels ? 'IN' : (p.country ?? taxCountry)).registrationName)}: {p.trn}
           </div>
         )}
       </div>
@@ -220,9 +224,9 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
   type Col = { key: string; head: string; align: 'start' | 'end'; render: (it: LineItem, i: number) => React.ReactNode };
   const cols: Col[] = [];
   cols.push({ key: 'idx', head: '#', align: 'start', render: (_it, i) => i + 1 });
-  if (s.showItemSku) cols.push({ key: 'sku', head: 'SKU', align: 'start', render: (it) => it.sku ?? '' });
+  if (s.showItemSku) cols.push({ key: 'sku', head: L('SKU'), align: 'start', render: (it) => it.sku ?? '' });
   cols.push({
-    key: 'desc', head: 'Description', align: 'start',
+    key: 'desc', head: L('Description'), align: 'start',
     render: (it) => (
       <div>
         <span>{it.description}</span>
@@ -232,11 +236,11 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
       </div>
     ),
   });
-  cols.push({ key: 'qty', head: 'Qty', align: 'end', render: (it) => `${it.unit_code ? fmtQty(it.quantity) : fmtQty2(it.quantity)}${it.unit_code ? ' ' + it.unit_code : ''}` });
-  if (s.showUnitPrice) cols.push({ key: 'price', head: 'Unit price', align: 'end', render: (it) => num(it.unit_price) });
-  if (s.showDiscount) cols.push({ key: 'disc', head: 'Disc', align: 'end', render: (it) => it.discount_amount ? num(it.discount_amount) : '—' });
+  cols.push({ key: 'qty', head: L('Qty'), align: 'end', render: (it) => `${it.unit_code ? fmtQty(it.quantity) : fmtQty2(it.quantity)}${it.unit_code ? ' ' + it.unit_code : ''}` });
+  if (s.showUnitPrice) cols.push({ key: 'price', head: L('Unit price'), align: 'end', render: (it) => num(it.unit_price) });
+  if (s.showDiscount) cols.push({ key: 'disc', head: L('Disc'), align: 'end', render: (it) => it.discount_amount ? num(it.discount_amount) : '—' });
   if (s.showTaxBreakdown && showTax) cols.push({ key: 'tax', head: tax.taxName, align: 'end', render: (it) => it.tax_amount != null ? num(it.tax_amount) : '—' });
-  cols.push({ key: 'amt', head: 'Amount', align: 'end', render: (it) => num(it.line_total) });
+  cols.push({ key: 'amt', head: L('Amount'), align: 'end', render: (it) => num(it.line_total) });
 
   const thStyle: CSSProperties = {
     padding: '7px 8px', fontSize: baseFont * 0.78, fontWeight: 700, color: '#fff',
@@ -285,21 +289,21 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
     );
     return (
       <div style={{ width: '64mm', marginInlineStart: 'auto', marginTop: 10 }}>
-        {row('Subtotal', money(data.subtotal))}
-        {!!data.discount_total && data.discount_total > 0 && row('Discount', `(${num(data.discount_total)})`)}
-        {showTax && row(tax.taxName, money(data.tax_total))}
-        {!!data.round_off && data.round_off !== 0 && row('Round Off', `${data.round_off > 0 ? '+' : '−'}${num(Math.abs(data.round_off))}`)}
-        {!!data.shipping_total && data.shipping_total > 0 && row('Shipping', money(data.shipping_total))}
+        {row(L('Subtotal'), money(data.subtotal))}
+        {!!data.discount_total && data.discount_total > 0 && row(L('Discount'), `(${num(data.discount_total)})`)}
+        {showTax && row(L(tax.taxName), money(data.tax_total))}
+        {!!data.round_off && data.round_off !== 0 && row(L('Round Off'), `${data.round_off > 0 ? '+' : '−'}${num(Math.abs(data.round_off))}`)}
+        {!!data.shipping_total && data.shipping_total > 0 && row(L('Shipping'), money(data.shipping_total))}
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, padding: '8px 12px', borderRadius: 6, background: C.accent, color: '#fff', fontWeight: 800, fontSize: baseFont * 1.05 }}>
-          <span>TOTAL {ccy(cur)}</span>
+          <span>{L('TOTAL')} {ccy(cur)}</span>
           <span style={{ fontVariantNumeric: 'tabular-nums' }}>{num(data.grand_total)}</span>
         </div>
         {/* Payments applied → show what's been paid and what's still owed. */}
         {Number(data.paid_amount ?? 0) > 0 && (
           <>
-            {row('Amount paid', `(${num(Number(data.paid_amount))})`)}
+            {row(L('Amount paid'), `(${num(Number(data.paid_amount))})`)}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, padding: '6px 12px', borderRadius: 6, border: `2px solid ${C.accent}`, color: C.text, fontWeight: 800, fontSize: baseFont * 0.95 }}>
-              <span>BALANCE DUE {ccy(cur)}</span>
+              <span>{L('Balance due')} {ccy(cur)}</span>
               <span style={{ fontVariantNumeric: 'tabular-nums', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                 {num(Number(data.balance_due ?? 0))}
                 {Number(data.balance_due ?? 0) <= 0.005 && (
@@ -417,9 +421,9 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
       <Header />
 
       <div style={{ display: 'flex', gap: 16, marginTop: 20 }}>
-        <Party label={data.party_label ?? 'Bill To'} p={data.bill_to} />
+        <Party label={data.party_label ?? L('Bill To')} p={data.bill_to} />
         {data.ship_to && data.ship_to.address !== data.bill_to.address && (
-          <Party label="Ship To" p={data.ship_to} />
+          <Party label={L('Ship To')} p={data.ship_to} />
         )}
       </div>
 
@@ -427,17 +431,17 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
       {((s.showSalesperson && data.salesperson_name) || (s.showWarehouse && data.warehouse_name)) && (
         <div style={{ display: 'flex', gap: 20, marginTop: 12, fontSize: baseFont * 0.85, color: C.secondary }}>
           {s.showSalesperson && data.salesperson_name && (
-            <span>Salesperson: <span style={{ color: C.text, fontWeight: 600 }}>{data.salesperson_name}</span></span>
+            <span>{L('Salesperson')}: <span style={{ color: C.text, fontWeight: 600 }}>{data.salesperson_name}</span></span>
           )}
           {s.showWarehouse && data.warehouse_name && (
-            <span>Warehouse: <span style={{ color: C.text, fontWeight: 600 }}>{data.warehouse_name}</span></span>
+            <span>{L('Warehouse')}: <span style={{ color: C.text, fontWeight: 600 }}>{data.warehouse_name}</span></span>
           )}
         </div>
       )}
 
       {isPayment ? <PaymentBody /> : <>
       <div style={{ marginTop: 18 }}>
-        <div style={labelStyle}>Line Items</div>
+        <div style={labelStyle}>{L('Line Items')}</div>
         <ItemsTable />
       </div>
 
@@ -449,9 +453,9 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
       {/* Per-rate tax breakdown */}
       {s.showTaxBreakdown && data.vat_breakdown && data.vat_breakdown.length > 0 && (
         <div style={{ marginTop: 18, maxWidth: '90mm' }}>
-          <div style={labelStyle}>{tax.taxName} Summary</div>
+          <div style={labelStyle}>{L(`${tax.taxName} Summary`)}</div>
           <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 6, fontSize: baseFont * 0.85 }}>
-            <thead><tr>{['Rate', 'Taxable', tax.taxName].map((h, i) => (
+            <thead><tr>{[L('Rate'), L('Taxable'), L(tax.taxName)].map((h, i) => (
               <th key={h} style={{ ...thStyle, fontSize: baseFont * 0.72, textAlign: i === 0 ? 'start' : 'end' }}>{h}</th>
             ))}</tr></thead>
             <tbody>{data.vat_breakdown.map((r, i) => (
@@ -468,7 +472,7 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
       {/* Payment terms (shown when the toggle is on and terms text is set) */}
       {s.showPaymentTerms && (s.paymentTermsEn || s.paymentTermsAr) && (
         <div style={{ marginTop: 18, maxWidth: '120mm' }}>
-          <div style={labelStyle}>Payment Terms</div>
+          <div style={labelStyle}>{L('Payment Terms')}</div>
           {s.paymentTermsEn && <div style={{ fontSize: baseFont * 0.85, color: C.text, marginTop: 4, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{s.paymentTermsEn}</div>}
           {s.paymentTermsAr && <div style={{ fontSize: baseFont * 0.85, color: C.text, marginTop: 4, lineHeight: 1.6, whiteSpace: 'pre-wrap' }} dir="rtl">{s.paymentTermsAr}</div>}
         </div>
@@ -481,7 +485,7 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
       <div style={{ display: 'flex', gap: 24, marginTop: 'auto', paddingTop: 22, flexWrap: 'wrap' }}>
         {s.showBankDetails && banking && (
           <div style={{ flex: 1, minWidth: '70mm' }}>
-            <div style={labelStyle}>Payment Details</div>
+            <div style={labelStyle}>{L('Payment Details')}</div>
             <div style={{ fontSize: baseFont * 0.85, color: C.text, lineHeight: 1.6, marginTop: 4 }}>
               {banking.account_name && <div>Account: {banking.account_name}</div>}
               {banking.bank_name && <div>Bank: {banking.bank_name}</div>}
@@ -493,14 +497,14 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
         {s.showSignature && (
           <div style={{ width: '60mm', alignSelf: 'flex-end' }}>
             <div style={{ borderTop: `1px solid ${C.hairline}`, marginTop: 28, paddingTop: 6, fontSize: baseFont * 0.8, color: C.secondary, textAlign: 'center' }}>
-              {data.signed_by || s.signatureLabel || 'Authorised Signatory'}
+              {data.signed_by || s.signatureLabel || L('Authorised Signatory')}
             </div>
           </div>
         )}
-        {s.showQR && data.qr_payload && (
-          <div style={{ width: '24mm', height: '24mm', border: `1px solid ${C.hairline}`, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 8, color: C.secondary }}>
-            QR
-          </div>
+        {/* B3 — the ZATCA QR is required on Saudi invoices, so it prints
+            whenever a payload exists (only Saudi documents carry one). */}
+        {data.qr_payload && (s.showQR || printsArabic(data.company.country)) && (
+          <div style={{ alignSelf: 'flex-end' }}><ZatcaQrSvg payload={data.qr_payload} /></div>
         )}
       </div>
       </>}
