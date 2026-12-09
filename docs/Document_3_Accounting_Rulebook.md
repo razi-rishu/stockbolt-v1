@@ -1613,6 +1613,18 @@ Dr  2360 Gratuity Provision       [amount settled]
   Both lines sit in the same `gratuity_settlement` entry as the payment.
 - **Leave it** — only the payment above is posted; the difference stays in 2360 for the accountant (as before phase180, and the default for older apps).
 
+**Loan recovered at exit (phase183, decision L1, 2026-12-09):** a loan or salary advance still owed when an employee leaves is recovered first from the final payroll run (its loan line takes as much as the net pay allows, credited to 1450 by P1), and the rest from the gratuity, inside the same `gratuity_settlement` entry:
+
+```
+Dr  2360 Gratuity Provision       [gratuity]
+    Cr  1450 Employee Advances         [loan recovered, at most the gratuity]
+    Cr  Bank / Cash                    [gratuity − loan recovered]
+```
+
+The recovery is kept in `employee_loan_recoveries` so the amount owed stays derived (loans given − payroll recoveries − gratuity recoveries). Anything still owed after that must be acknowledged before settling.
+
+**Exit settlement (phase183, H6):** settling an exit posts nothing new: unused annual leave is paid by P3 (the days leave the leave balance), the gratuity by P4 above, and the final salary is the month's payroll run (P1), which pays up to the exit's last working day.
+
 ## P5. Employee Loan / Salary Advance Given
 
 **Trigger:** HR gives an employee a loan or a salary advance (phase168, decision P4, 2026-11-28).

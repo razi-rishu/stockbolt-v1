@@ -26,7 +26,7 @@ import { useCompanyCountry } from '@/hooks/use-company-currency';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { Button } from '@/ui/button';
 import { BackButton } from '@/ui/back-button';
-import type { EmployeeRow, LeaveType } from '@/data/adapter';
+import type { EmployeeExit, EmployeeRow, LeaveType } from '@/data/adapter';
 import { RequestModal } from '../../leave/request-modal';
 import { useServiceLabel } from '../use-service-label';
 import { emptyDraft, toDraft, type Draft } from './draft';
@@ -35,7 +35,7 @@ import { saveEmployee } from './save';
 import { IdCard, Connections } from './id-card';
 import { DocumentsCard } from './documents-card';
 import { AccessSection, IdentitySection, PaySection, PlacementSection, StatusSection } from './sections';
-import { FinalSettlementModal } from './final-settlement-modal';
+import { ExitWindow, StartExitModal } from './exit-window';
 import { DetailsSection, PayrollSection, usePayLines } from './profile-view';
 import { ProfileSide } from './profile-side';
 import { OverviewSection, type SectionKey } from './overview';
@@ -83,7 +83,13 @@ export default function Employee360Page() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [base, setBase] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
-  const [settling, setSettling] = useState(false);
+  const [settling, setSettling] = useState(false);   // phase183: the exit window (start or open)
+  const exitQ = useQuery<EmployeeExit | null>({
+    queryKey: ['employee-exit', routeId],
+    queryFn: () => getAdapter().payroll.getExit(routeId!),
+    enabled: !isNew && (canLeave || canPay),
+  });
+  const exit = exitQ.data ?? null;
   const [recording, setRecording] = useState(false);
 
   // 2026-12 — the read-only page opens on Overview; the top buttons switch the
@@ -234,8 +240,9 @@ export default function Employee360Page() {
                 onRecordLeave: canWrite && canLeave && draft.is_active && (leaveTypesQ.data ?? []).some((x) => x.is_active) ? () => setRecording(true) : undefined,
                 payslipHref: canPay && lastSlip ? `/print/payslips/${lastSlip.run_id}?employee=${emp.id}` : null,
                 onDocuments: canWrite ? () => goSection('documents') : undefined,
-                onSettle: canWrite && canPayWrite && draft.is_active ? () => setSettling(true) : undefined,
-              }} />
+                onExit: (canWrite || canPayWrite) && (draft.is_active || !!exit) ? () => setSettling(true) : undefined,
+                exitLabel: exit ? (exit.status === 'open' ? t('exitH6.qa_open') : t('exitH6.qa_record')) : t('exitH6.qa_start'),
+              }} leaving={exit?.status === 'open' ? exit.last_working_day : null} />
             <Connections items={connections} />
           </aside>
           <div className="sb-e360-main">
@@ -297,9 +304,10 @@ export default function Employee360Page() {
           types={(leaveTypesQ.data ?? []).filter((x) => x.is_active)} onClose={() => setRecording(false)} />
       )}
 
-      {settling && emp && (
-        <FinalSettlementModal employee={emp} onClose={() => setSettling(false)} onDone={() => setSettling(false)} />
-      )}
+      {settling && emp && (exit
+        ? <ExitWindow exit={exit} name={emp.name} country={country} canWrite={canWrite || canPayWrite} canPay={canPay}
+            canPayWrite={canPayWrite} onClose={() => setSettling(false)} />
+        : <StartExitModal employeeId={emp.id} name={emp.name} country={country} onClose={() => setSettling(false)} />)}
     </div>
   );
 }

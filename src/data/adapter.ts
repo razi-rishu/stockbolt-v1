@@ -3966,6 +3966,35 @@ export interface GratuityParams {
 export type LeavingReason = 'resignation' | 'termination' | 'contract_end' | 'retirement' | 'death' | 'other';
 export const LEAVING_REASONS: LeavingReason[] = ['termination', 'resignation', 'contract_end', 'retirement', 'death', 'other'];
 export interface GratuityEstimate { employee_id: string; amount: number; eligible: boolean; years: number }
+/** phase183 (H6) — an employee leaving: notice → last working day → settlement. */
+export type ExitStatus = 'open' | 'settled' | 'cancelled';
+export const EXIT_CHECKS = ['handover', 'assets', 'documents', 'exit_interview'] as const;
+export type ExitCheck = typeof EXIT_CHECKS[number];
+export interface ExitSettlement {
+  date: string; bank_account_id: string; leave_salary_id: string | null; leave_days: number; leave_amount: number;
+  gratuity: number; gratuity_je: string | null; loan_offset: number; loan_left: number;
+  login: 'none' | 'removed' | 'kept_self' | 'kept_last_admin';
+}
+export interface EmployeeExit {
+  id: string; employee_id: string; exit_type: LeavingReason; notice_date: string; last_working_day: string;
+  status: ExitStatus; checklist: Partial<Record<ExitCheck, { at: string; by: string }>>; notes: string | null;
+  cancel_reason: string | null; settlement: ExitSettlement | null; settled_at: string | null; created_at: string;
+}
+export interface ExitFinalRun {
+  id: string; run_number: string; status: string; period_year: number; period_month: number;
+  included: boolean; paid_to: string | null; net: number | null; loan_repayment: number | null;
+}
+/** What is owed at exit, from the existing calculations (leave engine, gratuity rule, loans). */
+export interface ExitSheet {
+  exit: EmployeeExit; employee_name: string; include_in_payroll: boolean; user_id: string | null;
+  final_run: ExitFinalRun | null; leave_days: number; daily_rate: number; leave_amount: number;
+  gratuity: GratuityDue | null; loan_owed: number; loan_from_gratuity: number;
+}
+export interface ExitFields { exit_type: LeavingReason; notice_date: string; last_working_day: string; notes?: string | null }
+export interface SettleExitArgs {
+  exit_id: string; bank_account_id: string; date: string; leave_days: number; leave_amount: number; gratuity: number;
+  reason?: string | null; release?: boolean; loan_ack?: boolean;
+}
 export type PayDayBasis = 'thirty' | 'calendar' | 'working';
 export type UnpaidBase = 'gross' | 'basic';
 export type GratuityRule = 'uae' | 'india' | 'saudi' | 'qatar' | 'none';
@@ -4267,6 +4296,17 @@ export interface PayrollAPI {
   /** Dr 2370 / Cr bank (Doc 3 P7), up to what the fund is owed. */
   paySocialInsurance(a: PaySocialArgs): Promise<{ id: string; number: string; je_id: string; entry_number: string }>;
   voidSocialPayment(id: string, reason: string): Promise<void>;
+
+  // ── phase183 (H6): exit workflow ──
+  /** The employee's live exit (open or settled), or null. */
+  getExit(employee_id: string): Promise<EmployeeExit | null>;
+  startExit(employee_id: string, f: ExitFields): Promise<string>;
+  updateExit(exit_id: string, f: ExitFields): Promise<void>;
+  setExitCheck(exit_id: string, key: ExitCheck, done: boolean): Promise<void>;
+  cancelExit(exit_id: string, reason: string): Promise<void>;
+  exitSheet(exit_id: string): Promise<ExitSheet>;
+  /** Leave salary + gratuity (loan taken off first), employee inactive, login off. */
+  settleExit(a: SettleExitArgs): Promise<ExitSettlement>;
 
   // ── P3a: gratuity settlement ──
   /** End-of-service payout: Dr 2360 / Cr bank, optionally deactivate. */

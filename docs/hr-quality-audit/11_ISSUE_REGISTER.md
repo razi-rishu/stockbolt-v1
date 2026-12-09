@@ -8,9 +8,9 @@
 | SEC-01 | Security | **P0** | Any user can read salaries and bank details through the audit log | Rule yes; **no employee pay rows exist on production yet** (3 payroll-run total rows) — see 17 | **Fixed — phase170 applied and verified on production 2026-12-01** |
 | PR-01 | Payroll | P1 | A voided payroll month can never be run again | Yes | **Fixed — phase171 applied on production 2026-12-01** |
 | LS-01 | Leave salary | P1 | Leave salary can pay more days than the leave balance | Yes | **Fixed — phase171 applied on production 2026-12-01** |
-| LOAN-01 | Loans / exit | P1 | Final settlement leaves an outstanding loan owed and unflagged | Yes | **Warning live on production (phase171, 2026-12-01)**; recovery needs decision L1 |
-| EMP-01 | Employees | P1 | No resignation / termination record or last working day | Yes | Open (H6) |
-| EMP-02 | Employees | P1 | Final settlement covers gratuity only | Yes | Open (H6) |
+| LOAN-01 | Loans / exit | P1 | Final settlement leaves an outstanding loan owed and unflagged | Yes | **Warning live on production (phase171, 2026-12-01)**; L1 decided 2026-12-09 (final salary, then gratuity) — recovery built in phase183, staging |
+| EMP-01 | Employees | P1 | No resignation / termination record or last working day | Yes | Fixed in phase183 (H6), staging |
+| EMP-02 | Employees | P1 | Final settlement covers gratuity only | Yes | Fixed in phase183 (H6), staging: leave, gratuity, loan, login in one settlement |
 | LS-02 | Leave salary | P2 | A paid leave salary cannot be reversed | Yes | **Fixed — phase171 applied on production 2026-12-01** |
 | LOAN-02 | Loans | P2 | No cash repayment, early settlement or write-off | Yes | Open |
 | LOAN-03 | Loans | P2 | Employees cannot request an advance; no loan approval | Yes | Open (H4) |

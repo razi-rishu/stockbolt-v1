@@ -323,6 +323,16 @@ function guardReadOnlyWrites(c: SupabaseClient<Database>): SupabaseClient<Databa
   });
 }
 
+
+/** phase179/183 — numbers of a gratuity due as they arrive from the database. */
+function normGratuityDue(d: Record<string, unknown>): GratuityDue {
+  const n = (v: unknown) => Number(v ?? 0);
+  return { ...(d as unknown as GratuityDue), service_days: n(d.service_days), unpaid_days: n(d.unpaid_days), years: n(d.years),
+    counted_years: n(d.counted_years), basic: n(d.basic), amount: n(d.amount), accrued: n(d.accrued), settled: n(d.settled),
+    min_years: d.min_years == null ? null : n(d.min_years), cap: d.cap == null ? null : n(d.cap),
+    wage: n(d.wage), share: d.share == null ? 1 : n(d.share), provision: n(d.provision) };
+}
+
 export function createSupabaseAdapter(
   rawClient: SupabaseClient<Database> = getSupabaseClient(),
 ): DataAdapter {
@@ -8640,6 +8650,55 @@ export function createSupabaseAdapter(
         if (error) throw new SupabaseDataError((error as { message: string }).message);
         return data as { id: string; number: string; je_id: string; entry_number: string };
       },
+      async getExit(employee_id) {
+        // employee_exits is not in the generated types yet: a narrow query shape.
+        type Q = { eq(c: string, v: string): Q; neq(c: string, v: string): Q; order(c: string, o: { ascending: boolean }): Q;
+                   limit(n: number): PromiseLike<{ data: unknown[] | null; error: { message: string } | null }> };
+        const { data, error } = await (client.from as unknown as (t: string) => { select(c: string): Q })('employee_exits')
+          .select('id, employee_id, exit_type, notice_date, last_working_day, status, checklist, notes, cancel_reason, settlement, settled_at, created_at')
+          .eq('employee_id', employee_id).neq('status', 'cancelled').order('created_at', { ascending: false }).limit(1);
+        if (error) throw new SupabaseDataError(`payroll.getExit: ${error.message}`);
+        return ((data ?? [])[0] ?? null) as unknown as import('./adapter').EmployeeExit | null;
+      },
+      async startExit(employee_id, f) {
+        const { data, error } = await rpcAny('start_exit', { p_employee: employee_id, p_type: f.exit_type, p_notice_date: f.notice_date,
+          p_last_day: f.last_working_day, p_notes: f.notes ?? null });
+        if (error) throw new SupabaseDataError((error as { message: string }).message);
+        return data as string;
+      },
+      async updateExit(exit_id, f) {
+        const { error } = await rpcAny('update_exit', { p_exit: exit_id, p_type: f.exit_type, p_notice_date: f.notice_date,
+          p_last_day: f.last_working_day, p_notes: f.notes ?? null });
+        if (error) throw new SupabaseDataError((error as { message: string }).message);
+      },
+      async setExitCheck(exit_id, key, done) {
+        const { error } = await rpcAny('set_exit_check', { p_exit: exit_id, p_key: key, p_done: done });
+        if (error) throw new SupabaseDataError((error as { message: string }).message);
+      },
+      async cancelExit(exit_id, reason) {
+        const { error } = await rpcAny('cancel_exit', { p_exit: exit_id, p_reason: reason });
+        if (error) throw new SupabaseDataError((error as { message: string }).message);
+      },
+      async exitSheet(exit_id) {
+        const { data, error } = await rpcAny('exit_settlement_sheet', { p_exit: exit_id });
+        if (error) throw new SupabaseDataError((error as { message: string }).message);
+        const d = data as Record<string, unknown>;
+        const n = (v: unknown) => Number(v ?? 0);
+        const run = d.final_run as Record<string, unknown> | null;
+        return { ...(d as unknown as import('./adapter').ExitSheet),
+          final_run: run ? { ...(run as unknown as import('./adapter').ExitFinalRun),
+            net: run.net == null ? null : n(run.net), loan_repayment: run.loan_repayment == null ? null : n(run.loan_repayment) } : null,
+          leave_days: n(d.leave_days), daily_rate: n(d.daily_rate), leave_amount: n(d.leave_amount),
+          gratuity: d.gratuity ? normGratuityDue(d.gratuity as Record<string, unknown>) : null,
+          loan_owed: n(d.loan_owed), loan_from_gratuity: n(d.loan_from_gratuity) };
+      },
+      async settleExit(a) {
+        const { data, error } = await rpcAny('settle_exit', { p_exit: a.exit_id, p_bank_account_id: a.bank_account_id, p_date: a.date,
+          p_leave_days: a.leave_days, p_leave_amount: a.leave_amount, p_gratuity: a.gratuity, p_reason: a.reason ?? null,
+          p_release: a.release ?? false, p_loan_ack: a.loan_ack ?? false });
+        if (error) throw new SupabaseDataError((error as { message: string }).message);
+        return data as import('./adapter').ExitSettlement;
+      },
       async voidSocialPayment(id, reason) {
         const { error } = await rpcAny('void_social_insurance_payment', { p_id: id, p_reason: reason });
         if (error) throw new SupabaseDataError((error as { message: string }).message);
@@ -8662,12 +8721,7 @@ export function createSupabaseAdapter(
       async gratuityDue(employee_id, as_of, leaving_reason) {
         const { data, error } = await rpcAny('gratuity_entitlement', { p_employee: employee_id, p_as_of: as_of, p_leaving_reason: leaving_reason ?? null });
         if (error) throw new SupabaseDataError((error as { message: string }).message);
-        const d = data as Record<string, unknown>;
-        const n = (v: unknown) => Number(v ?? 0);
-        return { ...(d as unknown as GratuityDue), service_days: n(d.service_days), unpaid_days: n(d.unpaid_days), years: n(d.years),
-          counted_years: n(d.counted_years), basic: n(d.basic), amount: n(d.amount), accrued: n(d.accrued), settled: n(d.settled),
-          min_years: d.min_years == null ? null : n(d.min_years), cap: d.cap == null ? null : n(d.cap),
-          wage: n(d.wage), share: d.share == null ? 1 : n(d.share), provision: n(d.provision) };
+        return normGratuityDue(data as Record<string, unknown>);
       },
       async gratuityRuleDefaults(rule) {
         const { data, error } = await rpcAny('gratuity_rule_defaults', { p_rule: rule ?? null });

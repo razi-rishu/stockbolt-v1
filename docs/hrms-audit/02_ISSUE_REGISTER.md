@@ -19,7 +19,7 @@
 | HR-12 | P2 | No attendance, schedules or holidays | Never built | — | Overtime and absence cannot be checked | Open → H5 |
 | HR-13 | P2 | No probation, confirmation, contract dates, gender, marital status, address, work schedule | Fields not modelled | `employees` | Probation and contract expiry cannot be tracked | **Fixed (H1, phase164)**, *verified* H5 |
 | HR-14 | P2 | No directory filters, bulk import/export, branch scoping | Small-company design | `employees.tsx` | A 100-person company manages one long list by hand | Filters, search, paging, export, validated import **fixed (H1)**, *verified* 101 employees; branch-scoped access moves to H4 |
-| HR-15 | P2 | Exit is only "final settlement" of gratuity | No exit workflow | `final-settlement-modal.tsx` | Leave encashment, last salary, loan recovery and login removal are separate manual steps | Open → H6 |
+| HR-15 | P2 | Exit is only "final settlement" of gratuity | No exit workflow | `final-settlement-modal.tsx` | Leave encashment, last salary, loan recovery and login removal are separate manual steps | Fixed in phase183 (H6) |
 | HR-16 | P2 | Photo and document upload not tested end to end | Staging has no Storage | phase163 | Unknown until tried once on production | Open (Rashid to try once) |
 | HR-17 | P3 | No HR dashboard or HR reports | Never built | — | No overview of headcount, expiries, leave, cost | Open → H7 |
 | HR-18 | P3 | Employment types do not include permanent / probation / temporary | Constraint list from phase163 | `employees_employment_type_check` | Wording only; probation belongs in its own date field | **Fixed (H1, phase164)** |

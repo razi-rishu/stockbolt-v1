@@ -22,11 +22,15 @@ export interface QuickActions {
   onRecordLeave?: () => void;
   payslipHref?: string | null;
   onDocuments?: () => void;
-  onSettle?: () => void;
+  /** phase183 — start the exit, or open it (label says which). */
+  onExit?: () => void;
+  exitLabel?: string;
 }
 
-export function ProfileSide({ draft, refs, service, photoPath, actions }: {
+export function ProfileSide({ draft, refs, service, photoPath, actions, leaving }: {
   draft: Draft; refs: EmployeeRefs; service: string; photoPath: string | null; actions: QuickActions;
+  /** phase183 — last working day of an open exit. */
+  leaving?: string | null;
 }) {
   const { t } = useTranslation();
   const url = usePhotoUrl(photoPath);
@@ -39,7 +43,7 @@ export function ProfileSide({ draft, refs, service, photoPath, actions }: {
     actions.onRecordLeave && { key: 'leave', icon: <CalendarPlus size={15} />, label: t('leave.record'), onClick: actions.onRecordLeave },
     actions.payslipHref && { key: 'payslip', icon: <FileText size={15} />, label: t('emp360.qa_last_payslip'), href: actions.payslipHref },
     actions.onDocuments && { key: 'docs', icon: <Upload size={15} />, label: t('emp360.qa_upload'), onClick: actions.onDocuments },
-    actions.onSettle && { key: 'settle', icon: <UserRoundCheck size={15} />, label: t('payOcean.final_settlement'), onClick: actions.onSettle },
+    actions.onExit && { key: 'exit', icon: <UserRoundCheck size={15} />, label: actions.exitLabel ?? '', onClick: actions.onExit },
   ].filter(Boolean) as { key: string; icon: React.ReactNode; label: string; onClick?: () => void; href?: string }[];
 
   return (
@@ -57,6 +61,7 @@ export function ProfileSide({ draft, refs, service, photoPath, actions }: {
           <span className={`sb-pill ${draft.is_active ? 'sb-pill-good' : 'sb-pill-muted'}`}>
             {draft.is_active ? t('common.active') : t('payOcean.inactive')}
           </span>
+          {leaving && <span className="sb-pill sb-pill-warn" data-testid="e360-leaving">{t('exitH6.leaving_on')} <bdi dir="ltr">{leaving}</bdi></span>}
         </div>
       </div>
 

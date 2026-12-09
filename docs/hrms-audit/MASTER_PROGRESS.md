@@ -12,7 +12,7 @@
 | H3 | Payroll upgrade + payslips | Done. HR role without salary built as phase169 (staging; production not yet applied). 744194b (phase167), fddc424 (phase168), 6bdee3d, 478be07, de0b8d5 (screens, payslips, branch report) + leave salary from the leave balance and overdue-raise sync | P0–P16, G1–G12, U1–U8, V1–V8, payslip unit tests; 117 payslips = run net; branch report = 6100 to the cent | phase167 applied 2026-11-28; phase168 applied 2026-11-29 after a dry run matched staging | Pushed (de0b8d5) | 1.0.31 (code 32) built |
 | H4 | Self-service | Waiting (D3) | — | — | — | — |
 | H5 | Attendance light | Waiting | — | — | — | — |
-| H6 | Exit workflow | Waiting | — | — | — | — |
+| H6 | Exit workflow | Built 2026-12-09 (phase183) | local staging | — | — | — |
 | H7 | HR dashboard and reports | Waiting | — | — | — | — |
 
 ### H1 notes
@@ -64,7 +64,7 @@
 | 5–10 | Leave requests, approvals, balances, medical leave, attendance | Leave: pass (H2). Attendance: not built (H5) |
 | 11–17 | Payroll with leave, approval, payslip, journals, branch report | Pass on staging: unpaid and partly-paid leave deducted, approval, payslips, journals, branch report reconciled to 6100 |
 | 18–19 | Transfer with history kept | Partly: branch transfer recorded with old/new (H1). Past payroll staying intact after a transfer is tested in H3 |
-| 20–23 | Resignation, final settlement, access removal, history kept | Partial: gratuity settlement and deactivation only (H6) |
+| 20–23 | Resignation, final settlement, access removal, history kept | Built (H6, phase183): exit record + checklist, final salary to the last working day, unused leave, gratuity with loan recovery, login off; production not applied |
 
 **Readiness: not a complete HRMS yet.** Employee records, leave, payroll with leave and loans, payslips and branch cost are built and on production. Self-service (H4), attendance (H5), the exit workflow (H6) and the HR dashboard (H7) are not built.
 

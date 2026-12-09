@@ -206,7 +206,7 @@ payable). Per AGENTS §4.1 these rules must be agreed before building.
 | Air ticket | practice | practice | practice | practice | practice | practice | — |
 
 StockBolt: overtime is a typed amount (no hours × rate) — ❌ in all countries;
-notice / last working day — ❌ everywhere (H6).
+notice / last working day — ✅ exit record with notice date and last working day; payroll pays up to it (H6, phase183). Notice length is shown as guidance per country, not enforced.
 
 ---
 
@@ -243,7 +243,7 @@ Each step is its own piece of work with its own approval. Posting rules marked
 | 5 | ✅ **Leave templates** per country + emergency leave setting — done 2026-12-09 (B5, phase181; India later) | SA, BH, OM, KW, QA, IN | HR has to type rules by hand today |
 | 6 | ✅ **Tax return layouts** for SA, BH, OM (own boxes, own labels) — done 2026-12-09 (B4) | SA, BH, OM | Return labelled "UAE VAT" |
 | 7 | ✅ **Social insurance** (GOSI, SIO, PIFSS, GRSIA, SPF, GPSSA, PF, ESI) — built 2026-12-09 (C1, phase182; Doc 3 P6/P7). Left: India professional tax / LWF, contribution file exports | all | Large — **Doc 3** |
-| 8 | **H6 exit workflow** (resignation, notice, last day, final settlement) | all | Uses #3 |
+| 8 | ✅ **H6 exit workflow** (resignation, notice, last day, final settlement) — built 2026-12-09 (phase183: exit record + checklist, final salary to the last day, unused leave, gratuity with loan recovery, login off) | all | Uses #3 |
 | 9 | **H5 attendance light** + overtime hours × legal rate per country | all | |
 | 10 | **Salary bank files** (Mudad, other WPS formats) | SA, BH, OM, KW, QA | |
 | 11 | **E-invoicing connections**: ZATCA Fatoora phase 2 (SA, by 1 Feb 2027 for > SAR 187.5k), UAE ASP (1 Jul 2027), Oman Fawtara (Apr/Oct 2027), Qatar (Apr 2027) | SA, AE, OM, QA | Deadlines in 2027 |
