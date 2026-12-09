@@ -236,7 +236,7 @@ Each step is its own piece of work with its own approval. Posting rules marked
 
 | # | Work | Countries | Why first |
 |---|---|---|---|
-| 1 | **Currency decimals**: 3-decimal money for KWD/BHD/OMR (DB columns widened additively, rounding by currency, screens and print) | KW, BH, OM | Every number is wrong today |
+| 1 | 🟡 **Currency decimals**: 3-decimal money for KWD/BHD/OMR — stage A done 2026-12-10 (phase185: money columns hold 3 decimals). Left: B posting functions round by currency, C screens/inputs/prints/exports, D open KW/BH/OM sign-up + end of service | KW, BH, OM | Every number is wrong today |
 | 2 | **HR money fixes QC-1–QC-4** (leave salary double pay, balance days, gratuity estimate, settlement check) | AE, IN (all later) | Pays wrong amounts today |
 | 3 | **End-of-service rules per country** (SA, BH-SIO monthly, OM, KW, QA, IN fixed-term) | all | Nothing is accrued in 5 countries — **Doc 3** for BH SIO contributions |
 | 4 | ✅ **Saudi ZATCA QR** on every invoice (phase 1) + Arabic on SA prints — done 2026-12-09 (B3) | SA | Legal since 2021, small |
