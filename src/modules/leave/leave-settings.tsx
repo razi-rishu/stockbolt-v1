@@ -12,11 +12,12 @@ import { useHasPermission } from '@/hooks/use-permissions';
 import { OceanPage } from '@/components/ocean-list';
 import { BackButton } from '@/ui/back-button';
 import { Button } from '@/ui/button';
-import type { BranchRow, LeavePolicy, LeaveType } from '@/data/adapter';
+import { leaveTemplateFor, type BranchRow, type LeavePolicy, type LeaveTemplatePack, type LeaveType } from '@/data/adapter';
 import { useHrContext } from './use-hr-context';
 import { BranchApproversCard, RulesCard } from './settings-rules';
 import { PoliciesCard, TypesCard } from './settings-types';
 import { HolidaysCard } from './settings-holidays';
+import { EmergencyLeaveCard } from './settings-emergency';
 import './leave.css';
 
 export default function LeaveSettingsPage() {
@@ -30,9 +31,12 @@ export default function LeaveSettingsPage() {
   const types = useQuery<LeaveType[]>({ queryKey: ['leave-types'], queryFn: () => getAdapter().leave.listTypes() });
   const policies = useQuery<LeavePolicy[]>({ queryKey: ['leave-policies'], queryFn: () => getAdapter().leave.listPolicies() });
   const branches = useQuery<BranchRow[]>({ queryKey: ['e360-branches', company_id], queryFn: () => getAdapter().branches.list(company_id!), enabled: !!company_id });
+  // phase181: only the company's own country template is offered.
+  const company = useQuery({ queryKey: ['company', company_id], queryFn: () => getAdapter().companies.getById(company_id!), enabled: !!company_id });
+  const countryPack = leaveTemplateFor((company.data as { country_code?: string } | null | undefined)?.country_code);
   const [msg, setMsg] = useState<string | null>(null);
   const install = useMutation({
-    mutationFn: (p: 'basic' | 'ae_mainland') => getAdapter().leave.installTemplate(p),
+    mutationFn: (p: LeaveTemplatePack) => getAdapter().leave.installTemplate(p),
     onSuccess: (r) => { setMsg(t('leave.template_done', { types: r.types_added, policies: r.policies_added })); qc.invalidateQueries({ queryKey: ['leave-types'] }); qc.invalidateQueries({ queryKey: ['leave-policies'] }); },
     onError: (e: Error) => setMsg(e.message),
   });
@@ -47,11 +51,16 @@ export default function LeaveSettingsPage() {
             <p className="sb-e360-muted" style={{ marginTop: 0 }}>{t('leave.templates_hint')}</p>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="ghost" disabled={install.isPending} onClick={() => install.mutate('basic')}>{t('leave.tpl_basic')}</Button>
-              <Button size="sm" variant="ghost" disabled={install.isPending} onClick={() => install.mutate('ae_mainland')} data-testid="leave-tpl-ae">{t('leave.tpl_ae')}</Button>
+              {countryPack && (
+                <Button size="sm" variant="ghost" disabled={install.isPending} onClick={() => install.mutate(countryPack)} data-testid={`leave-tpl-${countryPack}`}>
+                  {t(`leave.tpl_${countryPack === 'ae_mainland' ? 'ae' : countryPack}`)}
+                </Button>
+              )}
             </div>
             {msg && <p className="sb-e360-muted">{msg}</p>}
           </section>
         )}
+        <EmergencyLeaveCard policies={policies.data ?? []} canWrite={canWrite} />
         <RulesCard canWrite={canWrite} weekendDefault={ctx.data?.weekend_days ?? [0, 6]} />
         <BranchApproversCard canWrite={canWrite && canBranches} />
         <TypesCard types={types.data ?? []} canWrite={canWrite} />

@@ -677,6 +677,7 @@ export function createSelfHostedAdapter(): DataAdapter {
       getSettings: () => notImplemented('leave.getSettings'),
       saveSettings: () => notImplemented('leave.saveSettings'),
       installTemplate: () => notImplemented('leave.installTemplate'),
+      setEmergencyLeave: () => notImplemented('leave.setEmergencyLeave'),
       setBranchManager: () => notImplemented('leave.setBranchManager'),
     },
     employees: {

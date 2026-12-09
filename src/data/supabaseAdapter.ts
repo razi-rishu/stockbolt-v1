@@ -8432,6 +8432,7 @@ export function createSupabaseAdapter(
         getSettings: async () => (await rows<import('./adapter').HrSettings>(rest('hr_settings').select('*').limit(1), 'leave.getSettings'))[0] ?? null,
         saveSettings: async (r) => { await ok(rest('hr_settings').upsert({ ...r, updated_at: new Date().toISOString() }, { onConflict: 'company_id' }), 'leave.saveSettings'); },
         installTemplate: (pack) => call('install_leave_template', { p_pack: pack }, 'leave.installTemplate'),
+        setEmergencyLeave: (days) => call('set_emergency_leave', { p_days: days }, 'leave.setEmergencyLeave'),
         setBranchManager: async (b, e) => { await ok(rest('branches').update({ manager_employee_id: e }).eq('id', b), 'leave.setBranchManager'); },
       };
       return api;

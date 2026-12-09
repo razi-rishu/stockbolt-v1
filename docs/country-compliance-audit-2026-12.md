@@ -29,7 +29,7 @@ Legend: ✅ built · ⚠️ partial / wrong · ❌ missing · — not required b
 | Invoice legal content (QR, Arabic, fields) | ⚠️ | ✅ QR + Arabic (B3) | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ |
 | E-invoicing (government platform) | ⚠️ docs only | ❌ | ❌ (pilot) | ❌ (Apr 2027) | — | ❌ (Apr 2027) | ⚠️ docs only |
 | Withholding / TDS / TCS | — | ❌ WHT | — | ❌ WHT | ❌ WHT | ❌ WHT | ⚠️ TDS yes, TCS no |
-| Leave rules (template) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Leave rules (template) | ✅ | ✅ B5 | ✅ B5 | ✅ B5 | ✅ B5 | ✅ B5 | ❌ by state, later |
 | End-of-service / gratuity | ⚠️ (QC-3/4) | ❌ none | ❌ none | ❌ none | ❌ none | ❌ none | ⚠️ UAE formula on settlement |
 | Social insurance / pension deductions | ❌ GPSSA | ❌ GOSI | ❌ SIO | ❌ SPF | ❌ PIFSS | ❌ GRSIA | ❌ PF / ESI / PT |
 | Salary file to bank (WPS) | ✅ SIF | ❌ Mudad | ❌ | ❌ | ❌ | ❌ | — |
@@ -124,7 +124,7 @@ helper or disallowed-expense tagging — ❌, low priority, after the items abov
 
 All figures are the legal minimum for private-sector staff. "Template" means
 StockBolt should install these as leave policies, the way `ae_mainland` does
-today (`install_leave_template`, phase165/166). **Today only `ae_mainland` exists.**
+today (`install_leave_template`, phase165/166). **B5 (phase181, 2026-12-09): packs `sa`, `bh`, `om`, `kw`, `qa` added**; each installs only for its own country, switched off and marked "check before use" with its legal source. India is left for later: its leave rules are set state by state.
 
 | Leave | AE ✅ | SA ❌ | BH ❌ | OM ❌ | KW ❌ | QA ❌ | IN ❌ |
 |---|---|---|---|---|---|---|---|
@@ -140,6 +140,14 @@ today (`install_leave_template`, phase165/166). **Today only `ae_mainland` exist
 Gap: build one template per country (SA, BH, OM, KW, QA, IN-by-state), each
 with a "checked on" date, plus an **emergency leave** setting (own balance or
 taken from annual leave) for companies that offer it.
+
+**Done (B5, phase181):** SA, BH, OM, KW, QA templates (figures above, checked
+2026-12-09; Oman sick days 71–182 at 35% and Kuwait annual leave start still
+"(verify)"). Emergency leave: Leave settings → "Offer emergency leave", N paid
+days a year with its own balance (`set_emergency_leave`). Rashid chose own
+balance only; "taken from annual leave" was not built (it would change the
+leave engine and leave salary). "Once in service" for Hajj is in the policy
+note; the engine does not count it. Not done: India by state.
 
 ---
 
@@ -232,7 +240,7 @@ Each step is its own piece of work with its own approval. Posting rules marked
 | 2 | **HR money fixes QC-1–QC-4** (leave salary double pay, balance days, gratuity estimate, settlement check) | AE, IN (all later) | Pays wrong amounts today |
 | 3 | **End-of-service rules per country** (SA, BH-SIO monthly, OM, KW, QA, IN fixed-term) | all | Nothing is accrued in 5 countries — **Doc 3** for BH SIO contributions |
 | 4 | ✅ **Saudi ZATCA QR** on every invoice (phase 1) + Arabic on SA prints — done 2026-12-09 (B3) | SA | Legal since 2021, small |
-| 5 | **Leave templates** per country + emergency leave setting | SA, BH, OM, KW, QA, IN | HR has to type rules by hand today |
+| 5 | ✅ **Leave templates** per country + emergency leave setting — done 2026-12-09 (B5, phase181; India later) | SA, BH, OM, KW, QA, IN | HR has to type rules by hand today |
 | 6 | ✅ **Tax return layouts** for SA, BH, OM (own boxes, own labels) — done 2026-12-09 (B4) | SA, BH, OM | Return labelled "UAE VAT" |
 | 7 | **Social insurance** (GOSI, SIO, PIFSS, GRSIA, SPF, GPSSA, PF, ESI, PT) | all | Large — **Doc 3** |
 | 8 | **H6 exit workflow** (resignation, notice, last day, final settlement) | all | Uses #3 |

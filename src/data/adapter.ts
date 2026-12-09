@@ -4572,6 +4572,15 @@ export interface LeavePolicy {
   needs_verification: boolean; source_note: string | null; is_active: boolean;
 }
 export interface Holiday { id: string; company_id: string; branch_id: string | null; date: string; name: string; name_ar: string | null }
+/** phase181 — leave templates: standard types, and one pack per country (India: by state, later). */
+export type LeaveTemplatePack = 'basic' | 'ae_mainland' | 'sa' | 'bh' | 'om' | 'kw' | 'qa';
+/** The leave template for a company's country, if StockBolt has one. */
+export function leaveTemplateFor(country_code: string | null | undefined): LeaveTemplatePack | null {
+  const c = (country_code ?? '').toUpperCase();
+  if (c === 'AE') return 'ae_mainland';
+  return c === 'SA' || c === 'BH' || c === 'OM' || c === 'KW' || c === 'QA' ? (c.toLowerCase() as LeaveTemplatePack) : null;
+}
+
 export interface HrSettings {
   company_id: string; weekend_days: number[]; leave_year_start_month: number;
   approval_chain: ('manager' | 'branch_manager' | 'hr')[]; escalate_after_days: number;
@@ -4648,6 +4657,8 @@ export interface LeaveAPI {
   deleteHoliday(id: string): Promise<void>;
   getSettings(): Promise<HrSettings | null>;
   saveSettings(row: HrSettings): Promise<void>;
-  installTemplate(pack: 'basic' | 'ae_mainland'): Promise<{ types_added: number; policies_added: number }>;
+  installTemplate(pack: LeaveTemplatePack): Promise<{ types_added: number; policies_added: number }>;
+  /** phase181 — the company's own emergency leave: N paid days a year; 0 switches it off. */
+  setEmergencyLeave(days: number): Promise<{ enabled: boolean; days: number }>;
   setBranchManager(branch_id: string, employee_id: string | null): Promise<void>;
 }
