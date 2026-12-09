@@ -6620,5 +6620,15 @@
     "hours_hint": "Enter hours and the overtime amount is worked out. Leave at 0 to type an amount instead.",
     "hours_short": "{{n}} h",
     "add_hours": "Hours"
+  },
+  "payWps": {
+    "qa_button": "Qatar WPS file (SIF)",
+    "qa_title": "Qatar WPS salary file — {{run}}",
+    "qa_eid": "Establishment ID (computer card no.)",
+    "qa_bank": "Your bank's short name",
+    "qa_iban": "Company IBAN (pays the salaries)",
+    "qa_explain": "Builds the QCB salary information file (.csv) your bank uploads to WPS. Each employee needs a QID (or visa number if they have no QID), their bank's short name (e.g. QNB, CBQ) and IBAN, all on the employee page. Do not open the file in Excel before uploading: it changes account numbers. Your bank checks the file when you upload it.",
+    "sheet_button": "Salary sheet (Excel)",
+    "sheet_button_sa": "Salary sheet for Mudad (Excel)"
   }
 }

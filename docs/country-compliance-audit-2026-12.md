@@ -195,7 +195,7 @@ payable). Per AGENTS §4.1 these rules must be agreed before building.
 
 | AE | SA | BH | OM | KW | QA | IN |
 |---|---|---|---|---|---|---|
-| ✅ SIF | ❌ Mudad / bank file | ❌ LMRA WPS | ❌ CBO WPS | ❌ bank transfer file | ❌ WPS (QCB) | — (bank NEFT file optional) |
+| ✅ SIF | 🟡 salary sheet for Mudad | 🟡 salary sheet | 🟡 salary sheet | 🟡 salary sheet | ✅ WPS SIF (QCB) | — (bank NEFT file optional) |
 
 ### 6.4 Other payroll rules
 
@@ -245,7 +245,7 @@ Each step is its own piece of work with its own approval. Posting rules marked
 | 7 | ✅ **Social insurance** (GOSI, SIO, PIFSS, GRSIA, SPF, GPSSA, PF, ESI) — built 2026-12-09 (C1, phase182; Doc 3 P6/P7). Left: India professional tax / LWF, contribution file exports | all | Large — **Doc 3** |
 | 8 | ✅ **H6 exit workflow** (resignation, notice, last day, final settlement) — built 2026-12-09 (phase183: exit record + checklist, final salary to the last day, unused leave, gratuity with loan recovery, login off) | all | Uses #3 |
 | 9 | ✅ **Overtime hours × legal rate per country** — built 2026-12-09 (phase184: hours by kind on each payroll line, country rates editable in Payroll settings). Daily attendance (H5) not built, by decision | all | |
-| 10 | **Salary bank files** (Mudad, other WPS formats) | SA, BH, OM, KW, QA | |
+| 10 | 🟡 **Salary bank files** — 2026-12-09: Qatar QCB SIF built (CBQ guide layout + QCB 2020/7 V1 fields); SA/BH/OM/KW get an Excel salary sheet to upload or map (no official layout published). Left: exact Mudad / bank files from a real template | SA, BH, OM, KW, QA | |
 | 11 | **E-invoicing connections**: ZATCA Fatoora phase 2 (SA, by 1 Feb 2027 for > SAR 187.5k), UAE ASP (1 Jul 2027), Oman Fawtara (Apr/Oct 2027), Qatar (Apr 2027) | SA, AE, OM, QA | Deadlines in 2027 |
 | 12 | India extras: e-way bill, TCS, MSME 45-day report, salary TDS | IN | |
 | 13 | Withholding tax on non-resident payments; corporate-tax / Zakat helpers | SA, OM, KW, QA, AE | |

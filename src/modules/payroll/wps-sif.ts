@@ -39,6 +39,13 @@ export interface SifResult {
 }
 
 const two = (n: number) => String(n).padStart(2, '0');
+
+/** Gross pay of a payroll line (fixed pay + overtime + bonus). */
+export const itemGross = (it: PayrollRunItemRow) => Number(it.basic_salary) + Number(it.housing_allowance)
+  + Number(it.transport_allowance) + Number(it.other_allowance) + Number(it.overtime) + Number(it.bonus);
+/** Net pay of a line; phase182: the employee's social insurance share comes off it. */
+export const itemNet = (it: PayrollRunItemRow) =>
+  itemGross(it) - Number(it.deductions) - Number(it.loan_repayment) - Number(it.social_employee ?? 0);
 const money = (n: number) => n.toFixed(2);
 
 export function buildSif(
@@ -68,11 +75,7 @@ export function buildSif(
       continue;
     }
 
-    const gross = Number(it.basic_salary) + Number(it.housing_allowance)
-      + Number(it.transport_allowance) + Number(it.other_allowance)
-      + Number(it.overtime) + Number(it.bonus);
-    // phase182: the employee's social insurance share comes off net pay.
-    const net = gross - Number(it.deductions) - Number(it.loan_repayment) - Number(it.social_employee ?? 0);
+    const net = itemNet(it);
     if (net <= 0) { skipped.push({ name: emp.name, missing: ['net pay is zero'] }); continue; }
 
     const fixed = Math.min(Number(it.basic_salary), net);

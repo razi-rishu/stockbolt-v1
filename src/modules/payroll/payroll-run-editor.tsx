@@ -33,6 +33,8 @@ import { StatusBadge } from '@/ui/status-badge';
 import { ReportFigures, ReportTableWrap, Num } from '@/components/ocean-report';
 import '@/styles/stockbolt-ocean-teal.css';
 import { buildSif, downloadSif, type SifResult } from './wps-sif';
+import { QatarSifModal } from './qatar-sif-modal';
+import { downloadSalarySheet } from './salary-sheet';
 import { LineBreakdown } from './run-line-breakdown';
 import type {
   PayrollRunRow, PayrollRunItemRow, PayrollRunItemInsert,
@@ -109,6 +111,8 @@ export default function PayrollRunEditorPage() {
   const [wpsMolId, setWpsMolId] = useState('');
   const [wpsRouting, setWpsRouting] = useState('');
   const [wpsResult, setWpsResult] = useState<SifResult | null>(null);
+  // Country queue item 10 — Qatar SIF; the other GCC countries get a salary sheet.
+  const [qaSifOpen, setQaSifOpen] = useState(false);
   // phase167 — Recalculate + "how was this worked out".
   const [recalcOpen, setRecalcOpen] = useState(false);
   const [openWhy, setOpenWhy] = useState<string | null>(null);
@@ -158,6 +162,8 @@ export default function PayrollRunEditorPage() {
   });
 
   const empMap = Object.fromEntries(employees.map(e => [e.id, e]));
+  // Each country sees only its own salary file (UAE SIF, Qatar SIF, or a sheet).
+  const payCountry = ((company as { country_code?: string } | null | undefined)?.country_code ?? '').toUpperCase();
   const isDraft = run?.status === 'draft';
   // phase147 — approvals: Confirm becomes Submit for approval when a rule applies;
   // an approved run is voided only by an admin (payroll is admin-only anyway).
@@ -316,7 +322,18 @@ export default function PayrollRunEditorPage() {
               <FileText size={15} aria-hidden="true" /> {t('payH3.payslips')}
             </Button>
           )}
-          {(run.status === 'confirmed' || run.status === 'paid') && (
+          {(run.status === 'confirmed' || run.status === 'paid') && payCountry === 'QA' && (
+            <Button variant="secondary" size="sm" onClick={() => setQaSifOpen(true)} disabled={busy} data-testid="pay-qa-sif">
+              <Download size={15} aria-hidden="true" /> {t('payWps.qa_button')}
+            </Button>
+          )}
+          {(run.status === 'confirmed' || run.status === 'paid') && ['SA', 'BH', 'OM', 'KW'].includes(payCountry) && (
+            <Button variant="secondary" size="sm" disabled={busy} data-testid="pay-salary-sheet"
+              onClick={() => { void downloadSalarySheet(run, items, employees).catch((e: Error) => setError(e.message)); }}>
+              <Download size={15} aria-hidden="true" /> {t(payCountry === 'SA' ? 'payWps.sheet_button_sa' : 'payWps.sheet_button')}
+            </Button>
+          )}
+          {(run.status === 'confirmed' || run.status === 'paid') && payCountry === 'AE' && (
             <Button variant="secondary" size="sm" onClick={() => {
               setWpsMolId(company?.mol_establishment_id ?? '');
               setWpsRouting(company?.wps_routing_code ?? '');
@@ -519,6 +536,11 @@ export default function PayrollRunEditorPage() {
           </div>
         </div>
       </Modal>
+
+      {qaSifOpen && (
+        <QatarSifModal run={run} items={items} employees={employees} banks={banks} company={company}
+          company_id={company_id!} onClose={() => setQaSifOpen(false)} />
+      )}
 
       {/* ── WPS SIF export modal (P2) ── */}
       <Modal open={wpsOpen} onClose={() => setWpsOpen(false)} title={t('payOcean.wps_title', { run: run.run_number })}>
