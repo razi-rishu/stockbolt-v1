@@ -318,7 +318,8 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
           {/* Phase 58 (AC-4A) — e-invoice buyer classification. Metadata only;
               does not affect posting/GL. Place of supply is India GST-specific. */}
           <div className="grid grid-cols-2 gap-4">
-            <div>
+            {/* Only where e-invoicing is built (UAE, India). */}
+            {(companyCountry === 'AE' || companyCountry === 'IN') && <div>
               <label className="mb-1 block text-xs font-medium text-ink-secondary">{t('contacts.buyer_type')}</label>
               <select
                 className="h-9 w-full rounded-input border border-border-subtle bg-surface-input px-2 text-sm text-ink-primary focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -328,7 +329,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
                   <option key={bt} value={bt}>{t(`contacts.buyer_type_${bt}`)}</option>
                 ))}
               </select>
-            </div>
+            </div>}
             {watchCountry === 'IN' && (
               <div>
                 <label className="mb-1 block text-xs font-medium text-ink-secondary">{t('contacts.place_of_supply')}</label>

@@ -323,7 +323,9 @@ function useNavSections(t: (k: string) => string): NavSection[] {
             { to: '/reports/profit-loss', label: t('nav.profit_loss') },
             { to: '/reports/balance-sheet', label: t('nav.balance_sheet') },
             { to: '/reports/cash-flow', label: t('reports.cash_flow') },
-            { to: '/reports/vat-return', label: t('reports.vat_return') },
+            // The UAE return (boxes by emirate); every other country files the
+            // return under Accounting → Tax return, in its own layout.
+            ...(isUae ? [{ to: '/reports/vat-return', label: t('reports.vat_return') }] : []),
           ],
         },
         ...(projectsEnabled

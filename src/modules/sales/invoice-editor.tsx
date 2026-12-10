@@ -386,7 +386,9 @@ export default function InvoiceEditorPage() {
   const selectedCustomer = contacts.find(c => c.id === header.contact_id);
   // Phase 58 (AC-4A) — non-blocking e-invoice readiness hint. Pure/metadata only;
   // it never gates saving or posting. Jurisdiction follows the supplier country.
-  const einvoiceHint = selectedCustomer
+  // Only where e-invoicing is built (UAE, India): other countries were shown
+  // the UAE checklist.
+  const einvoiceHint = selectedCustomer && (companyCountry === 'AE' || companyCountry === 'IN')
     ? eInvoiceReadiness({
         jurisdiction: companyCountry === 'IN' ? 'IN_GST' : 'AE_VAT',
         is_export: header.is_export,
@@ -1180,8 +1182,10 @@ export default function InvoiceEditorPage() {
             onChange={e => setHeader(h => ({ ...h, notes: e.target.value }))}
           />
         </div>
-        {/* Phase 58 (AC-4A) — export supply marker (e-invoice metadata). */}
-        <div className="mt-3">
+        {/* Phase 58 (AC-4A) — export supply marker (e-invoice metadata).
+            "Zero-rated" means nothing without VAT (Kuwait, Qatar): hidden
+            there unless an older invoice already has it ticked. */}
+        {(showTax || header.is_export) && <div className="mt-3">
           <label className="inline-flex items-center gap-2 text-sm text-ink-secondary" style={{ cursor: canEdit && !isVoid ? 'pointer' : 'default' }}>
             <input
               type="checkbox"
@@ -1191,7 +1195,7 @@ export default function InvoiceEditorPage() {
             />
             {t('sales.is_export')}
           </label>
-        </div>
+        </div>}
         {/* phase172 — UAE e-invoice transaction type (PINT AE BTAE-02). */}
         {companyCountry === 'AE' && (
           <details className="mt-3 text-sm" open={header.transaction_flags !== EMPTY_FLAGS}>

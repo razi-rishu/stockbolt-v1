@@ -38,7 +38,7 @@ import {
 } from 'lucide-react';
 import { getAdapter } from '@/data';
 import { useAuthStore } from '@/store/auth';
-import { useCompanyCurrency, useTaxName } from '@/hooks/use-company-currency';
+import { useCompanyCurrency, useTaxName, useVatApplies } from '@/hooks/use-company-currency';
 import { formatCurrency, fiscalYearLabel } from '@/lib/locale';
 import type { OwnerDashboard } from '@/data/adapter';
 import {
@@ -189,6 +189,7 @@ const QUICK_PRESETS: PeriodPreset[] = ['today', 'this_week', 'this_month', 'this
 // ── Main component ──────────────────────────────────────────────────────────
 export default function DashboardPage() {
   const taxName = useTaxName();   // GST for India, VAT for the GCC
+  const vat = useVatApplies();    // Kuwait / Qatar: no VAT, so no "excl. VAT"
   const { t, i18n } = useTranslation();
   const adapter = getAdapter();
   const company_id = useAuthStore(s => s.company_id);
@@ -336,8 +337,8 @@ export default function DashboardPage() {
 
         {/* ── 3. KPI cards (2 up on a phone, 3 on a tablet, 6 on wide) ───── */}
         <div className="sb-dash-kpis">
-          <KpiCard label={t('dashboardOcean.kpi_sales', { period: periodWord })} value={formatCurrency(ps.sales, currency)} sub={t('dashboard.revenue_excl_tax', { tax: taxName })} delta={dSales} icon={<TrendingUp size={18} />} href="/sales/invoices" />
-          <KpiCard label={t('dashboardOcean.kpi_purchases', { period: periodWord })} value={formatCurrency(ps.purchases, currency)} sub={t('dashboard.bills_excl_tax', { tax: taxName })} delta={dPurchases} icon={<ShoppingCart size={18} />} href="/purchasing/bills" />
+          <KpiCard label={t('dashboardOcean.kpi_sales', { period: periodWord })} value={formatCurrency(ps.sales, currency)} sub={vat ? t('dashboard.revenue_excl_tax', { tax: taxName }) : t('dashboard.revenue_no_tax')} delta={dSales} icon={<TrendingUp size={18} />} href="/sales/invoices" />
+          <KpiCard label={t('dashboardOcean.kpi_purchases', { period: periodWord })} value={formatCurrency(ps.purchases, currency)} sub={vat ? t('dashboard.bills_excl_tax', { tax: taxName }) : t('dashboard.bills_no_tax')} delta={dPurchases} icon={<ShoppingCart size={18} />} href="/purchasing/bills" />
           <KpiCard label={t('dashboardOcean.inventory_value')} value={formatCurrency(data.inventory_value, currency)} sub={t('dashboardOcean.asset_value')} delta={dInventory} icon={<Wallet size={18} />} href="/reports/stock-valuation" />
           <KpiCard label={t('dashboardOcean.sku_count')} value={fmtInt(data.sku_count)} sub={t('dashboardOcean.unique_parts')} delta={dSku} icon={<Barcode size={18} />} href="/products" />
           <KpiCard label={t('dashboardOcean.receivables')} value={formatCurrency(data.outstanding_ar, currency)} sub={t('dashboardOcean.outstanding')} delta={dAR} icon={<ArrowDownLeft size={18} />} href="/reports/ar-aging" />

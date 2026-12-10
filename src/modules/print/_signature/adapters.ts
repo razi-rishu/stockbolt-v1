@@ -35,6 +35,7 @@ import type {
 // P1 — one formula for a return line, shared by the editor grid, this
 // printout and (by construction) the posting engines. See return-line-math.
 import { computeReturnLine, sumReturnLines } from '@/lib/return-line-math';
+import { vatApplies } from '@/core/global-config/country-packs';
 import { zatcaQrPayload, zatcaTimestamp } from '@/lib/zatca-qr';
 
 import { roundMoneyPlain } from '@/lib/money';
@@ -63,6 +64,15 @@ function saudiCompliance(
       timestamp: zatcaTimestamp(doc.created_at, doc.date), total_with_vat: doc.total, vat_total: doc.tax,
     }),
   };
+}
+
+/**
+ * Kuwait and Qatar have no VAT: their invoices print "Invoice", never "Tax
+ * Invoice". A document that does carry tax (an older record) keeps the usual
+ * title. VAT countries are unchanged (null = keep the default).
+ */
+function noVatInvoiceTitle(company: CompanyRow | null | undefined, tax: number): string | null {
+  return !vatApplies(company?.country_code) && !(tax > 0) ? 'Invoice' : null;
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -229,7 +239,7 @@ export function invoiceToDocumentData({
     }))),
 
     qr_payload: sa?.qr_payload ?? null,         // B3 — ZATCA phase 1 (Saudi only)
-    ...(sa ? { title: sa.title } : {}),
+    ...(sa ? { title: sa.title } : noVatInvoiceTitle(company, tax) ? { title: noVatInvoiceTitle(company, tax)! } : {}),
     banking,
     notes: invoice.notes ?? null,
     terms: invoice.terms ?? null,

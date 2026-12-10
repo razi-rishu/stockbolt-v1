@@ -185,13 +185,9 @@ function EInvoicePanelCore({ kind, docId, docNumber, customer, loadItems, assemb
   }
 
   const title = t(kind === 'invoice' ? 'einvoice.title' : 'einvoice.title_credit_note');
-  if (!jf.supported) {
-    return (
-      <div className="sb-ocean sb-card sb-doc-card text-sm text-ink-tertiary" style={{ background: 'var(--sb-surface)' }}>
-        {title} — {t('einvoice.unsupported')}
-      </div>
-    );
-  }
+  // Countries without e-invoicing here see nothing (country-relevant options
+  // only), not a "not supported" box on every confirmed invoice.
+  if (!jf.supported) return null;
 
   const busy = genMutation.isPending || submitMutation.isPending || cancelMutation.isPending || sendMutation.isPending;
   const status = doc?.status;

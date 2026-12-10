@@ -8,8 +8,10 @@ import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTable, exportFromColumns, money as fmt, Num, ltr, type ReportColumn } from '@/components/ocean-report';
 
 import { moneyDp } from '@/lib/money';
+import { useVatApplies } from '@/hooks/use-company-currency';
 export default function SalesBySalespersonPage() {
   const { t } = useTranslation();
+  const vat = useVatApplies();   // Kuwait / Qatar: no VAT to exclude
   const company_id = useAuthStore(s => s.company_id);
   const { preset, from, to, setPreset, setCustomRange } = usePeriodPicker('stockbolt.report.sales-by-salesperson.period', 'this_month');
 
@@ -62,7 +64,7 @@ export default function SalesBySalespersonPage() {
           ? <ReportMessage>{isFetching ? t('common.loading') : t('reports.no_data')}</ReportMessage>
           : <>
               <ReportTable columns={columns} rows={rows} rowKey={r => r.salesperson_id ?? 'unassigned'} footLabel={t('rptOcean.total')} minWidth={980} />
-              <p className="sb-rpt-foot">{t('reports.commission_note')}</p>
+              <p className="sb-rpt-foot">{t(vat ? 'reports.commission_note' : 'reports.commission_note_no_tax')}</p>
             </>}
       </ReportCard>
     </OceanReport>

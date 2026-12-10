@@ -40,9 +40,15 @@ describe('getTaxLabels', () => {
     expect(getTaxLabels('AE')).toEqual({ taxName: 'VAT', registrationName: 'TRN' });
   });
 
-  it('returns VAT / TRN for the other GCC countries', () => {
-    for (const c of ['AE', 'KW', 'BH', 'OM', 'QA']) {
+  it('returns VAT / TRN for the UAE and the no-VAT GCC countries', () => {
+    for (const c of ['AE', 'KW', 'QA']) {
       expect(getTaxLabels(c)).toEqual({ taxName: 'VAT', registrationName: 'TRN' });
+    }
+  });
+
+  it('Bahrain and Oman say VAT No. (their authorities\' term), not TRN', () => {
+    for (const c of ['BH', 'OM']) {
+      expect(getTaxLabels(c)).toEqual({ taxName: 'VAT', registrationName: 'VAT No.' });
     }
   });
 
