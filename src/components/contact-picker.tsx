@@ -5,6 +5,7 @@ import { SmartEntitySearch, highlightMatch } from './smart-entity-search';
 import { ContactQuickCreate } from './quick-create/contact-quick-create';
 import type { ContactSearchRow, ContactRow } from '@/data/adapter';
 
+import { moneyFractionDigits } from '@/lib/money';
 /**
  * ContactPicker — thin wrapper around SmartEntitySearch for customers
  * and suppliers. Used on every editor that picks a contact.
@@ -90,7 +91,7 @@ export function ContactPicker({
                   Credit Limit
                 </div>
                 <div className={`text-sm font-semibold ${limitCls}`}>
-                  {Number(row.credit_limit).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {Number(row.credit_limit).toLocaleString('en-US', moneyFractionDigits())}
                 </div>
               </div>
             )}

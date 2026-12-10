@@ -42,6 +42,7 @@ import { packError } from '@/lib/pack-errors';
 import type { EInvoiceBillSeed } from './einvoice-inbox-detail';
 import { lineFactor, linePackFrom, linePackOf, NO_PACK, packColumn, packCost, packInput, type LinePack, type ProductUnitRow } from '@/lib/packs';
 
+import { moneyDp, moneyEpsilon, moneyFractionDigits, moneyStep } from '@/lib/money';
 // Phase 47 — an itemized landed-cost line (freight, customs, insurance…).
 interface LandedCostLine {
   _key: string;
@@ -86,7 +87,7 @@ const emptyLine = (): LineRow => ({
   quantity: '1', unit_cost: '0', discount_percent: '0', tax_rate: '0',
   line_subtotal: 0, discount_amount: 0, tax_amount: 0, line_total: 0,
 });
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
 export default function VendorBillEditorPage() {
@@ -427,7 +428,7 @@ export default function VendorBillEditorPage() {
     .filter(b => b.id !== id)
     .reduce((s, b) => s + Number(b.outstanding ?? 0), 0);
   const overdueBills = openSupplierBills.filter(
-    b => b.due_date && (b.due_date as unknown as string) < todayStr && Number(b.outstanding ?? 0) > 0.005,
+    b => b.due_date && (b.due_date as unknown as string) < todayStr && Number(b.outstanding ?? 0) > moneyEpsilon(),
   );
 
   // Last vendor payment to this supplier
@@ -561,7 +562,7 @@ export default function VendorBillEditorPage() {
     // Phase 47 — total_amount is the SUPPLIER's invoice only (goods + tax +
     // round-off). Landed costs are separate credits, not part of what we owe
     // this supplier, so they are NOT added here.
-    const supplierTotal = +(grandTotal + roundOff).toFixed(2);
+    const supplierTotal = +(grandTotal + roundOff).toFixed(moneyDp());
     const row = {
       company_id: company_id!, bill_number: billNum,
       supplier_bill_number: header.supplier_bill_number || null,
@@ -570,9 +571,9 @@ export default function VendorBillEditorPage() {
       due_date: header.due_date || null, reference: header.reference || null,
       currency: header.currency, exchange_rate: 1,
       prices_inclusive: pricesInclusive,
-      subtotal: +subtotal.toFixed(2), discount_amount: +discountTotal.toFixed(2),
-      tax_amount: +taxTotal.toFixed(2), ...(roundOff !== 0 ? { round_off_amount: +roundOff.toFixed(2) } : {}), total_amount: supplierTotal,
-      landed_cost_total: +landedCost.toFixed(2),
+      subtotal: +subtotal.toFixed(moneyDp()), discount_amount: +discountTotal.toFixed(moneyDp()),
+      tax_amount: +taxTotal.toFixed(moneyDp()), ...(roundOff !== 0 ? { round_off_amount: +roundOff.toFixed(moneyDp()) } : {}), total_amount: supplierTotal,
+      landed_cost_total: +landedCost.toFixed(moneyDp()),
       status: 'draft' as const,
       linked_grn_id: header.linked_grn_id || null,
       void_reason: null, voided_at: null, voided_by: null,
@@ -583,7 +584,7 @@ export default function VendorBillEditorPage() {
       .map((l, i) => ({
         company_id: company_id!,
         label: l.label.trim() || 'Landed cost',
-        amount: +(parseFloat(l.amount) || 0).toFixed(2),
+        amount: +(parseFloat(l.amount) || 0).toFixed(moneyDp()),
         credit_account_id: l.credit_account_id,
         sort_order: i,
       }));
@@ -1020,7 +1021,7 @@ export default function VendorBillEditorPage() {
                       className="h-9 rounded border border-border-subtle px-2 text-sm"
                     />
                     <input
-                      type="number" min="0" step="0.01" placeholder="0.00"
+                      type="number" min="0" step={moneyStep()} placeholder="0.00"
                       value={l.amount} disabled={!canEdit}
                       onChange={e => updateLanded(l._key, { amount: e.target.value })}
                       dir="ltr" className="h-9 rounded border border-border-subtle px-2 text-end font-mono text-sm"
@@ -1155,7 +1156,7 @@ export default function VendorBillEditorPage() {
                     )}
                   </td>
                   <td className="px-3 py-1.5 align-top">
-                    <input type="number" min="0" step="0.01"
+                    <input type="number" min="0" step={moneyStep()}
                       className="w-full rounded border border-border-strong bg-surface-subtle px-2 py-1 text-xs text-end disabled:opacity-60"
                       value={line.unit_cost} disabled={!canEdit}
                       onChange={e => updateLine(line._key, { unit_cost: e.target.value })} />
@@ -1218,7 +1219,7 @@ export default function VendorBillEditorPage() {
                       ? (curQty * curMac + addQty * effUnit) / totalQty
                       : 0;
                     const macDelta = newMac - curMac;
-                    const macCls = curMac > 0 && Math.abs(macDelta) > 0.005
+                    const macCls = curMac > 0 && Math.abs(macDelta) > moneyEpsilon()
                       ? (macDelta > 0 ? 'text-amber-700' : 'text-emerald-700')
                       : 'text-ink-secondary';
                     return (
@@ -1281,7 +1282,7 @@ export default function VendorBillEditorPage() {
                 {t('sales.round_off')}
               </span>
               <input
-                type="number" step="0.01" min="-1" max="1"
+                type="number" step={moneyStep()} min="-1" max="1"
                 value={roundOffInput}
                 disabled={!canEdit}
                 onChange={e => { setRoundOffInput(e.target.value); setDirty(true); }}
@@ -1322,13 +1323,13 @@ export default function VendorBillEditorPage() {
                     <span>{t('invOcean.paid')}</span>
                     <span className="font-mono text-emerald-700">{fmt(paid)}</span>
                   </div>
-                  {tdsWithheld > 0.005 && (
+                  {tdsWithheld > moneyEpsilon() && (
                     <div className="flex justify-between text-ink-secondary">
                       <span>{t('tds.withheld')}</span>
                       <span className="font-mono">{fmt(tdsWithheld)}</span>
                     </div>
                   )}
-                  <div className={`flex justify-between font-semibold ${balanceDue > 0.005 ? 'text-amber-700' : 'text-emerald-700'}`}>
+                  <div className={`flex justify-between font-semibold ${balanceDue > moneyEpsilon() ? 'text-amber-700' : 'text-emerald-700'}`}>
                     <span>{t('invOcean.balance_due')}</span>
                     <span className="font-mono">{ccyLabel(header.currency)} {fmt(balanceDue)}</span>
                   </div>

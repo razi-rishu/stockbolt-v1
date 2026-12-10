@@ -1,3 +1,4 @@
+import { roundMoneyPlain } from '@/lib/money';
 // Pure arithmetic for POS cart lines and session summaries.
 // Re-uses the same exclusive-tax formula as invoice-calc.ts.
 
@@ -75,6 +76,5 @@ export function calcPOSSessionSummary(
   };
 }
 
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
+// Stage C: the company's money decimals (2, or 3 for KWD/BHD/OMR).
+function round2(n: number): number { return roundMoneyPlain(n); }

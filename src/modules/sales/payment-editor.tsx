@@ -29,8 +29,9 @@ import { paymentToDocumentData } from '@/modules/print/_signature/adapters';
 import '@/modules/print/_signature/print.css';
 import type { PaymentRow, BankAccountRow, OpenInvoice, PaymentAllocationInsert, Company, ContactRow, PaymentMethodRow, InvoiceRow } from '@/data/adapter';
 
+import { moneyDp, moneyEpsilon, moneyFractionDigits, moneyStep } from '@/lib/money';
 function fmt(n: number) {
-  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toLocaleString('en-US', moneyFractionDigits());
 }
 
 function todayIso() {
@@ -220,10 +221,10 @@ export default function PaymentEditorPage() {
       const discSeed: Record<string, string> = {};
       for (const a of existingAllocations) {
         if (a.doc_type === 'invoice') {
-          seed[a.doc_id] = Number(a.amount_applied).toFixed(2);
+          seed[a.doc_id] = Number(a.amount_applied).toFixed(moneyDp());
           // Phase 12.23 — also pull any discount already saved.
           const d = Number((a as { discount_amount?: number }).discount_amount ?? 0);
-          if (d > 0) discSeed[a.doc_id] = d.toFixed(2);
+          if (d > 0) discSeed[a.doc_id] = d.toFixed(moneyDp());
         }
       }
       setApplyAmounts(seed);
@@ -244,9 +245,9 @@ export default function PaymentEditorPage() {
     let remaining = amt;
     const next: Record<string, string> = {};
     for (const inv of invoices) {
-      if (remaining <= 0.005) break;
+      if (remaining <= moneyEpsilon()) break;
       const apply = Math.min(remaining, inv.outstanding);
-      next[inv.id] = apply.toFixed(2);
+      next[inv.id] = apply.toFixed(moneyDp());
       remaining -= apply;
     }
     setApplyAmounts(next);
@@ -314,10 +315,10 @@ export default function PaymentEditorPage() {
           if (!inv) continue; // stale entry
           // Per-row over-settlement guard — apply + discount can't exceed
           // the outstanding (otherwise AR goes negative for this invoice).
-          const settled = +(amt + disc).toFixed(2);
-          if (settled > inv.outstanding + 0.005) {
+          const settled = +(amt + disc).toFixed(moneyDp());
+          if (settled > inv.outstanding + moneyEpsilon()) {
             throw new Error(
-              `Invoice ${inv.invoice_number}: applied ${amt.toFixed(2)} + discount ${disc.toFixed(2)} = ${settled.toFixed(2)} exceeds outstanding ${inv.outstanding.toFixed(2)}`,
+              `Invoice ${inv.invoice_number}: applied ${amt.toFixed(moneyDp())} + discount ${disc.toFixed(moneyDp())} = ${settled.toFixed(moneyDp())} exceeds outstanding ${inv.outstanding.toFixed(moneyDp())}`,
             );
           }
           allocations.push({
@@ -325,15 +326,15 @@ export default function PaymentEditorPage() {
             payment_id:      '', // adapter fills in the new payment id
             doc_id,
             doc_type:        'invoice',
-            amount_applied:  +amt.toFixed(2),
-            discount_amount: +disc.toFixed(2),
+            amount_applied:  +amt.toFixed(moneyDp()),
+            discount_amount: +disc.toFixed(moneyDp()),
           });
         }
         // Reject if cash-applied total > payment amount (overpayment of cash)
         const totalCashApplied = allocations.reduce((s, a) => s + a.amount_applied, 0);
         const payAmt = parseFloat(header.amount);
-        if (totalCashApplied > payAmt + 0.005) {
-          throw new Error(`Cash applied (${totalCashApplied.toFixed(2)}) exceeds payment amount (${payAmt.toFixed(2)})`);
+        if (totalCashApplied > payAmt + moneyEpsilon()) {
+          throw new Error(`Cash applied (${totalCashApplied.toFixed(moneyDp())}) exceeds payment amount (${payAmt.toFixed(moneyDp())})`);
         }
       }
 
@@ -578,7 +579,7 @@ export default function PaymentEditorPage() {
   // outstanding number so the user picks based on what's actually owed.
   const applyTargets = openInvoices
     .filter(inv => inv.contact_id === header.contact_id)
-    .filter(inv => inv.outstanding > 0.005);
+    .filter(inv => inv.outstanding > moneyEpsilon());
   const invoiceOpts = [
     { value: '', label: t('payments.select_invoice') },
     ...applyTargets.map(inv => ({
@@ -642,7 +643,7 @@ export default function PaymentEditorPage() {
             )}
             {/* Only when there's unallocated credit left to apply. A fully
                 against-invoice receipt has none, so the button is hidden. */}
-            {isConfirmed && availableCredit > 0.005 && (
+            {isConfirmed && availableCredit > moneyEpsilon() && (
               <Button size="sm" onClick={() => setApplyModal(true)}>
                 {t('payments.apply_advance')}
               </Button>
@@ -729,7 +730,7 @@ export default function PaymentEditorPage() {
               {t('common.delete')}
             </Button>
           )}
-          {isConfirmed && availableCredit > 0.005 && (
+          {isConfirmed && availableCredit > moneyEpsilon() && (
             <Button variant="ghost" size="sm" onClick={() => setApplyModal(true)}>
               {t('payments.apply_advance')}
             </Button>
@@ -789,7 +790,7 @@ export default function PaymentEditorPage() {
             label={t('payments.amount')}
             type="number"
             min="0"
-            step="0.01"
+            step={moneyStep()}
             required
             value={header.amount}
             disabled={!canEdit || isVoid}
@@ -906,7 +907,7 @@ export default function PaymentEditorPage() {
            when the payment Amount changes; user can override per row. */}
       {showAllocationPanel && (() => {
         const payAmt    = parseFloat(header.amount) || 0;
-        const difference = +(payAmt - totalToApply).toFixed(2);
+        const difference = +(payAmt - totalToApply).toFixed(moneyDp());
         return (
           <div className="sb-card sb-doc-card sb-doc-lines">
             <div className="sb-doc-lines-head" style={{ display: 'block' }}>
@@ -938,7 +939,7 @@ export default function PaymentEditorPage() {
                     // Over-settlement = cash applied + discount > outstanding.
                     // Either column alone or the sum exceeding the outstanding
                     // triggers the red highlight.
-                    const overSettled = (applyNum + discountNum) > inv.outstanding + 0.005;
+                    const overSettled = (applyNum + discountNum) > inv.outstanding + moneyEpsilon();
                     return (
                       <tr key={inv.id} className="border-b border-border-subtle last:border-0">
                         <td className="px-4 py-2 font-mono text-xs text-ink-primary">{inv.invoice_number}</td>
@@ -949,7 +950,7 @@ export default function PaymentEditorPage() {
                           <input
                             type="number"
                             min="0"
-                            step="0.01"
+                            step={moneyStep()}
                             value={applyVal}
                             placeholder="0.00"
                             className={`w-full rounded border bg-surface-subtle px-2 py-1 text-end text-xs ${overSettled ? 'border-red-400 text-red-700' : 'border-border-strong text-ink-primary'}`}
@@ -960,7 +961,7 @@ export default function PaymentEditorPage() {
                           <input
                             type="number"
                             min="0"
-                            step="0.01"
+                            step={moneyStep()}
                             value={discountVal}
                             placeholder="0.00"
                             title={t('rcptOcean.discount_title')}
@@ -1053,7 +1054,7 @@ export default function PaymentEditorPage() {
                 {ccyLabel(header.currency || 'AED')} {fmt(availableCredit)}
               </div>
               <div style={{ fontSize: '10.5px', color: 'var(--sb-success)' }}>
-                {alreadyApplied > 0.005
+                {alreadyApplied > moneyEpsilon()
                   ? t('rcptOcean.credit_split', { payment: fmt(Number(existing?.amount ?? 0)), applied: fmt(alreadyApplied) })
                   : t('rcptOcean.credit_unallocated')}
               </div>
@@ -1086,7 +1087,7 @@ export default function PaymentEditorPage() {
               // of the time.
               const inv = applyTargets.find(i => i.id === next);
               if (inv) {
-                setApplyAmt(Math.min(availableCredit, inv.outstanding).toFixed(2));
+                setApplyAmt(Math.min(availableCredit, inv.outstanding).toFixed(moneyDp()));
               } else {
                 setApplyAmt('');
               }
@@ -1097,15 +1098,15 @@ export default function PaymentEditorPage() {
               label={t('payments.apply_amount')}
               type="number"
               min="0"
-              max={Math.min(availableCredit, selectedInvoice?.outstanding ?? availableCredit).toFixed(2)}
-              step="0.01"
+              max={Math.min(availableCredit, selectedInvoice?.outstanding ?? availableCredit).toFixed(moneyDp())}
+              step={moneyStep()}
               value={applyAmt}
               onChange={e => setApplyAmt(e.target.value)}
             />
             {selectedInvoice && parseFloat(applyAmt || '0') > 0 && (() => {
               const amt = parseFloat(applyAmt) || 0;
-              const overCredit = amt > availableCredit + 0.005;
-              const overInvoice = amt > selectedInvoice.outstanding + 0.005;
+              const overCredit = amt > availableCredit + moneyEpsilon();
+              const overInvoice = amt > selectedInvoice.outstanding + moneyEpsilon();
               if (overCredit) {
                 return (
                   <p style={{ marginTop: '6px', fontSize: '11.5px', color: 'var(--sb-danger)', fontWeight: 500 }}>
@@ -1121,7 +1122,7 @@ export default function PaymentEditorPage() {
                 );
               }
               const remaining = availableCredit - amt;
-              if (remaining > 0.005) {
+              if (remaining > moneyEpsilon()) {
                 return (
                   <p style={{ marginTop: '6px', fontSize: '11.5px', color: 'var(--sb-text-secondary)' }}>
                     {t('rcptOcean.remaining', { amount: `${ccyLabel(header.currency || 'AED')} ${fmt(remaining)}` })}
@@ -1136,7 +1137,7 @@ export default function PaymentEditorPage() {
             })()}
             <button
               type="button"
-              onClick={() => setApplyAmt(suggestedApply.toFixed(2))}
+              onClick={() => setApplyAmt(suggestedApply.toFixed(moneyDp()))}
               disabled={!selectedInvoice || suggestedApply <= 0}
               style={{
                 marginTop: '6px',
@@ -1164,8 +1165,8 @@ export default function PaymentEditorPage() {
                 !applyInvId ||
                 !applyAmt ||
                 parseFloat(applyAmt) <= 0 ||
-                parseFloat(applyAmt) > availableCredit + 0.005 ||
-                (selectedInvoice && parseFloat(applyAmt) > selectedInvoice.outstanding + 0.005) ||
+                parseFloat(applyAmt) > availableCredit + moneyEpsilon() ||
+                (selectedInvoice && parseFloat(applyAmt) > selectedInvoice.outstanding + moneyEpsilon()) ||
                 applyMutation.isPending
               }
               onClick={() => applyMutation.mutate()}

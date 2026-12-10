@@ -20,6 +20,7 @@
  */
 import i18next from 'i18next';
 import { create } from 'zustand';
+import { moneyFractionDigits } from '@/lib/money';
 
 export type CurrencyDisplay = 'code' | 'symbol';
 
@@ -128,10 +129,10 @@ export function useCcy(): (code: string | null | undefined) => string {
   return (code) => currencyLabel(code, mode);
 }
 
-/** Label + number, e.g. "AED 1,234.00" / "د.إ 1,234.00". Number formatting unchanged (2 dp, en-US grouping). */
+/** Label + number, e.g. "AED 1,234.00" / "د.إ 1,234.00" / "KWD 1,234.500" (en-US grouping, the currency's decimals). */
 export function moneyLabel(amount: number | string | null | undefined, code: string | null | undefined): string {
   const n = Number(amount) || 0;
-  const num = n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const num = n.toLocaleString('en-US', moneyFractionDigits(code));
   const label = ccy(code);
   return label ? `${label} ${num}` : num;
 }

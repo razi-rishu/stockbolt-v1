@@ -30,6 +30,7 @@ import { packError } from '@/lib/pack-errors';
 import { lineFactor, linePackFrom, linePackOf, NO_PACK, packColumn, packCost, packInput, type LinePack, type ProductUnitRow } from '@/lib/packs';
 import type { GoodsReceiptRow, GoodsReceiptItemRow, GoodsReceiptItemInsert, ContactRow, ProductRow, WarehouseRow, Company } from '@/data/adapter';
 
+import { moneyDp, moneyFractionDigits, moneyStep } from '@/lib/money';
 interface LineRow extends LinePack {
   _key: string;
   /** Came from the purchase order: changing the unit keeps the same goods. */
@@ -43,7 +44,7 @@ interface LineRow extends LinePack {
 let _k = 0;
 const newKey = () => `k${++_k}`;
 const emptyLine = (): LineRow => ({ ...NO_PACK, _key: newKey(), product_id: '', qty_received: '1', unit_cost: '0', total_cost: 0 });
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
 export default function GRNEditorPage() {
@@ -196,7 +197,7 @@ export default function GRNEditorPage() {
     const k = lineFactor(line) / lineFactor(next);
     const qty = +((parseFloat(line.qty_received) || 0) * k).toFixed(3);
     setLines(prev => prev.map(l => (l._key === line._key
-      ? { ...l, ...next, qty_received: String(qty), unit_cost: String(qty > 0 ? +(l.total_cost / qty).toFixed(2) : l.unit_cost) } : l)));
+      ? { ...l, ...next, qty_received: String(qty), unit_cost: String(qty > 0 ? +(l.total_cost / qty).toFixed(moneyDp()) : l.unit_cost) } : l)));
     setDirty(true);
   };
   const packLines = !packs.on ? [] : lines.flatMap(l => {
@@ -457,7 +458,7 @@ export default function GRNEditorPage() {
                     )}
                   </td>
                   <td className="px-3 py-1.5">
-                    <input type="number" min="0" step="0.01"
+                    <input type="number" min="0" step={moneyStep()}
                       className="w-full rounded border border-border-strong bg-surface-subtle px-2 py-1 text-xs text-end disabled:opacity-60"
                       value={line.unit_cost} disabled={!canEdit}
                       onChange={e => updateLine(line._key, { unit_cost: e.target.value })} />

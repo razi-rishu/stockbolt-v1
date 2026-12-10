@@ -1,4 +1,5 @@
 import { ccy } from '@/lib/currency-display';
+import { moneyFractionDigits } from '@/lib/money';
 import { getCountryPack } from '@/core/global-config/country-packs';
 /**
  * Localization helpers — currency + tax terminology.
@@ -44,10 +45,11 @@ export function formatCurrency(
   locale: string = 'en',
 ): string {
   // phase143 — the label follows the company's Currency display preference
-  // (ISO code by default, or symbol); the number keeps 2 decimals as before.
+  // (ISO code by default, or symbol). Stage C: decimals follow the currency
+  // (3 for KWD/BHD/OMR, else 2 as before).
   const n = Number(amount) || 0;
   const code = (currency || 'AED').toUpperCase();
-  return `${ccy(code)} ${n.toLocaleString(locale === 'ar' ? 'en-US' : locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `${ccy(code)} ${n.toLocaleString(locale === 'ar' ? 'en-US' : locale, moneyFractionDigits(code))}`;
 }
 
 /** Tax + registration terminology for a company's country. */

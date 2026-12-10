@@ -14,6 +14,7 @@ import {
 } from '@/lib/tds';
 import type { ContactRow, TdsSectionRow, TdsDeductionRow, VendorBillRow } from '@/data/adapter';
 
+import { moneyEpsilon, moneyFractionDigits, moneyStep, roundMoney } from '@/lib/money';
 /**
  * AC-7B — TDS panel on a confirmed vendor bill (India only).
  *
@@ -27,8 +28,8 @@ import type { ContactRow, TdsSectionRow, TdsDeductionRow, VendorBillRow } from '
  * amount server-side, so the posted figure is authoritative.
  */
 
-const MONEY = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+const MONEY = (n: number) => n.toLocaleString(undefined, moneyFractionDigits());
+const round2 = (n: number) => roundMoney(n);
 
 interface TdsPanelProps {
   bill: VendorBillRow;
@@ -204,7 +205,7 @@ export function TdsPanel({ bill, supplier }: TdsPanelProps) {
         </table></div>
       )}
 
-      {canWrite && roomLeft > 0.005 && (
+      {canWrite && roomLeft > moneyEpsilon() && (
         <Button size="sm" onClick={() => { recordMutation.reset(); setOpen(true); }}>
           {t('tds.deduct')}
         </Button>
@@ -219,7 +220,7 @@ export function TdsPanel({ bill, supplier }: TdsPanelProps) {
             value={effectiveSectionCode}
             onChange={(e) => setSectionCode(e.target.value)}
           />
-          <Input label={t('tds.f_base')} type="number" step="0.01" value={base} onChange={(e) => setBase(e.target.value)} />
+          <Input label={t('tds.f_base')} type="number" step={moneyStep()} value={base} onChange={(e) => setBase(e.target.value)} />
           <Input label={t('tds.f_date')} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
 
           {preview && (

@@ -16,9 +16,10 @@ import { StatusBadge } from '@/ui/status-badge';
 import { ListFilters } from '@/ui/list-filters';
 import type { VendorBillRow, ContactRow } from '@/data/adapter';
 
+import { moneyEpsilon, moneyFractionDigits } from '@/lib/money';
 const PAGE_SIZE = 50;
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2 });
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 // ── Payment-status badge (same semantics as the Invoices list: "is it paid?") ──
 function PayBadge({ status, total, applied, dueDate, today }: {
@@ -29,11 +30,11 @@ function PayBadge({ status, total, applied, dueDate, today }: {
   if (status !== 'confirmed') return <StatusBadge status={status} />;
   const outstanding = total - applied;
   const cfg =
-    outstanding <= 0.005
+    outstanding <= moneyEpsilon()
       ? { key: 'paid',    tone: 'sb-pill-good' }
       : dueDate && dueDate < today
       ? { key: 'overdue', tone: 'sb-pill-bad' }
-      : applied > 0.005
+      : applied > moneyEpsilon()
       ? { key: 'partial', tone: 'sb-pill-warn' }
       : { key: 'unpaid',  tone: '' };
   return <span className={`sb-pill ${cfg.tone}`} style={{ marginTop: 0, fontSize: 12, padding: '2px 10px' }}>{t(`docStatus.${cfg.key}`)}</span>;

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ccy as ccyLabel } from '@/lib/currency-display';
 
+import { moneyDp, moneyEpsilon, moneyFractionDigits } from '@/lib/money';
 /**
  * One row in an accounting preview. Mirrors a general_ledger row but
  * is purely informational — never persisted.
@@ -13,7 +14,7 @@ export interface PreviewLine {
   credit: number;
 }
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 /**
  * Read-only "what will be posted to the GL when you click Confirm" panel.
@@ -41,7 +42,7 @@ export function AccountingPreview({ lines, currency }: { lines: PreviewLine[]; c
   void _t;
   const totalDr = lines.reduce((s, l) => s + l.debit, 0);
   const totalCr = lines.reduce((s, l) => s + l.credit, 0);
-  const balanced = Math.abs(totalDr - totalCr) < 0.005;
+  const balanced = Math.abs(totalDr - totalCr) < moneyEpsilon();
 
   if (lines.length === 0) return null;
 
@@ -142,8 +143,8 @@ export function buildCustomerPaymentPreview(input: CustomerPaymentPreviewInput):
         credit:       input.allocated_total,
       });
     }
-    const unallocated = +(input.amount - input.allocated_total).toFixed(2);
-    if (unallocated > 0.005) {
+    const unallocated = +(input.amount - input.allocated_total).toFixed(moneyDp());
+    if (unallocated > moneyEpsilon()) {
       lines.push({
         account_code: '2400',
         account_name: 'Customer Advances',
@@ -236,7 +237,7 @@ export function buildSalesInvoicePreview(input: SalesInvoicePreviewInput): Previ
     });
   }
   // CR VAT (if any)
-  if (vat > 0.005) {
+  if (vat > moneyEpsilon()) {
     lines.push({
       account_code: '2200',
       account_name: 'Output VAT Payable',
@@ -372,7 +373,7 @@ export function buildVendorBillPreview(input: VendorBillPreviewInput): PreviewLi
     }
   }
   // DR Input VAT
-  if (vat > 0.005) {
+  if (vat > moneyEpsilon()) {
     lines.push({
       account_code: '1500',
       account_name: 'Input VAT Receivable',
@@ -423,8 +424,8 @@ export function buildVendorPaymentPreview(input: VendorPaymentPreviewInput): Pre
         credit:       0,
       });
     }
-    const unallocated = +(input.amount - input.allocated_total).toFixed(2);
-    if (unallocated > 0.005) {
+    const unallocated = +(input.amount - input.allocated_total).toFixed(moneyDp());
+    if (unallocated > moneyEpsilon()) {
       lines.push({
         account_code: '1400',
         account_name: 'Vendor Advances',

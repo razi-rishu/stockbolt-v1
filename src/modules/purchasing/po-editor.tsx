@@ -35,6 +35,7 @@ import { recordPackAcceptance, usePackGate } from '@/components/packs/use-pack-g
 import { packError } from '@/lib/pack-errors';
 import { linePackFrom, linePackOf, NO_PACK, packColumn, packCost, packInput, type LinePack, type ProductUnitRow } from '@/lib/packs';
 
+import { moneyDp, moneyFractionDigits, moneyStep } from '@/lib/money';
 interface LineRow extends LinePack {
   _key: string;
   product_id: string | null;
@@ -66,7 +67,7 @@ const emptyLine = (): LineRow => ({
   quantity: '1', unit_cost: '0', discount_percent: '0', tax_rate: '0',
   line_subtotal: 0, discount_amount: 0, tax_amount: 0, line_total: 0,
 });
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
 export default function POEditorPage() {
@@ -295,8 +296,8 @@ export default function POEditorPage() {
         expected_delivery_date: header.expected_delivery_date || null,
         reference: header.reference || null,
         currency: header.currency, exchange_rate: 1,
-        subtotal: +subtotal.toFixed(2), discount_amount: +discountTotal.toFixed(2),
-        tax_amount: +taxTotal.toFixed(2), total_amount: +grandTotal.toFixed(2),
+        subtotal: +subtotal.toFixed(moneyDp()), discount_amount: +discountTotal.toFixed(moneyDp()),
+        tax_amount: +taxTotal.toFixed(moneyDp()), total_amount: +grandTotal.toFixed(moneyDp()),
         status: 'draft' as const,
         terms: null, terms_ar: null, notes: header.notes || null,
       };
@@ -565,7 +566,7 @@ export default function POEditorPage() {
                     )}
                   </td>
                   <td className="px-3 py-1.5 align-top">
-                    <input type="number" min="0" step="0.01"
+                    <input type="number" min="0" step={moneyStep()}
                       className="w-full rounded border border-border-strong bg-surface-subtle px-2 py-1 text-xs text-end disabled:opacity-60"
                       value={line.unit_cost} disabled={!canEdit}
                       onChange={e => updateLine(line._key, { unit_cost: e.target.value })} />

@@ -12,6 +12,7 @@ import { ReportFigures, Num } from '@/components/ocean-report';
 import type { BankAccountRow, RefundResult, RefundSourceDocType } from '@/data/adapter';
 import { useApprovalGate } from '@/components/approvals/use-approval';
 
+import { moneyEpsilon, moneyFractionDigits, moneyStep } from '@/lib/money';
 /**
  * S4 — refund part or all of a contact's advance balance.
  *
@@ -28,7 +29,7 @@ import { useApprovalGate } from '@/components/approvals/use-approval';
  */
 
 function fmt(n: number) {
-  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toLocaleString('en-US', moneyFractionDigits());
 }
 
 export function RefundAdvanceModal({
@@ -78,7 +79,7 @@ export function RefundAdvanceModal({
 
   const parsed = parseFloat(amount);
   const amountValid = Number.isFinite(parsed) && parsed > 0;
-  const overAvailable = amountValid && parsed > available + 0.005;
+  const overAvailable = amountValid && parsed > available + moneyEpsilon();
   const canSubmit = amountValid && !overAvailable && !!bankId && !busy;
 
   const submit = async () => {
@@ -152,7 +153,7 @@ export function RefundAdvanceModal({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Input
-            label={t('refund.amount')} type="number" min="0" step="0.01" dir="ltr" autoFocus
+            label={t('refund.amount')} type="number" min="0" step={moneyStep()} dir="ltr" autoFocus
             value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00"
             error={overAvailable
               ? (isCredit

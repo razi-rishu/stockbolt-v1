@@ -9,10 +9,12 @@ import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import type { Company } from '@/data/adapter';
 import { displayOf, useCurrencyDisplayStore } from '@/lib/currency-display';
+import { useMoneyStore } from '@/lib/money';
 
 export function CurrencyDisplaySync() {
   const company_id = useAuthStore((s) => s.company_id);
   const setMode = useCurrencyDisplayStore((s) => s.setMode);
+  const setCurrency = useMoneyStore((s) => s.setCurrency);
   // Same cached query as useCompany().
   const { data: company } = useQuery<Company | null>({
     queryKey: ['company', company_id],
@@ -22,6 +24,8 @@ export function CurrencyDisplaySync() {
   });
   useEffect(() => {
     if (company) setMode(displayOf(company));
-  }, [company, setMode]);
+    // Stage C: money decimals follow the company's base currency (src/lib/money.ts).
+    if (company?.base_currency) setCurrency(company.base_currency);
+  }, [company, setMode, setCurrency]);
   return null;
 }

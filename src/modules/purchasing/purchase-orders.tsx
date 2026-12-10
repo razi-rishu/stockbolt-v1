@@ -17,10 +17,11 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { VoidedToggle } from '@/ui/voided-toggle';
 import { useHideVoided, showsInList } from '@/hooks/use-hide-voided';
 import type { PurchaseOrderRow, ContactRow } from '@/data/adapter';
+import { moneyFractionDigits } from '@/lib/money';
 
 const PAGE_SIZE = 50;
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2 });
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 export default function PurchaseOrdersPage() {
   const { t } = useTranslation();

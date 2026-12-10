@@ -1,3 +1,4 @@
+import { roundMoneyPlain } from '@/lib/money';
 /** Repack (phase157): what the screen checks before it saves, and what it will
  *  cost. The database works out the exact cost; this is the preview. */
 export interface RepackLine { kind: 'input' | 'waste'; product_id: string; quantity: number }
@@ -45,8 +46,8 @@ export function checkRepack(
     if (s.qty + 1e-9 < n) c.problems.push({ kind: 'not_enough', product_id, have: s.qty, need: n });
     else if (!(s.mac > 0)) c.problems.push({ kind: 'no_cost', product_id });
   }
-  c.value = Math.round(c.value * 100) / 100;
-  c.waste = Math.round(c.waste * 100) / 100;
-  c.unit_cost = output.quantity > 0 ? Math.round((c.value / output.quantity) * 100) / 100 : 0;
+  c.value = roundMoneyPlain(c.value);
+  c.waste = roundMoneyPlain(c.waste);
+  c.unit_cost = output.quantity > 0 ? roundMoneyPlain(c.value / output.quantity) : 0;
   return c;
 }

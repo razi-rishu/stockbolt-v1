@@ -32,8 +32,9 @@ import { packError } from '@/lib/pack-errors';
 import { fmtQty, lineFactor, linePackOf, NO_PACK, packColumn, packInput, type LinePack } from '@/lib/packs';
 import type { DebitNoteRow, DebitNoteItemInsert, DebitNoteItemRow, ContactRow, VendorBillRow, VendorBillItemRow, Company, ProductRow, ReturnableBillLine, WarehouseRow } from '@/data/adapter';
 
+import { moneyDp, moneyEpsilon, moneyFractionDigits, moneyStep, roundMoneyPlain } from '@/lib/money';
 const today = () => new Date().toISOString().slice(0, 10);
-const fmt   = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt   = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 interface LineItem extends LinePack {
   /** phase155 — the pack the bill line was bought in. */
@@ -59,9 +60,9 @@ interface LineItem extends LinePack {
 
 function calcLine(l: LineItem) {
   const sub  = l.quantity * l.unit_cost;
-  const disc = Math.round(sub * (l.discount_percent / 100) * 100) / 100;
+  const disc = roundMoneyPlain(sub * (l.discount_percent / 100));
   const net  = sub - disc;
-  const tax  = Math.round(net * (l.tax_rate / 100) * 100) / 100;
+  const tax  = roundMoneyPlain(net * (l.tax_rate / 100));
   return { line_subtotal: net, discount_amount: disc, tax_amount: tax, line_total: net + tax };
 }
 
@@ -224,7 +225,7 @@ export default function DebitNoteEditorPage() {
         product_id:       it.product_id ?? null,
         description:      it.description ?? '',
         quantity:         +(left / lineFactor(pack)).toFixed(3),
-        unit_cost:        pack === bought || !bought.product_unit_id ? Number(it.unit_cost) : +(Number(it.unit_cost) / lineFactor(bought)).toFixed(2),
+        unit_cost:        pack === bought || !bought.product_unit_id ? Number(it.unit_cost) : +(Number(it.unit_cost) / lineFactor(bought)).toFixed(moneyDp()),
         discount_percent: Number(it.discount_percent),
         tax_rate:         Number(it.tax_rate ?? 0),
       };
@@ -259,8 +260,8 @@ export default function DebitNoteEditorPage() {
       const next = toPack ? l.bought_pack : NO_PACK;
       const k = lineFactor(l) / lineFactor(next);
       const bought = Number(billItems.find(it => it.id === l.vendor_bill_item_id)?.unit_cost);
-      const untouched = toPack && Math.abs(l.unit_cost - +(bought / lineFactor(next)).toFixed(2)) < 0.005;
-      return { ...l, ...next, quantity: +(l.quantity * k).toFixed(3), unit_cost: untouched ? bought : +(l.unit_cost / k).toFixed(2) };
+      const untouched = toPack && Math.abs(l.unit_cost - +(bought / lineFactor(next)).toFixed(moneyDp())) < moneyEpsilon();
+      return { ...l, ...next, quantity: +(l.quantity * k).toFixed(3), unit_cost: untouched ? bought : +(l.unit_cost / k).toFixed(moneyDp()) };
     }));
   }
   // Goods leave here, so stock is checked; the cost is the bill's own.
@@ -276,7 +277,7 @@ export default function DebitNoteEditorPage() {
   }, { subtotal: 0, discount: 0, tax: 0, total: 0 });
   // Phase 46 — clamped ±1.00; posts to 5900 Round Off.
   const roundOff = Math.max(-1, Math.min(1, parseFloat(roundOffInput) || 0));
-  const roundedTotal = +(totals.total + roundOff).toFixed(2);
+  const roundedTotal = +(totals.total + roundOff).toFixed(moneyDp());
 
   function buildItems(): DebitNoteItemInsert[] {
     return lines.map((l, i) => {
@@ -315,7 +316,7 @@ export default function DebitNoteEditorPage() {
         subtotal:         totals.subtotal,
         discount_amount:  totals.discount,
         tax_amount:       totals.tax,
-        ...(roundOff !== 0 ? { round_off_amount: +roundOff.toFixed(2) } : {}),
+        ...(roundOff !== 0 ? { round_off_amount: +roundOff.toFixed(moneyDp()) } : {}),
         total_amount:     roundedTotal,
         notes:            notes || undefined,
         status:           'draft' as const,
@@ -597,7 +598,7 @@ export default function DebitNoteEditorPage() {
                       )}
                     </td>
                     <td className="px-3 py-2">
-                      <input type="number" min="0" step="0.01" value={l.unit_cost}
+                      <input type="number" min="0" step={moneyStep()} value={l.unit_cost}
                         onChange={e => updateLine(i, 'unit_cost', Number(e.target.value))}
                         disabled={!isDraft} className="w-28 border border-border-strong rounded px-2 py-1 text-sm text-end" dir="ltr" />
                     </td>
@@ -645,7 +646,7 @@ export default function DebitNoteEditorPage() {
           <span className="flex items-center gap-2 text-ink-secondary">
             {t('sales.round_off')}:
             <input
-              type="number" step="0.01" min="-1" max="1"
+              type="number" step={moneyStep()} min="-1" max="1"
               value={roundOffInput}
               disabled={!isDraft}
               onChange={e => setRoundOffInput(e.target.value)}

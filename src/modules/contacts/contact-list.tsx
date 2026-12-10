@@ -25,6 +25,7 @@ import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { useCompanyCountry } from '@/hooks/use-company-currency';
 import { EMIRATE_CODES, cleanPeppolEndpointId, isPeppolEndpointId } from '@/lib/uae-einvoice';
 
+import { moneyStep } from '@/lib/money';
 const PAGE_SIZE = 50;
 
 // Phase 16 — countries StockBolt localises geography for (GCC + India).
@@ -467,7 +468,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
           <div className="border-t border-border-subtle pt-3">
             <p className="mb-3 text-xs font-semibold text-ink-tertiary">{t('contacts.financial')}</p>
             <div className="grid grid-cols-2 gap-4">
-              <Input label={t('contacts.credit_limit')} type="number" step="0.01" {...register('credit_limit')} />
+              <Input label={t('contacts.credit_limit')} type="number" step={moneyStep()} {...register('credit_limit')} />
               <Input label={t('contacts.payment_terms_days')} type="number" {...register('payment_terms_days')} />
             </div>
           </div>

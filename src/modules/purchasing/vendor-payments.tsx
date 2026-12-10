@@ -14,13 +14,14 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { VoidedToggle } from '@/ui/voided-toggle';
 import { useHideVoided, showsInList } from '@/hooks/use-hide-voided';
 import type { PaymentRow, ContactRow } from '@/data/adapter';
+import { moneyFractionDigits } from '@/lib/money';
 
 // Type extension until Supabase types regenerate with the new
 // payments.allocation_status column (Phase 12.11).
 type AllocStatus = 'unallocated' | 'partial' | 'full' | null;
 type PaymentWithAlloc = PaymentRow & { allocation_status?: AllocStatus };
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2 });
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 // Allocation pills — same meaning and labels as the Receipts list.
 const ALLOC: Record<string, { key: string; tone: string }> = {

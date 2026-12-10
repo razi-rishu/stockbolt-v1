@@ -26,6 +26,7 @@ import { DocLink } from '@/ui/doc-link';
 import type { PeriodPreset, SpineLine } from './components';
 import '@/styles/stockbolt-ocean-teal.css';
 
+import { moneyEpsilon } from '@/lib/money';
 export interface OutstandingDoc {
   id: string;
   number: string;
@@ -183,7 +184,7 @@ export function StatementOcean(p: StatementOceanProps) {
         <div className="sb-stmt-split">
           <span className="sb-tone-danger"><TriangleAlert size={15} aria-hidden="true" />{t('statementView.overdue')} {money(p.overdue)}</span>
           <span>{t('statementView.not_yet_due')} {money(notYetDue)}</span>
-          {p.creditOnFile > 0.005 && <span className="sb-tone-good">{t('statementView.credit_on_file')} {money(p.creditOnFile)}</span>}
+          {p.creditOnFile > moneyEpsilon() && <span className="sb-tone-good">{t('statementView.credit_on_file')} {money(p.creditOnFile)}</span>}
         </div>
       </section>
 

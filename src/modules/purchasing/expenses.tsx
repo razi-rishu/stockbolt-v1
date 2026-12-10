@@ -31,8 +31,9 @@ import { VoidedToggle } from '@/ui/voided-toggle';
 import { useHideVoided } from '@/hooks/use-hide-voided';
 import type { ExpenseRow, CoaRow } from '@/data/adapter';
 
+import { moneyFractionDigits } from '@/lib/money';
 const fmt = (n: number) =>
-  n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  n.toLocaleString('en-US', moneyFractionDigits());
 
 function monthKey(d: Date) { return d.toISOString().slice(0, 7); }
 function addMonths(d: Date, n: number) { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; }

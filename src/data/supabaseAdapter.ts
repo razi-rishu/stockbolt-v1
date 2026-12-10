@@ -108,6 +108,7 @@ import { apAgingBucket } from '@/core/purchasing/purchase-calc';
 import { stockAgingDays, stockAgingBucket } from '@/core/inventory/inventory-calc';
 import { getSupabaseClient } from './supabase-client';
 
+import { moneyDp, moneyEpsilon, roundMoneyPlain } from '@/lib/money';
 class SupabaseAuthError extends Error {
   constructor(message: string) { super(message); this.name = 'SupabaseAuthError'; }
 }
@@ -1850,10 +1851,10 @@ export function createSupabaseAdapter(
         //   net > 0   → show in debit column,  credit = 0
         //   net < 0   → show in credit column, debit  = 0
         //   net ≈ 0   → drop the row entirely
-        const EPS = 0.005;
+        const EPS = moneyEpsilon();
         const lines: import('./adapter').TrialBalanceLine[] = Object.entries(map)
           .map(([code, v]) => {
-            const net = +(v.debit - v.credit).toFixed(2);
+            const net = +(v.debit - v.credit).toFixed(moneyDp());
             return {
               account_code: code,
               account_name: coaMap[code]?.name ?? code,
@@ -2071,7 +2072,7 @@ export function createSupabaseAdapter(
           byCode[row.account_code].credit += Number(row.credit);
         }
 
-        const round2 = (n: number) => Math.round(n * 100) / 100;
+        const round2 = (n: number) => roundMoneyPlain(n);
         const lines: YearEndCloseLine[] = [];
         let totalIncome = 0, totalExpenses = 0, incomeCount = 0, expenseCount = 0;
         for (const [code, v] of Object.entries(byCode)) {
@@ -2383,9 +2384,9 @@ export function createSupabaseAdapter(
           }
           if (!page || page.length < 1000) break;
         }
-        if (Math.abs(net) > 0.005) {
+        if (Math.abs(net) > moneyEpsilon()) {
           throw new Error(
-            `Cannot deactivate ${row?.code} ${row?.name} — it still has a balance of ${net.toFixed(2)}. ` +
+            `Cannot deactivate ${row?.code} ${row?.name} — it still has a balance of ${net.toFixed(moneyDp())}. ` +
             `Post an entry that brings it to zero first.`
           );
         }
@@ -2823,7 +2824,7 @@ export function createSupabaseAdapter(
             ...r,
             outstanding: Number(r.total_amount) - (appliedById[r.id] ?? 0),
           }))
-          .filter(r => r.outstanding > 0.005);
+          .filter(r => r.outstanding > moneyEpsilon());
       },
     },
 
@@ -3792,7 +3793,7 @@ export function createSupabaseAdapter(
         // BS never balances mid-period. After year-end close this naturally
         // becomes zero (income/expense accounts get zeroed and the amount
         // is moved into a real retained-earnings equity account).
-        if (Math.abs(incomeMinusExpense) > 0.005) {
+        if (Math.abs(incomeMinusExpense) > moneyEpsilon()) {
           lines.push({
             account_code: '__CPE__',
             account_name: 'Current Period Earnings',
@@ -3876,7 +3877,7 @@ export function createSupabaseAdapter(
             balance: v.debit - v.credit,
           }))
           // Drop rows that net to zero — they shouldn't clutter the drill-down.
-          .filter(r => Math.abs(r.balance) > 0.005)
+          .filter(r => Math.abs(r.balance) > moneyEpsilon())
           // Largest absolute balance first.
           .sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance));
       },
@@ -3954,7 +3955,7 @@ export function createSupabaseAdapter(
         // Surface customers who have ONLY an advance (no open invoices)
         // so they don't disappear from the aging view.
         for (const [contactId, advance] of Object.entries(advanceByContact)) {
-          if (Math.abs(advance) < 0.005) continue;
+          if (Math.abs(advance) < moneyEpsilon()) continue;
           if (!bucketMap[contactId]) {
             // Look up name lazily from the invoices fetch (won't be there
             // for an advance-only customer); fall back to the contact_id.
@@ -4025,7 +4026,7 @@ export function createSupabaseAdapter(
           if (!cn.contact_id) continue;
           const outstanding =
             Number(cn.total_amount ?? 0) - (refundByCn[cn.id] ?? 0) - (appliedByCn[cn.id] ?? 0);
-          if (outstanding <= 0.005) continue;
+          if (outstanding <= moneyEpsilon()) continue;
           creditNoteByContact[cn.contact_id] =
             (creditNoteByContact[cn.contact_id] ?? 0) + outstanding;
         }
@@ -4034,7 +4035,7 @@ export function createSupabaseAdapter(
         // missing from the report entirely, the same way an advance-only
         // customer was before Phase 12.24.
         for (const [contactId, credit] of Object.entries(creditNoteByContact)) {
-          if (Math.abs(credit) < 0.005) continue;
+          if (Math.abs(credit) < moneyEpsilon()) continue;
           if (!bucketMap[contactId]) {
             bucketMap[contactId] = {
               contact_id: contactId,
@@ -4049,9 +4050,9 @@ export function createSupabaseAdapter(
         for (const b of Object.values(bucketMap)) {
           const adv = advanceByContact[b.contact_id] ?? 0;
           const cnc = creditNoteByContact[b.contact_id] ?? 0;
-          (b as ARAgingBucket).advance_credit     = +adv.toFixed(2);
-          (b as ARAgingBucket).credit_note_credit = +cnc.toFixed(2);
-          (b as ARAgingBucket).net_due            = +(b.total - adv - cnc).toFixed(2);
+          (b as ARAgingBucket).advance_credit     = +adv.toFixed(moneyDp());
+          (b as ARAgingBucket).credit_note_credit = +cnc.toFixed(moneyDp());
+          (b as ARAgingBucket).net_due            = +(b.total - adv - cnc).toFixed(moneyDp());
         }
 
         // For any new buckets created above without a contact_name, fetch
@@ -4863,11 +4864,11 @@ export function createSupabaseAdapter(
             salesperson_id: id === 'unassigned' ? null : id,
             salesperson_name: b.name,
             invoice_count: b.count,
-            net_sales: Math.round(net * 100) / 100,
-            returns_total: Math.round(b.returns * 100) / 100,
-            gross_profit: Math.round(gp * 100) / 100,
+            net_sales: roundMoneyPlain(net),
+            returns_total: roundMoneyPlain(b.returns),
+            gross_profit: roundMoneyPlain(gp),
             gp_pct: net > 0 ? Math.round(gp / net * 1000) / 10 : 0,
-            avg_invoice_value: b.count > 0 ? Math.round(b.sales / b.count * 100) / 100 : 0,
+            avg_invoice_value: b.count > 0 ? roundMoneyPlain(b.sales / b.count) : 0,
             commission_pct: b.pct,
             commission: b.pct != null ? Math.max(0, Math.round(net * b.pct) / 100) : 0,
           };
@@ -4969,7 +4970,7 @@ export function createSupabaseAdapter(
           by[id].cost += Number(row.total_cost ?? 0);
         }
         return Object.entries(by).map(([id, b]) => ({
-          product_id: id, sku: b.sku, product_name: b.name, qty_purchased: b.qty, total_cost: b.cost, avg_unit_cost: b.qty > 0 ? Math.round(b.cost / b.qty * 100) / 100 : 0,
+          product_id: id, sku: b.sku, product_name: b.name, qty_purchased: b.qty, total_cost: b.cost, avg_unit_cost: b.qty > 0 ? roundMoneyPlain(b.cost / b.qty) : 0,
         })).sort((a, b) => b.total_cost - a.total_cost);
       },
 
@@ -5104,7 +5105,7 @@ export function createSupabaseAdapter(
 
         const toRegionRows = (map: Map<string, RegionAcc>): VATReturnRegionRow[] =>
           [...map.entries()]
-            .filter(([, a]) => Math.abs(a.taxable) > 0.005 || Math.abs(a.vat) > 0.005)
+            .filter(([, a]) => Math.abs(a.taxable) > moneyEpsilon() || Math.abs(a.vat) > moneyEpsilon())
             .map(([regionId, a]) => {
               const name = regionId ? (regionName[regionId] ?? 'Unassigned') : 'Unassigned';
               return { region_name: name, box: EMIRATE_BOX[normName(name)] ?? null, taxable_amount: a.taxable, vat_amount: a.vat };
@@ -5566,7 +5567,7 @@ export function createSupabaseAdapter(
           if (bucket === 'cash' || bucket === 'pl') continue; // cash is the result; P&L already in netProfit
           const m = move.get(code)!;
           const cashEffect = m.cr - m.dr;            // asset↑ → −, liability/equity↑ → +
-          if (Math.abs(cashEffect) < 0.005) continue;
+          if (Math.abs(cashEffect) < moneyEpsilon()) continue;
           const line: CashFlowSection = { label: nameOf(code), amount: cashEffect };
           if (bucket === 'investing') investing.push(line);
           else if (bucket === 'financing') financing.push(line);
@@ -6365,7 +6366,7 @@ export function createSupabaseAdapter(
             tds_withheld: tdsById[r.id] ?? 0,
             outstanding: Number(r.total_amount) - (appliedById[r.id] ?? 0) - (tdsById[r.id] ?? 0),
           }))
-          .filter(r => r.outstanding > 0.005);
+          .filter(r => r.outstanding > moneyEpsilon());
       },
     },
 

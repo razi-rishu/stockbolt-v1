@@ -1,3 +1,4 @@
+import { moneyDp, moneyEpsilon, roundMoneyPlain } from '@/lib/money';
 /**
  * Packs (phase155): a product keeps one base unit; a pack is a named value of
  * it (BOX = 12 PCS, "200 g" = 0.2 KG). The database does the real work — it
@@ -68,7 +69,7 @@ export function fmtQty(n: number): string {
 
 /** A quantity with the usual two decimals, or three when it has three (18.335 KG). */
 export function fmtQty2(n: number): string {
-  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+  return n.toLocaleString('en-US', { minimumFractionDigits: moneyDp(), maximumFractionDigits: 3 });
 }
 
 /** BOX → "BOX", "200 g" → "× 200 g", so 3 of them never read as "3 200 g". */
@@ -78,7 +79,7 @@ export function packLabel(name: string): string {
 
 /** The price to start from when a pack is picked: its own, else pieces × value. */
 export function packPrice(pack: ProductUnitRow, basePrice: number): number {
-  return pack.selling_price ?? Math.round(basePrice * pack.factor * 100) / 100;
+  return pack.selling_price ?? roundMoneyPlain(basePrice * pack.factor);
 }
 
 export interface PackLineInput {
@@ -148,9 +149,9 @@ export function checkPacks(input: PackLineInput[]): PackCheck {
       }
     } else if (l.net_price !== null) {
       // A box at the price of one piece: the usual slip.
-      if (l.factor !== 1 && l.base_price > 0 && Math.abs(l.net_price - l.base_price) < 0.005) {
+      if (l.factor !== 1 && l.base_price > 0 && Math.abs(l.net_price - l.base_price) < moneyEpsilon()) {
         out.warnings.push({ kind: 'price_is_base', label: l.label, pack_name: l.pack_name, base_unit: l.base_unit });
-      } else if (l.base_cost > 0 && l.net_price < l.base_cost * l.factor - 0.005) {
+      } else if (l.base_cost > 0 && l.net_price < l.base_cost * l.factor - moneyEpsilon()) {
         out.warnings.push({ kind: 'below_cost', label: l.label, pack_name: l.pack_name, price: l.net_price, cost: l.base_cost * l.factor });
       }
     }
@@ -223,7 +224,7 @@ export function packInput(
  *  price, else the cost already typed, converted to the new unit. */
 export function packCost(next: ProductUnitRow | null, typed: number, from: LinePack): number {
   if (next?.purchase_price != null) return next.purchase_price;
-  return Math.round(typed * (next?.factor ?? 1) / lineFactor(from) * 100) / 100;
+  return roundMoneyPlain(typed * (next?.factor ?? 1) / lineFactor(from));
 }
 
 /** 91 → "7 BOX + 7 PCS", in the product's biggest whole pack; null when it has

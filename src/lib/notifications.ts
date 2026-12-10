@@ -17,6 +17,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getAdapter } from '@/data';
 import { useAuthStore } from '@/store/auth';
 import i18next from 'i18next';
+import { moneyFractionDigits } from '@/lib/money';
 
 export type NotificationSeverity = 'info' | 'warning' | 'danger';
 export type NotificationKind = 'overdue_invoice' | 'low_stock' | 'payment_received' | 'new_signup' | 'approval_waiting' | 'approval_decided';
@@ -60,7 +61,7 @@ function saveReadIds(company_id: string, ids: Set<string>) {
 }
 
 function fmtAmount(n: number): string {
-  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toLocaleString('en-US', moneyFractionDigits());
 }
 
 /**

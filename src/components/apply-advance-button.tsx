@@ -6,6 +6,7 @@ import { useAuthStore } from '@/store/auth';
 import { Button } from '@/ui/button';
 import type { PaymentRow } from '@/data/adapter';
 
+import { moneyEpsilon } from '@/lib/money';
 /**
  * "This customer has money on account, use it against this invoice."
  *
@@ -43,10 +44,10 @@ export function ApplyAdvanceButton({
     queryFn: () => side === 'customer'
       ? getAdapter().payments.list(company_id!)
       : getAdapter().vendorPayments.list(company_id!),
-    enabled: !!company_id && !!contactId && outstanding > 0.005,
+    enabled: !!company_id && !!contactId && outstanding > moneyEpsilon(),
   });
 
-  if (!contactId || outstanding <= 0.005) return null;
+  if (!contactId || outstanding <= moneyEpsilon()) return null;
 
   // Same rule the contact page uses: a confirmed payment that has not been
   // fully spent yet. Newest first, because the most recent advance is the

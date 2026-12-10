@@ -21,10 +21,11 @@ import { packError } from '@/lib/pack-errors';
 import { linePackFrom, linePackOf, NO_PACK, packColumn, packInput, packPrice, type ProductUnitRow } from '@/lib/packs';
 import type { ProductRow, WarehouseRow, TaxRateRow, ContactRow, PosSessionRow } from '@/data/adapter';
 
+import { moneyFractionDigits } from '@/lib/money';
 /** One cart row per product and pack: 2 BOX and 5 PCS are two rows. */
 const rowKey = (l: { product_id: string; product_unit_id?: string | null }) => `${l.product_id}|${l.product_unit_id ?? ''}`;
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 type PaymentMethod = 'cash' | 'card' | 'credit';
 

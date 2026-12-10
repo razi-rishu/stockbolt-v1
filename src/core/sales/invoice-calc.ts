@@ -1,3 +1,4 @@
+import { roundMoneyPlain } from '@/lib/money';
 // Pure arithmetic for invoice/quote line items and header totals.
 // Supports both exclusive (default) and inclusive tax modes.
 
@@ -89,6 +90,5 @@ export function agingBucket(dueDateIso: string | null, asOfIso: string): AgingBu
   return 'over_90';
 }
 
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
+// Stage C: the company's money decimals (2, or 3 for KWD/BHD/OMR).
+function round2(n: number): number { return roundMoneyPlain(n); }

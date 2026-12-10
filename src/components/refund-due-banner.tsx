@@ -7,6 +7,7 @@ import { Button } from '@/ui/button';
 import { RefundAdvanceModal } from '@/modules/contacts/refund-advance-modal';
 import type { ContactRow, Company, RefundSourceDocType } from '@/data/adapter';
 
+import { moneyEpsilon, moneyFractionDigits } from '@/lib/money';
 /**
  * "We owe this party money" — shown wherever that becomes true, with the way
  * to give it back attached.
@@ -31,7 +32,7 @@ import type { ContactRow, Company, RefundSourceDocType } from '@/data/adapter';
  */
 
 const fmt = (n: number) =>
-  n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  n.toLocaleString('en-US', moneyFractionDigits());
 
 export function RefundDueBanner({
   side, contactId, contactName, currency, sourceDoc,
@@ -67,15 +68,15 @@ export function RefundDueBanner({
   const { data: contact } = useQuery<ContactRow | null>({
     queryKey: ['contact', contactId],
     queryFn: () => getAdapter().contacts.getById(contactId!),
-    enabled: !!contactId && needsContact && balance > 0.005,
+    enabled: !!contactId && needsContact && balance > moneyEpsilon(),
   });
   const { data: companyRow } = useQuery<Company | null>({
     queryKey: ['company', company_id],
     queryFn: () => getAdapter().companies.getById(company_id!),
-    enabled: !!company_id && !currency && balance > 0.005,
+    enabled: !!company_id && !currency && balance > moneyEpsilon(),
   });
 
-  if (balance <= 0.005) return null;
+  if (balance <= moneyEpsilon()) return null;
 
   const isCustomer  = side === 'customer';
   const resolvedCur = currency ?? contact?.currency ?? companyRow?.base_currency ?? '';

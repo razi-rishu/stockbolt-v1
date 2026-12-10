@@ -32,6 +32,7 @@ import type {
 import { computeReturnLine, sumReturnLines } from '@/lib/return-line-math';
 import type { WarehouseRow } from '@/data/adapter';
 
+import { moneyDp } from '@/lib/money';
 const today = () => new Date().toISOString().slice(0, 10);
 
 interface ReturnLine {
@@ -407,13 +408,13 @@ export default function PurchaseReturnEditorPage() {
                 </td>
                 {(() => { const v = lineInput(l); const c = computeReturnLine(v); return (<>
                   <td className="px-3 py-2 text-end text-ink-secondary tabular-nums">
-                    {v.unit_value ? v.unit_value.toFixed(2) : '—'}
+                    {v.unit_value ? v.unit_value.toFixed(moneyDp()) : '—'}
                   </td>
                   <td className="px-3 py-2 text-end text-ink-secondary tabular-nums">
                     {v.tax_rate ? `${v.tax_rate}%` : '—'}
                   </td>
                   <td className="px-3 py-2 text-end text-sm font-medium text-ink-primary tabular-nums">
-                    {c.line_total.toFixed(2)}
+                    {c.line_total.toFixed(moneyDp())}
                   </td>
                 </>); })()}
               </tr>
@@ -432,10 +433,10 @@ export default function PurchaseReturnEditorPage() {
                   {t('returns.tax_pct')}
                 </td>
                 <td className="px-3 py-2 text-end text-xs text-ink-secondary tabular-nums">
-                  {docTotal.tax_amount.toFixed(2)}
+                  {docTotal.tax_amount.toFixed(moneyDp())}
                 </td>
                 <td className="px-3 py-2 text-end text-sm font-semibold text-ink-primary tabular-nums">
-                  {docTotal.line_total.toFixed(2)}
+                  {docTotal.line_total.toFixed(moneyDp())}
                 </td>
               </tr>
             </tfoot>

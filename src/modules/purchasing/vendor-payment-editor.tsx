@@ -28,8 +28,9 @@ import { vendorPaymentToDocumentData } from '@/modules/print/_signature/adapters
 import '@/modules/print/_signature/print.css';
 import type { PaymentRow, BankAccountRow, VendorBillRow, OpenVendorBill, PaymentAllocationInsert, PaymentMethodRow, Company, ContactRow } from '@/data/adapter';
 
+import { moneyDp, moneyEpsilon, moneyFractionDigits, moneyStep } from '@/lib/money';
 const todayIso = () => new Date().toISOString().slice(0, 10);
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 export default function VendorPaymentEditorPage() {
   const { t } = useTranslation();
@@ -171,9 +172,9 @@ export default function VendorPaymentEditorPage() {
     let remaining = amt;
     const next: Record<string, string> = {};
     for (const b of bills) {
-      if (remaining <= 0.005) break;
+      if (remaining <= moneyEpsilon()) break;
       const apply = Math.min(remaining, b.outstanding);
-      next[b.id] = apply.toFixed(2);
+      next[b.id] = apply.toFixed(moneyDp());
       remaining -= apply;
     }
     setApplyAmounts(next);
@@ -208,7 +209,7 @@ export default function VendorPaymentEditorPage() {
       const seed: Record<string, string> = {};
       for (const a of existingAllocations) {
         if (a.doc_type === 'vendor_bill') {
-          seed[a.doc_id] = Number(a.amount_applied).toFixed(2);
+          seed[a.doc_id] = Number(a.amount_applied).toFixed(moneyDp());
         }
       }
       setApplyAmounts(seed);
@@ -248,9 +249,9 @@ export default function VendorPaymentEditorPage() {
             // Drop stale entries (bill no longer in the open list).
             // The amber banner already warns the user.
             if (!bill) continue;
-            if (amt > bill.outstanding + 0.005) {
+            if (amt > bill.outstanding + moneyEpsilon()) {
               throw new Error(
-                t('vpOcean.err_over_bill', { no: bill.bill_number, applied: amt.toFixed(2), outstanding: bill.outstanding.toFixed(2) }),
+                t('vpOcean.err_over_bill', { no: bill.bill_number, applied: amt.toFixed(moneyDp()), outstanding: bill.outstanding.toFixed(moneyDp()) }),
               );
             }
             allocations.push({
@@ -258,14 +259,14 @@ export default function VendorPaymentEditorPage() {
               payment_id: '',                  // adapter fills with new payment id
               doc_id,
               doc_type: 'vendor_bill',
-              amount_applied: +amt.toFixed(2),
+              amount_applied: +amt.toFixed(moneyDp()),
             });
           }
         }
         const totalAlloc = allocations.reduce((s, a) => s + a.amount_applied, 0);
         const payAmt = parseFloat(header.amount);
-        if (totalAlloc > payAmt + 0.005) {
-          throw new Error(t('vpOcean.err_over_total', { alloc: totalAlloc.toFixed(2), amount: payAmt.toFixed(2) }));
+        if (totalAlloc > payAmt + moneyEpsilon()) {
+          throw new Error(t('vpOcean.err_over_total', { alloc: totalAlloc.toFixed(moneyDp()), amount: payAmt.toFixed(moneyDp()) }));
         }
       }
 
@@ -601,7 +602,7 @@ export default function VendorPaymentEditorPage() {
                   {ccyLabel(header.currency || 'AED')} {fmt(available)}
                 </div>
                 <div style={{ fontSize: '10.5px', color: 'var(--sb-success)' }}>
-                  {usedAmount > 0.005
+                  {usedAmount > moneyEpsilon()
                     ? t('rcptOcean.credit_split', { payment: fmt(Number(existing?.amount ?? 0)), applied: fmt(usedAmount) })
                     : t('rcptOcean.credit_unallocated')}
                 </div>
@@ -630,7 +631,7 @@ export default function VendorPaymentEditorPage() {
                 if (bill) {
                   // Auto-fill with min(available, outstanding) — what the
                   // operator would type 99% of the time.
-                  setApplyAmount(Math.min(available, bill.outstanding).toFixed(2));
+                  setApplyAmount(Math.min(available, bill.outstanding).toFixed(moneyDp()));
                 } else {
                   setApplyAmount('');
                 }
@@ -641,21 +642,21 @@ export default function VendorPaymentEditorPage() {
                 label={t('purchasing.amount')}
                 type="number"
                 min="0"
-                max={Math.min(available, selectedBill?.outstanding ?? available).toFixed(2)}
-                step="0.01"
+                max={Math.min(available, selectedBill?.outstanding ?? available).toFixed(moneyDp())}
+                step={moneyStep()}
                 value={applyAmount}
                 onChange={e => setApplyAmount(e.target.value)}
               />
               {selectedBill && parseFloat(applyAmount || '0') > 0 && (() => {
                 const amt = parseFloat(applyAmount) || 0;
-                if (amt > available + 0.005) {
+                if (amt > available + moneyEpsilon()) {
                   return (
                     <p style={{ marginTop: '6px', fontSize: '11.5px', color: 'var(--sb-danger)', fontWeight: 500 }}>
                       {t('rcptOcean.over_credit', { amount: `${ccyLabel(header.currency || 'AED')} ${fmt(available)}` })}
                     </p>
                   );
                 }
-                if (amt > selectedBill.outstanding + 0.005) {
+                if (amt > selectedBill.outstanding + moneyEpsilon()) {
                   return (
                     <p style={{ marginTop: '6px', fontSize: '11.5px', color: 'var(--sb-danger)', fontWeight: 500 }}>
                       {t('vpOcean.over_bill', { amount: `${ccyLabel(header.currency || 'AED')} ${fmt(selectedBill.outstanding)}` })}
@@ -663,7 +664,7 @@ export default function VendorPaymentEditorPage() {
                   );
                 }
                 const remaining = available - amt;
-                if (remaining > 0.005) {
+                if (remaining > moneyEpsilon()) {
                   return (
                     <p style={{ marginTop: '6px', fontSize: '11.5px', color: 'var(--sb-text-secondary)' }}>
                       {t('rcptOcean.remaining', { amount: `${ccyLabel(header.currency || 'AED')} ${fmt(remaining)}` })}
@@ -678,7 +679,7 @@ export default function VendorPaymentEditorPage() {
               })()}
               <button
                 type="button"
-                onClick={() => setApplyAmount(suggestedVendorApply.toFixed(2))}
+                onClick={() => setApplyAmount(suggestedVendorApply.toFixed(moneyDp()))}
                 disabled={!selectedBill || suggestedVendorApply <= 0}
                 style={{
                   marginTop: '6px',
@@ -707,8 +708,8 @@ export default function VendorPaymentEditorPage() {
                   !applyBillId ||
                   !applyAmount ||
                   parseFloat(applyAmount) <= 0 ||
-                  parseFloat(applyAmount) > available + 0.005 ||
-                  (selectedBill && parseFloat(applyAmount) > selectedBill.outstanding + 0.005)
+                  parseFloat(applyAmount) > available + moneyEpsilon() ||
+                  (selectedBill && parseFloat(applyAmount) > selectedBill.outstanding + moneyEpsilon())
                 }
               >
                 {applyMutation.isPending ? t('common.saving') : t('common.apply')}
@@ -792,7 +793,7 @@ export default function VendorPaymentEditorPage() {
            when the payment Amount changes; user can override per row. */}
       {showAllocationPanel && (() => {
         const payAmt = parseFloat(header.amount) || 0;
-        const difference = +(payAmt - totalToApply).toFixed(2);
+        const difference = +(payAmt - totalToApply).toFixed(moneyDp());
         return (
           <div className="sb-card sb-doc-card sb-doc-lines">
             <div className="sb-doc-lines-head" style={{ display: 'block' }}>
@@ -814,7 +815,7 @@ export default function VendorPaymentEditorPage() {
                   {openBillsForPanel.map((bill) => {
                     const applyVal = applyAmounts[bill.id] ?? '';
                     const applyNum = parseFloat(applyVal) || 0;
-                    const overApplied = applyNum > bill.outstanding + 0.005;
+                    const overApplied = applyNum > bill.outstanding + moneyEpsilon();
                     return (
                       <tr key={bill.id} className="border-b border-border-subtle last:border-0">
                         <td className="px-4 py-2 font-mono text-xs text-ink-primary"><bdi dir="ltr">{bill.bill_number}</bdi></td>
@@ -825,7 +826,7 @@ export default function VendorPaymentEditorPage() {
                           <input
                             type="number"
                             min="0"
-                            step="0.01"
+                            step={moneyStep()}
                             value={applyVal}
                             placeholder="0.00"
                             dir="ltr"

@@ -20,8 +20,9 @@ import { statusRank, useListSort, type SortableColumn } from '@/hooks/use-list-s
 import { useState } from 'react';
 import type { InvoiceRow, ContactRow } from '@/data/adapter';
 
+import { moneyEpsilon, moneyFractionDigits } from '@/lib/money';
 function fmt(n: number) {
-  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toLocaleString('en-US', moneyFractionDigits());
 }
 
 // ── Payment-status badge (Zoho-style: the question is "am I paid?") ───────
@@ -35,11 +36,11 @@ function PayBadge({ status, total, applied, dueDate, today }: {
   if (status !== 'confirmed') return <StatusBadge status={status} />;
   const outstanding = total - applied;
   const cfg =
-    outstanding <= 0.005
+    outstanding <= moneyEpsilon()
       ? { key: 'paid',    tone: 'sb-pill-good' }
       : dueDate && dueDate < today
       ? { key: 'overdue', tone: 'sb-pill-bad' }
-      : applied > 0.005
+      : applied > moneyEpsilon()
       ? { key: 'partial', tone: 'sb-pill-warn' }
       : { key: 'unpaid',  tone: '' };
   return <span className={`sb-pill ${cfg.tone}`} style={{ marginTop: 0, fontSize: 12, padding: '2px 10px' }}>{t(`docStatus.${cfg.key}`)}</span>;
@@ -155,7 +156,7 @@ export default function InvoicesPage() {
     { key: 'due_date', header: t('sales.due_date'), render: (i) => <bdi dir="ltr">{i.due_date ? formatDate(i.due_date) : '—'}</bdi> },
     { key: 'amt', header: t('sales.total_amount'), align: 'end', render: (i) => <bdi dir="ltr" className="sb-dash-num">{ccyLabel(i.currency)} {fmt(Number(i.total_amount ?? 0))}</bdi> },
     { key: 'due', header: t('salesOcean.outstanding'), align: 'end', render: (i) => (i.status === 'confirmed'
-      ? <bdi dir="ltr" className={outstandingOf(i) > 0.005 ? 'sb-dash-num' : 'sb-fx-name'}>{fmt(outstandingOf(i))}</bdi>
+      ? <bdi dir="ltr" className={outstandingOf(i) > moneyEpsilon() ? 'sb-dash-num' : 'sb-fx-name'}>{fmt(outstandingOf(i))}</bdi>
       : <span className="sb-fx-name">—</span>) },
     { key: 'status', header: '', render: (i) => <PayBadge status={i.status} total={Number(i.total_amount ?? 0)} applied={appliedMap[i.id] ?? 0} dueDate={i.due_date ?? null} today={today} /> },
   ];

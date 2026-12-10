@@ -15,7 +15,8 @@ import { VoidedToggle } from '@/ui/voided-toggle';
 import { useHideVoided, showsInList } from '@/hooks/use-hide-voided';
 import type { DebitNoteRow, ContactRow, PurchaseReturnRow } from '@/data/adapter';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 export default function DebitNotesPage() {
   const { t } = useTranslation();

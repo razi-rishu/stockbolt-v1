@@ -37,6 +37,7 @@ import { useFormInvalidBanner } from '@/hooks/use-form-invalid-banner';
 import { FormErrorBanner } from '@/ui/form-error-banner';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 
+import { moneyFractionDigits, moneyStep } from '@/lib/money';
 const schema = z.object({
   name:           z.string().min(1, 'Required'),
   name_ar:        z.string(),
@@ -54,7 +55,7 @@ const schema = z.object({
 });
 type FormValues = z.infer<typeof schema>;
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 export default function BankAccountsPage() {
   const { t } = useTranslation();
@@ -580,7 +581,7 @@ export default function BankAccountsPage() {
                 <Input
                   label={t('banking.col_opening')}
                   type="number"
-                  step="0.01"
+                  step={moneyStep()}
                   min="0"
                   {...register('opening_balance')}
                 />
@@ -633,7 +634,7 @@ export default function BankAccountsPage() {
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'stretch' }}>
                   <input
                     type="number"
-                    step="0.01"
+                    step={moneyStep()}
                     min="0"
                     dir="ltr"
                     className="sb-pc-select"

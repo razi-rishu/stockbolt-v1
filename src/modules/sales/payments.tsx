@@ -18,6 +18,7 @@ import { VoidedToggle } from '@/ui/voided-toggle';
 import { useHideVoided, showsInList } from '@/hooks/use-hide-voided';
 import type { PaymentRow, ContactRow } from '@/data/adapter';
 
+import { moneyFractionDigits } from '@/lib/money';
 const PAGE_SIZE = 50;
 
 // Type extension until Supabase generated types pick up payments.allocation_status (Phase 12.11).
@@ -25,7 +26,7 @@ type AllocStatus = 'unallocated' | 'partial' | 'full' | null;
 type PaymentWithAlloc = PaymentRow & { allocation_status?: AllocStatus };
 
 function fmt(n: number) {
-  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toLocaleString('en-US', moneyFractionDigits());
 }
 
 // Allocation / reconciliation pills — keys translate via salesOcean.*.

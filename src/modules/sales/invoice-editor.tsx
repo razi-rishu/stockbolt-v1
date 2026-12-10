@@ -49,6 +49,7 @@ import { recordPackAcceptance, usePackGate } from '@/components/packs/use-pack-g
 import { packError } from '@/lib/pack-errors';
 import { lineFactor, linePackFrom, linePackOf, NO_PACK, packColumn, packInput, packPrice, type LinePack, type ProductUnitRow } from '@/lib/packs';
 
+import { moneyDp, moneyEpsilon, moneyFractionDigits, moneyStep } from '@/lib/money';
 // ── Types ───────────────────────────────────────────────────────────────────
 
 interface LineRow extends LinePack {
@@ -103,7 +104,7 @@ function emptyLine(): LineRow {
 }
 
 function fmt(n: number) {
-  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toLocaleString('en-US', moneyFractionDigits());
 }
 
 function todayIso() {
@@ -368,7 +369,7 @@ export default function InvoiceEditorPage() {
   const roundOff      = roundOffOverride !== null
     ? Math.max(-1, Math.min(1, parseFloat(roundOffOverride) || 0))
     : autoRoundOff;
-  const roundedTotal  = +(grandTotal + roundOff).toFixed(2);
+  const roundedTotal  = +(grandTotal + roundOff).toFixed(moneyDp());
 
   // ── Credit limit check ───────────────────────────────────────────────────
   // Fetch the customer's open invoices to compute current outstanding.
@@ -413,13 +414,13 @@ export default function InvoiceEditorPage() {
     .reduce((s, inv) => s + Number(inv.outstanding ?? 0), 0);
   const projectedOutstanding = currentOutstanding + roundedTotal;
   const creditOverage        = projectedOutstanding - creditLimit;
-  const overCreditLimit      = creditLimit > 0 && creditOverage > 0.005;
+  const overCreditLimit      = creditLimit > 0 && creditOverage > moneyEpsilon();
 
   // ── Customer insight panel data ──────────────────────────────────────────
   // Overdue: open invoices past due_date.
   const todayStr = todayIso();
   const overdueInvoices = openCustomerInvoices.filter(
-    inv => inv.due_date && (inv.due_date as unknown as string) < todayStr && Number(inv.outstanding ?? 0) > 0.005,
+    inv => inv.due_date && (inv.due_date as unknown as string) < todayStr && Number(inv.outstanding ?? 0) > moneyEpsilon(),
   );
   // Last payment to this customer (inbound). One small query, cached per contact.
   const { data: customerPayments = [] } = useQuery({
@@ -560,13 +561,13 @@ export default function InvoiceEditorPage() {
         is_export:       header.is_export,
         place_of_supply_code: selectedCustomer?.place_of_supply_code ?? null,
         transaction_flags: header.transaction_flags,   // phase172
-        subtotal:        +subtotal.toFixed(2),
-        discount_amount: +discountTotal.toFixed(2),
-        tax_amount:      +taxTotal.toFixed(2),
+        subtotal:        +subtotal.toFixed(moneyDp()),
+        discount_amount: +discountTotal.toFixed(moneyDp()),
+        tax_amount:      +taxTotal.toFixed(moneyDp()),
         // Omit when zero so saves keep working until the phase46 migration
         // adds the column.
-        ...(roundOff !== 0 ? { round_off_amount: +roundOff.toFixed(2) } : {}),
-        total_amount:    +roundedTotal.toFixed(2),
+        ...(roundOff !== 0 ? { round_off_amount: +roundOff.toFixed(moneyDp()) } : {}),
+        total_amount:    +roundedTotal.toFixed(moneyDp()),
         status:          'draft' as const,
         source_quote_id: null,
         source_order_id: null,
@@ -666,14 +667,14 @@ export default function InvoiceEditorPage() {
         // Phase 58 (AC-4A) — e-invoice classification metadata (inert to the GL).
         is_export:       header.is_export,
         place_of_supply_code: selectedCustomer?.place_of_supply_code ?? null,
-        subtotal:        +subtotal.toFixed(2),
-        discount_amount: +discountTotal.toFixed(2),
-        tax_amount:      +taxTotal.toFixed(2),
+        subtotal:        +subtotal.toFixed(moneyDp()),
+        discount_amount: +discountTotal.toFixed(moneyDp()),
+        tax_amount:      +taxTotal.toFixed(moneyDp()),
         // Omit when zero so saves keep working until the phase46 migration
         // adds the column.
         // Always sent on an edit: a round-off removed must reach the server.
-        round_off_amount: +roundOff.toFixed(2),
-        total_amount:    +roundedTotal.toFixed(2),
+        round_off_amount: +roundOff.toFixed(moneyDp()),
+        total_amount:    +roundedTotal.toFixed(moneyDp()),
         status:          'confirmed' as const,
         source_quote_id: existing!.source_quote_id,
         source_order_id: existing!.source_order_id,
@@ -1353,7 +1354,7 @@ export default function InvoiceEditorPage() {
                                 {t('invOcean.sku')} <span className="font-mono">{highlightMatch(row.sku, query)}</span>
                                 {row.brand_name && <> · {row.brand_name}</>}
                                 {row.oe_number && <> · OEM {highlightMatch(row.oe_number, query)}</>}
-                                {mac > 0 && <> · {t('invOcean.rate')} {row.unit_code ? `${row.unit_code} ` : ''}{Number(row.selling_price ?? 0).toFixed(2)}</>}
+                                {mac > 0 && <> · {t('invOcean.rate')} {row.unit_code ? `${row.unit_code} ` : ''}{Number(row.selling_price ?? 0).toFixed(moneyDp())}</>}
                               </div>
                             </div>
                             {/* RIGHT: stock-on-hand label + value */}
@@ -1395,7 +1396,7 @@ export default function InvoiceEditorPage() {
                   </td>
                   <td className="px-3 py-1.5 align-top">
                     <input
-                      type="number" min="0" step="0.01"
+                      type="number" min="0" step={moneyStep()}
                       className="w-full rounded border border-border-strong bg-surface-subtle px-2 py-1 text-xs text-end text-ink-primary disabled:opacity-60"
                       value={line.unit_price}
                       disabled={!canEdit || isVoid}
@@ -1532,7 +1533,7 @@ export default function InvoiceEditorPage() {
                 )}
               </span>
               <input
-                type="number" step="0.01" min="-1" max="1"
+                type="number" step={moneyStep()} min="-1" max="1"
                 value={roundOffOverride !== null ? roundOffOverride : String(roundOff)}
                 onChange={e => { setRoundOffOverride(e.target.value); setDirty(true); }}
                 title={t('invOcean.round_manual_title')}
@@ -1562,7 +1563,7 @@ export default function InvoiceEditorPage() {
                     <span>{t('invOcean.paid')}</span>
                     <span className="font-mono text-emerald-700">{fmt(paid)}</span>
                   </div>
-                  <div className={`flex justify-between font-semibold ${balanceDue > 0.005 ? 'text-amber-700' : 'text-emerald-700'}`}>
+                  <div className={`flex justify-between font-semibold ${balanceDue > moneyEpsilon() ? 'text-amber-700' : 'text-emerald-700'}`}>
                     <span>{t('invOcean.balance_due')}</span>
                     <span className="font-mono">{ccyLabel(header.currency)} {fmt(balanceDue)}</span>
                   </div>

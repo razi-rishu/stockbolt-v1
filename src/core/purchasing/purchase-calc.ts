@@ -1,3 +1,4 @@
+import { roundMoneyPlain } from '@/lib/money';
 export interface PurchaseLineInput {
   quantity: number;
   unit_cost: number;
@@ -22,7 +23,8 @@ export interface PurchaseHeaderTotals {
 
 export type APAgingBucket = 'current' | '31_60' | '61_90' | 'over_90';
 
-function round2(n: number) { return Math.round(n * 100) / 100; }
+// Stage C: the company's money decimals (2, or 3 for KWD/BHD/OMR).
+function round2(n: number): number { return roundMoneyPlain(n); }
 
 export function calcPurchaseLine(input: PurchaseLineInput): PurchaseLineResult {
   const line_subtotal   = round2(input.quantity * input.unit_cost);

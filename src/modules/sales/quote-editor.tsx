@@ -36,6 +36,7 @@ import { recordPackAcceptance, usePackGate } from '@/components/packs/use-pack-g
 import { packError } from '@/lib/pack-errors';
 import { linePackFrom, linePackOf, NO_PACK, packColumn, packInput, packPrice, type LinePack, type ProductUnitRow } from '@/lib/packs';
 
+import { moneyDp, moneyEpsilon, moneyFractionDigits, moneyStep } from '@/lib/money';
 interface LineRow extends LinePack {
   _key: string;
   product_id: string | null;
@@ -63,7 +64,7 @@ function calcLine(l: LineRow) {
 }
 
 const emptyLine = (): LineRow => ({ ...NO_PACK, _key: newKey(), product_id: null, description: '', quantity: '1', unit_price: '0', discount_percent: '0', tax_rate: '0', line_subtotal: 0, discount_amount: 0, tax_amount: 0, line_total: 0 });
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
 export default function QuoteEditorPage() {
@@ -197,7 +198,7 @@ export default function QuoteEditorPage() {
     .reduce((s, inv) => s + Number(inv.outstanding ?? 0), 0);
   const projectedOutstanding = currentOutstanding + roundedTotal;
   const creditOverage        = projectedOutstanding - creditLimit;
-  const overCreditLimit      = creditLimit > 0 && creditOverage > 0.005;
+  const overCreditLimit      = creditLimit > 0 && creditOverage > moneyEpsilon();
 
   // Phase 21 — pre-fill the pristine opening line on a NEW quote with the company
   // standard rate once tax rates + country resolve (runs once, untouched line only).
@@ -277,7 +278,7 @@ export default function QuoteEditorPage() {
       if (!header.contact_id) throw new Error(t('sales.error_contact_required'));
       if (!header.salesperson_id) throw new Error(t('quoteOcean.salesperson_required'));
       const quoteNum = isNew ? await getAdapter().salesQuotes.getNextNumber(company_id!) : existing!.quote_number;
-      const row = { company_id: company_id!, quote_number: quoteNum, contact_id: header.contact_id, salesperson_id: header.salesperson_id, project_id: header.project_id || null, date: header.date, expiry_date: header.expiry_date || null, reference: header.reference || null, price_level_id: null, currency: header.currency, exchange_rate: 1, prices_inclusive: false, subtotal: +subtotal.toFixed(2), discount_amount: +discountTotal.toFixed(2), tax_amount: +taxTotal.toFixed(2), ...(roundOff !== 0 ? { round_off_amount: +roundOff.toFixed(2) } : {}), total_amount: +roundedTotal.toFixed(2), status: isNew ? 'draft' : existing!.status, invoiced_amount: existing?.invoiced_amount ?? 0, terms: null, terms_ar: null, notes: header.notes || null };
+      const row = { company_id: company_id!, quote_number: quoteNum, contact_id: header.contact_id, salesperson_id: header.salesperson_id, project_id: header.project_id || null, date: header.date, expiry_date: header.expiry_date || null, reference: header.reference || null, price_level_id: null, currency: header.currency, exchange_rate: 1, prices_inclusive: false, subtotal: +subtotal.toFixed(moneyDp()), discount_amount: +discountTotal.toFixed(moneyDp()), tax_amount: +taxTotal.toFixed(moneyDp()), ...(roundOff !== 0 ? { round_off_amount: +roundOff.toFixed(moneyDp()) } : {}), total_amount: +roundedTotal.toFixed(moneyDp()), status: isNew ? 'draft' : existing!.status, invoiced_amount: existing?.invoiced_amount ?? 0, terms: null, terms_ar: null, notes: header.notes || null };
       if (isNew) {
         const created = await getAdapter().salesQuotes.create(row, buildItems());
         await recordPackAcceptance('sales_quote', created.id, packLines);
@@ -555,7 +556,7 @@ export default function QuoteEditorPage() {
                         onChange={(pack) => changePack(line, pack)} />
                     )}
                   </td>
-                  <td className="px-3 py-1.5 align-top"><input type="number" min="0" step="0.01" className="w-full rounded border border-border-strong bg-surface-subtle px-2 py-1 text-xs text-end disabled:opacity-60" value={line.unit_price} disabled={!canEdit} onChange={e => updateLine(line._key, { unit_price: e.target.value })} /></td>
+                  <td className="px-3 py-1.5 align-top"><input type="number" min="0" step={moneyStep()} className="w-full rounded border border-border-strong bg-surface-subtle px-2 py-1 text-xs text-end disabled:opacity-60" value={line.unit_price} disabled={!canEdit} onChange={e => updateLine(line._key, { unit_price: e.target.value })} /></td>
                   <td className="px-3 py-1.5 align-top"><input type="number" min="0" max="100" step="0.01" className="w-full rounded border border-border-strong bg-surface-subtle px-2 py-1 text-xs text-end disabled:opacity-60" value={line.discount_percent} disabled={!canEdit} onChange={e => updateLine(line._key, { discount_percent: e.target.value })} /></td>
                   {showTax && <td className="px-3 py-1.5 align-top"><select className="w-full rounded border border-border-strong bg-surface-subtle px-2 py-1 text-xs disabled:opacity-60" value={line.tax_rate} disabled={!canEdit} onChange={e => updateLine(line._key, { tax_rate: e.target.value })}>{taxOpts.map(o => <option key={o.key} value={o.value}>{o.label}</option>)}</select></td>}
                   <td className="px-3 py-1.5 align-top text-end font-mono text-ink-primary">{fmt(line.line_total)}</td>

@@ -1,3 +1,4 @@
+import { roundMoney } from '@/lib/money';
 /**
  * P1 — what a return line is actually worth.
  *
@@ -39,7 +40,7 @@ export interface ReturnLineValue {
   line_total:      number;
 }
 
-const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+const r2 = (n: number) => roundMoney(n);   // Stage C: 2, or 3 for KWD/BHD/OMR
 
 export function computeReturnLine(l: ReturnLineInput): ReturnLineValue {
   const unit = Number(l.unit_value) || 0;

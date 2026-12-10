@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { getAdapter } from '@/data/index';
 import type { DocumentRefund, RefundSourceDocType } from '@/data/adapter';
 
+import { moneyFractionDigits } from '@/lib/money';
 /**
  * Z5 — "where is the sign if users check later how they know is it refund or
  * not."
@@ -24,7 +25,7 @@ import type { DocumentRefund, RefundSourceDocType } from '@/data/adapter';
  */
 
 const fmt = (n: number) =>
-  n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  n.toLocaleString('en-US', moneyFractionDigits());
 
 export function RefundedBadge({
   docType, docId, currency,

@@ -403,7 +403,7 @@ When stopping, your response template:
 - Use react-hook-form for all forms.
 - Validation messages must be translatable.
 - Required fields show a red asterisk and explain the rule on blur.
-- Money inputs: 2 decimal places, no thousands separator while editing, formatted on blur.
+- Money inputs: the company's decimals — 2, or 3 for KWD/BHD/OMR (country queue item 1, 2026-12) — no thousands separator while editing, formatted on blur. Show, round and step money only through `src/lib/money.ts` (`moneyDp`, `roundMoney`, `fmtMoney`, `moneyStep`); never a fixed `toFixed(2)` / `* 100) / 100` / `step="0.01"` on money (`tests/unit/money-decimals.test.ts` guards this).
 - Quantity inputs: 3 decimal places.
 - Dates: ISO format (YYYY-MM-DD) in storage; locale-aware in display.
 - Currencies: locked at document creation. Don't allow currency change after first save.

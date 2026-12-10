@@ -25,7 +25,8 @@ import { downloadBlob } from '@/lib/io-export';
 import { BackButton } from '@/ui/back-button';
 import type { ContactRow, EInvoiceInboundDocument, EInvoiceInboundLine, ProductIdentityRow, VendorBillRow } from '@/data/adapter';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits, roundMoneyPlain } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 /** What the bill editor needs to start a bill from a received e-invoice. */
 export interface EInvoiceBillSeed {
@@ -48,7 +49,7 @@ function cleanLines(raw: unknown): EInvoiceInboundLine[] {
     const unit_price = n(l.unit_price);
     return {
       description: str(l.description) ?? '', quantity, unit: str(l.unit), unit_price,
-      line_extension: l.line_extension == null ? Math.round(quantity * unit_price * 100) / 100 : n(l.line_extension),
+      line_extension: l.line_extension == null ? roundMoneyPlain(quantity * unit_price) : n(l.line_extension),
       tax_category: str(l.tax_category), tax_rate: n(l.tax_rate), seller_item_id: str(l.seller_item_id),
     };
   });

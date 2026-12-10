@@ -58,9 +58,10 @@ import type {
   ExpenseItemInsert, ContactRow, Company,
 } from '@/data/adapter';
 
+import { moneyFractionDigits, moneyStep, roundMoneyPlain } from '@/lib/money';
 const fmt = (n: number) =>
-  n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const round2 = (n: number) => Math.round(n * 100) / 100;
+  n.toLocaleString('en-US', moneyFractionDigits());
+const round2 = (n: number) => roundMoneyPlain(n);
 
 // ── Line state ─────────────────────────────────────────────────────────────
 interface LineRow {
@@ -663,7 +664,7 @@ export default function ExpenseEditorPage() {
                 )}
                 <label className="sb-exp-c-amt">
                   <span className="sb-exp-mlabel">{t('common.amount')}</span>
-                  <input type="number" min="0" step="0.01" dir="ltr" inputMode="decimal" placeholder="0.00"
+                  <input type="number" min="0" step={moneyStep()} dir="ltr" inputMode="decimal" placeholder="0.00"
                     value={line.unit_amount === '0' ? '' : line.unit_amount} disabled={lockedStyle}
                     aria-label={t('common.amount')}
                     onChange={e => setLine(line._key, { unit_amount: e.target.value || '0' })} style={{ ...fld(isDraft), textAlign: 'end' }} />

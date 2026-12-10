@@ -34,8 +34,9 @@ import { packError } from '@/lib/pack-errors';
 import { fmtQty, lineFactor, linePackOf, NO_PACK, packColumn, packInput, type LinePack } from '@/lib/packs';
 import type { CreditNoteRow, CreditNoteItemInsert, CreditNoteItemRow, ContactRow, InvoiceRow, InvoiceItemRow, Company, ProductRow, ReturnableLine, WarehouseRow } from '@/data/adapter';
 
+import { moneyDp, moneyEpsilon, moneyFractionDigits, moneyStep, roundMoneyPlain } from '@/lib/money';
 const today = () => new Date().toISOString().slice(0, 10);
-const fmt   = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt   = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 interface LineItem extends LinePack {
   /** phase155 — the pack the invoice line was sold in, to credit in it or in single units. */
@@ -75,9 +76,9 @@ const BLANK_RETURN_FIELDS = {
 
 function calcLine(l: LineItem) {
   const sub   = l.quantity * l.unit_price;
-  const disc  = Math.round(sub * (l.discount_percent / 100) * 100) / 100;
+  const disc  = roundMoneyPlain(sub * (l.discount_percent / 100));
   const net   = sub - disc;
-  const tax   = Math.round(net * (l.tax_rate / 100) * 100) / 100;
+  const tax   = roundMoneyPlain(net * (l.tax_rate / 100));
   return { line_subtotal: net, discount_amount: disc, tax_amount: tax, line_total: net + tax };
 }
 
@@ -239,9 +240,9 @@ export default function CreditNoteEditorPage() {
                  || Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
     .map(it => Number(it.tax_rate ?? 0))[0] ?? 0;
   const feeNet = feeTaxRate > 0
-    ? Math.round((restockingFee / (1 + feeTaxRate / 100)) * 100) / 100
+    ? roundMoneyPlain((restockingFee / (1 + feeTaxRate / 100)))
     : restockingFee;
-  const feeVat = Math.round((restockingFee - feeNet) * 100) / 100;
+  const feeVat = roundMoneyPlain((restockingFee - feeNet));
 
   // Z1 — import each invoice LINE at what is still RETURNABLE, not at the
   // full original quantity, and skip lines already fully credited. Before
@@ -261,7 +262,7 @@ export default function CreditNoteEditorPage() {
         product_id:       it.product_id ?? null,
         description:      it.description ?? '',
         quantity:         +(left / lineFactor(pack)).toFixed(3),
-        unit_price:       pack === sold || !sold.product_unit_id ? Number(it.unit_price) : +(Number(it.unit_price) / lineFactor(sold)).toFixed(2),
+        unit_price:       pack === sold || !sold.product_unit_id ? Number(it.unit_price) : +(Number(it.unit_price) / lineFactor(sold)).toFixed(moneyDp()),
         discount_percent: Number(it.discount_percent),
         tax_rate:         Number(it.tax_rate ?? 0),
         cost_at_sale:     it.cost_at_sale !== undefined ? Number(it.cost_at_sale) : null,
@@ -299,8 +300,8 @@ export default function CreditNoteEditorPage() {
       const k = lineFactor(l) / lineFactor(next);
       // Back to the pack: the invoice's own price, not 12 × a rounded piece price.
       const sold = Number(invItems.find(it => it.id === l.invoice_item_id)?.unit_price);
-      const untouched = toPack && Math.abs(l.unit_price - +(sold / lineFactor(next)).toFixed(2)) < 0.005;
-      return { ...l, ...next, quantity: +(l.quantity * k).toFixed(3), unit_price: untouched ? sold : +(l.unit_price / k).toFixed(2) };
+      const untouched = toPack && Math.abs(l.unit_price - +(sold / lineFactor(next)).toFixed(moneyDp())) < moneyEpsilon();
+      return { ...l, ...next, quantity: +(l.quantity * k).toFixed(3), unit_price: untouched ? sold : +(l.unit_price / k).toFixed(moneyDp()) };
     }));
   }
   const packLines = !packs.on ? [] : lines.flatMap(l => packInput(
@@ -319,7 +320,7 @@ export default function CreditNoteEditorPage() {
   const roundOff     = roundOffOverride !== null
     ? Math.max(-1, Math.min(1, parseFloat(roundOffOverride) || 0))
     : autoRoundOff;
-  const roundedTotal = +(totals.total + roundOff).toFixed(2);
+  const roundedTotal = +(totals.total + roundOff).toFixed(moneyDp());
 
   function buildItems(): CreditNoteItemInsert[] {
     return lines.map((l, i) => {
@@ -364,8 +365,8 @@ export default function CreditNoteEditorPage() {
         subtotal:          totals.subtotal,
         discount_amount:   totals.discount,
         tax_amount:        totals.tax,
-        ...(roundOff !== 0 ? { round_off_amount: +roundOff.toFixed(2) } : {}),
-        total_amount:      +roundedTotal.toFixed(2),
+        ...(roundOff !== 0 ? { round_off_amount: +roundOff.toFixed(moneyDp()) } : {}),
+        total_amount:      +roundedTotal.toFixed(moneyDp()),
         notes:             notes || undefined,
         restocking_fee:    restockingFee || 0,
         status:            'draft' as const,
@@ -627,7 +628,7 @@ export default function CreditNoteEditorPage() {
           <label className="block text-sm font-medium text-ink-secondary mb-1">
             {t('returns.restocking_fee')}
           </label>
-          <input type="number" min="0" step="0.01" value={restockingFee || ''}
+          <input type="number" min="0" step={moneyStep()} value={restockingFee || ''}
             placeholder="0.00"
             onChange={e => setRestockingFee(Number(e.target.value) || 0)}
             disabled={!isDraft}
@@ -719,7 +720,7 @@ export default function CreditNoteEditorPage() {
                       )}
                     </td>
                     <td className="px-3 py-2">
-                      <input type="number" min="0" step="0.01" value={l.unit_price}
+                      <input type="number" min="0" step={moneyStep()} value={l.unit_price}
                         onChange={e => updateLine(i, 'unit_price', Number(e.target.value))}
                         disabled={!isDraft} className="w-28 border border-border-strong rounded px-2 py-1 text-sm text-end" dir="ltr" />
                     </td>
@@ -737,7 +738,7 @@ export default function CreditNoteEditorPage() {
                     )}
                     {restock && (
                       <td className="px-3 py-2">
-                        <input type="number" min="0" step="0.01" value={l.cost_at_sale ?? ''}
+                        <input type="number" min="0" step={moneyStep()} value={l.cost_at_sale ?? ''}
                           placeholder={t('returns.cost_at_sale_hint')}
                           onChange={e => updateLine(i, 'cost_at_sale', e.target.value ? Number(e.target.value) : null)}
                           disabled={!isDraft} className="w-28 border border-border-strong rounded px-2 py-1 text-sm text-end" dir="ltr" />
@@ -780,7 +781,7 @@ export default function CreditNoteEditorPage() {
           <span className="flex items-center gap-2 text-ink-secondary">
             {t('sales.round_off')}:
             <input
-              type="number" step="0.01" min="-1" max="1"
+              type="number" step={moneyStep()} min="-1" max="1"
               value={roundOffOverride !== null ? roundOffOverride : String(roundOff)}
               onChange={e => setRoundOffOverride(e.target.value)}
               title={t('invOcean.round_manual_title')}

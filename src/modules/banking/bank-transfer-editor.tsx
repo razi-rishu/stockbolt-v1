@@ -14,7 +14,8 @@ import { StatusBadge } from '@/ui/status-badge';
 import { ArrowRight, Ban, CircleCheck, Pencil } from 'lucide-react';
 import type { BankAccountRow, BankTransferRow } from '@/data/adapter';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 export default function BankTransferEditorPage() {
   const { t } = useTranslation();

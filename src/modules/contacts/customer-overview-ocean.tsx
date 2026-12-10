@@ -27,6 +27,7 @@ import { RefundDueBanner } from '@/components/refund-due-banner';
 import type { ContactRow, OpenInvoice, PaymentRow, PriceLevelRow } from '@/data/adapter';
 import '@/styles/stockbolt-ocean-teal.css';
 
+import { moneyEpsilon } from '@/lib/money';
 export type Tab = 'overview' | 'docs' | 'stmt';
 type Aging = { current: number; d31_60: number; d61_90: number; d90_plus: number };
 
@@ -220,7 +221,7 @@ export function CustomerOverviewOcean(p: CustomerOverviewOceanProps) {
         )}
 
         {/* ── Credit available (customer advance on 2400) ─────────────────── */}
-        {p.advanceCredit > 0.005 && (
+        {p.advanceCredit > moneyEpsilon() && (
           <section className="sb-credit-card" aria-label={t('customer360.credit_title')}>
             <span className="sb-credit-icon" aria-hidden="true"><Layers size={26} /></span>
             <div style={{ flex: '1 1 220px', minWidth: 0 }}>
@@ -275,7 +276,7 @@ export function CustomerOverviewOcean(p: CustomerOverviewOceanProps) {
               <div className="sb-stat-sub">{t('customer360.kpi_open_invoices', { count: p.openInvoices.length })}</div>
             </div>
           </div>
-          {p.advanceCredit > 0.005 ? (
+          {p.advanceCredit > moneyEpsilon() ? (
             <div className="sb-card sb-stat">
               <CreditCard size={26} className="sb-icon" aria-hidden="true" />
               <div style={{ minWidth: 0 }}>
@@ -307,9 +308,9 @@ export function CustomerOverviewOcean(p: CustomerOverviewOceanProps) {
             <div style={{ minWidth: 0 }}>
               <div className="sb-stat-label">{t('customer360.kpi_net')}</div>
               <Money ccy={ccy} value={fmt(Math.abs(net))}
-                tone={net > 0.005 ? 'sb-tone-warn' : net < -0.005 ? 'sb-tone-good' : undefined} />
+                tone={net > moneyEpsilon() ? 'sb-tone-warn' : net < -moneyEpsilon() ? 'sb-tone-good' : undefined} />
               <div className="sb-stat-sub">
-                {net > 0.005 ? t('customer360.net_owes_us') : net < -0.005 ? t('customer360.net_we_owe') : t('customer360.net_settled')}
+                {net > moneyEpsilon() ? t('customer360.net_owes_us') : net < -moneyEpsilon() ? t('customer360.net_we_owe') : t('customer360.net_settled')}
               </div>
             </div>
           </div>
@@ -319,9 +320,9 @@ export function CustomerOverviewOcean(p: CustomerOverviewOceanProps) {
         <section className="sb-card" aria-label={t('customer360.aging_title')}>
           <div className="sb-section-head">
             <span>{t('customer360.aging_title')}</span>
-            {p.outstandingTotal > 0.005 && <small>{t('customer360.aging_total')} <bdi dir="ltr">{ccyLabel(ccy)} {fmt(p.outstandingTotal)}</bdi></small>}
+            {p.outstandingTotal > moneyEpsilon() && <small>{t('customer360.aging_total')} <bdi dir="ltr">{ccyLabel(ccy)} {fmt(p.outstandingTotal)}</bdi></small>}
           </div>
-          {p.outstandingTotal <= 0.005 ? (
+          {p.outstandingTotal <= moneyEpsilon() ? (
             <div className="sb-note-empty" style={{ marginTop: 8 }}>{t('customer360.aging_none')}</div>
           ) : (
             <>

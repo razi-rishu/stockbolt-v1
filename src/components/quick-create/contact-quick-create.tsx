@@ -9,6 +9,7 @@ import type { ContactInsert } from '@/data/adapter';
 import { useCompanyCurrency } from '@/hooks/use-company-currency';
 import { getRegionLabel } from '@/lib/locale';
 
+import { moneyStep } from '@/lib/money';
 // Countries StockBolt localises for (GCC + India). Phase 16.
 const COUNTRIES: { code: string; label: string }[] = [
   { code: 'AE', label: 'United Arab Emirates' },
@@ -178,7 +179,7 @@ export function ContactQuickCreate({
             label="Credit limit"
             type="number"
             min="0"
-            step="0.01"
+            step={moneyStep()}
             value={creditLimit}
             onChange={e => setCreditLimit(e.target.value)}
           />

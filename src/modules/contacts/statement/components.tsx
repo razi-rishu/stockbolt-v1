@@ -31,6 +31,7 @@ import { ccy as ccyLabel } from '@/lib/currency-display';
 import { formatDate } from '@/lib/locale';
 import { DocLink } from '@/ui/doc-link';
 
+import { moneyFractionDigits } from '@/lib/money';
 // ── Design tokens (mirror of _signature/tokens.ts, narrowed to what
 //    statements actually need) ──────────────────────────────────────────────
 export const stmt = {
@@ -59,7 +60,7 @@ export const stmt = {
 } as const;
 
 function fmt(n: number) {
-  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toLocaleString('en-US', moneyFractionDigits());
 }
 
 // ── Page shell with 4mm accent strip + content area ─────────────────────────

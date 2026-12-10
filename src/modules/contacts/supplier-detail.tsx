@@ -29,8 +29,9 @@ import type {
   DebitNoteRow, PurchaseOrderRow,
 } from '@/data/adapter';
 
+import { moneyFractionDigits } from '@/lib/money';
 function fmt(n: number) {
-  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toLocaleString('en-US', moneyFractionDigits());
 }
 function todayIso() { return new Date().toISOString().slice(0, 10); }
 function monthsAgoIso(n: number) {

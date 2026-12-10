@@ -18,9 +18,10 @@ import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { Ban, CalendarClock, CircleCheck, CircleX, Hourglass, Plus, Landmark } from 'lucide-react';
 import type { BankAccountRow, ContactRow, PDCChequeRow } from '@/data/adapter';
 
+import { moneyFractionDigits } from '@/lib/money';
 // Ocean Teal layout (2026-11): look only — same create, deposit, clear,
 // bounce and cancel actions.
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 export default function PDCReceivedPage() {
   const { t } = useTranslation();

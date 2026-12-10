@@ -15,12 +15,13 @@ import { statusRank } from '@/hooks/use-list-sort';
 import { OceanPage, OceanTable } from '@/components/ocean-list';
 import type { BankTransferRow, BankAccountRow } from '@/data/adapter';
 
+import { moneyFractionDigits } from '@/lib/money';
 /**
  * Bank transfers list. Ocean Teal layout (2026-11): look only — same period
  * filter, voided toggle, list and drill-through to the editor.
  */
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 export default function BankTransfersPage() {
   const { t } = useTranslation();

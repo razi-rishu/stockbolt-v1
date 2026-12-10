@@ -7,6 +7,7 @@ import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import type { ProductInsert, CategoryRow, BrandRow } from '@/data/adapter';
 
+import { moneyStep } from '@/lib/money';
 /**
  * ProductQuickCreate — modal popup for creating a product from inside the
  * picker dropdown. After save, calls onCreated(id) so the picker can
@@ -273,7 +274,7 @@ export function ProductQuickCreate({
             label="Selling price"
             type="number"
             min="0"
-            step="0.01"
+            step={moneyStep()}
             value={sellingPrice}
             onChange={e => setSellingPrice(e.target.value)}
           />

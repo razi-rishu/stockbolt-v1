@@ -17,6 +17,7 @@ import '@/modules/print/_signature/print.css';
 import type { SalesReturnRow, SalesReturnItemRow, InvoiceRow, InvoiceItemRow, SalesReturnItemInsert, Company, ProductRow, ContactRow, ReturnableLine, WarehouseRow } from '@/data/adapter';
 import { computeReturnLine, sumReturnLines } from '@/lib/return-line-math';
 
+import { moneyDp, moneyStep, roundMoneyPlain } from '@/lib/money';
 const today = () => new Date().toISOString().slice(0, 10);
 
 interface ReturnLine {
@@ -197,9 +198,9 @@ export default function SalesReturnEditorPage() {
                  || Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
     .map(it => Number(it.tax_rate ?? 0))[0] ?? 0;
   const feeNet = feeTaxRate > 0
-    ? Math.round((restockingFee / (1 + feeTaxRate / 100)) * 100) / 100
+    ? roundMoneyPlain((restockingFee / (1 + feeTaxRate / 100)))
     : restockingFee;
-  const feeVat = Math.round((restockingFee - feeNet) * 100) / 100;
+  const feeVat = roundMoneyPlain((restockingFee - feeNet));
 
   // R2b — import each invoice LINE (not each product), defaulting to what is
   // still returnable rather than the full original quantity, and skipping
@@ -571,7 +572,7 @@ export default function SalesReturnEditorPage() {
         <div>
           <label className="block text-sm font-medium text-ink-secondary mb-1">{t('returns.restocking_fee')}</label>
           <input
-            type="number" min="0" step="0.01" placeholder="0.00"
+            type="number" min="0" step={moneyStep()} placeholder="0.00"
             value={restockingFee || ''}
             onChange={e => setRestockingFee(e.target.value ? Number(e.target.value) : 0)}
             disabled={!isDraft}
@@ -579,8 +580,8 @@ export default function SalesReturnEditorPage() {
           {restockingFee > 0 ? (
             <p className="mt-1 text-xs text-ink-tertiary">
               {feeTaxRate > 0
-                ? t('returns.fee_split', { net: feeNet.toFixed(2), vat: feeVat.toFixed(2), rate: feeTaxRate })
-                : t('returns.fee_no_tax', { net: feeNet.toFixed(2) })}
+                ? t('returns.fee_split', { net: feeNet.toFixed(moneyDp()), vat: feeVat.toFixed(moneyDp()), rate: feeTaxRate })
+                : t('returns.fee_no_tax', { net: feeNet.toFixed(moneyDp()) })}
             </p>
           ) : (
             <p className="mt-1 text-xs text-ink-tertiary">{t('returns.restocking_fee_hint')}</p>
@@ -671,17 +672,17 @@ export default function SalesReturnEditorPage() {
                 </td>
                 {(() => { const v = lineValue(l); return (<>
                   <td className="px-3 py-2 text-right text-sm text-ink-secondary tabular-nums">
-                    {v.src ? Number(v.src.unit_price).toFixed(2) : '—'}
+                    {v.src ? Number(v.src.unit_price).toFixed(moneyDp()) : '—'}
                   </td>
                   <td className="px-3 py-2 text-right text-sm text-ink-secondary tabular-nums">
                     {v.src?.tax_rate ? `${Number(v.src.tax_rate)}%` : '—'}
                   </td>
                   <td className="px-3 py-2 text-right text-sm font-medium text-ink-primary tabular-nums">
-                    {v.line_total.toFixed(2)}
+                    {v.line_total.toFixed(moneyDp())}
                   </td>
                 </>); })()}
                 <td className="px-3 py-2">
-                  <input type="number" min="0" step="0.01" value={l.unit_cost ?? ''}
+                  <input type="number" min="0" step={moneyStep()} value={l.unit_cost ?? ''}
                     placeholder={t('returns.from_invoice')}
                     onChange={e => updateLine(i, 'unit_cost', e.target.value ? Number(e.target.value) : null)}
                     disabled={!isDraft} className="w-28 border border-border-strong rounded px-2 py-1 text-sm text-right" />
@@ -708,10 +709,10 @@ export default function SalesReturnEditorPage() {
                   {t('returns.tax_pct')}
                 </td>
                 <td className="px-3 py-2 text-right text-xs text-ink-secondary tabular-nums">
-                  {docTotal.tax_amount.toFixed(2)}
+                  {docTotal.tax_amount.toFixed(moneyDp())}
                 </td>
                 <td className="px-3 py-2 text-right text-sm font-semibold text-ink-primary tabular-nums">
-                  {docTotal.line_total.toFixed(2)}
+                  {docTotal.line_total.toFixed(moneyDp())}
                 </td>
                 <td className="px-3 py-2" />
               </tr>

@@ -16,7 +16,8 @@ import type { Column } from '@/ui/table';
 import { OceanPage, OceanTable } from '@/components/ocean-list';
 import type { ContactRow, EInvoiceInboundDocument, EInvoiceInboundStatus } from '@/data/adapter';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 const TABS: EInvoiceInboundStatus[] = ['received', 'recorded', 'ignored'];
 
 function useInboxSuppliers() {

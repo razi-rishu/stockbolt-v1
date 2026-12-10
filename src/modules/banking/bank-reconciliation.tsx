@@ -13,7 +13,8 @@ import { OceanPage } from '@/components/ocean-list';
 import { History, Lock, Plus, Scale, Trash2 } from 'lucide-react';
 import type { BankAccountRow, BankReconciliationRow, ReconGlLine } from '@/data/adapter';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyDp, moneyEpsilon, moneyFractionDigits, moneyStep } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 const today = () => new Date().toISOString().slice(0, 10);
 
 /**
@@ -100,7 +101,7 @@ export default function BankReconciliationPage() {
       }
     }
     const bookBal = debit - credit;
-    return { debit, credit, bookBal, diff: +(stmtBalNum - bookBal).toFixed(2), count };
+    return { debit, credit, bookBal, diff: +(stmtBalNum - bookBal).toFixed(moneyDp()), count };
   }, [glLines, checked, stmtBalNum]);
 
   const saveMutation = useMutation({
@@ -167,7 +168,7 @@ export default function BankReconciliationPage() {
   const isLocked = editingReconId
     ? pastRecons.find(r => r.id === editingReconId)?.status === 'locked'
     : false;
-  const balanced = Math.abs(checkedSummary.diff) < 0.005;
+  const balanced = Math.abs(checkedSummary.diff) < moneyEpsilon();
 
   return (
     <OceanPage
@@ -193,7 +194,7 @@ export default function BankReconciliationPage() {
             </div>
             <Input label={t('brOcean.stmt_date')} type="date" value={statementDate}
               onChange={e => setStatementDate(e.target.value)} disabled={isLocked} />
-            <Input label={t('brOcean.stmt_balance')} type="number" step="0.01" dir="ltr"
+            <Input label={t('brOcean.stmt_balance')} type="number" step={moneyStep()} dir="ltr"
               value={statementBal} onChange={e => setStatementBal(e.target.value)} disabled={isLocked} />
             <Input label={t('brOcean.notes_opt')} value={notes}
               onChange={e => setNotes(e.target.value)} disabled={isLocked} />
@@ -235,7 +236,7 @@ export default function BankReconciliationPage() {
                   </Button>
                   <Button size="sm" variant="primary" disabled={saveMutation.isPending}
                     onClick={() => {
-                      if (Math.abs(checkedSummary.diff) > 0.005) {
+                      if (Math.abs(checkedSummary.diff) > moneyEpsilon()) {
                         if (!window.confirm(t('brOcean.confirm_lock', { amount: fmt(checkedSummary.diff) }))) return;
                       }
                       setError(null); saveMutation.mutate(true);
@@ -344,7 +345,7 @@ export default function BankReconciliationPage() {
                       <td className="px-4 py-2 text-end"><bdi dir="ltr">{fmt(Number(r.statement_closing_balance))}</bdi></td>
                       <td className="px-4 py-2 text-end"><bdi dir="ltr">{fmt(Number(r.reconciled_book_balance))}</bdi></td>
                       <td className="px-4 py-2 text-end">
-                        <bdi dir="ltr" style={{ fontWeight: 600, color: Math.abs(Number(r.outstanding_amount)) > 0.005 ? 'var(--sb-warning)' : 'var(--sb-success)' }}>
+                        <bdi dir="ltr" style={{ fontWeight: 600, color: Math.abs(Number(r.outstanding_amount)) > moneyEpsilon() ? 'var(--sb-warning)' : 'var(--sb-success)' }}>
                           {fmt(Number(r.outstanding_amount))}
                         </bdi>
                       </td>
