@@ -11,10 +11,11 @@ import { getAdapter } from '@/data/index';
 import { EMPLOYEE_FILE_MAX_BYTES } from '@/data/adapter';
 import { initials, packageOf, type Draft } from './draft';
 
+import { moneyFractionDigits } from '@/lib/money';
 export type ConnState = 'on' | 'off' | 'warn';
 export interface Connection { key: string; label: string; value: string; state: ConnState }
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 export function usePhotoUrl(path: string | null) {
   const [url, setUrl] = useState<string | null>(null);

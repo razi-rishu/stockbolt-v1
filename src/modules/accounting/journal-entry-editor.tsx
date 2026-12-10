@@ -21,6 +21,7 @@ import '@/styles/stockbolt-ocean-teal.css';
 import { buildCoaTreeOptions, coaOptionLabel } from '@/core/seeds/coa-tree';
 import type { JELine, JournalEntryRow, GeneralLedgerRow, CoaRow, ContactRow } from '@/data/adapter';
 
+import { moneyFractionDigits, moneyStep } from '@/lib/money';
 /**
  * S5 — control accounts are per-party by nature. A line hitting one of these
  * without a party still balances and still passes every invariant, but it
@@ -45,7 +46,7 @@ function newLine(): LineRow {
 }
 
 function fmt(n: number) {
-  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toLocaleString('en-US', moneyFractionDigits());
 }
 
 type RepeatFreq = 'days' | 'weekly' | 'monthly' | 'yearly';
@@ -503,7 +504,7 @@ export default function JournalEntryEditorPage() {
                       <Input
                         type="number"
                         min="0"
-                        step="0.01"
+                        step={moneyStep()}
                         value={line.debit || ''}
                         onChange={(e) => updateLine(line._key, 'debit', e.target.value)}
                         className="text-end"
@@ -513,7 +514,7 @@ export default function JournalEntryEditorPage() {
                       <Input
                         type="number"
                         min="0"
-                        step="0.01"
+                        step={moneyStep()}
                         value={line.credit || ''}
                         onChange={(e) => updateLine(line._key, 'credit', e.target.value)}
                         className="text-end"

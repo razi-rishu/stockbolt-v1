@@ -66,6 +66,7 @@ import { ContactQuickCreate } from '@/components/quick-create/contact-quick-crea
 import { useInnerNav } from '@/hooks/use-inner-nav';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 
+import { moneyDp, moneyStep } from '@/lib/money';
 // ── Step metadata ───────────────────────────────────────────────────────
 const STEPS = [
   { id: 1, key: 'step_basic',      Icon: Package },
@@ -608,7 +609,7 @@ function Step2({
       {margin !== null && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '10px' }}>
           {[
-            { label: t('pwOcean.selling_price'), value: `${ccyLabel(companyCurrency)} ${selling.toFixed(2)}`, color: 'var(--sb-primary-dark)' },
+            { label: t('pwOcean.selling_price'), value: `${ccyLabel(companyCurrency)} ${selling.toFixed(moneyDp())}`, color: 'var(--sb-primary-dark)' },
             { label: t('pwOcean.gross_margin'),  value: `${margin}%`, color: (margin as number) > 20 ? 'var(--sb-success)' : 'var(--t-warn)' },
             { label: t('pwOcean.markup'),        value: `${markup}%`, color: 'var(--t-info)' },
           ].map((s) => (
@@ -624,7 +625,7 @@ function Step2({
         <Grid cols={2}>
           <Field label={t('pwOcean.selling_price')} required>
             <PrefixInput
-              prefix={companyCurrency} type="number" min="0" step="0.01"
+              prefix={companyCurrency} type="number" min="0" step={moneyStep()}
               value={form.selling_price}
               onChange={(e) => set('selling_price', e.target.value)}
               placeholder="0.00"
@@ -842,7 +843,7 @@ function Step5({
               <Input type="number" min="0" step="0.001" value={form.opening_stock}      onChange={(e) => set('opening_stock', e.target.value)} placeholder="0" />
             </Field>
             <Field label={t('pwOcean.unit_cost', { cur: companyCurrency })}>
-              <PrefixInput prefix={companyCurrency} type="number" min="0" step="0.01" value={form.opening_stock_rate} onChange={(e) => set('opening_stock_rate', e.target.value)} placeholder="0.00" />
+              <PrefixInput prefix={companyCurrency} type="number" min="0" step={moneyStep()} value={form.opening_stock_rate} onChange={(e) => set('opening_stock_rate', e.target.value)} placeholder="0.00" />
             </Field>
             <Field label={t('billOcean.warehouse')}>
               <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
@@ -1111,13 +1112,13 @@ function ReviewModal({
     [t('products.name'),         form.name],
     [t('products.sku'),          form.sku],
     [t('products.brand'),        brandName],
-    [t('pwOcean.selling_price'), `${ccyLabel(currency)} ${(parseFloat(form.selling_price) || 0).toFixed(2)}`],
+    [t('pwOcean.selling_price'), `${ccyLabel(currency)} ${(parseFloat(form.selling_price) || 0).toFixed(moneyDp())}`],
     [t('common.tax'),            t(`products.tax_${form.tax_category}`)],
     [t('products.barcode'),      form.barcode || '—'],
     [t('pwOcean.hsn'),           form.hsn_code || '—'],
     [t('pwOcean.country'),       form.country_of_origin || '—'],
     [t('pwOcean.supplier'),      supplierName],
-    [t('pwOcean.opening_stock'), openingQty > 0 ? `${openingQty} × ${ccyLabel(currency)} ${openingRate.toFixed(2)} = ${ccyLabel(currency)} ${openingValue.toFixed(2)}` : '—'],
+    [t('pwOcean.opening_stock'), openingQty > 0 ? `${openingQty} × ${ccyLabel(currency)} ${openingRate.toFixed(moneyDp())} = ${ccyLabel(currency)} ${openingValue.toFixed(moneyDp())}` : '—'],
     [t('billOcean.warehouse'),   warehouseName],
     [t('common.active'),         form.is_active ? t('returns.yes') : t('returns.no')],
   ];
@@ -1143,7 +1144,7 @@ function ReviewModal({
           ))}
           {openingQty > 0 && form.type === 'goods' && (
             <p className="sb-alert sb-alert-warn" style={{ fontWeight: 400, marginTop: 12 }}>
-              {t('pwOcean.review_je', { amount: `${ccyLabel(currency)} ${openingValue.toFixed(2)}` })}
+              {t('pwOcean.review_je', { amount: `${ccyLabel(currency)} ${openingValue.toFixed(moneyDp())}` })}
             </p>
           )}
         </div>

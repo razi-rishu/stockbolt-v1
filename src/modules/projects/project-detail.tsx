@@ -19,7 +19,8 @@ import type { ProjectDocKind, ProjectDocumentRow, ProjectProfitabilityRow } from
 import { ProjectFormModal } from './project-form-modal';
 import { projectTimeline, budgetUsedPct } from './project-figures';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 // Spelled out so the translation-key test can find every key.
 const KIND_LABEL: Record<ProjectDocKind, string> = {

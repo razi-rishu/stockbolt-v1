@@ -1,3 +1,4 @@
+import { roundMoney } from '@/lib/money';
 /**
  * AC-6A — amortization schedule math (pure; no DB, no React).
  *
@@ -27,7 +28,7 @@ export function isAmortizationKind(v: unknown): v is AmortizationKind {
   return typeof v === 'string' && (AMORTIZATION_KINDS as readonly string[]).includes(v);
 }
 
-function round2(n: number): number { return Math.round((n + Number.EPSILON) * 100) / 100; }
+function round2(n: number): number { return roundMoney(n); }
 
 /**
  * Split `total` into `periods` installments. Each is rounded to 2dp; the last

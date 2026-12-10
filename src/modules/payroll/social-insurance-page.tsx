@@ -23,6 +23,7 @@ import type { BankAccountRow, SocialOwed, SocialPayment } from '@/data/adapter';
 import { fmtMoney } from './loan-helpers';
 import './employee-360/employee-360.css';
 
+import { moneyDp, moneyEpsilon, moneyStep } from '@/lib/money';
 function useRefresh() {
   const qc = useQueryClient();
   const books = useInvalidateBooks();
@@ -79,7 +80,7 @@ export default function SocialInsurancePage() {
                       <td className="is-num"><bdi dir="ltr">{fmtMoney(o.paid)}</bdi></td>
                       <td className="is-num"><strong><bdi dir="ltr">{fmtMoney(o.owed)}</bdi></strong></td>
                       <td style={{ textAlign: 'end' }}>
-                        {canWrite && o.owed > 0.005 && (
+                        {canWrite && o.owed > moneyEpsilon() && (
                           <button type="button" className="sb-e360-link" onClick={() => setPaying(o)} data-testid={`social-pay-${o.scheme_code}`}>{t('socialIns.pay')}</button>
                         )}
                       </td>
@@ -131,7 +132,7 @@ export default function SocialInsurancePage() {
 function PayModal({ owed, banks, onClose }: { owed: SocialOwed; banks: BankAccountRow[]; onClose: () => void }) {
   const { t } = useTranslation();
   const refresh = useRefresh();
-  const [f, setF] = useState({ amount: owed.owed.toFixed(2), date: new Date().toISOString().slice(0, 10), bank_account_id: '', reference: '' });
+  const [f, setF] = useState({ amount: owed.owed.toFixed(moneyDp()), date: new Date().toISOString().slice(0, 10), bank_account_id: '', reference: '' });
   const [err, setErr] = useState<string | null>(null);
   const bank = f.bank_account_id || banks[0]?.id || '';
   const amount = Number(f.amount) || 0;
@@ -140,20 +141,20 @@ function PayModal({ owed, banks, onClose }: { owed: SocialOwed; banks: BankAccou
     onSuccess: async () => { await refresh(); onClose(); },
     onError: (e: Error) => setErr(e.message),
   });
-  const ok = amount > 0 && amount <= owed.owed + 0.005 && !!bank && !!f.date;
+  const ok = amount > 0 && amount <= owed.owed + moneyEpsilon() && !!bank && !!f.date;
   return (
     <Modal open onClose={onClose} title={t('socialIns.pay_title', { name: owed.scheme_name })}>
       <div className="sb-ocean sb-modal-form flex flex-col gap-3" data-testid="social-pay-modal">
         {err && <p className="sb-alert sb-alert-danger" role="alert">{err}</p>}
         <p className="sb-e360-muted" style={{ margin: 0 }}>{t('socialIns.owed_now')} <strong><bdi dir="ltr">{fmtMoney(owed.owed)}</bdi></strong></p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Input label={t('payH3.amount')} type="number" min="0" step="0.01" dir="ltr" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} data-testid="social-pay-amount" />
+          <Input label={t('payH3.amount')} type="number" min="0" step={moneyStep()} dir="ltr" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} data-testid="social-pay-amount" />
           <Input label={t('socialIns.date')} type="date" dir="ltr" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
           <Select label={t('payH3.paid_from')} value={bank} onChange={(e) => setF({ ...f, bank_account_id: e.target.value })}
             options={banks.map((b) => ({ value: b.id, label: b.name }))} />
           <Input label={t('socialIns.reference')} value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} />
         </div>
-        {amount > owed.owed + 0.005 && <p className="sb-alert sb-alert-danger" role="alert">{t('socialIns.too_much')}</p>}
+        {amount > owed.owed + moneyEpsilon() && <p className="sb-alert sb-alert-danger" role="alert">{t('socialIns.too_much')}</p>}
         <p className="sb-info-note" style={{ fontSize: 13 }}>{t('socialIns.pay_posts')} <bdi dir="ltr"><strong>Dr 2370 / Cr {t('payOcean.bank')}</strong></bdi></p>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose} disabled={pay.isPending}>{t('common.cancel')}</Button>

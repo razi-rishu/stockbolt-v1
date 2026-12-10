@@ -15,7 +15,8 @@ import { Input } from '@/ui/input';
 import { Select } from '@/ui/select';
 import type { EmployeeSalaryRow, SalaryComponent } from '@/data/adapter';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits, moneyStep } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 const today = () => new Date().toISOString().slice(0, 10);
 const firstOfNextMonth = () => { const d = new Date(); return new Date(Date.UTC(d.getFullYear(), d.getMonth() + 1, 1)).toISOString().slice(0, 10); };
 const pkg = (r: Pick<EmployeeSalaryRow, 'basic_salary' | 'housing_allowance' | 'transport_allowance' | 'other_allowance'>) =>
@@ -129,7 +130,7 @@ function SalaryModal({ employeeId, current, components, onClose }: {
   });
   const total = n(v.basic) + n(v.housing) + n(v.transport) + n(v.other);
   const field = (k: keyof typeof v, label: string) => (
-    <Input label={label} type="number" min="0" step="0.01" dir="ltr" value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} data-testid={`e360-sal-${k}`} />
+    <Input label={label} type="number" min="0" step={moneyStep()} dir="ltr" value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} data-testid={`e360-sal-${k}`} />
   );
   return (
     <Modal open onClose={onClose} title={t('payH3.change_salary')}>
@@ -151,7 +152,7 @@ function SalaryModal({ employeeId, current, components, onClose }: {
                     options={[{ value: '', label: t('payH3.pick_component') }, ...components.map((c) => ({ value: c.id, label: `${c.name} (${t(`payH3.k_${c.kind}`)})` }))]} />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <Input aria-label={t('payH3.calc')} type="number" min="0" step="0.01" dir="ltr" value={l.amount}
+                  <Input aria-label={t('payH3.calc')} type="number" min="0" step={moneyStep()} dir="ltr" value={l.amount}
                     placeholder={sc?.calc === 'percent_basic' ? '%' : '0.00'} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} />
                 </div>
                 <button type="button" className="sb-icon-btn" aria-label={t('payOcean.remove_line')} onClick={() => setLines(lines.filter((_, j) => j !== i))}><X size={15} aria-hidden="true" /></button>

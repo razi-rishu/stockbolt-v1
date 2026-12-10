@@ -10,11 +10,12 @@ import type { EmployeeRow, PayrollRunRow, PayrollRunItemRow } from '@/data/adapt
 import { downloadXLSX } from '@/lib/io-export';
 import { itemNet } from './wps-sif';
 
+import { roundMoneyPlain } from '@/lib/money';
 export const SALARY_SHEET_COLUMNS = ['No.', 'Employee code', 'Employee name', 'Employee name (Arabic)', 'National ID / Iqama',
   'Passport', 'Bank', 'IBAN', 'Basic salary', 'Housing allowance', 'Transport allowance', 'Other allowances',
   'Overtime', 'Bonus', 'Deductions', 'Loan recovery', 'Social insurance (employee)', 'Net salary'];
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
+const r2 = (n: number) => roundMoneyPlain(n);
 
 export function salarySheetRows(items: PayrollRunItemRow[], employees: EmployeeRow[]): Record<string, unknown>[] {
   const empMap = Object.fromEntries(employees.map(e => [e.id, e]));

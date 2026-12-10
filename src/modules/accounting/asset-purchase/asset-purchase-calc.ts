@@ -17,6 +17,7 @@ import type {
   ExpenseItemInsert, VendorBillItemInsert,
 } from '@/data/adapter';
 
+import { roundMoneyPlain } from '@/lib/money';
 export interface AssetLine {
   key: string;
   /** Asset name — also the line description on the bill / expense. */
@@ -50,7 +51,7 @@ export function newAssetLine(defaults: Partial<AssetLine> = {}): AssetLine {
 }
 
 const num = (s: string) => parseFloat(s) || 0;
-const r2 = (n: number) => Math.round(n * 100) / 100;
+const r2 = (n: number) => roundMoneyPlain(n);
 
 export function lineAmounts(l: AssetLine, inclusive: boolean) {
   return calcPurchaseLine({

@@ -12,7 +12,8 @@ import type { LeaveBalance, LeaveRequestRow, LeaveSalaryRow, LeaveType } from '@
 import { fmtDays, statusPill } from '../../leave/leave-helpers';
 import type { Draft } from './draft';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 export interface TypeBalance { type: LeaveType; bal: LeaveBalance | null }
 

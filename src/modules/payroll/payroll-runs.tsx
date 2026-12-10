@@ -27,7 +27,8 @@ import { VoidedToggle } from '@/ui/voided-toggle';
 import { useHideVoided, showsInList } from '@/hooks/use-hide-voided';
 import type { PayrollRunRow, PayrollRunItemInsert, EmployeeRow } from '@/data/adapter';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 export default function PayrollRunsPage() {
   const { t, i18n } = useTranslation();

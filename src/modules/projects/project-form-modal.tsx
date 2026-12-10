@@ -16,6 +16,7 @@ import { useFormInvalidBanner } from '@/hooks/use-form-invalid-banner';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import type { ContactRow, ProjectRow, ProjectStatus } from '@/data/adapter';
 
+import { moneyStep } from '@/lib/money';
 export const PROJECT_STATUSES: ProjectStatus[] = ['planned', 'active', 'completed', 'cancelled'];
 // Spelled out (not built from a prefix) so every key is a literal the
 // translation-key test can find.
@@ -153,13 +154,13 @@ export function ProjectFormModal({ open, onClose, editing, customers }: ProjectF
         <div className="grid grid-cols-2 gap-4">
           <Input
             label={t('projects.est_revenue')}
-            type="number" step="0.01" dir="ltr"
+            type="number" step={moneyStep()} dir="ltr"
             error={errors.estimated_revenue?.message}
             {...register('estimated_revenue')}
           />
           <Input
             label={t('projects.est_cost')}
-            type="number" step="0.01" dir="ltr"
+            type="number" step={moneyStep()} dir="ltr"
             error={errors.estimated_cost?.message}
             {...register('estimated_cost')}
           />

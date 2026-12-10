@@ -31,9 +31,10 @@ import { Select } from '@/ui/select';
 import { StatusBadge } from '@/ui/status-badge';
 import '@/styles/stockbolt-ocean-teal.css';
 
+import { moneyFractionDigits, roundMoneyPlain } from '@/lib/money';
 interface Line { _key: string; kind: 'input' | 'waste'; product_id: string | null; quantity: string; count?: PackCount | null }
 const newLine = (kind: 'input' | 'waste'): Line => ({ _key: crypto.randomUUID(), kind, product_id: null, quantity: '' });
-const money = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 const REFRESH = ['stock_repacks', 'stock_repack', 'stock_repack_items', 'stock_repack_moves', 'stock_balance', 'document_activity'];
 
 export default function RepackEditorPage() {
@@ -178,7 +179,7 @@ export default function RepackEditorPage() {
   const movedValue = (type: string, pid?: string) => actual.filter((m) => m.type === type && (!pid || m.product_id === pid)).reduce((s, m) => s + Number(m.total_cost), 0);
   const madeValue = posted ? movedValue('repack_in') : check.value;
   const wasteValue = posted ? movedValue('adjustment_out') : check.waste;
-  const unitCost = Number(made.quantity) > 0 ? Math.round((madeValue / Number(made.quantity)) * 100) / 100 : 0;
+  const unitCost = Number(made.quantity) > 0 ? roundMoneyPlain(madeValue / Number(made.quantity)) : 0;
 
   const lineRow = (l: Line) => {
     const s = l.product_id ? stockOf(l.product_id) : undefined;

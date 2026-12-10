@@ -14,6 +14,7 @@ import type {
   VehicleEngineRow,
 } from '@/data/adapter';
 
+import { moneyDp } from '@/lib/money';
 // Quality tier pills — Ocean tones, same tiers as the Products list.
 const QUALITY_TONE: Record<string, string> = {
   genuine: '', oem: 'sb-pill-good', premium: 'sb-pill-warn', economy: 'sb-pill-muted',
@@ -165,7 +166,7 @@ export default function PartsCatalogPage() {
                 <span className="sb-fx-name" style={{ fontSize: 12 }}>{t('prodOcean.oe')} <bdi dir="ltr" style={{ fontFamily: 'ui-monospace, monospace' }}>{p.oe_number}</bdi></span>
               )}
               <bdi dir="ltr" className="sb-dash-num" style={{ marginTop: 'auto', paddingTop: 4, fontSize: 16, textAlign: 'start' }}>
-                {Number(p.selling_price).toFixed(2)}
+                {Number(p.selling_price).toFixed(moneyDp())}
               </bdi>
             </button>
           ))}

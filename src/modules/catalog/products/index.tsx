@@ -13,6 +13,7 @@ import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { Plus, Search } from 'lucide-react';
 import type { ProductRow } from '@/data/adapter';
 
+import { moneyDp } from '@/lib/money';
 // Quality tier pills — Ocean tones, same tiers as before.
 const QUALITY_TONE: Record<string, string> = {
   genuine: '', oem: 'sb-pill-good', premium: 'sb-pill-warn', economy: 'sb-pill-muted',
@@ -77,7 +78,7 @@ export default function ProductsListPage() {
     },
     {
       key: 'price', sortValue: (r) => Number(r.selling_price), header: t('products.selling_price'), align: 'end',
-      render: (r) => <bdi dir="ltr" className="sb-dash-num">{Number(r.selling_price).toFixed(2)}</bdi>,
+      render: (r) => <bdi dir="ltr" className="sb-dash-num">{Number(r.selling_price).toFixed(moneyDp())}</bdi>,
     },
     {
       key: 'stock', sortValue: (r) => ((r as { type?: string }).type === 'service' ? null : stockMap[r.id]?.qty ?? 0), header: t('invOcean.stock'), align: 'end',

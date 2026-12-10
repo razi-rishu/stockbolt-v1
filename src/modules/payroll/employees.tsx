@@ -38,7 +38,8 @@ import { DirectoryFilter, emptyFilter, docState, filterEmployees, IMPORT_COLUMNS
 import { EmployeeImportModal } from './employee-import-modal';
 import './employee-360/employee-360.css';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 const GCC = ['AE', 'SA', 'KW', 'BH', 'OM', 'QA'];
 
 export default function EmployeesPage() {

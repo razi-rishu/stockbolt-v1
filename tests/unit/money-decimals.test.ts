@@ -80,15 +80,17 @@ describe('money decimals helper', () => {
 });
 
 // ── guard ──────────────────────────────────────────────────────────────────
-const GUARDED = [
-  'src/core/sales', 'src/core/purchasing', 'src/core/pos',
-  'src/modules/sales', 'src/modules/purchasing', 'src/modules/banking',
-  'src/modules/pos', 'src/modules/contacts',
-  // C2 — document prints
-  'src/modules/print',
-  // C3 — reports, their Excel exports, dashboard
-  'src/modules/reports', 'src/modules/dashboard',
-];
+// C4 (2026-12-10): the whole of src/ is guarded. These files stay at fixed
+// 2 decimals on purpose: data contracts in one fixed currency (UAE/India
+// e-invoice XML, Saudi ZATCA QR, UAE WPS and Qatar SIF salary files and their
+// totals), the money helper itself, and a percentage helper.
+const GUARDED = ['src'];
+const ALLOWED_FILES = new Set([
+  'src/lib/money.ts', 'src/lib/comparative.ts',
+  'src/lib/einvoice/canonical.ts', 'src/lib/einvoice/pint-ae.ts', 'src/lib/zatca-qr.ts',
+  'src/modules/payroll/wps-sif.ts', 'src/modules/payroll/qatar-sif.ts', 'src/modules/payroll/qatar-sif-modal.tsx',
+  'src/modules/leave/leave-helpers.ts', // leave days, not money
+]);
 const BANNED = [
   /\.toFixed\(2\)/,
   /minimumFractionDigits:\s*2\b/,
@@ -98,7 +100,8 @@ const BANNED = [
   /(?<![\d.])0\.005\b/,
 ];
 // Percent / rate inputs keep 0.01 steps; stock quantities keep their own tolerance.
-const ALLOWED_LINE = /max="100"|projectedStock|tax_rate:/;
+// Percent/rate inputs and values, stock tolerance, day counts, the UAE WPS total.
+const ALLOWED_LINE = /max="100"|projectedStock|tax_rate:|price_levels\.markup|settingsPages\.tax\.rate|const days =|fmtDays|AED \{wpsResult/;
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
@@ -110,7 +113,8 @@ function walk(dir: string): string[] {
 describe('no fixed 2-decimal money in converted areas', () => {
   it.each(GUARDED)('%s', (dir) => {
     const hits: string[] = [];
-    for (const f of walk(dir)) {
+    for (const f of walk(dir).map((x) => x.split('\\').join('/'))) {
+      if (ALLOWED_FILES.has(f)) continue;
       readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
         if (ALLOWED_LINE.test(line)) return;
         if (BANNED.some((rx) => rx.test(line))) hits.push(`${f}:${i + 1}  ${line.trim().slice(0, 120)}`);

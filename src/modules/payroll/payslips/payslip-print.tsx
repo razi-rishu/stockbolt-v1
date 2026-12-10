@@ -17,7 +17,8 @@ import type { BranchRow, Company, EmployeeRow, PayrollLineComponent, PayrollRunI
 import { buildSlip, type SlipLine } from './payslip-lines';
 import './payslip.css';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 const mask = (v: string | null) => (v && v.length > 4 ? `•••• ${v.slice(-4)}` : v ?? '');
 
 export default function PayslipPrintPage() {

@@ -1,3 +1,4 @@
+import { roundMoney } from '@/lib/money';
 /**
  * AC-7A — India TDS (tax deducted at source): pure logic + types.
  *
@@ -39,7 +40,7 @@ export interface ResolvedRate { rate: number; reason: TdsRateReason }
 /** §206AA penal rate when the deductee has furnished no PAN. */
 export const NO_PAN_RATE = 20;
 
-function round2(n: number): number { return Math.round((n + Number.EPSILON) * 100) / 100; }
+function round2(n: number): number { return roundMoney(n); }
 
 /**
  * The rate that actually applies, in precedence order:

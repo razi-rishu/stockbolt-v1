@@ -7,10 +7,11 @@
  */
 import type { PayrollLineComponent, PayrollRunItemRow } from '@/data/adapter';
 
+import { roundMoneyPlain } from '@/lib/money';
 export interface SlipLine { key: string; label_key?: string; name?: string; name_ar?: string | null; amount: number }
 export interface Slip { earnings: SlipLine[]; deductions: SlipLine[]; gross: number; total_deductions: number; net: number }
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
+const r2 = (n: number) => roundMoneyPlain(n);
 
 export function buildSlip(item: PayrollRunItemRow, comps: PayrollLineComponent[], nameAr: (componentId: string | null) => string | null): Slip {
   const n = (v: unknown) => Number(v) || 0;

@@ -23,7 +23,8 @@ import { usePackGate } from '@/components/packs/use-pack-gate';
 import { NO_PACK, packInput, type PackLineInput } from '@/lib/packs';
 import type { ProductRow, WarehouseRow, AdjustmentItemInsert } from '@/data/adapter';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 const REASONS = ['damage', 'shrinkage', 'theft', 'expiry', 'found', 'correction'];
 

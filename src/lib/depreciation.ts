@@ -1,3 +1,4 @@
+import { roundMoney } from '@/lib/money';
 /**
  * AC-5A — depreciation math (pure; no DB, no React).
  *
@@ -23,7 +24,7 @@ export interface DepreciationAsset {
   in_service_date: string;      // ISO yyyy-mm-dd
 }
 
-function round2(n: number): number { return Math.round((n + Number.EPSILON) * 100) / 100; }
+function round2(n: number): number { return roundMoney(n); }
 
 /** yyyy-mm-dd → [year, month(1-12), day] as numbers (UTC-safe, no Date parsing pitfalls). */
 function parts(iso: string): [number, number, number] {

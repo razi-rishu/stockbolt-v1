@@ -10,8 +10,9 @@ import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { Plus } from 'lucide-react';
 import type { JournalEntryRow } from '@/data/adapter';
 
+import { moneyFractionDigits } from '@/lib/money';
 function fmt(n: number) {
-  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toLocaleString('en-US', moneyFractionDigits());
 }
 
 type Tab = 'manual' | 'system' | 'all';

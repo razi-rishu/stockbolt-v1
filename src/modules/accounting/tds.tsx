@@ -17,6 +17,7 @@ import { ChevronDown, FileSpreadsheet, Pencil, Percent, Plus, ReceiptText, Trash
 import { indianFinancialYear, tdsQuarter } from '@/lib/tds';
 import type { ContactRow, TdsDeductionRow, TdsSectionRow, TdsSectionInsert } from '@/data/adapter';
 
+import { moneyDp, moneyFractionDigits, moneyStep, roundMoney } from '@/lib/money';
 /**
  * AC-7B — TDS register + Form 26Q summary (India only).
  *
@@ -27,8 +28,8 @@ import type { ContactRow, TdsDeductionRow, TdsSectionRow, TdsSectionInsert } fro
  * Ocean Teal layout (2026-11): look only, same data and actions.
  */
 
-const MONEY = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+const MONEY = (n: number) => n.toLocaleString(undefined, moneyFractionDigits());
+const round2 = (n: number) => roundMoney(n);
 
 const emptySection: TdsSectionInsert = {
   code: '', description: '',
@@ -160,7 +161,7 @@ export default function TdsPage() {
   // Export rows for the shared Print / Excel actions.
   const exportRows = summary.map((r) => ({
     Quarter: r.quarter, Section: r.section, Deductions: r.count,
-    'Base amount': r.base.toFixed(2), 'TDS deducted': r.tds.toFixed(2),
+    'Base amount': r.base.toFixed(moneyDp()), 'TDS deducted': r.tds.toFixed(moneyDp()),
   }));
 
   if (country !== 'IN') {
@@ -403,10 +404,10 @@ export default function TdsPage() {
             <Input label={t('tds.col_rate_other')} type="number" step="0.001" min="0" max="100"
               value={String(sectionForm.rate_other)}
               onChange={(e) => setSectionForm({ ...sectionForm, rate_other: Number(e.target.value) })} />
-            <Input label={t('tds.col_single_threshold')} type="number" step="0.01" min="0"
+            <Input label={t('tds.col_single_threshold')} type="number" step={moneyStep()} min="0"
               value={String(sectionForm.single_threshold)}
               onChange={(e) => setSectionForm({ ...sectionForm, single_threshold: Number(e.target.value) })} />
-            <Input label={t('tds.col_annual_threshold')} type="number" step="0.01" min="0"
+            <Input label={t('tds.col_annual_threshold')} type="number" step={moneyStep()} min="0"
               value={String(sectionForm.annual_threshold)}
               onChange={(e) => setSectionForm({ ...sectionForm, annual_threshold: Number(e.target.value) })} />
           </div>

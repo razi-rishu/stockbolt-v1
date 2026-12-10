@@ -21,7 +21,8 @@ import { useInvalidateBooks } from '@/hooks/use-invalidate-books';
 import { ApprovalPanel } from '@/components/approvals/approval-panel';
 import { DocumentActivity } from '@/components/document-activity';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 export default function PendingJournalPage() {
   const { t } = useTranslation();

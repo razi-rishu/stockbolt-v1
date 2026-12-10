@@ -14,7 +14,8 @@ import { statusRank } from '@/hooks/use-list-sort';
 import type { ProjectProfitabilityRow, ProjectRow } from '@/data/adapter';
 import { ProjectFormModal, PROJECT_STATUSES as STATUSES, PROJECT_STATUS_LABEL as STATUS_LABEL } from './project-form-modal';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 /**
  * Projects / Jobs — list and CRUD (phase104 Stage 3).

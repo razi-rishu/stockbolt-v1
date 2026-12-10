@@ -20,6 +20,7 @@ import type {
   RunDepreciationResult, DisposeAssetResult,
 } from '@/data/adapter';
 
+import { moneyFractionDigits, moneyStep, roundMoney } from '@/lib/money';
 /**
  * AC-5B — Fixed Assets (master-detail).
  *
@@ -42,8 +43,8 @@ import type {
 const qtyOf = (a: FixedAssetRow) => Number(a.quantity ?? 1) || 1;
 const QTY = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 3 });
 
-const MONEY = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+const MONEY = (n: number) => n.toLocaleString(undefined, moneyFractionDigits());
+const round2 = (n: number) => roundMoney(n);
 
 /** Last day of the month containing `iso` (or of the previous month if asked). */
 function monthEndOf(year: number, month1: number): string {
@@ -621,11 +622,11 @@ export default function FixedAssetsPage() {
               onChange={(e) => setForm({ ...form, acquisition_date: e.target.value })} />
             <Input label={t('fa.f_in_service_date')} type="date" required value={form.in_service_date} disabled={basisLocked}
               onChange={(e) => setForm({ ...form, in_service_date: e.target.value })} />
-            <Input label={`${t('fa.f_cost')} (${currency})`} type="number" step="0.01" required value={String(form.cost)} disabled={purchaseLocked}
+            <Input label={`${t('fa.f_cost')} (${currency})`} type="number" step={moneyStep()} required value={String(form.cost)} disabled={purchaseLocked}
               onChange={(e) => setForm({ ...form, cost: Number(e.target.value) })} />
             <Input label={t('fa.f_quantity')} type="number" step="0.001" min="0.001" required value={String(form.quantity ?? 1)} disabled={purchaseLocked}
               onChange={(e) => setForm({ ...form, quantity: Number(e.target.value) })} />
-            <Input label={`${t('fa.f_salvage')} (${currency})`} type="number" step="0.01" value={String(form.salvage_value)} disabled={basisLocked}
+            <Input label={`${t('fa.f_salvage')} (${currency})`} type="number" step={moneyStep()} value={String(form.salvage_value)} disabled={basisLocked}
               onChange={(e) => setForm({ ...form, salvage_value: Number(e.target.value) })} />
             <Select
               label={t('fa.f_method')}
@@ -775,7 +776,7 @@ export default function FixedAssetsPage() {
             {selected && !disposeQtyValid && (
               <p className="sb-alert sb-alert-danger">{t('fa.dispose_qty_invalid', { total: QTY(qtyOf(selected)) })}</p>
             )}
-            <Input label={`${t('fa.proceeds')} (${currency})`} type="number" step="0.01" value={disposal.proceeds}
+            <Input label={`${t('fa.proceeds')} (${currency})`} type="number" step={moneyStep()} value={disposal.proceeds}
               onChange={(e) => setDisposal({ ...disposal, proceeds: e.target.value })} />
             <Select
               label={t('fa.f_proceeds_account')}

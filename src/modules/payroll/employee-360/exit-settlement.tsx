@@ -20,8 +20,9 @@ import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';
 import { Select } from '@/ui/select';
 
-const money = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const r2 = (n: number) => Math.round(n * 100) / 100;
+import { moneyEpsilon, moneyFractionDigits, moneyStep, roundMoneyPlain } from '@/lib/money';
+const money = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
+const r2 = (n: number) => roundMoneyPlain(n);
 
 function SettledSummary({ exit }: { exit: EmployeeExit }) {
   const { t } = useTranslation();
@@ -102,7 +103,7 @@ export function ExitSettlement({ exit, canSettle, onSettled }: { exit: EmployeeE
 
   const g = sheet.gratuity;
   const nGrat = parseFloat(grat) || 0;
-  const differs = !!g && Math.abs(nGrat - g.amount) > 0.005;
+  const differs = !!g && Math.abs(nGrat - g.amount) > moneyEpsilon();
   const needsReason = differs || (!!g && g.settled > 0);
   const leftover = g && nGrat > 0 ? r2(g.provision - nGrat) : 0;
   const offset = r2(Math.min(sheet.loan_owed, nGrat));
@@ -128,7 +129,7 @@ export function ExitSettlement({ exit, canSettle, onSettled }: { exit: EmployeeE
         <p className="sm:col-span-2 sb-e360-subsec" style={{ margin: 0 }}>2 · {t('exitH6.unused_leave')}</p>
         <Input label={t('exitH6.leave_days')} dir="ltr" type="number" min="0" step="0.5" value={days} data-testid="exit-leave-days"
           onChange={(e) => setDays(e.target.value)} hint={t('exitH6.leave_left', { count: sheet.leave_days, rate: money(sheet.daily_rate) })} />
-        <Input label={t('exitH6.leave_amount')} dir="ltr" type="number" min="0" step="0.01" value={leaveAmt} data-testid="exit-leave-amount"
+        <Input label={t('exitH6.leave_amount')} dir="ltr" type="number" min="0" step={moneyStep()} value={leaveAmt} data-testid="exit-leave-amount"
           onChange={(e) => { setLeaveTyped(true); setLeaveAmt(e.target.value); }} />
       </div>
 
@@ -144,7 +145,7 @@ export function ExitSettlement({ exit, canSettle, onSettled }: { exit: EmployeeE
           </dl>
         )}
         {g && g.settled > 0 && <p className="sm:col-span-2 sb-alert sb-alert-warn" role="alert">{t('payQc.already_settled', { amount: money(g.settled) })}</p>}
-        <Input label={t('payOcean.f_gratuity_amount')} dir="ltr" type="number" min="0" step="0.01" value={grat} data-testid="exit-gratuity"
+        <Input label={t('payOcean.f_gratuity_amount')} dir="ltr" type="number" min="0" step={moneyStep()} value={grat} data-testid="exit-gratuity"
           onChange={(e) => setGrat(e.target.value)} />
         {needsReason && (
           <Input label={t('payQc.reason')} required value={reason} onChange={(e) => setReason(e.target.value)} data-testid="exit-reason"

@@ -6,6 +6,7 @@ import { hasPerm } from '@/lib/permissions';
 import { OceanPage } from '@/components/ocean-list';
 import type { DeferredCogsRepairResult, SubledgerRepairResult } from '@/data/adapter';
 
+import { moneyFractionDigits } from '@/lib/money';
 /**
  * AC-V2c — Accounting Maintenance.
  *
@@ -21,7 +22,7 @@ import type { DeferredCogsRepairResult, SubledgerRepairResult } from '@/data/ada
  */
 
 function fmt(n: number) {
-  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toLocaleString('en-US', moneyFractionDigits());
 }
 
 export default function MaintenancePage() {

@@ -30,6 +30,7 @@ import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { useCompanyCountry } from '@/hooks/use-company-currency';
 import { EXEMPTION_REASONS } from '@/lib/uae-einvoice';
 
+import { moneyDp, moneyStep } from '@/lib/money';
 const schema = z.object({
   sku:                z.string().min(1, 'Required'),
   name:               z.string().min(1, 'Required'),
@@ -426,7 +427,7 @@ export default function ProductDetailPage() {
                 <Input
                   label={t('products.selling_price')}
                   type="number"
-                  step="0.01"
+                  step={moneyStep()}
                   required
                   error={errors.selling_price?.message}
                   {...register('selling_price')}
@@ -580,7 +581,7 @@ export default function ProductDetailPage() {
                     <div className="text-sm">
                       <span className="font-medium">{supplierMap[sc.supplier_id] ?? sc.supplier_id}</span>
                       <bdi dir="ltr" className="ms-3 font-mono text-xs text-ink-secondary">{sc.supplier_sku}</bdi>
-                      {sc.last_purchase_price && <span className="ms-3 text-ink-tertiary">{t('products.last_price')}: {Number(sc.last_purchase_price).toFixed(2)}</span>}
+                      {sc.last_purchase_price && <span className="ms-3 text-ink-tertiary">{t('products.last_price')}: {Number(sc.last_purchase_price).toFixed(moneyDp())}</span>}
                     </div>
                     <button type="button" onClick={() => removeSupplierMutation.mutate(sc.id)} className="sb-doc-line-del" aria-label={t('common.delete')} title={t('common.delete')}><Trash2 size={15} aria-hidden="true" /></button>
                   </div>

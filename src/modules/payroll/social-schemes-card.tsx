@@ -17,6 +17,7 @@ import { Modal } from '@/ui/modal';
 import { Select } from '@/ui/select';
 import type { SocialScheme, SocialWageBase } from '@/data/adapter';
 
+import { moneyStep } from '@/lib/money';
 const pct = (n: number | null | undefined) => (n == null ? '—' : `${Number(n)}%`);
 const num = (v: string) => (v.trim() === '' ? null : Number(v));
 
@@ -126,8 +127,8 @@ function SchemeModal({ row, onClose }: { row: Partial<SocialScheme>; onClose: ()
           <Input label={t('socialIns.employer_pct')} type="number" min="0" max="100" step="0.01" dir="ltr" value={f.employer_pct} onChange={set('employer_pct')} data-testid="social-er" />
           <Input label={t('socialIns.employer_pct_after')} type="number" min="0" max="100" step="0.01" dir="ltr" value={f.employer_pct_after} onChange={set('employer_pct_after')} placeholder={t('socialIns.optional')} />
           <Input label={t('socialIns.after_years')} type="number" min="0" step="0.5" dir="ltr" value={f.after_years} onChange={set('after_years')} placeholder={t('socialIns.optional')} />
-          <Input label={t('socialIns.wage_cap')} type="number" min="0" step="0.01" dir="ltr" value={f.wage_cap} onChange={set('wage_cap')} placeholder={t('socialIns.no_limit')} />
-          <Input label={t('socialIns.max_wage')} type="number" min="0" step="0.01" dir="ltr" value={f.max_wage} onChange={set('max_wage')} placeholder={t('socialIns.no_limit')} />
+          <Input label={t('socialIns.wage_cap')} type="number" min="0" step={moneyStep()} dir="ltr" value={f.wage_cap} onChange={set('wage_cap')} placeholder={t('socialIns.no_limit')} />
+          <Input label={t('socialIns.max_wage')} type="number" min="0" step={moneyStep()} dir="ltr" value={f.max_wage} onChange={set('max_wage')} placeholder={t('socialIns.no_limit')} />
         </div>
         <Input label={t('socialIns.source_note')} value={f.source_note} onChange={set('source_note')} />
         <div className="flex flex-wrap gap-4">

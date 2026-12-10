@@ -1,5 +1,6 @@
 import type { JELine } from '@/data/adapter';
 
+import { moneyDp } from '@/lib/money';
 export class JournalValidationError extends Error {
   constructor(message: string) { super(message); this.name = 'JournalValidationError'; }
 }
@@ -39,7 +40,7 @@ export function validateLines(lines: JELine[]): void {
   // Rule 1: balance within 0.01
   if (Math.abs(totalDebit - totalCredit) > 0.01) {
     throw new JournalValidationError(
-      `Journal entry does not balance: debits ${totalDebit.toFixed(2)}, credits ${totalCredit.toFixed(2)}.`,
+      `Journal entry does not balance: debits ${totalDebit.toFixed(moneyDp())}, credits ${totalCredit.toFixed(moneyDp())}.`,
     );
   }
 }

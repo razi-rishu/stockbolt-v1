@@ -13,10 +13,11 @@ import type { BranchRow, Profile, SocialScheme, TeamMember, WarehouseRow } from 
 import { DEPARTMENTS, JOB_TITLES, personLabel } from '../../settings/team/team-lists';
 import { EMPLOYMENT_TYPES, GENDERS, MARITAL, PAY_METHODS, packageOf, type Draft } from './draft';
 
+import { moneyFractionDigits, moneyStep } from '@/lib/money';
 export type SetField = (key: keyof Draft, value: string | boolean | string[]) => void;
 interface Base { draft: Draft; set: SetField; readOnly: boolean }
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 function Check({ label, checked, onChange, disabled, testid, hint }: {
   label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; testid?: string; hint?: string;
@@ -159,10 +160,10 @@ export function PaySection({ draft, set, readOnly, gcc, banks }: Base & { gcc: b
       <p className="sb-e360-sec"><Banknote size={16} aria-hidden="true" /> {t('emp360.sec_pay')}
         <span className="sb-pill sb-pill-muted">{t('emp360.payroll_only')}</span></p>
       <div className="sb-e360-grid sb-e360-grid-4">
-        <Input label={t('payOcean.col_basic')} dir="ltr" type="number" min="0" step="0.01" value={draft.basic_salary} onChange={f('basic_salary')} disabled={readOnly} />
-        <Input label={t('payOcean.f_housing')} dir="ltr" type="number" min="0" step="0.01" value={draft.housing_allowance} onChange={f('housing_allowance')} disabled={readOnly} />
-        <Input label={t('payOcean.f_transport')} dir="ltr" type="number" min="0" step="0.01" value={draft.transport_allowance} onChange={f('transport_allowance')} disabled={readOnly} />
-        <Input label={t('payOcean.f_other')} dir="ltr" type="number" min="0" step="0.01" value={draft.other_allowance} onChange={f('other_allowance')} disabled={readOnly} />
+        <Input label={t('payOcean.col_basic')} dir="ltr" type="number" min="0" step={moneyStep()} value={draft.basic_salary} onChange={f('basic_salary')} disabled={readOnly} />
+        <Input label={t('payOcean.f_housing')} dir="ltr" type="number" min="0" step={moneyStep()} value={draft.housing_allowance} onChange={f('housing_allowance')} disabled={readOnly} />
+        <Input label={t('payOcean.f_transport')} dir="ltr" type="number" min="0" step={moneyStep()} value={draft.transport_allowance} onChange={f('transport_allowance')} disabled={readOnly} />
+        <Input label={t('payOcean.f_other')} dir="ltr" type="number" min="0" step={moneyStep()} value={draft.other_allowance} onChange={f('other_allowance')} disabled={readOnly} />
       </div>
       <p className="sb-pay-package">
         <span>{t('payOcean.package_month')}</span>

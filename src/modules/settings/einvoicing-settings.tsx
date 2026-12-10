@@ -25,7 +25,8 @@ import { PeriodPicker } from '@/ui/period-picker';
 import type { Company, EInvoiceCompliance, EInvoiceComplianceCounts, EInvoiceProviderAccount } from '@/data/adapter';
 import { EInvoiceProviderSettings } from './einvoice-provider-settings';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 const todayIso = () => new Date().toISOString().slice(0, 10);
 // Dates for businesses with revenue under AED 50 million (researched 2026-12-04).
 const DEADLINES = [

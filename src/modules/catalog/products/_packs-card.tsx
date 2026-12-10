@@ -19,10 +19,11 @@ import { packError } from '@/lib/pack-errors';
 import { Modal } from '@/ui/modal';
 import { Input } from '@/ui/input';
 
+import { moneyFractionDigits, moneyStep } from '@/lib/money';
 const BLANK = { name: '', name_ar: '', factor: '', selling_price: '', purchase_price: '', barcode: '', for_sales: true, for_purchases: true, is_active: true };
 type Form = typeof BLANK;
 const num = (s: string) => (s.trim() === '' ? null : Number(s));
-const money = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 export function ProductPacksCard({ product }: { product: ProductRow }) {
   const { t } = useTranslation();
@@ -126,8 +127,8 @@ export function ProductPacksCard({ product }: { product: ProductRow }) {
           {arabicOn && <Input label={t('packs.name_ar')} dir="rtl" maxLength={40} value={form.name_ar} onChange={(e) => set('name_ar', e.target.value)} />}
           <Input label={t('packs.value', { unit })} required type="number" min="0" step="any" value={form.factor} onChange={(e) => set('factor', e.target.value)} hint={t('packs.value_hint')} data-testid="pack-factor" />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Input label={t('packs.sell_price')} type="number" min="0" step="0.01" value={form.selling_price} onChange={(e) => set('selling_price', e.target.value)} hint={t('packs.sell_price_hint')} />
-            <Input label={t('packs.buy_price')} type="number" min="0" step="0.01" value={form.purchase_price} onChange={(e) => set('purchase_price', e.target.value)} />
+            <Input label={t('packs.sell_price')} type="number" min="0" step={moneyStep()} value={form.selling_price} onChange={(e) => set('selling_price', e.target.value)} hint={t('packs.sell_price_hint')} />
+            <Input label={t('packs.buy_price')} type="number" min="0" step={moneyStep()} value={form.purchase_price} onChange={(e) => set('purchase_price', e.target.value)} />
           </div>
           {inv.barcodes_enabled && <Input label={t('products.barcode')} value={form.barcode} onChange={(e) => set('barcode', e.target.value)} />}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">

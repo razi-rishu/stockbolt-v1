@@ -7,11 +7,12 @@ import { OceanPage } from '@/components/ocean-list';
 import { ShieldCheck, ShieldAlert, Loader2 } from 'lucide-react';
 import type { InvariantResult, MalformedJE, ArMismatch, StockMismatch } from '@/data/adapter';
 
+import { moneyDp, moneyFractionDigits } from '@/lib/money';
 // Checks that warn about the business rather than a mismatch in the books.
 const INFO_ONLY = new Set(['G2']);
 
 function fmt(n: number) {
-  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toLocaleString('en-US', moneyFractionDigits());
 }
 
 export default function SystemHealthPage() {
@@ -63,7 +64,7 @@ export default function SystemHealthPage() {
     setRepairMsg(null);
     try {
       const result = await adapter.systemHealth.repairVendorBillJE(je_id);
-      setRepairMsg(`✅ ${result.status}: ${result.rows_added} row(s) added. Body now ${result.new_body_debit.toFixed(2)} DR / ${result.new_body_credit.toFixed(2)} CR.`);
+      setRepairMsg(`✅ ${result.status}: ${result.rows_added} row(s) added. Body now ${result.new_body_debit.toFixed(moneyDp())} DR / ${result.new_body_credit.toFixed(moneyDp())} CR.`);
       // Re-run the full check to refresh status + drop repaired rows from the table
       await run();
     } catch (e) {
@@ -130,8 +131,8 @@ export default function SystemHealthPage() {
                     </td>
                     <td className="sb-num">
                       {/* G2 has no "difference"; show the cash total it tested. */}
-                      <bdi dir="ltr">{typeof r.difference === 'number' ? r.difference.toFixed(2)
-                        : isInfo(r) && typeof r.cash_tb === 'number' ? r.cash_tb.toFixed(2) : '—'}</bdi>
+                      <bdi dir="ltr">{typeof r.difference === 'number' ? r.difference.toFixed(moneyDp())
+                        : isInfo(r) && typeof r.cash_tb === 'number' ? r.cash_tb.toFixed(moneyDp()) : '—'}</bdi>
                     </td>
                   </tr>
                 ))}

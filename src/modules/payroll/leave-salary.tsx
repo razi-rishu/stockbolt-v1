@@ -50,9 +50,10 @@ import { ReportCard, ReportFigures, ReportMessage, ReportTable, Num, type Report
 import { useServiceLabel } from './use-service-label';
 import type { EmployeeRow, BankAccountRow, LeaveSalaryRow, LeaveSalaryInsert, LeaveBalance, LeaveType, LeaveRequestRow } from '@/data/adapter';
 
+import { moneyFractionDigits, moneyStep, roundMoneyPlain } from '@/lib/money';
 const ANNUAL_LEAVE_DAYS = 30;
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const round2 = (n: number) => Math.round(n * 100) / 100;
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
+const round2 = (n: number) => roundMoneyPlain(n);
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 
@@ -355,7 +356,7 @@ export default function LeaveSalaryPage() {
           <div className="grid grid-cols-2 gap-3">
             <Input label={t('payOcean.f_days_to_pay')} dir="ltr" type="number" min="0" step="0.5" value={days} onChange={e => setDays(e.target.value)}
               readOnly={mode === 'advance'} hint={mode === 'advance' ? t('payQc.days_from_leave') : undefined} />
-            <Input label={t('payOcean.f_amount_auto')} dir="ltr" type="number" min="0" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} />
+            <Input label={t('payOcean.f_amount_auto')} dir="ltr" type="number" min="0" step={moneyStep()} value={amount} onChange={e => setAmount(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Input label={t('payOcean.col_date_paid')} type="date" value={date} onChange={e => setDate(e.target.value)} />

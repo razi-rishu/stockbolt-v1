@@ -148,8 +148,9 @@ import {
   CONTROL_ACCOUNT_CODES as CONTROL_CODE,
 } from '@/core/seeds/control-accounts';
 
+import { moneyEpsilon, moneyFractionDigits, moneyStep } from '@/lib/money';
 function fmt(n: number) {
-  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toLocaleString('en-US', moneyFractionDigits());
 }
 
 // ── Type metadata — labels, colors, sign convention ─────────────────────────
@@ -237,10 +238,10 @@ function VoidableStockRow({
       <td className="px-5 py-2 text-ink-secondary">{row.date}</td>
       <td className="px-5 py-2 text-end font-mono">{row.quantity.toLocaleString()}</td>
       <td className="px-5 py-2 text-end font-mono">
-        {row.unit_cost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+        {row.unit_cost.toLocaleString('en-US', moneyFractionDigits())}
       </td>
       <td className="px-5 py-2 text-end font-mono font-semibold text-ink-primary">
-        {row.total_cost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+        {row.total_cost.toLocaleString('en-US', moneyFractionDigits())}
       </td>
       <td className="px-5 py-2 text-end">
         {error ? (
@@ -974,7 +975,7 @@ export default function OpeningBalancesPage() {
                   <span className="text-xs text-ink-secondary">After post:</span>
                   <span
                     className="font-mono text-sm font-semibold"
-                    style={{ color: Math.abs(totals.projected3010) < 0.005 ? 'var(--sb-success)' : 'var(--sb-warning)' }}
+                    style={{ color: Math.abs(totals.projected3010) < moneyEpsilon() ? 'var(--sb-success)' : 'var(--sb-warning)' }}
                   >
                     {ccyLabel(companyCurrency)} {fmt(totals.projected3010)}
                   </span>
@@ -983,11 +984,11 @@ export default function OpeningBalancesPage() {
             </div>
           </div>
           <div className="flex-1 max-w-md">
-            {Math.abs(live3010) < 0.005 && totals.batchNet3010 === 0 ? (
+            {Math.abs(live3010) < moneyEpsilon() && totals.batchNet3010 === 0 ? (
               <div className="rounded-input bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800">
                 ✓ 3010 is at zero — your migration is fully balanced. Bookkeeper can now clear 3010 → 3100 Retained Earnings.
               </div>
-            ) : Math.abs(totals.projected3010) < 0.005 && totals.batchNet3010 !== 0 ? (
+            ) : Math.abs(totals.projected3010) < moneyEpsilon() && totals.batchNet3010 !== 0 ? (
               <div className="rounded-input bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800">
                 ✓ This batch will zero out 3010 — your trial balance migration becomes complete on post.
               </div>
@@ -1173,7 +1174,7 @@ export default function OpeningBalancesPage() {
                     </td>
                     <td className="px-3 py-2">
                       <input
-                        type="number" step="0.01" min="0"
+                        type="number" step={moneyStep()} min="0"
                         className="w-full border border-border-strong rounded px-2 py-1 text-sm text-end font-mono"
                         value={r.amount}
                         disabled={isDone || isPosting}
@@ -1405,7 +1406,7 @@ export default function OpeningBalancesPage() {
                     </td>
                     <td className="px-3 py-2">
                       <input
-                        type="number" step="0.01" min="0"
+                        type="number" step={moneyStep()} min="0"
                         className="w-full border border-border-strong rounded px-2 py-1 text-sm text-end font-mono"
                         value={r.amount}
                         disabled={isDone || isPosting}
@@ -1656,7 +1657,7 @@ export default function OpeningBalancesPage() {
                     {/* Unit Cost */}
                     <td className="px-3 py-2">
                       <input
-                        type="number" step="0.01" min="0"
+                        type="number" step={moneyStep()} min="0"
                         placeholder="0.00"
                         className="w-full border border-border-strong rounded px-2 py-1 text-sm text-end font-mono"
                         value={r.unit_cost}
@@ -1929,7 +1930,7 @@ export default function OpeningBalancesPage() {
                     Original: <span className="font-mono">{p.doc_number}</span>
                     {direction && <> · <span>{direction}</span></>}
                     {' · '}
-                    <span className="font-mono">{ccyLabel(p.currency)} {p.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                    <span className="font-mono">{ccyLabel(p.currency)} {p.amount.toLocaleString(undefined, moneyFractionDigits())}</span>
                   </div>
                   <div className="mt-1 text-ink-tertiary">
                     Saving voids the original and posts a replacement. Both stay in the audit trail.
@@ -1981,7 +1982,7 @@ export default function OpeningBalancesPage() {
                   </label>
                   <input
                     type="number"
-                    step="0.01"
+                    step={moneyStep()}
                     min="0"
                     value={editAmount}
                     onChange={(e) => setEditAmount(e.target.value)}

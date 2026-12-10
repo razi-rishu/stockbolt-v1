@@ -7,7 +7,8 @@ import type { EmployeeEventRow } from '@/data/adapter';
 import { personLabel } from '../../settings/team/team-lists';
 import type { EmployeeRefs } from './refs';
 
-const fmt = (n: unknown) => Number(n ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits } from '@/lib/money';
+const fmt = (n: unknown) => Number(n ?? 0).toLocaleString('en-US', moneyFractionDigits());
 type J = Record<string, unknown> | string | number | boolean | null;
 
 /** One readable line for an event. Ids become names; missing values show as a dash. */

@@ -16,7 +16,8 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { stockMovementKey, stockMovementTone } from '@/lib/stock-movement';
 import type { ProductRow, WarehouseRow } from '@/data/adapter';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 
 export default function StockLedgerPage() {

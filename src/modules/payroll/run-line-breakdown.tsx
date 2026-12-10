@@ -9,7 +9,8 @@ import { Link } from 'react-router-dom';
 import { Num } from '@/components/ocean-report';
 import type { PayrollLineCalc, PayrollLineComponent } from '@/data/adapter';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 const days = (n: number) => (Math.round(n * 100) / 100).toString();
 
 export function LineBreakdown({ calc, components, payslipTo }: { calc: PayrollLineCalc | null | undefined; components: PayrollLineComponent[]; payslipTo: string }) {

@@ -41,7 +41,8 @@ import type {
   EmployeeRow, BankAccountRow, BranchRow, PayrollLineCalc, PayrollLineComponent, OvertimeRate,
 } from '@/data/adapter';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits, moneyStep, roundMoneyPlain } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 type NumKey = 'basic' | 'housing' | 'transport' | 'other' | 'overtime' | 'bonus' | 'deductions' | 'loan';
 
@@ -64,7 +65,7 @@ function overtimeFor(l: LineState, r: OvertimeRate | undefined): string | null {
   if (!r || hoursOf(l) <= 0) return null;
   const amt = r.hourly * ((parseFloat(l.h_n) || 0) * r.rate_normal + (parseFloat(l.h_r) || 0) * r.rate_rest
                         + (parseFloat(l.h_h) || 0) * r.rate_holiday);
-  return String(Math.round(amt * 100) / 100);
+  return String(roundMoneyPlain(amt));
 }
 
 function toLine(i: PayrollRunItemRow): LineState {
@@ -432,7 +433,7 @@ export default function PayrollRunEditorPage() {
                       <td key={key} className="num">
                         {isDraft && !byHours ? (
                           <input
-                            type="number" min="0" step="0.01" dir="ltr" className="sb-pay-in"
+                            type="number" min="0" step={moneyStep()} dir="ltr" className="sb-pay-in"
                             aria-label={`${emp?.name ?? ''} ${FIELDS.find(f => f[0] === key)?.[1] ?? ''}`}
                             value={l[key]} onChange={e => setLine(idx, { [key]: e.target.value } as Partial<LineState>)}
                           />

@@ -1,3 +1,4 @@
+import { moneyEpsilon, roundMoney } from '@/lib/money';
 /**
  * B4 (country audit 2026-12) — the VAT return laid out box by box as each
  * authority's form asks: Saudi Arabia (ZATCA, 16 boxes), Bahrain (NBR, 17
@@ -46,7 +47,7 @@ export interface TaxDoc {
   lines: TaxDocLine[];
 }
 
-const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+const r2 = (n: number) => roundMoney(n);
 const num = (n: unknown) => Number(n ?? 0) || 0;
 
 /** A line's supply type. The line's own treatment (e-invoicing, phase58) wins
@@ -76,7 +77,7 @@ export function allocateDoc(doc: TaxDoc): Split {
   const w = emptySplit();
   for (const l of doc.lines) w[classifyLine(l, !!doc.is_export)] += num(l.line_total) - num(l.tax_amount);
   const wSum = Object.values(w).reduce((s, v) => s + v, 0);
-  if (Math.abs(wSum) < 0.005) {
+  if (Math.abs(wSum) < moneyEpsilon()) {
     // No usable lines: the whole document follows its first line (or standard).
     const k = doc.lines[0] ? classifyLine(doc.lines[0], !!doc.is_export) : (doc.is_export ? 'export' : 'standard');
     out[k] = doc.sign * base;

@@ -11,6 +11,7 @@
 
 import type { VatFormCountry, VatFormLine } from './vat-return-form';
 
+import { roundMoney } from '@/lib/money';
 // ── Types ────────────────────────────────────────────────────────────────────
 export type TaxJurisdiction = 'AE_VAT' | 'IN_GST';
 export type FilingFrequency = 'monthly' | 'quarterly';
@@ -175,7 +176,7 @@ export function resolveFilingPeriod(frequency: FilingFrequency, anchorISO: strin
 }
 
 // ── Net + reconciliation ─────────────────────────────────────────────────────
-export const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+export const round2 = (n: number) => roundMoney(n);
 
 /** output − input. Positive = payable to the authority; negative = refundable. */
 export function netPayable(output: number, input: number): number {

@@ -12,6 +12,7 @@ import { OceanPage } from '@/components/ocean-list';
 import { CalendarCheck2, Check, CheckCircle2, Eye, History, Lock, Printer } from 'lucide-react';
 import type { Company, YearEndClosePreview, FiscalYearClose, YearEndCloseResult, YearEndReopenResult } from '@/data/adapter';
 
+import { moneyEpsilon, moneyFractionDigits } from '@/lib/money';
 /**
  * AC-1.2 — Year-End Close (single guided page).
  *
@@ -82,7 +83,7 @@ export default function YearEndClosePage() {
   });
 
   // ── formatters ───────────────────────────────────────────────────────────
-  const fmt = (n: number) => Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmt = (n: number) => Math.abs(n).toLocaleString('en-US', moneyFractionDigits());
   const money = (n: number) => (currency ? `${ccyLabel(currency)} ${fmt(n)}` : fmt(n));
   const signedMoney = (n: number) => (n < 0 ? `(${money(n)})` : money(n));
   const fmtDate = (iso: string | null | undefined) =>
@@ -416,7 +417,7 @@ function StatusPill({ status, t }: { status: string; t: (k: string) => string })
 }
 
 function BalancedPill({ lines, t }: { lines: { debit: number; credit: number }[]; t: (k: string) => string }) {
-  const bal = Math.abs(sum(lines, 'debit') - sum(lines, 'credit')) < 0.005;
+  const bal = Math.abs(sum(lines, 'debit') - sum(lines, 'credit')) < moneyEpsilon();
   return (
     <span className={`sb-pill ${bal ? 'sb-pill-good' : 'sb-pill-bad'}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
       {bal && <Check size={13} aria-hidden="true" />}

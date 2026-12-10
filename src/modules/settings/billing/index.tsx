@@ -25,6 +25,7 @@ import { CreditCard, Receipt, MapPin, CheckCircle2, Gift, X, Loader2 } from 'luc
 import type { BillingAddressRow } from '@/data/adapter';
 import { accessLabel, useCompanyAccess } from './access-banner';
 
+import { moneyFractionDigits } from '@/lib/money';
 // English labels stay as the fallback; translated in the page by key.
 const STATUS_STYLE: Record<string, { label: string; tone: string }> = {
   trialing:        { label: 'Trial',          tone: '' },
@@ -213,7 +214,7 @@ export default function BillingPage() {
     return pct > 0 ? t(`${B}save_pct`, { pct }) : null;
   };
   const money = (n?: number | null, ccy?: string | null) =>
-    n == null ? '—' : `${ccyLabel(ccy ?? 'USD')} ${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    n == null ? '—' : `${ccyLabel(ccy ?? 'USD')} ${Number(n).toLocaleString('en-US', moneyFractionDigits(ccy ?? 'USD'))}`;
 
   const canSubscribe = !!sub && !['active'].includes(sub.status) ||
     (!!sub && sub.status === 'active' && sub.provider !== 'paypal' && !sub.grandfathered);

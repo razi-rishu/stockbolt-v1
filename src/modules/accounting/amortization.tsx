@@ -22,6 +22,7 @@ import type {
   RunAmortizationResult,
 } from '@/data/adapter';
 
+import { moneyFractionDigits, moneyStep, roundMoney } from '@/lib/money';
 /**
  * AC-6B — Prepaid & Deferred (amortization schedules), master-detail.
  *
@@ -42,8 +43,8 @@ import type {
  * Ocean Teal layout (2026-11): look only, same data and actions.
  */
 
-const MONEY = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+const MONEY = (n: number) => n.toLocaleString(undefined, moneyFractionDigits());
+const round2 = (n: number) => roundMoney(n);
 
 function monthEndOf(year: number, month1: number): string {
   const d = new Date(Date.UTC(year, month1, 0)).getUTCDate();
@@ -584,7 +585,7 @@ export default function AmortizationPage() {
             <Input label={t('am.f_reference')} value={form.reference ?? ''} onChange={(e) => setForm({ ...form, reference: e.target.value })} />
             <Input label={t('am.f_start_date')} type="date" required value={form.start_date} disabled={basisLocked}
               onChange={(e) => setForm({ ...form, start_date: e.target.value })} />
-            <Input label={`${t('am.f_total')} (${currency})`} type="number" step="0.01" min="0.01" required
+            <Input label={`${t('am.f_total')} (${currency})`} type="number" step={moneyStep()} min="0.01" required
               value={String(form.total_amount)} disabled={basisLocked}
               onChange={(e) => setForm({ ...form, total_amount: Number(e.target.value) })} />
             <Input label={t('am.f_periods')} type="number" min="1" required value={String(form.periods)} disabled={basisLocked}

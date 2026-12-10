@@ -15,7 +15,8 @@ import { completion, isAlert, missingDetails, upcoming, type MissingKey, type Up
 import { LeaveBars, useEmployeeLeave } from './leave-section';
 import { lineTotals, usePayLines } from './profile-view';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 const COUNTED = ['confirmed', 'paid', 'posted'];
 
 export type SectionKey = 'overview' | 'details' | 'leave' | 'payroll' | 'documents' | 'activity';

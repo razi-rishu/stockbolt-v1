@@ -10,7 +10,8 @@ import { Plus, Trash2 } from 'lucide-react';
 import type { CoaRow } from '@/data/adapter';
 import { lineAmounts, newAssetLine, type AssetLine } from './asset-purchase-calc';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits, moneyStep } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 export interface AssetPurchaseLinesProps {
   lines: AssetLine[];
@@ -78,7 +79,7 @@ export function AssetPurchaseLines(p: AssetPurchaseLinesProps) {
                     </select>
                   </td>
                   <td className="px-3 pt-2"><input className="sb-ap-in text-end" dir="ltr" type="number" min="0" step="1" value={l.quantity} disabled={p.readOnly} aria-label={t('apOcean.col_qty')} onChange={(e) => set(l.key, { quantity: e.target.value })} /></td>
-                  <td className="px-3 pt-2"><input className="sb-ap-in text-end" dir="ltr" type="number" min="0" step="0.01" value={l.unit_cost} disabled={p.readOnly} aria-label={t('apOcean.col_unit_cost')} onChange={(e) => set(l.key, { unit_cost: e.target.value })} /></td>
+                  <td className="px-3 pt-2"><input className="sb-ap-in text-end" dir="ltr" type="number" min="0" step={moneyStep()} value={l.unit_cost} disabled={p.readOnly} aria-label={t('apOcean.col_unit_cost')} onChange={(e) => set(l.key, { unit_cost: e.target.value })} /></td>
                   <td className="px-3 pt-2"><input className="sb-ap-in text-end" dir="ltr" type="number" min="0" max="100" step="0.01" value={l.discount_percent} disabled={p.readOnly} aria-label={t('apOcean.col_disc')} onChange={(e) => set(l.key, { discount_percent: e.target.value })} /></td>
                   {p.showTax && (
                     <td className="px-3 pt-2">
@@ -131,7 +132,7 @@ export function AssetPurchaseLines(p: AssetPurchaseLinesProps) {
                           <input className="sb-ap-in" dir="ltr" type="number" min="0" max="100" step="0.001" value={l.wdv_rate} disabled={p.readOnly} onChange={(e) => set(l.key, { wdv_rate: e.target.value })} /></label>
                       )}
                       <label><span>{t('fa.f_salvage')}</span>
-                        <input className="sb-ap-in" dir="ltr" type="number" min="0" step="0.01" value={l.salvage_value} disabled={p.readOnly} onChange={(e) => set(l.key, { salvage_value: e.target.value })} /></label>
+                        <input className="sb-ap-in" dir="ltr" type="number" min="0" step={moneyStep()} value={l.salvage_value} disabled={p.readOnly} onChange={(e) => set(l.key, { salvage_value: e.target.value })} /></label>
                     </div>
                   </td>
                 </tr>,

@@ -19,8 +19,9 @@ import { Select } from '@/ui/select';
 import type { BranchRow, PayrollRunItemRow, PayrollRunRow } from '@/data/adapter';
 import './employee-360/employee-360.css';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const r2 = (n: number) => Math.round(n * 100) / 100;
+import { moneyFractionDigits, roundMoneyPlain } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
+const r2 = (n: number) => roundMoneyPlain(n);
 
 interface Agg { branch_id: string | null; people: Set<string>; gross: number; ded: number; loan: number }
 

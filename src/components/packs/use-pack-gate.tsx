@@ -16,7 +16,8 @@ import { getAdapter } from '@/data/index';
 import type { PackDocType } from '@/data/adapter';
 import { checkPacks, packLabel, type PackCheck, type PackLineInput } from '@/lib/packs';
 
-const money = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits } from '@/lib/money';
+const money = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 export function usePackGate(opts: { loading?: boolean; continueLabel?: string } = {}) {
   const { t } = useTranslation();

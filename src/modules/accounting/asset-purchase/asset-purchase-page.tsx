@@ -42,8 +42,9 @@ import {
   purchaseTotals, specsFromLines, validateLines, type AssetLine,
 } from './asset-purchase-calc';
 
+import { moneyFractionDigits, moneyStep, roundMoneyPlain } from '@/lib/money';
 type Mode = 'register' | AssetPurchasePaymentType;
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
 export default function AssetPurchasePage() {
@@ -239,7 +240,7 @@ export default function AssetPurchasePage() {
         company_id: company_id!,
         expense_number: docNumber ?? await getAdapter().expenses.getNextNumber(company_id!),
         date, expense_account_id: lines[0].asset_account_id, paid_from_account_id: paidFromId,
-        amount: Math.round(net * 100) / 100, tax_amount: totals.tax, total_amount: totals.total,
+        amount: roundMoneyPlain(net), tax_amount: totals.tax, total_amount: totals.total,
         supplier_id: supplierId || null, reference: supplierRef.trim() || null,
         description: notes.trim() || lines.map((l) => l.name.trim()).filter(Boolean).join(', ') || t('apOcean.default_desc'),
         status: 'draft', project_id: null,
@@ -503,7 +504,7 @@ export default function AssetPurchasePage() {
                 {mode === 'credit' && (
                   <div className="flex items-center justify-between text-ink-secondary">
                     <span>{t('apOcean.round_off')}</span>
-                    <input className="sb-ap-in text-end" dir="ltr" type="number" step="0.01" min="-1" max="1" style={{ width: 90 }}
+                    <input className="sb-ap-in text-end" dir="ltr" type="number" step={moneyStep()} min="-1" max="1" style={{ width: 90 }}
                       value={roundOff} disabled={readOnly} aria-label={t('apOcean.round_off')}
                       onChange={(e) => { setRoundOff(e.target.value); setDirty(true); }} />
                   </div>

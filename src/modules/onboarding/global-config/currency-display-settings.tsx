@@ -15,7 +15,8 @@ import { CheckCircle2 } from 'lucide-react';
 import { getAdapter } from '@/data/index';
 import { DIRHAM_SIGN, currencyLabel, displayOf, useCurrencyDisplayStore, type CurrencyDisplay } from '@/lib/currency-display';
 
-const num = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits } from '@/lib/money';
+const num = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 export function CurrencyDisplaySettings({ company, canWrite }: {
   company: { id: string; base_currency?: string | null; currency?: string | null };

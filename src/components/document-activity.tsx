@@ -27,6 +27,7 @@ import type { ActivityDocKind, ActivityFollowOn, ApprovalStepRow, AuditLogLine, 
 import { stepLabel } from '@/components/approvals/approval-lists';
 import { BadgeCheck, Package, Send, XCircle } from 'lucide-react';
 
+import { moneyFractionDigits } from '@/lib/money';
 type Tone = 'brand' | 'success' | 'warn' | 'danger' | 'muted';
 
 interface ActivityEvent {
@@ -106,7 +107,7 @@ function auditEvent(r: AuditLogLine): Omit<ActivityEvent, 'what'> & { whatKey: s
 }
 
 function money(v: number): string {
-  return v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return v.toLocaleString('en-US', moneyFractionDigits());
 }
 
 export function DocumentActivity({ kind, id }: { kind: ActivityDocKind; id: string }) {

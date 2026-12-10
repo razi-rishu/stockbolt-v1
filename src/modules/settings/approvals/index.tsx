@@ -19,6 +19,7 @@ import { useApprovalConfig } from '@/components/approvals/use-approval';
 import { APPROVAL_DOC_TYPES, OTHER_APPROVAL_TYPES, SALES_APPROVAL_TYPES, approvalError, approvalKeys, docTypeLabel, problemLabel } from '@/components/approvals/approval-lists';
 import { personLabel } from '@/modules/settings/team/team-lists';
 
+import { moneyStep, roundMoneyPlain } from '@/lib/money';
 function RuleRow({ type, rule }: { type: ApprovalDocType; rule: ApprovalRule | undefined }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -29,7 +30,7 @@ function RuleRow({ type, rule }: { type: ApprovalDocType; rule: ApprovalRule | u
   const valid = min.trim() !== '' && Number.isFinite(n) && n >= 0;
   const dirty = on !== !!rule?.enabled || n !== Number(rule?.min_amount ?? 0);
   const save = useMutation({
-    mutationFn: () => getAdapter().approvals.saveRule(type, on, Math.round(n * 100) / 100),
+    mutationFn: () => getAdapter().approvals.saveRule(type, on, roundMoneyPlain(n)),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: approvalKeys.config(company_id) }); },
   });
   return (
@@ -40,7 +41,7 @@ function RuleRow({ type, rule }: { type: ApprovalDocType; rule: ApprovalRule | u
       </label>
       <label className="sb-appr-rule-min">
         <span className="sb-team-muted">{t('apprOcean.from_amount')}</span>
-        <input className="sb-team-input" dir="ltr" type="number" min={0} step="0.01" value={min} disabled={!on}
+        <input className="sb-team-input" dir="ltr" type="number" min={0} step={moneyStep()} value={min} disabled={!on}
           onChange={(e) => { setMin(e.target.value); save.reset(); }} data-testid={`rule-${type}-min`} />
       </label>
       <span className="sb-appr-rule-act">
@@ -144,7 +145,7 @@ export default function ApprovalsSettingsPage() {
           </label>
           <label className="sb-gc-field">
             <span className="sb-gc-label">{t('apprOcean.limit')}</span>
-            <input className="sb-team-input" dir="ltr" type="number" min={0} step="0.01" value={limit}
+            <input className="sb-team-input" dir="ltr" type="number" min={0} step={moneyStep()} value={limit}
               placeholder={t('apprOcean.limit_blank')} onChange={(e) => setLimit(e.target.value)} data-testid="authority-limit" />
           </label>
           <button type="button" className="sb-primary-btn sb-btn-inline" disabled={!person || !limitOk || add.isPending}

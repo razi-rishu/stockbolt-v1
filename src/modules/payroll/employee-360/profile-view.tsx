@@ -16,7 +16,8 @@ import { roleNameOf, type EmployeeRefs } from './refs';
 import { SalaryCard } from './salary-card';
 import { LoansCard } from './loans-card';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 const mask = (v: string) => (v.length > 4 ? `•••• ${v.slice(-4)}` : v);
 
 /** One payroll line's gross, deductions (incl. loan repayment) and net. */

@@ -18,6 +18,7 @@ import type { BankAccountRow, EmployeeLoanRow, EmployeeRow } from '@/data/adapte
 import { fmtMoney, useLoanRefresh } from './loan-helpers';
 
 
+import { moneyStep } from '@/lib/money';
 export function GiveLoanModal({ employeeId, onClose }: { employeeId?: string; onClose: () => void }) {
   const { t } = useTranslation();
   const { company_id } = useAuthStore();
@@ -49,8 +50,8 @@ export function GiveLoanModal({ employeeId, onClose }: { employeeId?: string; on
           <Select label={t('payH3.loan_kind')} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as 'loan' | 'advance' })}
             options={[{ value: 'loan', label: t('payH3.lk_loan') }, { value: 'advance', label: t('payH3.lk_advance') }]} />
           <Input label={t('payH3.date_given')} type="date" dir="ltr" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
-          <Input label={t('payH3.amount')} type="number" min="0" step="0.01" dir="ltr" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} data-testid="loan-amount" />
-          <Input label={t('payH3.monthly_instalment')} type="number" min="0" step="0.01" dir="ltr" value={f.installment} onChange={(e) => setF({ ...f, installment: e.target.value })} data-testid="loan-inst" />
+          <Input label={t('payH3.amount')} type="number" min="0" step={moneyStep()} dir="ltr" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} data-testid="loan-amount" />
+          <Input label={t('payH3.monthly_instalment')} type="number" min="0" step={moneyStep()} dir="ltr" value={f.installment} onChange={(e) => setF({ ...f, installment: e.target.value })} data-testid="loan-inst" />
           <Select label={t('payH3.paid_from')} value={bank} onChange={(e) => setF({ ...f, bank_account_id: e.target.value })}
             options={(banks.data ?? []).map((b) => ({ value: b.id, label: b.name }))} />
           <Input label={t('payH3.note')} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
@@ -112,7 +113,7 @@ export function InstalmentModal({ loan, onClose }: { loan: EmployeeLoanRow; onCl
     <Modal open onClose={onClose} title={t('payH3.change_instalment')}>
       <div className="sb-ocean sb-modal-form flex flex-col gap-3">
         {err && <p className="sb-alert sb-alert-danger" role="alert">{err}</p>}
-        <Input label={t('payH3.monthly_instalment')} type="number" min="0" step="0.01" dir="ltr" value={inst} onChange={(e) => setInst(e.target.value)} />
+        <Input label={t('payH3.monthly_instalment')} type="number" min="0" step={moneyStep()} dir="ltr" value={inst} onChange={(e) => setInst(e.target.value)} />
         <p className="sb-e360-muted" style={{ margin: 0 }}>{t('payH3.instalment_hint')}</p>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>

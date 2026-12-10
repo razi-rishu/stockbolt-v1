@@ -1,5 +1,5 @@
 import { ccy } from '@/lib/currency-display';
-import { moneyFractionDigits } from '@/lib/money';
+import { moneyFractionDigits, roundMoneyPlain } from '@/lib/money';
 import { getCountryPack } from '@/core/global-config/country-packs';
 /**
  * Localization helpers — currency + tax terminology.
@@ -74,7 +74,7 @@ export function getTaxLabels(country?: string | null): { taxName: string; regist
 export function convertToBase(amount: number | string | null | undefined, rate: number | string | null | undefined): number {
   const a = Number(amount) || 0;
   const r = Number(rate) || 1;
-  return Math.round(a * r * 100) / 100;
+  return roundMoneyPlain(a * r);
 }
 
 /**

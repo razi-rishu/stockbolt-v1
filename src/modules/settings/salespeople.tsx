@@ -12,7 +12,8 @@ import type { SalespersonRow } from '@/data/adapter';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { StaffQuickCreate } from '@/components/quick-create/staff-quick-create';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { moneyFractionDigits } from '@/lib/money';
+const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 interface FormState {
   name:           string;
