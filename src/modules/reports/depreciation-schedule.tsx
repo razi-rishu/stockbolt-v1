@@ -10,6 +10,7 @@ import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTable, exportFromColumns, money as fmt, Num, ltr, type ReportColumn } from '@/components/ocean-report';
 import type { DepreciationEntryRow, FixedAssetRow } from '@/data/adapter';
 
+import { moneyDp, roundMoney } from '@/lib/money';
 /**
  * AC-5C — Depreciation Schedule.
  *
@@ -22,7 +23,7 @@ import type { DepreciationEntryRow, FixedAssetRow } from '@/data/adapter';
  * excluded from every total, since their JE has been backed out of the ledger.
  */
 
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+const round2 = (n: number) => roundMoney(n);
 
 export default function DepreciationSchedulePage() {
   const { t } = useTranslation();
@@ -73,8 +74,8 @@ export default function DepreciationSchedulePage() {
       cell: e => { const a = assetOf(e.asset_id); return <span className="sb-rpt-acct"><span className="strong">{a?.name ?? '—'}</span>{a?.asset_tag && <bdi dir="ltr" className="code">{a.asset_tag}</bdi>}</span>; },
       exp: e => assetOf(e.asset_id)?.name ?? '',
     },
-    { key: 'charge', header: t('reports.ds_charge'), num: true, cell: e => fmt(Number(e.charge)), exp: e => Number(e.charge).toFixed(2) },
-    { key: 'after', header: t('reports.ds_book_after'), num: true, cls: 'muted', cell: e => fmt(Number(e.book_value_after)), exp: e => Number(e.book_value_after).toFixed(2) },
+    { key: 'charge', header: t('reports.ds_charge'), num: true, cell: e => fmt(Number(e.charge)), exp: e => Number(e.charge).toFixed(moneyDp()) },
+    { key: 'after', header: t('reports.ds_book_after'), num: true, cls: 'muted', cell: e => fmt(Number(e.book_value_after)), exp: e => Number(e.book_value_after).toFixed(moneyDp()) },
     {
       key: 'entry', header: t('reports.ds_entry'),
       cell: e => (e.journal_entry_id ? <DocLink type="journal_entry" id={e.journal_entry_id} status={e.reversed_at ? 'reversed' : 'active'} /> : '—'),

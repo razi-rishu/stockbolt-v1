@@ -86,6 +86,8 @@ const GUARDED = [
   'src/modules/pos', 'src/modules/contacts',
   // C2 — document prints
   'src/modules/print',
+  // C3 — reports, their Excel exports, dashboard
+  'src/modules/reports', 'src/modules/dashboard',
 ];
 const BANNED = [
   /\.toFixed\(2\)/,

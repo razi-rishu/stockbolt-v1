@@ -7,6 +7,7 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTable, exportFromColumns, money as fmt, Num, type ReportColumn } from '@/components/ocean-report';
 
+import { moneyDp } from '@/lib/money';
 export default function DailySalesReportPage() {
   const { t } = useTranslation();
   const { company_id } = useAuthStore();
@@ -30,11 +31,11 @@ export default function DailySalesReportPage() {
   const multi = rows.length > 1;
   const columns: ReportColumn<Row>[] = [
     { key: 'date', header: t('common.date'), cls: 'strong', cell: r => <Num>{r.date}</Num>, exp: r => r.date },
-    { key: 'cash', header: t('pos.payment_cash'), num: true, cls: 'muted', cell: r => fmt(r.cash_total), foot: multi ? fmt(totalCash) : undefined, exp: r => r.cash_total.toFixed(2) },
-    { key: 'card', header: t('pos.payment_card'), num: true, cls: 'muted', cell: r => fmt(r.card_total), foot: multi ? fmt(totalCard) : undefined, exp: r => r.card_total.toFixed(2) },
-    { key: 'credit', header: t('pos.payment_credit'), num: true, cls: 'muted', cell: r => fmt(r.credit_total), foot: multi ? fmt(totalCredit) : undefined, exp: r => r.credit_total.toFixed(2) },
+    { key: 'cash', header: t('pos.payment_cash'), num: true, cls: 'muted', cell: r => fmt(r.cash_total), foot: multi ? fmt(totalCash) : undefined, exp: r => r.cash_total.toFixed(moneyDp()) },
+    { key: 'card', header: t('pos.payment_card'), num: true, cls: 'muted', cell: r => fmt(r.card_total), foot: multi ? fmt(totalCard) : undefined, exp: r => r.card_total.toFixed(moneyDp()) },
+    { key: 'credit', header: t('pos.payment_credit'), num: true, cls: 'muted', cell: r => fmt(r.credit_total), foot: multi ? fmt(totalCredit) : undefined, exp: r => r.credit_total.toFixed(moneyDp()) },
     { key: 'inv', header: t('reports.invoices'), num: true, cls: 'muted', cell: r => r.invoice_count, foot: multi ? totalInv : undefined, exp: r => r.invoice_count },
-    { key: 'total', header: t('reports.grand_total'), num: true, cls: 'strong', cell: r => fmt(r.grand_total), foot: multi ? fmt(grandTotal) : undefined, exp: r => r.grand_total.toFixed(2) },
+    { key: 'total', header: t('reports.grand_total'), num: true, cls: 'strong', cell: r => fmt(r.grand_total), foot: multi ? fmt(grandTotal) : undefined, exp: r => r.grand_total.toFixed(moneyDp()) },
   ];
   const xl = exportFromColumns(columns, rows);
 

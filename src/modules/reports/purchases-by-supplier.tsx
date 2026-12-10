@@ -7,6 +7,7 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTable, exportFromColumns, money as fmt, Num, ltr, type ReportColumn } from '@/components/ocean-report';
 
+import { moneyDp } from '@/lib/money';
 export default function PurchasesBySupplierPage() {
   const { t } = useTranslation();
   const company_id = useAuthStore(s => s.company_id);
@@ -26,8 +27,8 @@ export default function PurchasesBySupplierPage() {
   const columns: ReportColumn<Row>[] = [
     { key: 'supplier', header: t('contacts.supplier'), cls: 'strong', cell: r => r.contact_name, exp: r => r.contact_name },
     { key: 'count', header: t('reports.bill_count'), num: true, cls: 'muted', cell: r => r.bill_count, exp: r => r.bill_count },
-    { key: 'gross', header: t('reports.gross_purchases'), num: true, cls: 'muted', cell: r => fmt(r.gross_purchases), exp: r => r.gross_purchases.toFixed(2) },
-    { key: 'net', header: t('reports.net_purchases'), num: true, cls: 'strong', cell: r => fmt(r.net_purchases), foot: fmt(totNet), exp: r => r.net_purchases.toFixed(2) },
+    { key: 'gross', header: t('reports.gross_purchases'), num: true, cls: 'muted', cell: r => fmt(r.gross_purchases), exp: r => r.gross_purchases.toFixed(moneyDp()) },
+    { key: 'net', header: t('reports.net_purchases'), num: true, cls: 'strong', cell: r => fmt(r.net_purchases), foot: fmt(totNet), exp: r => r.net_purchases.toFixed(moneyDp()) },
     { key: 'pct', header: t('reports.pct_of_total'), num: true, cls: 'muted', cell: r => `${r.pct_of_total.toFixed(1)}%`, foot: '100%', exp: r => r.pct_of_total.toFixed(1) },
   ];
   const xl = exportFromColumns(columns, rows);

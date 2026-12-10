@@ -7,6 +7,7 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTable, exportFromColumns, money as fmt, Num, ltr, type ReportColumn } from '@/components/ocean-report';
 
+import { moneyDp } from '@/lib/money';
 export default function PurchasesByProductPage() {
   const { t } = useTranslation();
   const company_id = useAuthStore(s => s.company_id);
@@ -27,8 +28,8 @@ export default function PurchasesByProductPage() {
     { key: 'sku', header: t('products.sku'), cell: r => <span className="code">{r.sku}</span>, exp: r => r.sku },
     { key: 'name', header: t('products.name'), cls: 'strong', cell: r => r.product_name, exp: r => r.product_name },
     { key: 'qty', header: t('reports.qty_purchased'), num: true, cls: 'muted', cell: r => r.qty_purchased, exp: r => r.qty_purchased },
-    { key: 'cost', header: t('reports.total_cost'), num: true, cls: 'strong', cell: r => fmt(r.total_cost), exp: r => r.total_cost.toFixed(2) },
-    { key: 'avg', header: t('reports.avg_unit_cost'), num: true, cls: 'muted', cell: r => fmt(r.avg_unit_cost), exp: r => r.avg_unit_cost.toFixed(2) },
+    { key: 'cost', header: t('reports.total_cost'), num: true, cls: 'strong', cell: r => fmt(r.total_cost), exp: r => r.total_cost.toFixed(moneyDp()) },
+    { key: 'avg', header: t('reports.avg_unit_cost'), num: true, cls: 'muted', cell: r => fmt(r.avg_unit_cost), exp: r => r.avg_unit_cost.toFixed(moneyDp()) },
   ];
   const xl = exportFromColumns(columns, rows);
 

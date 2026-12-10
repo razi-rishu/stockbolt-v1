@@ -7,6 +7,7 @@ import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTable, exportFromColumns, money as fmt, Num, type ReportColumn } from '@/components/ocean-report';
 import type { OutstandingPOLine } from '@/data/adapter';
 
+import { moneyDp } from '@/lib/money';
 export default function OutstandingPOsPage() {
   const { t } = useTranslation();
   const adapter = getAdapter();
@@ -26,9 +27,9 @@ export default function OutstandingPOsPage() {
     { key: 'supplier', header: t('contacts.supplier'), cell: r => r.supplier_name, exp: r => r.supplier_name },
     { key: 'date', header: t('common.date'), cls: 'muted', cell: r => <Num>{r.date}</Num>, exp: r => r.date },
     { key: 'expected', header: t('purchasing.expected_delivery'), cls: 'muted', cell: r => <Num>{r.expected_delivery ?? '—'}</Num>, exp: r => r.expected_delivery ?? '' },
-    { key: 'total', header: t('common.total'), num: true, cls: 'muted', cell: r => fmt(r.total), exp: r => r.total.toFixed(2) },
-    { key: 'received', header: t('reports.received'), num: true, cls: 'is-up', cell: r => fmt(r.received_value), exp: r => r.received_value.toFixed(2) },
-    { key: 'pending', header: t('reports.pending'), num: true, cls: 'is-warn strong', cell: r => fmt(r.pending_value), foot: fmt(totPending), exp: r => r.pending_value.toFixed(2) },
+    { key: 'total', header: t('common.total'), num: true, cls: 'muted', cell: r => fmt(r.total), exp: r => r.total.toFixed(moneyDp()) },
+    { key: 'received', header: t('reports.received'), num: true, cls: 'is-up', cell: r => fmt(r.received_value), exp: r => r.received_value.toFixed(moneyDp()) },
+    { key: 'pending', header: t('reports.pending'), num: true, cls: 'is-warn strong', cell: r => fmt(r.pending_value), foot: fmt(totPending), exp: r => r.pending_value.toFixed(moneyDp()) },
   ];
   const xl = exportFromColumns(columns, rows);
 

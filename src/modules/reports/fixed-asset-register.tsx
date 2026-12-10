@@ -9,6 +9,7 @@ import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTableWrap, money as fmt, Num, ltr } from '@/components/ocean-report';
 import type { FixedAssetRow } from '@/data/adapter';
 
+import { moneyDp, roundMoney } from '@/lib/money';
 /**
  * AC-5C — Fixed Asset Register.
  *
@@ -22,7 +23,7 @@ import type { FixedAssetRow } from '@/data/adapter';
  * books, but they remain listed for the audit trail.
  */
 
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+const round2 = (n: number) => roundMoney(n);
 
 export default function FixedAssetRegisterPage() {
   const { t } = useTranslation();
@@ -74,9 +75,9 @@ export default function FixedAssetRegisterPage() {
     [H.asset]: a.name,
     [H.inService]: a.in_service_date,
     [H.method]: methodLabel(a),
-    [H.cost]: Number(a.cost).toFixed(2),
-    [H.accum]: Number(a.accumulated_depreciation).toFixed(2),
-    [H.nbv]: round2(Number(a.cost) - Number(a.accumulated_depreciation)).toFixed(2),
+    [H.cost]: Number(a.cost).toFixed(moneyDp()),
+    [H.accum]: Number(a.accumulated_depreciation).toFixed(moneyDp()),
+    [H.nbv]: round2(Number(a.cost) - Number(a.accumulated_depreciation)).toFixed(moneyDp()),
     [H.status]: t(`fa.status_${a.status}`),
   }));
   const exportHeaders = [H.category, H.tag, H.asset, H.inService, H.method, H.cost, H.accum, H.nbv, H.status];

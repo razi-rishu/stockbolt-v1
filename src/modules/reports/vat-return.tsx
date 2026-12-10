@@ -8,8 +8,9 @@ import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportTableWrap, ReportMessage, Num, ltr } from '@/components/ocean-report';
 import type { VATReturn, VATReturnRegionRow } from '@/data/adapter';
 
+import { moneyDp, moneyFractionDigits } from '@/lib/money';
 function fmt(n: number) {
-  return new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+  return new Intl.NumberFormat('en-US', moneyFractionDigits()).format(n);
 }
 
 export default function VATReturnPage() {
@@ -32,9 +33,9 @@ export default function VATReturnPage() {
   };
   const exportRows: Record<string, unknown>[] = [];
   if (data) {
-    for (const b of data.output_boxes) exportRows.push({ [H.section]: t('reports.vat_on_sales'), [H.box]: b.box, [H.desc]: b.label, [H.taxable]: b.taxable_amount.toFixed(2), [H.vat]: b.vat_amount.toFixed(2) });
-    for (const b of data.input_boxes) exportRows.push({ [H.section]: t('reports.vat_on_expenses'), [H.box]: b.box, [H.desc]: b.label, [H.taxable]: b.taxable_amount.toFixed(2), [H.vat]: b.vat_amount.toFixed(2) });
-    exportRows.push({ [H.section]: t('rptOcean.sec_summary'), [H.box]: '', [H.desc]: t('reports.net_vat_payable'), [H.taxable]: '', [H.vat]: data.net_vat_payable.toFixed(2) });
+    for (const b of data.output_boxes) exportRows.push({ [H.section]: t('reports.vat_on_sales'), [H.box]: b.box, [H.desc]: b.label, [H.taxable]: b.taxable_amount.toFixed(moneyDp()), [H.vat]: b.vat_amount.toFixed(moneyDp()) });
+    for (const b of data.input_boxes) exportRows.push({ [H.section]: t('reports.vat_on_expenses'), [H.box]: b.box, [H.desc]: b.label, [H.taxable]: b.taxable_amount.toFixed(moneyDp()), [H.vat]: b.vat_amount.toFixed(moneyDp()) });
+    exportRows.push({ [H.section]: t('rptOcean.sec_summary'), [H.box]: '', [H.desc]: t('reports.net_vat_payable'), [H.taxable]: '', [H.vat]: data.net_vat_payable.toFixed(moneyDp()) });
   }
   const exportHeaders = [H.section, H.box, H.desc, H.taxable, H.vat];
 

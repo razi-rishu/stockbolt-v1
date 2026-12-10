@@ -7,6 +7,7 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTable, exportFromColumns, money as fmt, Num, ltr, type ReportColumn } from '@/components/ocean-report';
 
+import { moneyDp } from '@/lib/money';
 export default function SalesByProductPage() {
   const { t } = useTranslation();
   const company_id = useAuthStore(s => s.company_id);
@@ -29,8 +30,8 @@ export default function SalesByProductPage() {
     { key: 'name', header: t('products.name'), cls: 'strong', cell: r => r.product_name, exp: r => r.product_name },
     { key: 'brand', header: t('products.brand'), cls: 'muted', hideSm: true, cell: r => r.brand_name || '—', exp: r => r.brand_name || '' },
     { key: 'qty', header: t('reports.qty_sold'), num: true, cls: 'muted', cell: r => r.qty_sold, exp: r => r.qty_sold },
-    { key: 'net', header: t('reports.net_sales'), num: true, cls: 'strong', cell: r => fmt(r.net_sales), exp: r => r.net_sales.toFixed(2) },
-    { key: 'gp', header: t('reports.gross_profit'), num: true, cls: 'is-up strong', cell: r => fmt(r.gross_profit), exp: r => r.gross_profit.toFixed(2) },
+    { key: 'net', header: t('reports.net_sales'), num: true, cls: 'strong', cell: r => fmt(r.net_sales), exp: r => r.net_sales.toFixed(moneyDp()) },
+    { key: 'gp', header: t('reports.gross_profit'), num: true, cls: 'is-up strong', cell: r => fmt(r.gross_profit), exp: r => r.gross_profit.toFixed(moneyDp()) },
     { key: 'pct', header: t('reports.gp_pct'), num: true, cls: 'muted', cell: r => `${r.gp_pct.toFixed(1)}%`, exp: r => r.gp_pct.toFixed(1) },
   ];
   const xl = exportFromColumns(columns, rows);

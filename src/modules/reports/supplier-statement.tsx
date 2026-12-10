@@ -10,6 +10,7 @@ import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTable, exportFromColumns, money as fmt, Num, ltr, type ReportColumn } from '@/components/ocean-report';
 import type { ContactRow } from '@/data/adapter';
 
+import { moneyDp } from '@/lib/money';
 export default function SupplierStatementPage() {
   const { t } = useTranslation();
   const { company_id } = useAuthStore();
@@ -34,9 +35,9 @@ export default function SupplierStatementPage() {
   const columns: ReportColumn<Row>[] = [
     { key: 'date', header: t('reports.date'), cls: 'muted', cell: l => <Num>{l.date}</Num>, exp: l => l.date },
     { key: 'doc', header: t('reports.document'), cell: l => <DocLink type={l.doc_type} id={l.doc_id ?? null} label={l.doc_number} status={l.is_reversed ? 'reversed' : 'active'} />, exp: l => l.doc_number },
-    { key: 'debit', header: t('reports.debit'), num: true, cell: l => dash(l.debit), exp: l => l.debit.toFixed(2) },
-    { key: 'credit', header: t('reports.credit'), num: true, cell: l => dash(l.credit), exp: l => l.credit.toFixed(2) },
-    { key: 'balance', header: t('reports.balance'), num: true, cls: 'strong', cell: l => fmt(l.balance), foot: data ? fmt(data.closing_balance) : '', exp: l => l.balance.toFixed(2) },
+    { key: 'debit', header: t('reports.debit'), num: true, cell: l => dash(l.debit), exp: l => l.debit.toFixed(moneyDp()) },
+    { key: 'credit', header: t('reports.credit'), num: true, cell: l => dash(l.credit), exp: l => l.credit.toFixed(moneyDp()) },
+    { key: 'balance', header: t('reports.balance'), num: true, cls: 'strong', cell: l => fmt(l.balance), foot: data ? fmt(data.closing_balance) : '', exp: l => l.balance.toFixed(moneyDp()) },
   ];
   const xl = exportFromColumns(columns, lines);
 

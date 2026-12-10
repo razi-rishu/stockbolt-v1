@@ -28,12 +28,13 @@ import { BarChart3, PieChart as PieIcon, Landmark, ShieldAlert, ShieldCheck, Che
 import type { DashboardCards } from '@/data/adapter';
 import type { useDashboardCards } from './_use-dashboard-cards';
 
+import { moneyEpsilon, moneyFractionDigits } from '@/lib/money';
 // ── Formatters ───────────────────────────────────────────────────────────
 function fmt(n: number) {
   return n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 }
 function fmt2(n: number) {
-  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toLocaleString('en-US', moneyFractionDigits());
 }
 // Compact format for axis labels: 12,345 → "12K"
 function fmtCompact(n: number) {
@@ -141,7 +142,7 @@ export function TopExpensesCard({ data, periodLabel }: { data: DashboardCards; p
     ...data.top_expenses.map((e, i) => ({
       name: e.account_name, code: e.account_code, value: e.amount, color: DONUT_PALETTE[i % DONUT_PALETTE.length],
     })),
-    ...(data.top_expenses_others > 0.005 ? [{
+    ...(data.top_expenses_others > moneyEpsilon() ? [{
       name: t('dashboardOcean.others'), code: '', value: data.top_expenses_others, color: OTHERS_COLOR,
     }] : []),
   ];

@@ -7,6 +7,7 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTable, exportFromColumns, money as fmt, Num, ltr, type ReportColumn } from '@/components/ocean-report';
 
+import { moneyDp } from '@/lib/money';
 export default function SalesByCustomerPage() {
   const { t } = useTranslation();
   const company_id = useAuthStore(s => s.company_id);
@@ -27,10 +28,10 @@ export default function SalesByCustomerPage() {
   const columns: ReportColumn<Row>[] = [
     { key: 'customer', header: t('contacts.customer'), cls: 'strong', cell: r => r.contact_name, exp: r => r.contact_name },
     { key: 'count', header: t('reports.invoice_count'), num: true, cls: 'muted', cell: r => r.invoice_count, exp: r => r.invoice_count },
-    { key: 'gross', header: t('reports.gross_sales'), num: true, cls: 'muted', cell: r => fmt(r.gross_sales), exp: r => r.gross_sales.toFixed(2) },
-    { key: 'returns', header: t('reports.returns'), num: true, cls: r => (r.returns > 0 ? 'is-down' : 'muted'), cell: r => (r.returns > 0 ? `(${fmt(r.returns)})` : '—'), exp: r => r.returns.toFixed(2) },
-    { key: 'net', header: t('reports.net_sales'), num: true, cls: 'strong', cell: r => fmt(r.net_sales), foot: fmt(totNet), exp: r => r.net_sales.toFixed(2) },
-    { key: 'gp', header: t('reports.gross_profit'), num: true, cls: 'is-up strong', cell: r => fmt(r.gross_profit), foot: fmt(totGP), exp: r => r.gross_profit.toFixed(2) },
+    { key: 'gross', header: t('reports.gross_sales'), num: true, cls: 'muted', cell: r => fmt(r.gross_sales), exp: r => r.gross_sales.toFixed(moneyDp()) },
+    { key: 'returns', header: t('reports.returns'), num: true, cls: r => (r.returns > 0 ? 'is-down' : 'muted'), cell: r => (r.returns > 0 ? `(${fmt(r.returns)})` : '—'), exp: r => r.returns.toFixed(moneyDp()) },
+    { key: 'net', header: t('reports.net_sales'), num: true, cls: 'strong', cell: r => fmt(r.net_sales), foot: fmt(totNet), exp: r => r.net_sales.toFixed(moneyDp()) },
+    { key: 'gp', header: t('reports.gross_profit'), num: true, cls: 'is-up strong', cell: r => fmt(r.gross_profit), foot: fmt(totGP), exp: r => r.gross_profit.toFixed(moneyDp()) },
     { key: 'pct', header: t('reports.gp_pct'), num: true, cls: 'muted', cell: r => `${r.gp_pct.toFixed(1)}%`, foot: totPct, exp: r => r.gp_pct.toFixed(1) },
   ];
   const xl = exportFromColumns(columns, rows);

@@ -19,6 +19,7 @@ import type {
   TrialBalance, TrialBalanceLine,
 } from '@/data/adapter';
 
+import { roundMoney } from '@/lib/money';
 // ── Types ────────────────────────────────────────────────────────────────────
 export type CompareBasis = 'previous_period' | 'previous_year';
 
@@ -205,7 +206,7 @@ export function resolveComparativeAsOf(
 }
 
 // ── Variance ─────────────────────────────────────────────────────────────────
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+const round2 = (n: number) => roundMoney(n);
 
 export function computeVariance(current: number, previous: number): number {
   return round2(current - previous);
@@ -213,7 +214,8 @@ export function computeVariance(current: number, previous: number): number {
 /** Numeric variance %, or null when previous is 0 (see formatVariancePct for display). */
 export function variancePct(current: number, previous: number): number | null {
   if (previous === 0) return null;
-  return round2(((current - previous) / Math.abs(previous)) * 100);
+  // A percentage, not money: always 2 decimals.
+  return Math.round((((current - previous) / Math.abs(previous)) * 100 + Number.EPSILON) * 100) / 100;
 }
 /**
  * Display string for the variance %, per the AC-2A rule:

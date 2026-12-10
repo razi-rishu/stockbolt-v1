@@ -8,6 +8,7 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTable, exportFromColumns, money as fmt, Num, ltr, type ReportColumn } from '@/components/ocean-report';
 
+import { moneyDp } from '@/lib/money';
 export default function APAgingPage() {
   const { t } = useTranslation();
   const { company_id } = useAuthStore();
@@ -25,11 +26,11 @@ export default function APAgingPage() {
 
   const columns: ReportColumn<Row>[] = [
     { key: 'supplier', header: t('reports.supplier'), cell: b => <DocLink type="supplier" id={b.contact_id} label={b.contact_name} />, exp: b => b.contact_name },
-    { key: 'current', header: t('reports.current'), num: true, cell: b => dash(b.current), foot: data ? fmt(data.total_current) : '', exp: b => b.current.toFixed(2) },
-    { key: 'd31', header: '31–60', headerLtr: true, num: true, cls: b => (b.days_31_60 > 0 ? 'is-warn' : 'muted'), cell: b => dash(b.days_31_60), foot: data ? fmt(data.total_31_60) : '', exp: b => b.days_31_60.toFixed(2) },
-    { key: 'd61', header: '61–90', headerLtr: true, num: true, cls: b => (b.days_61_90 > 0 ? 'is-warn strong' : 'muted'), cell: b => dash(b.days_61_90), foot: data ? fmt(data.total_61_90) : '', exp: b => b.days_61_90.toFixed(2) },
-    { key: 'd90', header: t('reports.over_90'), num: true, cls: b => (b.over_90 > 0 ? 'is-down strong' : 'muted'), cell: b => dash(b.over_90), foot: data ? fmt(data.total_over_90) : '', exp: b => b.over_90.toFixed(2) },
-    { key: 'total', header: t('reports.total'), num: true, cls: 'strong', cell: b => fmt(b.total), foot: data ? fmt(data.grand_total) : '', exp: b => b.total.toFixed(2) },
+    { key: 'current', header: t('reports.current'), num: true, cell: b => dash(b.current), foot: data ? fmt(data.total_current) : '', exp: b => b.current.toFixed(moneyDp()) },
+    { key: 'd31', header: '31–60', headerLtr: true, num: true, cls: b => (b.days_31_60 > 0 ? 'is-warn' : 'muted'), cell: b => dash(b.days_31_60), foot: data ? fmt(data.total_31_60) : '', exp: b => b.days_31_60.toFixed(moneyDp()) },
+    { key: 'd61', header: '61–90', headerLtr: true, num: true, cls: b => (b.days_61_90 > 0 ? 'is-warn strong' : 'muted'), cell: b => dash(b.days_61_90), foot: data ? fmt(data.total_61_90) : '', exp: b => b.days_61_90.toFixed(moneyDp()) },
+    { key: 'd90', header: t('reports.over_90'), num: true, cls: b => (b.over_90 > 0 ? 'is-down strong' : 'muted'), cell: b => dash(b.over_90), foot: data ? fmt(data.total_over_90) : '', exp: b => b.over_90.toFixed(moneyDp()) },
+    { key: 'total', header: t('reports.total'), num: true, cls: 'strong', cell: b => fmt(b.total), foot: data ? fmt(data.grand_total) : '', exp: b => b.total.toFixed(moneyDp()) },
   ];
   const xl = exportFromColumns(columns, buckets);
 

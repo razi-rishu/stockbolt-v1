@@ -7,6 +7,7 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTable, exportFromColumns, money as fmt, ltr, type ReportColumn } from '@/components/ocean-report';
 
+import { moneyDp } from '@/lib/money';
 export default function SalesByVehiclePage() {
   const { t } = useTranslation();
   const company_id = useAuthStore(s => s.company_id);
@@ -26,8 +27,8 @@ export default function SalesByVehiclePage() {
     { key: 'make', header: t('products.vehicle_make'), cls: 'strong', cell: r => r.make_name, exp: r => r.make_name },
     { key: 'model', header: t('products.vehicle_model'), cls: 'muted', cell: r => r.model_name ?? t('common.all'), exp: r => r.model_name ?? t('common.all') },
     { key: 'qty', header: t('reports.qty_sold'), num: true, cls: 'muted', cell: r => r.qty, exp: r => r.qty },
-    { key: 'rev', header: t('reports.revenue'), num: true, cls: 'strong', cell: r => fmt(r.revenue), exp: r => r.revenue.toFixed(2) },
-    { key: 'gp', header: t('reports.gross_profit'), num: true, cls: 'is-up strong', cell: r => fmt(r.gross_profit), exp: r => r.gross_profit.toFixed(2) },
+    { key: 'rev', header: t('reports.revenue'), num: true, cls: 'strong', cell: r => fmt(r.revenue), exp: r => r.revenue.toFixed(moneyDp()) },
+    { key: 'gp', header: t('reports.gross_profit'), num: true, cls: 'is-up strong', cell: r => fmt(r.gross_profit), exp: r => r.gross_profit.toFixed(moneyDp()) },
   ];
   const xl = exportFromColumns(columns, rows);
 

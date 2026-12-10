@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { getAdapter } from '@/data/index';
 import type { ControlAccountContactLine } from '@/data/adapter';
 
+import { moneyEpsilon, moneyFractionDigits } from '@/lib/money';
 /**
  * Which GL accounts are worth drilling into per contact. Conservative:
  * accounts where the contact_id column is reliably populated for most
@@ -31,7 +32,7 @@ export const CONTROL_ACCOUNTS = new Set([
 ]);
 
 function fmt(n: number) {
-  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toLocaleString('en-US', moneyFractionDigits());
 }
 
 export function ControlAccountDrillDown({
@@ -91,10 +92,10 @@ export function ControlAccountDrillDown({
           </td>
           {Array.from({ length: Math.max(0, labelColSpan - 1) }, (_, i) => <td key={i} className="hide-sm" />)}
           <td className="num px-4 py-1.5 text-end font-mono text-xs text-ink-secondary">
-            {line.debit > 0.005 ? fmt(line.debit) : ''}
+            {line.debit > moneyEpsilon() ? fmt(line.debit) : ''}
           </td>
           <td className="num px-4 py-1.5 text-end font-mono text-xs text-ink-secondary">
-            {line.credit > 0.005 ? fmt(line.credit) : ''}
+            {line.credit > moneyEpsilon() ? fmt(line.credit) : ''}
           </td>
         </tr>
       ))}

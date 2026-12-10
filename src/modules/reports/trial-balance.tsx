@@ -15,12 +15,13 @@ import type { TrialBalance, TrialBalanceLine, Company } from '@/data/adapter';
 import { OceanReport, ReportCard, ReportTableWrap, ReportMessage, Num, ltr } from '@/components/ocean-report';
 import { ControlAccountDrillDown, CONTROL_ACCOUNTS } from './_shared/control-account-drilldown';
 
+import { moneyDp, moneyEpsilon, moneyFractionDigits } from '@/lib/money';
 function fmtVar(n: number): string {
   return n < 0 ? `(${fmt(-n)})` : fmt(n);
 }
 
 function fmt(n: number) {
-  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toLocaleString('en-US', moneyFractionDigits());
 }
 
 // DB type values per CHECK constraint: ('asset','liability','equity','income','expense').
@@ -102,8 +103,8 @@ export default function TrialBalancePage() {
     [H.code]: l.account_code,
     [H.account]: l.account_name,
     [H.type]: typeLabel(l.account_type),
-    [H.debit]: (l.debit ?? 0).toFixed(2),
-    [H.credit]: (l.credit ?? 0).toFixed(2),
+    [H.debit]: (l.debit ?? 0).toFixed(moneyDp()),
+    [H.credit]: (l.credit ?? 0).toFixed(moneyDp()),
   }));
   const exportHeaders = [H.code, H.account, H.type, H.debit, H.credit];
 
@@ -114,9 +115,9 @@ export default function TrialBalancePage() {
   if (comparative) {
     finalRows = comparative.lines.map((l) => ({
       [H.code]: l.account_code, [H.account]: l.account_name, [H.type]: typeLabel(l.account_type),
-      [H.curDr]: l.current_debit.toFixed(2), [H.curCr]: l.current_credit.toFixed(2),
-      [H.prevDr]: l.previous_debit.toFixed(2), [H.prevCr]: l.previous_credit.toFixed(2),
-      [H.diff]: l.difference.toFixed(2),
+      [H.curDr]: l.current_debit.toFixed(moneyDp()), [H.curCr]: l.current_credit.toFixed(moneyDp()),
+      [H.prevDr]: l.previous_debit.toFixed(moneyDp()), [H.prevCr]: l.previous_credit.toFixed(moneyDp()),
+      [H.diff]: l.difference.toFixed(moneyDp()),
     }));
     finalHeaders = [H.code, H.account, H.type, H.curDr, H.curCr, H.prevDr, H.prevCr, H.diff];
     exportName = `trial-balance-comparative-${asOf}`;
@@ -271,8 +272,8 @@ export default function TrialBalancePage() {
                           <td className="muted">{typeLabel(l.account_type)}</td>
                           {num(l.current_debit)}{num(l.current_credit)}
                           {num(l.previous_debit, true)}{num(l.previous_credit, true)}
-                          <td className={`num ${Math.abs(l.difference) < 0.005 ? 'muted' : (l.difference < 0 ? 'is-down' : 'is-up')}`}>
-                            <Num>{Math.abs(l.difference) < 0.005 ? '—' : fmtVar(l.difference)}</Num>
+                          <td className={`num ${Math.abs(l.difference) < moneyEpsilon() ? 'muted' : (l.difference < 0 ? 'is-down' : 'is-up')}`}>
+                            <Num>{Math.abs(l.difference) < moneyEpsilon() ? '—' : fmtVar(l.difference)}</Num>
                           </td>
                         </tr>
                       ))}

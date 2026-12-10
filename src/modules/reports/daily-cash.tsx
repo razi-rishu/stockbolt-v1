@@ -8,6 +8,7 @@ import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTable, exportFromColumns, money as fmt, Num, type ReportColumn } from '@/components/ocean-report';
 import type { DailyCashLine } from '@/data/adapter';
 
+import { moneyDp } from '@/lib/money';
 export default function DailyCashPage() {
   const { t } = useTranslation();
   const { company_id } = useAuthStore();
@@ -28,11 +29,11 @@ export default function DailyCashPage() {
   const columns: ReportColumn<DailyCashLine>[] = [
     { key: 'code', header: t('reports.account_code'), cell: l => <span className="code">{l.account_code}</span>, exp: l => l.account_code },
     { key: 'name', header: t('reports.account_name'), cls: 'strong', cell: l => l.account_name, exp: l => l.account_name },
-    { key: 'open', header: t('reports.opening_balance'), num: true, cls: 'muted', cell: l => neg(l.opening_balance), exp: l => l.opening_balance.toFixed(2) },
-    { key: 'in', header: t('reports.total_in'), num: true, cls: 'is-up', cell: l => fmt(l.total_in), foot: fmt(totalIn), exp: l => l.total_in.toFixed(2) },
-    { key: 'out', header: t('reports.total_out'), num: true, cls: 'is-down', cell: l => fmt(l.total_out), foot: fmt(totalOut), exp: l => l.total_out.toFixed(2) },
+    { key: 'open', header: t('reports.opening_balance'), num: true, cls: 'muted', cell: l => neg(l.opening_balance), exp: l => l.opening_balance.toFixed(moneyDp()) },
+    { key: 'in', header: t('reports.total_in'), num: true, cls: 'is-up', cell: l => fmt(l.total_in), foot: fmt(totalIn), exp: l => l.total_in.toFixed(moneyDp()) },
+    { key: 'out', header: t('reports.total_out'), num: true, cls: 'is-down', cell: l => fmt(l.total_out), foot: fmt(totalOut), exp: l => l.total_out.toFixed(moneyDp()) },
     // The totals row shows the day's net flow under Closing, as before.
-    { key: 'close', header: t('reports.closing_balance'), num: true, cls: l => (l.closing_balance < 0 ? 'is-down strong' : 'strong'), cell: l => neg(l.closing_balance), foot: neg(netFlow), exp: l => l.closing_balance.toFixed(2) },
+    { key: 'close', header: t('reports.closing_balance'), num: true, cls: l => (l.closing_balance < 0 ? 'is-down strong' : 'strong'), cell: l => neg(l.closing_balance), foot: neg(netFlow), exp: l => l.closing_balance.toFixed(moneyDp()) },
   ];
   const xl = exportFromColumns(columns, lines);
 

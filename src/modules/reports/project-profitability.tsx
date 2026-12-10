@@ -10,8 +10,9 @@ import { StatusBadge } from '@/ui/status-badge';
 import { OceanReport, ReportCard, ReportTableWrap, ReportMessage, Num } from '@/components/ocean-report';
 import type { ProjectProfitabilityRow } from '@/data/adapter';
 
+import { moneyDp, moneyFractionDigits } from '@/lib/money';
 const fmt = (n: number) =>
-  Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  Number(n).toLocaleString('en-US', moneyFractionDigits());
 
 /**
  * Project Profitability — phase108, Stage 4 of the projects feature.
@@ -64,11 +65,11 @@ export default function ProjectProfitabilityPage() {
     [H.project]: r.name,
     [H.customer]: r.contact_name ?? '',
     [H.status]: r.status,
-    [H.estRev]: Number(r.estimated_revenue).toFixed(2),
-    [H.estCost]: Number(r.estimated_cost).toFixed(2),
-    [H.revenue]: Number(r.revenue).toFixed(2),
-    [H.cost]: Number(r.cost).toFixed(2),
-    [H.margin]: Number(r.margin).toFixed(2),
+    [H.estRev]: Number(r.estimated_revenue).toFixed(moneyDp()),
+    [H.estCost]: Number(r.estimated_cost).toFixed(moneyDp()),
+    [H.revenue]: Number(r.revenue).toFixed(moneyDp()),
+    [H.cost]: Number(r.cost).toFixed(moneyDp()),
+    [H.margin]: Number(r.margin).toFixed(moneyDp()),
     [H.marginPct]: marginPct(r),
   }));
 

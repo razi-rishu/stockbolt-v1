@@ -6,6 +6,7 @@ import { useAuthStore } from '@/store/auth';
 import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTable, exportFromColumns, money as fmt, Num, NameSku, type ReportColumn } from '@/components/ocean-report';
 
+import { moneyDp } from '@/lib/money';
 export default function ReorderReportPage() {
   const { t } = useTranslation();
   const { company_id } = useAuthStore();
@@ -28,8 +29,8 @@ export default function ReorderReportPage() {
     { key: 'qty', header: t('inventory.qty_on_hand'), num: true, cls: 'is-down strong', cell: r => fmtQty2(r.qty_on_hand), exp: r => r.qty_on_hand },
     { key: 'min', header: t('reports.min_stock_level'), num: true, cls: 'muted', cell: r => fmt(r.min_stock_level), exp: r => r.min_stock_level },
     { key: 'short', header: t('reports.shortage'), num: true, cls: 'is-warn strong', cell: r => fmt(shortageOf(r)), exp: r => shortageOf(r) },
-    { key: 'cost', header: t('inventory.unit_cost'), num: true, cls: 'muted', cell: r => (r.unit_cost != null ? fmt(r.unit_cost) : '—'), exp: r => (r.unit_cost != null ? r.unit_cost.toFixed(2) : '') },
-    { key: 'value', header: t('reports.reorder_value'), num: true, cls: 'strong', cell: r => fmt(valueOf(r)), exp: r => valueOf(r).toFixed(2) },
+    { key: 'cost', header: t('inventory.unit_cost'), num: true, cls: 'muted', cell: r => (r.unit_cost != null ? fmt(r.unit_cost) : '—'), exp: r => (r.unit_cost != null ? r.unit_cost.toFixed(moneyDp()) : '') },
+    { key: 'value', header: t('reports.reorder_value'), num: true, cls: 'strong', cell: r => fmt(valueOf(r)), exp: r => valueOf(r).toFixed(moneyDp()) },
   ];
   // SKU is shown beside the name on screen but keeps its own Excel column.
   const xl = exportFromColumns<Row>([

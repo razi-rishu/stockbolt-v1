@@ -8,6 +8,7 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTable, exportFromColumns, money as fmt, Num, ltr, type ReportColumn } from '@/components/ocean-report';
 
+import { moneyDp, moneyEpsilon } from '@/lib/money';
 /**
  * Accounting-style signed formatter — negatives wrapped in parens.
  *   -100 → "(100.00)" ; 100 → "100.00"
@@ -15,7 +16,7 @@ import { OceanReport, ReportCard, ReportMessage, ReportTable, exportFromColumns,
  * credit with us (we owe them).
  */
 function fmtSigned(n: number) {
-  if (n < -0.005) return `(${fmt(-n)})`;
+  if (n < -moneyEpsilon()) return `(${fmt(-n)})`;
   return fmt(n);
 }
 
@@ -42,17 +43,17 @@ export default function ARAgingPage() {
 
   const columns: ReportColumn<Row>[] = [
     { key: 'customer', header: t('reports.customer'), cell: b => <DocLink type="customer" id={b.contact_id} label={b.contact_name} />, exp: b => b.contact_name },
-    { key: 'current', header: t('reports.current'), num: true, cell: b => dash(b.current), foot: ar ? fmt(ar.total_current) : '', exp: b => b.current.toFixed(2) },
-    { key: 'd31', header: '31–60', headerLtr: true, num: true, cls: b => (b.days_31_60 > 0 ? 'is-warn' : 'muted'), cell: b => dash(b.days_31_60), foot: ar ? fmt(ar.total_31_60) : '', exp: b => b.days_31_60.toFixed(2) },
-    { key: 'd61', header: '61–90', headerLtr: true, num: true, cls: b => (b.days_61_90 > 0 ? 'is-down' : 'muted'), cell: b => dash(b.days_61_90), foot: ar ? fmt(ar.total_61_90) : '', exp: b => b.days_61_90.toFixed(2) },
-    { key: 'd90', header: '>90', headerLtr: true, num: true, cls: b => (b.over_90 > 0 ? 'is-down strong' : 'muted'), cell: b => dash(b.over_90), foot: ar ? fmt(ar.total_over_90) : '', exp: b => b.over_90.toFixed(2) },
-    { key: 'total', header: t('reports.total'), num: true, cls: 'strong', cell: b => fmt(b.total), foot: ar ? fmt(ar.grand_total) : '', exp: b => b.total.toFixed(2) },
+    { key: 'current', header: t('reports.current'), num: true, cell: b => dash(b.current), foot: ar ? fmt(ar.total_current) : '', exp: b => b.current.toFixed(moneyDp()) },
+    { key: 'd31', header: '31–60', headerLtr: true, num: true, cls: b => (b.days_31_60 > 0 ? 'is-warn' : 'muted'), cell: b => dash(b.days_31_60), foot: ar ? fmt(ar.total_31_60) : '', exp: b => b.days_31_60.toFixed(moneyDp()) },
+    { key: 'd61', header: '61–90', headerLtr: true, num: true, cls: b => (b.days_61_90 > 0 ? 'is-down' : 'muted'), cell: b => dash(b.days_61_90), foot: ar ? fmt(ar.total_61_90) : '', exp: b => b.days_61_90.toFixed(moneyDp()) },
+    { key: 'd90', header: '>90', headerLtr: true, num: true, cls: b => (b.over_90 > 0 ? 'is-down strong' : 'muted'), cell: b => dash(b.over_90), foot: ar ? fmt(ar.total_over_90) : '', exp: b => b.over_90.toFixed(moneyDp()) },
+    { key: 'total', header: t('reports.total'), num: true, cls: 'strong', cell: b => fmt(b.total), foot: ar ? fmt(ar.grand_total) : '', exp: b => b.total.toFixed(moneyDp()) },
     // Phase 12.24 — advance + net due columns
-    { key: 'advance', header: t('rptOcean.ar_advance'), title: t('rptOcean.ar_advance_hint'), num: true, cls: b => (b.advance_credit > 0.005 ? 'is-up' : 'muted'), cell: b => dash(b.advance_credit, 0.005), foot: fmt(totAdvance), exp: b => b.advance_credit.toFixed(2) },
+    { key: 'advance', header: t('rptOcean.ar_advance'), title: t('rptOcean.ar_advance_hint'), num: true, cls: b => (b.advance_credit > moneyEpsilon() ? 'is-up' : 'muted'), cell: b => dash(b.advance_credit, moneyEpsilon()), foot: fmt(totAdvance), exp: b => b.advance_credit.toFixed(moneyDp()) },
     // Phase 94 — a credit note still owed to the customer. Not aged,
     // because a credit note is not an overdue receivable.
-    { key: 'cn', header: t('reports.credit_note_credit'), title: t('reports.credit_note_credit_hint'), num: true, cls: b => (b.credit_note_credit > 0.005 ? 'is-up' : 'muted'), cell: b => dash(b.credit_note_credit, 0.005), foot: fmt(totCN), exp: b => b.credit_note_credit.toFixed(2) },
-    { key: 'net', header: t('rptOcean.ar_net_due'), title: t('rptOcean.ar_net_due_hint'), num: true, cls: b => (b.net_due < -0.005 ? 'is-up strong' : 'strong'), cell: b => fmtSigned(b.net_due), foot: fmtSigned(totNet), exp: b => b.net_due.toFixed(2) },
+    { key: 'cn', header: t('reports.credit_note_credit'), title: t('reports.credit_note_credit_hint'), num: true, cls: b => (b.credit_note_credit > moneyEpsilon() ? 'is-up' : 'muted'), cell: b => dash(b.credit_note_credit, moneyEpsilon()), foot: fmt(totCN), exp: b => b.credit_note_credit.toFixed(moneyDp()) },
+    { key: 'net', header: t('rptOcean.ar_net_due'), title: t('rptOcean.ar_net_due_hint'), num: true, cls: b => (b.net_due < -moneyEpsilon() ? 'is-up strong' : 'strong'), cell: b => fmtSigned(b.net_due), foot: fmtSigned(totNet), exp: b => b.net_due.toFixed(moneyDp()) },
   ];
   const xl = exportFromColumns(columns, buckets);
 

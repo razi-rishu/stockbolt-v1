@@ -9,6 +9,7 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTable, exportFromColumns, money as fmt, Num, type ReportColumn } from '@/components/ocean-report';
 
+import { moneyDp } from '@/lib/money';
 export default function POSSessionReportPage() {
   const { t } = useTranslation();
   const { company_id } = useAuthStore();
@@ -39,11 +40,11 @@ export default function POSSessionReportPage() {
     { key: 'status', header: t('common.status'), cell: r => <StatusBadge status={r.status} />, exp: r => r.status },
     { key: 'opened', header: t('pos.opened_at'), cls: 'muted', cell: r => <Num>{when(r.opened_at) || '—'}</Num>, exp: r => when(r.opened_at) },
     { key: 'closed', header: t('pos.closed_at'), cls: 'muted', cell: r => <Num>{when(r.closed_at) || '—'}</Num>, exp: r => when(r.closed_at) },
-    { key: 'open_cash', header: t('pos.opening_cash'), num: true, cls: 'muted', cell: r => fmt(r.opening_cash ?? 0), exp: r => (r.opening_cash ?? 0).toFixed(2) },
+    { key: 'open_cash', header: t('pos.opening_cash'), num: true, cls: 'muted', cell: r => fmt(r.opening_cash ?? 0), exp: r => (r.opening_cash ?? 0).toFixed(moneyDp()) },
     { key: 'inv', header: t('pos.invoices'), num: true, cls: 'muted', cell: r => r.total_sales_count ?? 0, exp: r => r.total_sales_count ?? 0 },
-    { key: 'sales', header: t('pos.total_sales'), num: true, cls: 'strong', cell: r => fmt(r.total_sales_amount ?? 0), exp: r => (r.total_sales_amount ?? 0).toFixed(2) },
-    { key: 'counted', header: t('pos.counted_cash'), num: true, cls: 'muted', cell: r => (r.closing_cash_counted != null ? fmt(r.closing_cash_counted) : '—'), exp: r => (r.closing_cash_counted != null ? r.closing_cash_counted.toFixed(2) : '') },
-    { key: 'var', header: t('pos.cash_variance'), num: true, cls: r => varCls(r.cash_variance), cell: r => (r.cash_variance != null ? fmt(r.cash_variance) : '—'), exp: r => (r.cash_variance != null ? r.cash_variance.toFixed(2) : '') },
+    { key: 'sales', header: t('pos.total_sales'), num: true, cls: 'strong', cell: r => fmt(r.total_sales_amount ?? 0), exp: r => (r.total_sales_amount ?? 0).toFixed(moneyDp()) },
+    { key: 'counted', header: t('pos.counted_cash'), num: true, cls: 'muted', cell: r => (r.closing_cash_counted != null ? fmt(r.closing_cash_counted) : '—'), exp: r => (r.closing_cash_counted != null ? r.closing_cash_counted.toFixed(moneyDp()) : '') },
+    { key: 'var', header: t('pos.cash_variance'), num: true, cls: r => varCls(r.cash_variance), cell: r => (r.cash_variance != null ? fmt(r.cash_variance) : '—'), exp: r => (r.cash_variance != null ? r.cash_variance.toFixed(moneyDp()) : '') },
   ];
   const xl = exportFromColumns(columns, rows);
 

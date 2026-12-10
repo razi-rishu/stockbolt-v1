@@ -7,6 +7,7 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTable, exportFromColumns, money as fmt, Num, ltr, type ReportColumn } from '@/components/ocean-report';
 
+import { moneyDp } from '@/lib/money';
 export default function GRNReconciliationPage() {
   const { t } = useTranslation();
   const { company_id } = useAuthStore();
@@ -25,9 +26,9 @@ export default function GRNReconciliationPage() {
     { key: 'grn', header: t('purchasing.grn_number'), cell: l => <span className="code">{l.grn_number}</span>, exp: l => l.grn_number },
     { key: 'supplier', header: t('purchasing.supplier'), cell: l => l.supplier_name, exp: l => l.supplier_name },
     { key: 'date', header: t('purchasing.date'), cls: 'muted', cell: l => <Num>{l.date}</Num>, exp: l => l.date },
-    { key: 'cost', header: t('reports.total_cost'), num: true, cell: l => fmt(l.total_cost), exp: l => l.total_cost.toFixed(2) },
-    { key: 'billed', header: t('reports.billed'), num: true, cls: 'is-up', cell: l => fmt(l.billed_amount), exp: l => l.billed_amount.toFixed(2) },
-    { key: 'unbilled', header: t('reports.unbilled'), num: true, cls: l => (l.unbilled_amount > 0 ? 'is-warn strong' : 'muted'), cell: l => fmt(l.unbilled_amount), exp: l => l.unbilled_amount.toFixed(2) },
+    { key: 'cost', header: t('reports.total_cost'), num: true, cell: l => fmt(l.total_cost), exp: l => l.total_cost.toFixed(moneyDp()) },
+    { key: 'billed', header: t('reports.billed'), num: true, cls: 'is-up', cell: l => fmt(l.billed_amount), exp: l => l.billed_amount.toFixed(moneyDp()) },
+    { key: 'unbilled', header: t('reports.unbilled'), num: true, cls: l => (l.unbilled_amount > 0 ? 'is-warn strong' : 'muted'), cell: l => fmt(l.unbilled_amount), exp: l => l.unbilled_amount.toFixed(moneyDp()) },
   ];
   const xl = exportFromColumns(columns, lines);
 

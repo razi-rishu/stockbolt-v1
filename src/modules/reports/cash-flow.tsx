@@ -10,9 +10,10 @@ import { OceanReport, ReportCard, ReportTableWrap, ReportMessage, Num, ltr } fro
 import { Amount, StmtKeyRow, StmtSection, StmtSubtotal } from './_shared/statement';
 import type { CashFlowStatement } from '@/data/adapter';
 
+import { moneyDp, moneyFractionDigits } from '@/lib/money';
 // Outflows in brackets, as on a printed cash flow statement.
 function fmt(n: number) {
-  const s = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(n));
+  const s = new Intl.NumberFormat('en-US', moneyFractionDigits()).format(Math.abs(n));
   return n < 0 ? `(${s})` : s;
 }
 
@@ -47,7 +48,7 @@ export default function CashFlowPage() {
   const exportRows: Record<string, unknown>[] = [];
   if (data) {
     const push = (section: string, label: string, amount: number) =>
-      exportRows.push({ [H.section]: section, [H.line]: label, [H.amount]: amount.toFixed(2) });
+      exportRows.push({ [H.section]: section, [H.line]: label, [H.amount]: amount.toFixed(moneyDp()) });
     push(S.op, t('reports.net_profit'), data.net_profit);
     for (const s of data.operating_adjustments) push(S.op, s.label, s.amount);
     for (const s of data.working_capital_changes) push(S.wc, s.label, s.amount);

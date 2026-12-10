@@ -9,8 +9,9 @@ import { useTranslation } from 'react-i18next';
 import { ChevronRight } from 'lucide-react';
 import { Num } from '@/components/ocean-report';
 
+import { moneyFractionDigits } from '@/lib/money';
 export function fmtNum(n: number): string {
-  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toLocaleString('en-US', moneyFractionDigits());
 }
 /** Negative amounts in brackets (accounting convention). */
 export function fmtParen(n: number): string {

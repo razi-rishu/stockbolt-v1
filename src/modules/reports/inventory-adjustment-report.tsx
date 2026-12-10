@@ -8,6 +8,7 @@ import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTable, exportFromColumns, money as fmt, Num, ltr, type ReportColumn } from '@/components/ocean-report';
 import type { WarehouseRow } from '@/data/adapter';
 
+import { moneyDp } from '@/lib/money';
 export default function InventoryAdjustmentReportPage() {
   const { t } = useTranslation();
   const { company_id } = useAuthStore();
@@ -41,9 +42,9 @@ export default function InventoryAdjustmentReportPage() {
     { key: 'no', header: t('inventory.adjustment_number'), cell: r => <span className="code">{r.adjustment_number}</span>, exp: r => r.adjustment_number },
     { key: 'wh', header: t('inventory.warehouse'), cls: 'muted', cell: r => warehouseMap[r.warehouse_id] ?? r.warehouse_id, exp: r => warehouseMap[r.warehouse_id] ?? r.warehouse_id },
     { key: 'reason', header: t('inventory.reason'), cls: 'muted', cell: r => <span style={{ textTransform: 'capitalize' }}>{r.reason}</span>, exp: r => r.reason },
-    { key: 'gain', header: t('inventory.total_gain'), num: true, cls: 'is-up', cell: r => fmt(r.total_gain ?? 0), exp: r => (r.total_gain ?? 0).toFixed(2) },
-    { key: 'loss', header: t('inventory.total_loss'), num: true, cls: 'is-down', cell: r => fmt(r.total_loss ?? 0), exp: r => (r.total_loss ?? 0).toFixed(2) },
-    { key: 'net', header: t('inventory.net_change'), num: true, cls: r => (netOf(r) >= 0 ? 'is-up strong' : 'is-down strong'), cell: r => signed(netOf(r)), exp: r => netOf(r).toFixed(2) },
+    { key: 'gain', header: t('inventory.total_gain'), num: true, cls: 'is-up', cell: r => fmt(r.total_gain ?? 0), exp: r => (r.total_gain ?? 0).toFixed(moneyDp()) },
+    { key: 'loss', header: t('inventory.total_loss'), num: true, cls: 'is-down', cell: r => fmt(r.total_loss ?? 0), exp: r => (r.total_loss ?? 0).toFixed(moneyDp()) },
+    { key: 'net', header: t('inventory.net_change'), num: true, cls: r => (netOf(r) >= 0 ? 'is-up strong' : 'is-down strong'), cell: r => signed(netOf(r)), exp: r => netOf(r).toFixed(moneyDp()) },
   ];
   const xl = exportFromColumns(columns, rows);
 

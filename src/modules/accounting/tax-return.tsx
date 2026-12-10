@@ -19,6 +19,7 @@ import {
 import type { Company } from '@/data/adapter';
 import { VatReturnFormTable } from './vat-return-form-table';
 
+import { moneyDp, moneyFractionDigits } from '@/lib/money';
 /**
  * AC-3B — VAT/GST Tax Return page (Accounting → Tax Return).
  *
@@ -106,7 +107,7 @@ export default function TaxReturnPage() {
   });
 
   // ── formatters ─────────────────────────────────────────────────────────────
-  const fmt = (n: number) => Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmt = (n: number) => Math.abs(n).toLocaleString('en-US', moneyFractionDigits());
   const money = (n: number) => (currency ? `${ccyLabel(currency)} ${fmt(n)}` : fmt(n));
   const fmtDate = (iso: string | null | undefined) =>
     iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
@@ -115,15 +116,15 @@ export default function TaxReturnPage() {
   // ── export rows (summary + boxes) ──────────────────────────────────────────
   const exportRows: Record<string, unknown>[] = [];
   if (ret) {
-    for (const b of ret.output_boxes) exportRows.push({ Section: 'Output', Item: b.label, Taxable: b.taxable_amount.toFixed(2), Tax: b.tax_amount.toFixed(2) });
-    for (const b of ret.input_boxes) exportRows.push({ Section: 'Input', Item: b.label, Taxable: b.taxable_amount.toFixed(2), Tax: b.tax_amount.toFixed(2) });
-    exportRows.push({ Section: 'Summary', Item: 'Net Payable/(Refundable)', Taxable: '', Tax: ret.net_payable.toFixed(2) });
+    for (const b of ret.output_boxes) exportRows.push({ Section: 'Output', Item: b.label, Taxable: b.taxable_amount.toFixed(moneyDp()), Tax: b.tax_amount.toFixed(moneyDp()) });
+    for (const b of ret.input_boxes) exportRows.push({ Section: 'Input', Item: b.label, Taxable: b.taxable_amount.toFixed(moneyDp()), Tax: b.tax_amount.toFixed(moneyDp()) });
+    exportRows.push({ Section: 'Summary', Item: 'Net Payable/(Refundable)', Taxable: '', Tax: ret.net_payable.toFixed(moneyDp()) });
     // B4 — the authority's boxes, in form order, after the summary.
     for (const l of ret.form?.lines ?? []) {
       exportRows.push({
         Section: `Box ${l.box}`, Item: t(`vatForm.${l.key}`),
-        Taxable: l.kind === 'manual' ? t('vatForm.manual_short') : (l.amount == null ? '' : l.amount.toFixed(2)),
-        Tax: l.kind === 'manual' ? '' : (l.vat == null ? '' : l.vat.toFixed(2)),
+        Taxable: l.kind === 'manual' ? t('vatForm.manual_short') : (l.amount == null ? '' : l.amount.toFixed(moneyDp())),
+        Tax: l.kind === 'manual' ? '' : (l.vat == null ? '' : l.vat.toFixed(moneyDp())),
       });
     }
   }

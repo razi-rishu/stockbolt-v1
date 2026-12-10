@@ -7,6 +7,7 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTable, exportFromColumns, money as fmt, Num, ltr, type ReportColumn } from '@/components/ocean-report';
 
+import { moneyDp } from '@/lib/money';
 export default function SalesBySalespersonPage() {
   const { t } = useTranslation();
   const company_id = useAuthStore(s => s.company_id);
@@ -29,13 +30,13 @@ export default function SalesBySalespersonPage() {
   const columns: ReportColumn<Row>[] = [
     { key: 'name', header: t('reports.salesperson'), cls: 'strong', cell: r => r.salesperson_name, exp: r => r.salesperson_name },
     { key: 'count', header: t('reports.invoice_count'), num: true, cls: 'muted', cell: r => r.invoice_count, foot: totCount, exp: r => r.invoice_count },
-    { key: 'returns', header: t('reports.returns'), num: true, cls: r => (r.returns_total > 0 ? 'is-down' : 'muted'), cell: r => (r.returns_total > 0 ? `(${fmt(r.returns_total)})` : '—'), foot: fmt(totRet), exp: r => r.returns_total.toFixed(2) },
-    { key: 'net', header: t('reports.net_sales'), num: true, cls: 'strong', cell: r => fmt(r.net_sales), foot: fmt(totNet), exp: r => r.net_sales.toFixed(2) },
-    { key: 'gp', header: t('reports.gross_profit'), num: true, cls: 'is-up strong', cell: r => fmt(r.gross_profit), foot: fmt(totGP), exp: r => r.gross_profit.toFixed(2) },
+    { key: 'returns', header: t('reports.returns'), num: true, cls: r => (r.returns_total > 0 ? 'is-down' : 'muted'), cell: r => (r.returns_total > 0 ? `(${fmt(r.returns_total)})` : '—'), foot: fmt(totRet), exp: r => r.returns_total.toFixed(moneyDp()) },
+    { key: 'net', header: t('reports.net_sales'), num: true, cls: 'strong', cell: r => fmt(r.net_sales), foot: fmt(totNet), exp: r => r.net_sales.toFixed(moneyDp()) },
+    { key: 'gp', header: t('reports.gross_profit'), num: true, cls: 'is-up strong', cell: r => fmt(r.gross_profit), foot: fmt(totGP), exp: r => r.gross_profit.toFixed(moneyDp()) },
     { key: 'pct', header: t('reports.gp_pct'), num: true, cls: 'muted', cell: r => `${r.gp_pct.toFixed(1)}%`, exp: r => r.gp_pct.toFixed(1) },
-    { key: 'avg', header: t('reports.avg_invoice'), num: true, cls: 'muted', cell: r => fmt(r.avg_invoice_value), exp: r => r.avg_invoice_value.toFixed(2) },
+    { key: 'avg', header: t('reports.avg_invoice'), num: true, cls: 'muted', cell: r => fmt(r.avg_invoice_value), exp: r => r.avg_invoice_value.toFixed(moneyDp()) },
     { key: 'cpct', header: t('reports.commission_pct'), num: true, cls: 'muted', cell: r => (r.commission_pct != null ? `${r.commission_pct.toFixed(1)}%` : '—'), exp: r => (r.commission_pct != null ? r.commission_pct.toFixed(1) : '') },
-    { key: 'comm', header: t('reports.commission'), num: true, cls: 'strong', cell: r => (r.commission_pct != null ? fmt(r.commission) : '—'), foot: fmt(totComm), exp: r => (r.commission_pct != null ? r.commission.toFixed(2) : '') },
+    { key: 'comm', header: t('reports.commission'), num: true, cls: 'strong', cell: r => (r.commission_pct != null ? fmt(r.commission) : '—'), foot: fmt(totComm), exp: r => (r.commission_pct != null ? r.commission.toFixed(moneyDp()) : '') },
   ];
   const xl = exportFromColumns(columns, rows);
 

@@ -48,6 +48,7 @@ import { useDashboardCards } from './_use-dashboard-cards';
 import { BusinessSetupPrompt } from '@/components/business-setup-prompt';
 import '@/styles/stockbolt-ocean-teal.css';
 
+import { moneyEpsilon } from '@/lib/money';
 // ── Formatters ───────────────────────────────────────────────────────────────
 function fmt(n: number, dp = 2) {
   return n.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
@@ -58,7 +59,7 @@ function fmtInt(n: number) {
 
 /** Period-over-period delta as a signed percentage. Null if prev is 0/missing. */
 function deltaPct(current: number, prev: number): number | null {
-  if (!prev || Math.abs(prev) < 0.005) return null;
+  if (!prev || Math.abs(prev) < moneyEpsilon()) return null;
   return ((current - prev) / Math.abs(prev)) * 100;
 }
 

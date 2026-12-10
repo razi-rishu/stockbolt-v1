@@ -8,6 +8,7 @@ import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTable, money as fmt, Num, ltr, type ReportColumn } from '@/components/ocean-report';
 import type { SalesReturnReasonLine, PurchaseReturnReasonLine } from '@/data/adapter';
 
+import { moneyDp } from '@/lib/money';
 /**
  * R6a — Returns Analysis.
  *
@@ -81,12 +82,12 @@ export default function ReturnsAnalysisPage() {
   const exportRows: Record<string, unknown>[] = [
     ...sales.map(r => ({
       [H.side]: t('rptOcean.side_sales'), [H.reason]: label(r.reason), [H.returns]: r.returns, [H.qty]: r.qty,
-      [H.value]: r.credit_value.toFixed(2), [H.restocked]: r.restocked_value.toFixed(2),
-      [H.written]: r.written_off.toFixed(2), [H.fees]: r.fees.toFixed(2),
+      [H.value]: r.credit_value.toFixed(moneyDp()), [H.restocked]: r.restocked_value.toFixed(moneyDp()),
+      [H.written]: r.written_off.toFixed(moneyDp()), [H.fees]: r.fees.toFixed(moneyDp()),
     })),
     ...purch.map(r => ({
       [H.side]: t('rptOcean.side_purchase'), [H.reason]: label(r.reason), [H.returns]: r.returns, [H.qty]: r.qty,
-      [H.value]: r.debit_value.toFixed(2), [H.restocked]: r.cost.toFixed(2),
+      [H.value]: r.debit_value.toFixed(moneyDp()), [H.restocked]: r.cost.toFixed(moneyDp()),
       [H.written]: '', [H.fees]: '',
     })),
   ];

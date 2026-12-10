@@ -10,6 +10,7 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTable, exportFromColumns, money as fmt, Num, ltr, type ReportColumn } from '@/components/ocean-report';
 
+import { moneyDp } from '@/lib/money';
 export default function StockValuationPage() {
   const { t } = useTranslation();
   const { company_id } = useAuthStore();
@@ -32,8 +33,8 @@ export default function StockValuationPage() {
     { key: 'name', header: t('products.name'), cell: l => <DocLink type="product" id={l.product_id} label={l.product_name} />, exp: l => l.product_name },
     { key: 'wh', header: t('reports.warehouse'), cls: 'muted', cell: l => l.warehouse_name, exp: l => l.warehouse_name },
     { key: 'qty', header: t('reports.qty'), num: true, cell: l => <>{l.quantity.toLocaleString('en-US')}{packText(l) && <bdi dir="ltr" className="sb-pack-sub">{packText(l)}</bdi>}</>, exp: l => l.quantity },
-    { key: 'cost', header: t('reports.unit_cost'), num: true, cls: 'muted', cell: l => fmt(l.unit_cost), exp: l => l.unit_cost.toFixed(2) },
-    { key: 'value', header: t('reports.total_value'), num: true, cls: 'strong', cell: l => fmt(l.total_value), foot: sv ? fmt(sv.total_value) : '', exp: l => l.total_value.toFixed(2) },
+    { key: 'cost', header: t('reports.unit_cost'), num: true, cls: 'muted', cell: l => fmt(l.unit_cost), exp: l => l.unit_cost.toFixed(moneyDp()) },
+    { key: 'value', header: t('reports.total_value'), num: true, cls: 'strong', cell: l => fmt(l.total_value), foot: sv ? fmt(sv.total_value) : '', exp: l => l.total_value.toFixed(moneyDp()) },
   ];
   const xl = exportFromColumns(columns, lines);
 

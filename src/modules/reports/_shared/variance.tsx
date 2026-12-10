@@ -13,6 +13,7 @@ import { formatVariancePct, type ComparativeValue } from '@/lib/comparative';
 import { Num } from '@/components/ocean-report';
 import { Amount, StmtAccount, StmtSection, StmtSubtotal, fmtNum, fmtParen } from './statement';
 
+import { moneyEpsilon } from '@/lib/money';
 export { fmtNum };
 /** Signed amount with parens for negatives (accounting convention). */
 export const fmtVar = fmtParen;
@@ -20,8 +21,8 @@ export const fmtVar = fmtParen;
 /** The four value cells: Current · Previous · Variance · Variance %.
  *  `emphasize` colors the variance green/red with an arrow (bottom-line rows). */
 export function VarianceCells({ v, emphasize }: { v: ComparativeValue; emphasize?: boolean }) {
-  const up = v.variance > 0.005;
-  const down = v.variance < -0.005;
+  const up = v.variance > moneyEpsilon();
+  const down = v.variance < -moneyEpsilon();
   return (
     <>
       <Amount>{fmtNum(v.current)}</Amount>

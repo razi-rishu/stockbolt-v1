@@ -17,6 +17,7 @@ import { Amount, StmtAccount, StmtBanner, StmtEmpty, StmtKeyRow, StmtSection, St
 import type { BalanceSheetLine, ControlAccountContactLine, Company } from '@/data/adapter';
 import { CONTROL_ACCOUNTS } from './_shared/control-account-drilldown';
 
+import { moneyDp } from '@/lib/money';
 /**
  * Per-contact drill-down adapted for the 2-column Balance Sheet shape
  * (label, balance). Same data source as the shared component used by TB,
@@ -179,7 +180,7 @@ export default function BalanceSheetPage() {
     : l.account_type === 'liability' ? (l.sub_type === 'long_term' ? S.ltLiab : S.curLiab)
     : S.equity;
   const exportRows: Record<string, unknown>[] = (bs?.lines ?? []).map((l: BalanceSheetLine) => ({
-    [H.section]: secOf(l), [H.code]: l.account_code, [H.account]: l.account_name, [H.balance]: l.balance.toFixed(2),
+    [H.section]: secOf(l), [H.code]: l.account_code, [H.account]: l.account_name, [H.balance]: l.balance.toFixed(moneyDp()),
   }));
   const exportHeaders = [H.section, H.code, H.account, H.balance];
 
@@ -190,8 +191,8 @@ export default function BalanceSheetPage() {
   if (comparative) {
     finalRows = comparative.lines.map((l) => ({
       [H.section]: secOf(l), [H.code]: l.account_code, [H.account]: l.account_name,
-      [H.current]: l.current.toFixed(2), [H.previous]: l.previous.toFixed(2),
-      [H.variance]: l.variance.toFixed(2), [H.varPct]: formatVariancePct(l.current, l.previous),
+      [H.current]: l.current.toFixed(moneyDp()), [H.previous]: l.previous.toFixed(moneyDp()),
+      [H.variance]: l.variance.toFixed(moneyDp()), [H.varPct]: formatVariancePct(l.current, l.previous),
     }));
     finalHeaders = [H.section, H.code, H.account, H.current, H.previous, H.variance, H.varPct];
     exportName = `balance-sheet-comparative-${asOf}`;

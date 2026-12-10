@@ -11,6 +11,7 @@ import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTable, exportFromColumns, money as fmt, Num, NameSku, ltr, type ReportColumn } from '@/components/ocean-report';
 import type { ProductRow, WarehouseRow } from '@/data/adapter';
 
+import { moneyDp } from '@/lib/money';
 export default function StockMovementReportPage() {
   const { t } = useTranslation();
   const { company_id } = useAuthStore();
@@ -55,7 +56,7 @@ export default function StockMovementReportPage() {
     { key: 'in', header: t('inventory.qty_in'), num: true, cls: r => (r.direction === 1 ? 'is-up' : 'muted'), cell: r => (r.direction === 1 ? fmtQty2(r.quantity) : '—'), exp: r => (r.direction === 1 ? r.quantity : 0) },
     { key: 'out', header: t('inventory.qty_out'), num: true, cls: r => (r.direction === -1 ? 'is-down' : 'muted'), cell: r => (r.direction === -1 ? fmtQty2(r.quantity) : '—'), exp: r => (r.direction === -1 ? r.quantity : 0) },
     { key: 'run', header: t('inventory.running_qty'), num: true, cls: 'strong', cell: r => fmtQty2(r.running_qty), exp: r => r.running_qty },
-    { key: 'cost', header: t('inventory.unit_cost'), num: true, cls: 'muted', cell: r => (r.unit_cost != null ? fmt(r.unit_cost) : '—'), exp: r => (r.unit_cost != null ? r.unit_cost.toFixed(2) : '') },
+    { key: 'cost', header: t('inventory.unit_cost'), num: true, cls: 'muted', cell: r => (r.unit_cost != null ? fmt(r.unit_cost) : '—'), exp: r => (r.unit_cost != null ? r.unit_cost.toFixed(moneyDp()) : '') },
   ];
   // SKU is shown beside the name on screen but keeps its own Excel column.
   const xl = exportFromColumns<Row>([

@@ -8,6 +8,7 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportMessage, ReportTable, exportFromColumns, money as fmt, Num, ltr, type ReportColumn } from '@/components/ocean-report';
 
+import { moneyDp } from '@/lib/money';
 export default function ReversalTrailPage() {
   const { t } = useTranslation();
   const company_id = useAuthStore(s => s.company_id);
@@ -30,7 +31,7 @@ export default function ReversalTrailPage() {
     { key: 'date', header: t('common.date'), cls: 'muted', cell: r => <Num>{r.original_date}</Num>, exp: r => r.original_date },
     { key: 'rev', header: t('reports.reversal_entry'), cell: r => (r.reversal_entry_number ? <span className="code">{r.reversal_entry_number}</span> : '—'), exp: r => r.reversal_entry_number },
     { key: 'rdate', header: t('reports.reversal_date'), cls: 'muted', cell: r => <Num>{r.reversal_date || '—'}</Num>, exp: r => r.reversal_date },
-    { key: 'amount', header: t('common.amount'), num: true, cls: 'strong', cell: r => fmt(r.amount), exp: r => r.amount.toFixed(2) },
+    { key: 'amount', header: t('common.amount'), num: true, cls: 'strong', cell: r => fmt(r.amount), exp: r => r.amount.toFixed(moneyDp()) },
     { key: 'src', header: t('reports.source_type'), cell: r => <span className="sb-pill sb-pill-muted">{srcLabel(r.source_type)}</span>, exp: r => srcLabel(r.source_type) },
     { key: 'by', header: t('reports.reversed_by'), cls: 'muted', cell: r => <Num>{r.reversed_by || '—'}</Num>, exp: r => r.reversed_by || '' },
   ];
