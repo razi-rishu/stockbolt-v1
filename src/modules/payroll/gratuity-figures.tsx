@@ -76,6 +76,14 @@ export function GratuityFigures({ rule, overrides, canWrite, onChange }: {
           <span>{t('payEos.f_exclude_unpaid')}</span>
         </label>
       </div>
+      {defaults.min_wage_share != null && (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4" style={{ marginTop: 12 }}>
+          <Input label={t('payEos.f_min_wage_share')} dir="ltr" type="number" min="0" max="100" step="any" disabled={!canWrite}
+            value={eff.min_wage_share == null ? '' : String(Math.round(eff.min_wage_share * 10000) / 100)} data-testid="eos-min_wage_share"
+            onChange={(e) => set('min_wage_share', e.target.value === '' ? 0 : Math.min(Math.max(Number(e.target.value) || 0, 0), 100) / 100)} />
+          <p className="sb-e360-muted sm:col-span-1 md:col-span-3" style={{ margin: 0, fontSize: 13, alignSelf: 'end', paddingBottom: 8 }}>{t('payEos.min_wage_share_hint')}</p>
+        </div>
+      )}
       {defaults.old_until != null && (
         <>
           <p className="sb-e360-sec" style={{ margin: '14px 0 6px', fontSize: 13 }}>{t('payEos.old_rates')}</p>

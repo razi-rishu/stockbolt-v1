@@ -3976,6 +3976,8 @@ export interface GratuityParams {
   old_until?: string | null; old_days_first?: number | null; old_first_years?: number | null; old_days_after?: number | null;
   /** phase192 — employees in these social-insurance schemes get no gratuity (Omanis in SPF, Bahrainis in SIO). */
   skip_schemes?: string[] | null;
+  /** phase193 — India (Code on Social Security 2020): the wage is at least this share of total pay (0.5). */
+  min_wage_share?: number | null;
 }
 export type LeavingReason = 'resignation' | 'termination' | 'contract_end' | 'retirement' | 'death' | 'other';
 export const LEAVING_REASONS: LeavingReason[] = ['termination', 'resignation', 'contract_end', 'retirement', 'death', 'other'];
