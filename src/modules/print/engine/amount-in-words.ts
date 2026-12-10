@@ -3,6 +3,7 @@
  * Moved into the print engine (Phase 15) so it survives the removal of the
  * legacy bolt-v4 template.
  */
+import { currencyDecimals } from '@/lib/money';
 const ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
   'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
 const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
@@ -28,8 +29,11 @@ const UNIT_NAMES: Record<string, { major: string; minor: string }> = {
 };
 
 export function amountInWords(n: number, currency: string): string {
-  const whole = Math.floor(Math.abs(n));
-  const cents = Math.round((Math.abs(n) - whole) * 100);
+  // Minor units out of 100, or 1,000 fils/baisa for KWD/BHD/OMR (stage C2).
+  const factor = currencyDecimals(currency) === 3 ? 1000 : 100;
+  const total = Math.round(Math.abs(n) * factor);
+  const whole = Math.floor(total / factor);
+  const cents = total % factor;
   if (whole === 0 && cents === 0) return 'Zero';
   const groups: Array<[number, string]> = [
     [1_000_000_000, 'Billion'], [1_000_000, 'Million'], [1_000, 'Thousand'], [1, ''],

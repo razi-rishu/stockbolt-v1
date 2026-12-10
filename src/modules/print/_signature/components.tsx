@@ -16,6 +16,7 @@ import type {
 } from './types';
 import { getTaxLabels, formatDate } from '@/lib/locale';
 
+import { moneyFractionDigits } from '@/lib/money';
 // ──────────────────────────────────────────────────────────────────────────
 // Page shell
 // ──────────────────────────────────────────────────────────────────────────
@@ -240,7 +241,7 @@ export function PartyCard({ label, party }: { label: string; party: PartyInfo })
 // ──────────────────────────────────────────────────────────────────────────
 
 function fmt(n: number) {
-  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toLocaleString('en-US', moneyFractionDigits());
 }
 
 export type ItemColumn = 'index' | 'sku' | 'description' | 'qty' | 'unit_price' | 'tax' | 'amount';

@@ -27,6 +27,7 @@ import { printLabels, printsArabic } from './print-arabic';
 import { ZatcaQrSvg } from './zatca-qr-svg';
 import { PaymentDetailsSection } from './payment-details';
 
+import { moneyEpsilon, moneyFractionDigits } from '@/lib/money';
 interface Props {
   data:     DocumentData;
   template: PrintTemplate;
@@ -35,7 +36,7 @@ interface Props {
 }
 
 const num = (n: number) =>
-  (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  (Number(n) || 0).toLocaleString('en-US', moneyFractionDigits());
 
 export function ConfigurableDocTemplate({ data, template }: Props) {
   const preset   = STYLE_PRESETS[template.template_style] ?? STYLE_PRESETS.classic;
@@ -306,7 +307,7 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
               <span>{L('Balance due')} {ccy(cur)}</span>
               <span style={{ fontVariantNumeric: 'tabular-nums', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                 {num(Number(data.balance_due ?? 0))}
-                {Number(data.balance_due ?? 0) <= 0.005 && (
+                {Number(data.balance_due ?? 0) <= moneyEpsilon() && (
                   <span style={{ fontSize: baseFont * 0.7, color: '#047857', background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: 999, padding: '1px 8px', fontWeight: 700 }}>PAID</span>
                 )}
               </span>

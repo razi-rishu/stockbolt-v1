@@ -37,6 +37,7 @@ import type {
 import { computeReturnLine, sumReturnLines } from '@/lib/return-line-math';
 import { zatcaQrPayload, zatcaTimestamp } from '@/lib/zatca-qr';
 
+import { roundMoneyPlain } from '@/lib/money';
 /**
  * B3 — Saudi invoices and credit notes (ZATCA phase 1). A VAT-registered
  * Saudi company prints a bilingual title — "Tax Invoice" when the buyer has
@@ -1168,10 +1169,10 @@ export function withPaymentDetails(doc: DocumentData, kind: PaymentTraceKind, li
     .map(r => (kind === 'expense' && !r.reference && doc.reference ? { ...r, reference: doc.reference } : r));
   const out: DocumentData = { ...doc, payment_details: rows };
   if (kind === 'expense') {
-    const paid = Math.round(lines.filter(l => l.kind === 'ledger' && l.status === 'posted')
-      .reduce((s, l) => s + l.amount, 0) * 100) / 100;
+    const paid = roundMoneyPlain(lines.filter(l => l.kind === 'ledger' && l.status === 'posted')
+      .reduce((s, l) => s + l.amount, 0));
     out.paid_amount = paid;
-    out.balance_due = Math.max(Math.round((doc.grand_total - paid) * 100) / 100, 0);
+    out.balance_due = Math.max(roundMoneyPlain((doc.grand_total - paid)), 0);
     if (rows.length === 0) {
       out.payment_details_note = doc.status === 'draft'
         ? 'Not paid yet — a draft expense is paid when it is posted.'

@@ -18,6 +18,7 @@ import { useAuthStore } from '@/store/auth';
 import { OceanPage } from '@/components/ocean-list';
 import '@/styles/stockbolt-ocean-teal.css';
 
+import { moneyFractionDigits } from '@/lib/money';
 export interface OceanReportProps {
   title: string;
   /** One line under the title: the period, "as of" date, etc. */
@@ -221,7 +222,7 @@ export function exportFromColumns<T>(columns: ReportColumn<T>[], rows: T[]): { r
 
 /** Two-decimal amount, Western digits. */
 export function money(n: number): string {
-  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toLocaleString('en-US', moneyFractionDigits());
 }
 
 /** Product name with its SKU beside it, as stock reports show it. */

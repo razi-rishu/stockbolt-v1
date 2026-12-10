@@ -7,9 +7,10 @@ import type { Company } from '@/data/adapter';
 import { ccy } from '@/lib/currency-display';
 import { getTaxLabels } from '@/lib/locale';
 
+import { moneyFractionDigits } from '@/lib/money';
 // ── Number formatter ──────────────────────────────────────────────────────────
 export function fmt(n: number, currency = '') {
-  const s = n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const s = n.toLocaleString('en-US', moneyFractionDigits());
   return currency ? `${ccy(currency)} ${s}` : s;
 }
 

@@ -27,6 +27,7 @@ import { PaymentDetailsSection } from './payment-details';
 import { printLabels, printsArabic } from './print-arabic';
 import { ZatcaQrSvg } from './zatca-qr-svg';
 
+import { moneyFractionDigits } from '@/lib/money';
 interface Props {
   data:     DocumentData;
   template: PrintTemplate;
@@ -87,7 +88,7 @@ export function ElegantDocTemplate({ data, template, settings: s }: Props) {
   const cur = data.currency;
   // INR prints with Indian digit grouping (1,52,000.00) and the rupee sign.
   const locale = cur === 'INR' ? 'en-IN' : 'en-US';
-  const num = (n: number) => (Number(n) || 0).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const num = (n: number) => (Number(n) || 0).toLocaleString(locale, moneyFractionDigits());
   // phase143 — symbol mode uses the shared symbols; code mode keeps this
   // template's long-standing look (₹ for INR, the ISO code otherwise).
   const symbol = useCurrencyDisplayStore.getState().mode === 'symbol' ? currencyLabel(cur, 'symbol') : (cur === 'INR' ? '₹' : cur);

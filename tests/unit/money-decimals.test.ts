@@ -17,6 +17,7 @@ import {
 } from '@/lib/money';
 import { formatCurrency } from '@/lib/locale';
 import { calcLine } from '@/core/sales/invoice-calc';
+import { amountInWords } from '@/modules/print/engine/amount-in-words';
 
 describe('money decimals helper', () => {
   beforeEach(() => useMoneyStore.getState().setCurrency(''));
@@ -59,6 +60,13 @@ describe('money decimals helper', () => {
     expect(formatCurrency(1234.5, 'KWD')).toBe('KWD 1,234.500');
   });
 
+  it('amount in words counts fils/baisa out of 1,000 for dinars and rials', () => {
+    expect(amountInWords(12.5, 'AED')).toBe('Twelve UAE Dirhams and Fifty Fils Only');
+    expect(amountInWords(12.345, 'KWD')).toBe('Twelve Kuwaiti Dinars and Three Hundred Forty-Five Fils Only');
+    expect(amountInWords(1.05, 'OMR')).toBe('One Omani Rials and Fifty Baisa Only');
+    expect(amountInWords(0.999, 'AED')).toBe('One UAE Dirhams Only');
+  });
+
   it('invoice lines round to the company decimals', () => {
     const line = { quantity: 1.5, unit_price: 2.25, discount_percent: 0, tax_rate: 5, inclusive: false } as Parameters<typeof calcLine>[0];
     useMoneyStore.getState().setCurrency('AED');
@@ -76,6 +84,8 @@ const GUARDED = [
   'src/core/sales', 'src/core/purchasing', 'src/core/pos',
   'src/modules/sales', 'src/modules/purchasing', 'src/modules/banking',
   'src/modules/pos', 'src/modules/contacts',
+  // C2 — document prints
+  'src/modules/print',
 ];
 const BANNED = [
   /\.toFixed\(2\)/,
@@ -86,7 +96,7 @@ const BANNED = [
   /(?<![\d.])0\.005\b/,
 ];
 // Percent / rate inputs keep 0.01 steps; stock quantities keep their own tolerance.
-const ALLOWED_LINE = /max="100"|projectedStock/;
+const ALLOWED_LINE = /max="100"|projectedStock|tax_rate:/;
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {

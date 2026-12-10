@@ -30,6 +30,7 @@ import {
 import { tokens } from '../tokens';
 import type { DocumentData } from '../types';
 
+import { moneyFractionDigits } from '@/lib/money';
 export interface PaymentReceiptTemplateProps {
   data: DocumentData;
   /** When true the party label reads "Paid to" (vendor payment).
@@ -38,7 +39,7 @@ export interface PaymentReceiptTemplateProps {
 }
 
 function fmt(n: number) {
-  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toLocaleString('en-US', moneyFractionDigits());
 }
 
 export function PaymentReceiptTemplate({ data, paidTo = false }: PaymentReceiptTemplateProps) {
