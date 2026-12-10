@@ -236,7 +236,7 @@ Each step is its own piece of work with its own approval. Posting rules marked
 
 | # | Work | Countries | Why first |
 |---|---|---|---|
-| 1 | 🟡 **Currency decimals**: 3-decimal money for KWD/BHD/OMR — stage A done 2026-12-10 (phase185: money columns hold 3 decimals). Left: B posting functions round by currency, C screens/inputs/prints/exports, D open KW/BH/OM sign-up + end of service | KW, BH, OM | Every number is wrong today |
+| 1 | 🟡 **Currency decimals**: 3-decimal money for KWD/BHD/OMR — stage A done 2026-12-10 (phase185: money columns hold 3 decimals). B1 done 2026-12-10 (phase186: sales, purchases, payments post in 3 decimals through a generated `__dp3` twin of each posting function; 2-decimal companies keep the unchanged code; **any migration that patches one of these functions must then run `SELECT public._dp3_rebuild('public.fn(args)'::regprocedure)`, and `public._dp3_stale()` must return no rows**). Left: B2 inventory cost/COGS (needs a currency-gated second trigger for `tg_recompute_stock_valuation`), B3 payroll/HR, B4 assets/amortization/year end/bank rec, C screens/inputs/prints/exports, D open KW/BH/OM sign-up + end of service | KW, BH, OM | Every number is wrong today |
 | 2 | **HR money fixes QC-1–QC-4** (leave salary double pay, balance days, gratuity estimate, settlement check) | AE, IN (all later) | Pays wrong amounts today |
 | 3 | **End-of-service rules per country** (SA, BH-SIO monthly, OM, KW, QA, IN fixed-term) | all | Nothing is accrued in 5 countries — **Doc 3** for BH SIO contributions |
 | 4 | ✅ **Saudi ZATCA QR** on every invoice (phase 1) + Arabic on SA prints — done 2026-12-09 (B3) | SA | Legal since 2021, small |
