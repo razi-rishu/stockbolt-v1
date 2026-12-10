@@ -11,20 +11,25 @@ import { RotateCcw } from 'lucide-react';
 import { getAdapter } from '@/data/index';
 import { Input } from '@/ui/input';
 import { Select } from '@/ui/select';
-import type { GratuityParams, GratuityRule } from '@/data/adapter';
+import type { GratuityParams, GratuityRule, SocialScheme } from '@/data/adapter';
 
 type Key = keyof GratuityParams;
 const NUM_KEYS: Key[] = ['days_first', 'first_years', 'days_after', 'month_days', 'min_years', 'contract_min_years', 'cap_months', 'cap_amount'];
 // Fields a blank input turns off (no contract rule, no cap).
 const NULLABLE: Key[] = ['contract_min_years', 'cap_months', 'cap_amount'];
+// phase192 — rules whose law changed (Oman 2023, Bahrain SIO 2024): service up
+// to old_until counts at these old rates.
+const OLD_KEYS: Key[] = ['old_days_first', 'old_first_years', 'old_days_after'];
 
 export function GratuityFigures({ rule, overrides, canWrite, onChange }: {
   rule: GratuityRule; overrides: Partial<GratuityParams> | null | undefined; canWrite: boolean;
   onChange: (next: Partial<GratuityParams> | null) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const q = useQuery({ queryKey: ['gratuity-defaults', rule], queryFn: () => getAdapter().payroll.gratuityRuleDefaults(rule), enabled: rule !== 'none' });
   const defaults = q.data;
+  const schemes = useQuery<SocialScheme[]>({ queryKey: ['social-schemes'], queryFn: () => getAdapter().payroll.listSocialSchemes(),
+    enabled: rule !== 'none' && !!defaults?.skip_schemes?.length });
   if (rule === 'none' || !defaults) return null;
   const eff: GratuityParams = { ...defaults, ...(overrides ?? {}) };
   const changed = Object.keys(overrides ?? {}).length > 0;
@@ -41,6 +46,10 @@ export function GratuityFigures({ rule, overrides, canWrite, onChange }: {
       onChange={(e) => set(k, e.target.value === '' ? (NULLABLE.includes(k) ? null : 0) : Number(e.target.value))} />
   );
   const bands = eff.resignation ?? [];
+  const skip = (eff.skip_schemes ?? []).map((c) => {
+    const sc = schemes.data?.find((x) => x.code === c);
+    return sc ? (i18n.language === 'ar' && sc.name_ar ? sc.name_ar : sc.name) : t(`payEos.scheme_${c}`, { defaultValue: c });
+  });
 
   return (
     <div className="sb-eos-figures" data-testid="eos-figures">
@@ -67,6 +76,17 @@ export function GratuityFigures({ rule, overrides, canWrite, onChange }: {
           <span>{t('payEos.f_exclude_unpaid')}</span>
         </label>
       </div>
+      {defaults.old_until != null && (
+        <>
+          <p className="sb-e360-sec" style={{ margin: '14px 0 6px', fontSize: 13 }}>{t('payEos.old_rates')}</p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
+            <Input label={t('payEos.f_old_until')} dir="ltr" type="date" disabled={!canWrite} value={eff.old_until ?? ''} data-testid="eos-old_until"
+              onChange={(e) => set('old_until', e.target.value || defaults.old_until)} />
+            {OLD_KEYS.map(num)}
+          </div>
+        </>
+      )}
+      {skip.length > 0 && <p className="sb-e360-muted" style={{ margin: '10px 0 0', fontSize: 13 }} data-testid="eos-skip">{t('payEos.skip_schemes', { schemes: skip.join(', ') })}</p>}
       <p className="sb-e360-sec" style={{ margin: '14px 0 6px', fontSize: 13 }}>{t('payEos.resignation')}</p>
       {bands.length === 0 ? <p className="sb-e360-muted" style={{ margin: 0, fontSize: 13 }}>{t('payEos.resign_full')}</p> : (
         <ul className="sb-eos-bands">

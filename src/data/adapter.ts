@@ -3972,6 +3972,10 @@ export interface GratuityParams {
   min_years: number; contract_min_years: number | null; cap_months: number | null; cap_amount: number | null;
   wage_basis: GratuityWageBasis; exclude_unpaid: boolean; part_year: 'prorata' | 'over_half';
   resignation: { under: number; share: number }[] | null;
+  /** phase192 — service up to old_until (YYYY-MM-DD) counts at the old rates (Oman before the 2023 law, Bahrain before SIO). */
+  old_until?: string | null; old_days_first?: number | null; old_first_years?: number | null; old_days_after?: number | null;
+  /** phase192 — employees in these social-insurance schemes get no gratuity (Omanis in SPF, Bahrainis in SIO). */
+  skip_schemes?: string[] | null;
 }
 export type LeavingReason = 'resignation' | 'termination' | 'contract_end' | 'retirement' | 'death' | 'other';
 export const LEAVING_REASONS: LeavingReason[] = ['termination', 'resignation', 'contract_end', 'retirement', 'death', 'other'];
@@ -4007,7 +4011,7 @@ export interface SettleExitArgs {
 }
 export type PayDayBasis = 'thirty' | 'calendar' | 'working';
 export type UnpaidBase = 'gross' | 'basic';
-export type GratuityRule = 'uae' | 'india' | 'saudi' | 'qatar' | 'none';
+export type GratuityRule = 'uae' | 'india' | 'saudi' | 'qatar' | 'kuwait' | 'oman' | 'bahrain' | 'none';
 export interface PayrollLineComponent {
   id: string; run_item_id: string; component_id: string | null; code: string; name: string;
   kind: 'earning' | 'deduction'; amount: number;

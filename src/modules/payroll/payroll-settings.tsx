@@ -68,7 +68,8 @@ function PayRulesCard({ canWrite }: { canWrite: boolean }) {
   if (!s) return null;
   const country = (company.data as { country_code?: string } | undefined)?.country_code ?? '';
   // Same country defaults as the database's _gratuity_rule (phase180).
-  const byCountry: GratuityRule = country === 'AE' ? 'uae' : country === 'SA' ? 'saudi' : country === 'QA' ? 'qatar' : 'none';
+  const byCountry: GratuityRule = country === 'AE' ? 'uae' : country === 'SA' ? 'saudi' : country === 'QA' ? 'qatar'
+    : country === 'KW' ? 'kuwait' : country === 'OM' ? 'oman' : country === 'BH' ? 'bahrain' : 'none';
   const rule = s.gratuity_rule ?? null;
   // Only this country's rule (and one already chosen) plus "none": other
   // countries' rules are never offered (feedback: country-relevant options).

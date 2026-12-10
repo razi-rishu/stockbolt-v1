@@ -5949,6 +5949,14 @@
     "f_wage_basis": "Wage used",
     "f_part_year": "Part of a year",
     "f_exclude_unpaid": "Unpaid leave days do not count as service",
+    "f_old_until": "Old rates apply to service up to",
+    "f_old_days_first": "Old rate: days per year, first period",
+    "f_old_first_years": "Old rate: first period (years)",
+    "f_old_days_after": "Old rate: days per year after",
+    "old_rates": "Service before the law changed",
+    "skip_schemes": "No gratuity for employees in: {{schemes}}",
+    "scheme_spf_omani": "Social Protection Fund — Omani employees",
+    "scheme_sio_bahraini": "SIO — Bahraini employees",
     "wb_basic": "Basic salary",
     "wb_basic_housing": "Basic + housing",
     "wb_gross": "Basic + fixed allowances",
@@ -6011,7 +6019,10 @@
     "reason": "Reason for a different amount",
     "reason_hint": "The gratuity due is {{amount}}. Explain why you pay a different amount; it is kept in the audit log.",
     "rule_saudi": "Saudi Labour Law",
-    "rule_qatar": "Qatar Labour Law"
+    "rule_qatar": "Qatar Labour Law",
+    "rule_kuwait": "Kuwait Labour Law",
+    "rule_oman": "Oman Labour Law",
+    "rule_bahrain": "Bahrain Labour Law (service before March 2024)"
   },
   "payH3": {
     "nav_settings": "Payroll settings",
@@ -6149,7 +6160,13 @@
     "gr_saudi": "Saudi rule",
     "gr_qatar": "Qatar rule",
     "gr_hint_saudi": "Each confirmed run sets aside half a month's wage per year of service (a full month after five years). A resignation pays a share by years served.",
-    "gr_hint_qatar": "Each confirmed run sets aside 3 weeks (21 days) of basic per year of service; due after 1 year."
+    "gr_hint_qatar": "Each confirmed run sets aside 3 weeks (21 days) of basic per year of service; due after 1 year.",
+    "gr_kuwait": "Kuwait rule",
+    "gr_oman": "Oman rule",
+    "gr_bahrain": "Bahrain rule",
+    "gr_hint_kuwait": "Each confirmed run sets aside 15 days' wage per year of service (a month after five years), a day's wage being a month ÷ 26, up to 18 months' wage. A resignation pays a share by years served.",
+    "gr_hint_oman": "Each confirmed run sets aside a month's basic per year of service (the 2023 law); service before 31 July 2023 counts at the old rate. Omani employees in the Social Protection Fund get none.",
+    "gr_hint_bahrain": "Since March 2024 expatriate end of service is paid monthly to SIO through social insurance (4.2% / 8.4%). This rule covers only the service before March 2024, which the employer still owes. Bahraini employees get none."
   },
   "payslip": {
     "title": "Payslip",

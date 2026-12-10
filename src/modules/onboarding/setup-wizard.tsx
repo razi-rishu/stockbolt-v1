@@ -30,11 +30,10 @@ const COUNTRIES = [
   { value: 'QA', currency: 'QAR' },
   { value: 'IN', currency: 'INR' },
 ];
-// Kuwait, Bahrain and Oman count money in 3 decimals (1,000 fils), but
-// amounts are still stored and rounded to 2 places. Until 3-decimal money
-// ships (country audit 2026-12, task B1) a new company cannot pick them:
-// they show as "coming soon". Remove a code here once B1 is live.
-const COMING_SOON = new Set(['KW', 'BH', 'OM']);
+// A country listed here shows as "coming soon" and cannot be picked.
+// Empty since 2026-12-10: Kuwait, Bahrain and Oman opened once 3-decimal
+// money (phase185–191) and their end-of-service rules (phase192) shipped.
+const COMING_SOON = new Set<string>([]);
 const COUNTRY_KEY: Record<string, string> = {
   AE: 'wizOcean.country_AE', SA: 'wizOcean.country_SA', KW: 'wizOcean.country_KW', BH: 'wizOcean.country_BH',
   OM: 'wizOcean.country_OM', QA: 'wizOcean.country_QA', IN: 'wizOcean.country_IN',
