@@ -19,6 +19,7 @@ import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import { formatDate } from '@/lib/locale';
 import { isPeppolEndpointId } from '@/lib/uae-einvoice';
+import { isOmanVatNumber, isOmanZoneCode } from '@/lib/einvoice/pint-om';
 import { OceanPage } from '@/components/ocean-list';
 import { usePeriodPicker } from '@/hooks/use-period-picker';
 import { PeriodPicker } from '@/ui/period-picker';
@@ -59,6 +60,10 @@ export default function EInvoicingSettingsPage() {
     enabled: !!company_id,
   });
 
+  // Oman O3 — readiness and the service provider (deadlines and the overview come in O5).
+  if (company && company.country_code === 'OM') {
+    return <OmanEInvoicingPage company={company} providerConnected={provider?.status === 'connected'} />;
+  }
   if (company && company.country_code !== 'AE') {
     return <OceanPage title={t('uaeEinv.settings_title')}><div className="sb-card sb-empty">{t('uaeEinv.settings_uae_only')}</div></OceanPage>;
   }
@@ -138,6 +143,37 @@ export default function EInvoicingSettingsPage() {
 }
 
 const STATES = ['none', 'generated', 'sending', 'rejected', 'submitted'] as const;
+
+function OmanEInvoicingPage({ company, providerConnected }: { company: Company; providerConnected: boolean }) {
+  const { t } = useTranslation();
+  const checks: { key: string; ok: boolean }[] = [
+    { key: 'check_vat', ok: isOmanVatNumber(company.tax_id) },
+    { key: 'check_address', ok: has(company.address) && has(company.city) },
+    { key: 'check_zone', ok: isOmanZoneCode(company.om_zone_code) },
+    { key: 'check_provider', ok: providerConnected },
+  ];
+  return (
+    <OceanPage title={t('uaeEinv.settings_title')} subtitle={t('omEinv.settings_subtitle')}>
+      <div className="sb-form-stack" data-testid="einvoicing-settings-om">
+        <section className="sb-card">
+          <h2 className="sb-form-title" style={{ marginTop: 0 }}>{t('uaeEinv.company_title')}</h2>
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }}>
+            {checks.map((k) => (
+              <li key={k.key} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {k.ok
+                  ? <CheckCircle2 size={18} style={{ color: 'var(--sb-success)' }} aria-label={t('uaeEinv.check_done')} />
+                  : <CircleAlert size={18} style={{ color: 'var(--sb-warning)' }} aria-label={t('uaeEinv.check_missing')} />}
+                <span>{t(`omEinv.${k.key}`)}</span>
+              </li>
+            ))}
+          </ul>
+          <p style={{ marginBottom: 0 }}><Link to="/settings/company" className="text-brand-600" style={{ fontWeight: 600 }}>{t('uaeEinv.company_edit')}</Link></p>
+        </section>
+        <EInvoiceProviderSettings />
+      </div>
+    </OceanPage>
+  );
+}
 
 function CountsTable({ invoices, credit }: { invoices: EInvoiceComplianceCounts; credit: EInvoiceComplianceCounts }) {
   const { t } = useTranslation();

@@ -361,6 +361,8 @@ export default function CompanySettingsPage() {
                   </select>
                 </label>
               </div>
+              <p className="sb-form-hint">{t('omEinv.settings_link_hint')}</p>
+              <Link to="/settings/einvoicing" className="text-brand-600" style={{ fontWeight: 600 }}>{t('uaeEinv.settings_open')}</Link>
             </section>
           )}
 

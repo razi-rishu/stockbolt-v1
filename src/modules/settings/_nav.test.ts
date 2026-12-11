@@ -65,6 +65,7 @@ describe('Settings groups and rights', () => {
   it('E-invoicing shows for a UAE company only, and not while the country is unknown', () => {
     const admin = access([], { can: () => true, isAdmin: true });
     expect(seen({ ...admin, country: 'AE' })).toContain('/settings/einvoicing');
+    expect(seen({ ...admin, country: 'OM' })).toContain('/settings/einvoicing');
     expect(seen({ ...admin, country: 'IN' })).not.toContain('/settings/einvoicing');
     expect(seen({ ...admin, country: null })).not.toContain('/settings/einvoicing');
   });

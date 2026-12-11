@@ -6517,6 +6517,12 @@
     "hs_code_length": "Line {{n}} ({{item}}): HS code should have 12 digits (advised)"
   },
   "omEinv": {
+    "settings_subtitle": "Oman e-invoicing (Fawtara): your readiness and the service provider that sends your e-invoices.",
+    "settings_link_hint": "Your service provider and e-invoicing readiness are on the E-invoicing page.",
+    "check_vat": "Oman VAT number (OM + 10 characters)",
+    "check_address": "Street address and city",
+    "check_zone": "Zone (mainland or a free zone)",
+    "check_provider": "Service provider connected",
     "section": "Oman e-invoicing",
     "section_hint": "Used on Fawtara e-invoices (Peppol PINT OM).",
     "zone": "Zone",

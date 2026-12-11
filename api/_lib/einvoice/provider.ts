@@ -11,8 +11,8 @@ import { mockProvider } from './mock.js';
 export interface SendRequest {
   documentId: string;
   kind: 'invoice' | 'credit_note';
-  format: string;            // 'pint_ae_ubl'
-  payload: string;           // the PINT AE XML exactly as stored
+  format: string;            // 'pint_ae_ubl' | 'pint_om_ubl'
+  payload: string;           // the PINT AE / PINT OM XML exactly as stored
   contentHash: string;
   environment: 'sandbox' | 'production';
   apiKey: string | null;

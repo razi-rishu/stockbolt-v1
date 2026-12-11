@@ -2,7 +2,7 @@
  * The pretend Accredited Service Provider (UAE E3, phase174) — test only.
  *
  * Behaves like a strict ASP so the whole send flow can be exercised before a
- * real provider is chosen:
+ * real provider is chosen (UAE PINT AE, and since O3 Oman PINT OM):
  *   • checks the PINT AE essentials a real ASP would refuse without
  *     (profile, both Peppol endpoints with scheme 0235, number, date, tax
  *     total, payable amount) → "rejected" with the reasons;
@@ -20,6 +20,33 @@ import { createHmac, timingSafeEqual } from 'crypto';
 import type { EInvoiceProvider, SendRequest, SendResult, WebhookEvent } from './provider.js';
 
 const PINT_AE = 'urn:peppol:pint:billing-1@ae-1';
+const PINT_OM = 'urn:peppol:pint:billing-1@om-1';
+const OM_ENDPOINT = /<cbc:EndpointID schemeID="0248">OM\d{9}[\dX]<\/cbc:EndpointID>/;
+
+/**
+ * Oman O3 — what a strict Oman provider would refuse: the PINT OM profile,
+ * a v5 UUID, the seller's Oman VAT endpoint (scheme 0248), the buyer's one on
+ * a full tax invoice (a simplified one, position 2 of the transaction type,
+ * may have none), number, date, tax total and amount due.
+ */
+export function mockValidateOman(xml: string): string[] {
+  const problems: string[] = [];
+  const has = (re: RegExp) => re.test(xml);
+  if (!has(/<(Invoice|CreditNote)\s/)) problems.push('Not a UBL Invoice or CreditNote document.');
+  if (!xml.includes(`<cbc:CustomizationID>${PINT_OM}</cbc:CustomizationID>`)) problems.push('Missing the PINT OM customization ID.');
+  if (!has(/<cbc:UUID>[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}<\/cbc:UUID>/i)) problems.push('Missing a version 5 UUID.');
+  if (!has(/<cbc:ID>[^<]+<\/cbc:ID>/)) problems.push('Missing the document number.');
+  if (!has(/<cbc:IssueDate>\d{4}-\d{2}-\d{2}<\/cbc:IssueDate>/)) problems.push('Missing the issue date.');
+  const type = /<cbc:(?:Invoice|CreditNote)TypeCode name="([01]{20})">/.exec(xml)?.[1] ?? '';
+  if (!type || (type[0] !== '1' && type[1] !== '1')) problems.push('Missing the transaction type (full or simplified).');
+  if (!OM_ENDPOINT.test(section(xml, 'cac:AccountingSupplierParty'))) problems.push("Seller's Oman VAT endpoint (scheme 0248) is missing.");
+  if (type[0] === '1' && !/<cbc:EndpointID schemeID="0248">[^<]+<\/cbc:EndpointID>/.test(section(xml, 'cac:AccountingCustomerParty'))) {
+    problems.push("Buyer's Peppol ID is missing on a full tax invoice.");
+  }
+  if (!has(/<cac:TaxTotal>/)) problems.push('Missing the tax total.');
+  if (!has(/<cbc:PayableAmount currencyID="[A-Z]{3}">-?\d+\.\d{2,3}<\/cbc:PayableAmount>/)) problems.push('Missing the amount due.');
+  return problems;
+}
 
 /** The reasons a real ASP would refuse this document (empty = acceptable). */
 export function mockValidate(xml: string): string[] {
@@ -47,7 +74,7 @@ function section(xml: string, tag: string): string {
 }
 
 function buyerEndpoint(xml: string): string | null {
-  const m = /<cbc:EndpointID schemeID="0235">(\d+)<\/cbc:EndpointID>/.exec(section(xml, 'cac:AccountingCustomerParty'));
+  const m = /<cbc:EndpointID schemeID="(?:0235|0248)">([^<]+)<\/cbc:EndpointID>/.exec(section(xml, 'cac:AccountingCustomerParty'));
   return m ? m[1] : null;
 }
 
@@ -58,14 +85,14 @@ export const mockProvider: EInvoiceProvider = {
     if (req.environment !== 'sandbox') {
       return { outcome: 'rejected', error: 'The pretend provider only accepts test (sandbox) documents.' };
     }
-    if (req.format !== 'pint_ae_ubl') {
-      return { outcome: 'rejected', error: `Unsupported format ${req.format}; PINT AE expected.` };
+    if (req.format !== 'pint_ae_ubl' && req.format !== 'pint_om_ubl') {
+      return { outcome: 'rejected', error: `Unsupported format ${req.format}; PINT AE or PINT OM expected.` };
     }
     const buyer = buyerEndpoint(req.payload);
-    if (buyer && /^0+$/.test(buyer)) {
+    if (buyer && /^(OM)?0+$/.test(buyer)) {
       return { outcome: 'error', error: 'Pretend network outage (buyer Peppol ID is all zeros).' };
     }
-    const problems = mockValidate(req.payload);
+    const problems = req.format === 'pint_om_ubl' ? mockValidateOman(req.payload) : mockValidate(req.payload);
     if (problems.length > 0) {
       return { outcome: 'rejected', error: problems.join(' '), response: { problems } };
     }
