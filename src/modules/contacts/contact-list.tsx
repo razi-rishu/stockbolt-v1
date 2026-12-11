@@ -60,6 +60,10 @@ const schema = z.object({
   lower_deduction_rate: z.string(),   // '' = no §197 certificate
   address_street:       z.string(),
   address_city:         z.string(),
+  // phase194 — Saudi national address (ZATCA standard invoices; Saudi companies only).
+  address_postal:       z.string(),
+  address_building_number: z.string().refine((v) => v.trim() === '' || /^\d{4}$/.test(v.trim()), 'zatca.building_invalid'),
+  address_district:     z.string(),
   address_country:      z.string(),
   country_code:         z.string(),   // Phase 16 — structured geography
   region_id:            z.string(),
@@ -116,7 +120,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
   const { onInvalid, bannerMessage, clearBanner } = useFormInvalidBanner('contact-list');
   const { register, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema) as any,
-    defaultValues: { name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', address_street: '', address_city: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' },
+    defaultValues: { name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', address_street: '', address_city: '', address_postal: '', address_building_number: '', address_district: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' },
   });
   // Watched so the warning appears as the number is typed, not only on save.
   // Identifier fields only: the name is deliberately absent.
@@ -149,7 +153,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
 
   function openAdd() {
     setEditing(null);
-    reset({ name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', address_street: '', address_city: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' });
+    reset({ name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', address_street: '', address_city: '', address_postal: '', address_building_number: '', address_district: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' });
     setOpen(true);
   }
 
@@ -167,6 +171,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
       lower_deduction_rate: row.lower_deduction_rate === null || row.lower_deduction_rate === undefined
         ? '' : String(row.lower_deduction_rate),
       address_street: row.address_street ?? '', address_city: row.address_city ?? '', address_country: row.address_country ?? '',
+      address_postal: row.address_postal ?? '', address_building_number: row.address_building_number ?? '', address_district: row.address_district ?? '',
       country_code: row.country_code ?? (row.address_country && row.address_country.length === 2 ? row.address_country.toUpperCase() : ''),
       region_id: row.region_id ?? '',
       contact_person_name: row.contact_person_name ?? '', contact_person_phone: row.contact_person_phone ?? '',
@@ -220,7 +225,16 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
         payable_account_code: (values.type === 'supplier' || values.type === 'both')
           ? (values.payable_account_code || '2100') : '2100',
         notes: values.notes || null, is_active: true,
-        address_state: null, address_postal: null, default_price_level_id: null,
+        address_state: null, default_price_level_id: null,
+        // phase194 — a Saudi company edits the national address; elsewhere an
+        // edit keeps what the contact had (it used to wipe the postal code).
+        ...(companyCountry === 'SA' ? {
+          address_postal: values.address_postal.trim() || null,
+          address_building_number: values.address_building_number.trim() || null,
+          address_district: values.address_district.trim() || null,
+        } : {
+          address_postal: editing?.address_postal ?? null,
+        }),
       };
       if (editing) await getAdapter().contacts.update(editing.id, row);
       else await getAdapter().contacts.create(row);
@@ -428,7 +442,17 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
             <div className="grid grid-cols-2 gap-4">
               <Input label={t('contacts.address_street')} {...register('address_street')} />
               <Input label={t('contacts.address_city')} {...register('address_city')} />
+              {companyCountry === 'SA' && (
+                <>
+                  <Input label={t('zatca.building_number')} dir="ltr" inputMode="numeric" maxLength={4} autoComplete="off"
+                    error={errors.address_building_number?.message ? t(errors.address_building_number.message) : undefined}
+                    {...register('address_building_number')} />
+                  <Input label={t('zatca.district')} {...register('address_district')} />
+                  <Input label={t('zatca.postal_code')} dir="ltr" autoComplete="off" {...register('address_postal')} />
+                </>
+              )}
             </div>
+            {companyCountry === 'SA' && <p className="mt-2 text-xs text-ink-tertiary">{t('zatca.customer_address_hint')}</p>}
             {/* Phase 16 — structured Country → Region for geographic sales analysis */}
             <div className="mt-4 grid grid-cols-2 gap-4">
               <div>

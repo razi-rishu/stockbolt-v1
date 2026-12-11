@@ -6334,6 +6334,20 @@
     "company_emirate": "Your company's emirate (Settings → Company)",
     "cn_invoice": "The original invoice this credit note corrects"
   },
+  "zatca": {
+    "section": "Saudi national address (ZATCA)",
+    "section_hint": "ZATCA e-invoices carry the seller's full national address and commercial registration number. City is in Company details above.",
+    "street": "Street",
+    "building_number": "Building number",
+    "building_hint": "4 digits",
+    "district": "District",
+    "postal_code": "Postal code",
+    "cr_number": "Commercial registration (CR) number",
+    "cr_hint": "Shown on every e-invoice as the seller's ID.",
+    "building_invalid": "Building number is 4 digits",
+    "postal_invalid": "Postal code is 5 digits",
+    "customer_address_hint": "For business customers, ZATCA standard invoices need street, building number, district, city and postal code."
+  },
   "uaeEinv": {
     "settings_title": "E-invoicing",
     "settings_subtitle": "UAE e-invoicing: deadlines, your readiness, your service provider and what still needs sending.",

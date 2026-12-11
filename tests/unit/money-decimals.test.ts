@@ -82,12 +82,12 @@ describe('money decimals helper', () => {
 // ── guard ──────────────────────────────────────────────────────────────────
 // C4 (2026-12-10): the whole of src/ is guarded. These files stay at fixed
 // 2 decimals on purpose: data contracts in one fixed currency (UAE/India
-// e-invoice XML, Saudi ZATCA QR, UAE WPS and Qatar SIF salary files and their
+// e-invoice XML, Saudi ZATCA XML (always SAR) and QR, UAE WPS and Qatar SIF salary files and their
 // totals), the money helper itself, and a percentage helper.
 const GUARDED = ['src'];
 const ALLOWED_FILES = new Set([
   'src/lib/money.ts', 'src/lib/comparative.ts',
-  'src/lib/einvoice/canonical.ts', 'src/lib/einvoice/pint-ae.ts', 'src/lib/zatca-qr.ts',
+  'src/lib/einvoice/canonical.ts', 'src/lib/einvoice/pint-ae.ts', 'src/lib/einvoice/zatca.ts', 'src/lib/zatca-qr.ts',
   'src/modules/payroll/wps-sif.ts', 'src/modules/payroll/qatar-sif.ts', 'src/modules/payroll/qatar-sif-modal.tsx',
   'src/modules/leave/leave-helpers.ts', // leave days, not money
 ]);

@@ -54,6 +54,11 @@ const schema = z.object({
   registration_type: z.string(),
   registration_number: z.string(),
   registration_authority: z.string(),
+  // phase194 — Saudi national address (ZATCA e-invoices; Saudi companies only).
+  address_street: z.string(),
+  address_building_number: z.string().refine((v) => v.trim() === '' || /^\d{4}$/.test(v.trim()), 'zatca.building_invalid'),
+  address_district: z.string(),
+  address_postal: z.string().refine((v) => v.trim() === '' || /^\d{5}$/.test(v.trim()), 'zatca.postal_invalid'),
 });
 type FormValues = z.infer<typeof schema>;
 
@@ -139,6 +144,10 @@ export default function CompanySettingsPage() {
         registration_type: company.registration_type ?? '',
         registration_number: company.registration_number ?? '',
         registration_authority: company.registration_authority ?? '',
+        address_street: company.address_street ?? '',
+        address_building_number: company.address_building_number ?? '',
+        address_district: company.address_district ?? '',
+        address_postal: company.address_postal ?? '',
       });
       setLogoUrl(company.logo_url);
     }
@@ -169,6 +178,14 @@ export default function CompanySettingsPage() {
           registration_type: values.registration_type || null,
           registration_number: values.registration_number.trim() || null,
           registration_authority: values.registration_authority.trim() || null,
+        } : {}),
+        // phase194 — only a Saudi company edits these.
+        ...(country === 'SA' ? {
+          address_street: values.address_street.trim() || null,
+          address_building_number: values.address_building_number.trim() || null,
+          address_district: values.address_district.trim() || null,
+          address_postal: values.address_postal.trim() || null,
+          registration_number: values.registration_number.trim() || null,
         } : {}),
       } as any),
     onSuccess: () => {
@@ -350,6 +367,26 @@ export default function CompanySettingsPage() {
                 </label>
                 <Input label={t('uaeEinv.registration_number')} dir="ltr" autoComplete="off" {...register('registration_number')} />
                 <Input label={t('uaeEinv.registration_authority')} {...register('registration_authority')} />
+              </div>
+            </section>
+          )}
+
+          {/* phase194 — Saudi national address + CR number for ZATCA e-invoices. */}
+          {country === 'SA' && (
+            <section className="sb-card">
+              <SectionHead icon={<FileCode2 size={20} />} title={t('zatca.section')} hint={t('zatca.section_hint')} />
+              <div className="sb-form-grid">
+                <Input label={t('zatca.street')} {...register('address_street')} />
+                <Input label={t('zatca.building_number')} dir="ltr" inputMode="numeric" maxLength={4} autoComplete="off"
+                  hint={t('zatca.building_hint')} aria-invalid={!!errors.address_building_number}
+                  error={errors.address_building_number?.message ? t(errors.address_building_number.message) : undefined}
+                  {...register('address_building_number')} />
+                <Input label={t('zatca.district')} {...register('address_district')} />
+                <Input label={t('zatca.postal_code')} dir="ltr" inputMode="numeric" maxLength={5} autoComplete="off"
+                  aria-invalid={!!errors.address_postal}
+                  error={errors.address_postal?.message ? t(errors.address_postal.message) : undefined}
+                  {...register('address_postal')} />
+                <Input label={t('zatca.cr_number')} dir="ltr" autoComplete="off" hint={t('zatca.cr_hint')} {...register('registration_number')} />
               </div>
             </section>
           )}

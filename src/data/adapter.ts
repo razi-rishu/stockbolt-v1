@@ -14,6 +14,11 @@ export interface CompanyEInvoiceFields {
   registration_number?: string | null;
   registration_authority?: string | null;
   legal_name?: string | null;
+  /** phase194 — Saudi national address parts, for ZATCA e-invoices. */
+  address_street?: string | null;
+  address_building_number?: string | null;
+  address_district?: string | null;
+  address_postal?: string | null;
 }
 export type Company = Tables['companies']['Row'] & CompanyEInvoiceFields;
 export type Profile = Tables['profiles']['Row'];
@@ -47,6 +52,8 @@ export interface ContactEInvoiceFields {
   buyer_type?: string | null; place_of_supply_code?: string | null;
   // phase172 (UAE e-invoicing E1): Peppol id (scheme 0235), emirate, free zone.
   peppol_endpoint_id?: string | null; emirate_code?: string | null; is_free_zone?: boolean | null;
+  /** phase194 — Saudi national address parts, for ZATCA standard invoices. */
+  address_building_number?: string | null; address_district?: string | null;
 }
 // Phase 62 (AC-7A) — India TDS vendor configuration. Same intersection pattern:
 // the columns are live but not yet in the generated Database types.
