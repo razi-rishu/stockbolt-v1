@@ -5,6 +5,7 @@ import { useApprovalGate, useDocApproval } from '@/components/approvals/use-appr
 import { staffLabel, useStaffCodes } from '@/hooks/use-staff-codes';
 import { ccy as ccyLabel } from '@/lib/currency-display';
 import { useDocumentPayments } from '@/hooks/use-document-payments';
+import { useZatcaRecord } from '@/hooks/use-zatca-record';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useLocation, useSearchParams } from 'react-router-dom';
@@ -801,6 +802,7 @@ export default function InvoiceEditorPage() {
   // documents show the read-only template view.
   // Verified payments / refunds / bank-cash lines for the Payment details section.
   const docPayments = useDocumentPayments('invoice', existing?.id, !!existing && existing.status !== 'draft');
+  const zatcaRecord = useZatcaRecord('invoice', existing?.id, companyRow?.country_code === 'SA' && !!existing && existing.status !== 'draft');
   if (viewMode && !isNew && existing && existing.status !== 'draft') {
     const docBase = invoiceToDocumentData({
       invoice: existing,
@@ -811,6 +813,7 @@ export default function InvoiceEditorPage() {
       warehouseName: warehouses.find(w => w.id === existing.warehouse_id)?.name ?? null,
       salespersonName: salespeople.find(p => p.id === existing.salesperson_id)?.name ?? null,
       paidAmount: appliedMap[existing.id] ?? 0,
+      zatca: zatcaRecord,
     });
     const doc = withPaymentDetails(docBase, 'invoice', docPayments);
     return (

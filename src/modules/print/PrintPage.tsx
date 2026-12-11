@@ -144,6 +144,7 @@ export default function PrintPage() {
     paidAmount?:      number;
     // Verified payments / refunds behind the doc (Payment details section).
     docPayments?:     import('@/data/adapter').DocumentPaymentLine[];
+    zatcaDoc?:        import('@/data/adapter').ZatcaDocumentState | null;   // Saudi: phase 2 QR
   }>({
     loading: true,
     error:   null,
@@ -190,8 +191,9 @@ export default function PrintPage() {
             inv.salesperson_id ? adapter.salespeople.list(company_id!).catch(() => []) : Promise.resolve([]),
             adapter.payments.getAppliedMap(company_id!, 'invoice').catch(() => ({} as Record<string, number>)),
           ]);
+          const zatcaDoc = company.country_code === 'SA' ? await adapter.zatca.getDocument('invoice', inv.id).catch(() => null) : null;
           patch = {
-            ...patch, invoice: inv, invoiceItems: items, contact,
+            ...patch, invoice: inv, invoiceItems: items, contact, zatcaDoc,
             warehouseName: whs.find(w => w.id === inv.warehouse_id)?.name ?? null,
             salespersonName: sps.find(p => p.id === inv.salesperson_id)?.name ?? null,
             paidAmount: applied[inv.id] ?? 0,
@@ -217,7 +219,8 @@ export default function PrintPage() {
           ]);
           if (!cn) throw new Error('Credit note not found');
           const contact = cn.contact_id ? await adapter.contacts.getById(cn.contact_id) : null;
-          patch = { ...patch, creditNote: cn, creditNoteItems: items, contact };
+          const zatcaDoc = company.country_code === 'SA' ? await adapter.zatca.getDocument('credit_note', cn.id).catch(() => null) : null;
+          patch = { ...patch, creditNote: cn, creditNoteItems: items, contact, zatcaDoc };
 
         } else if (docType === 'debit-note') {
           const [dn, items] = await Promise.all([
@@ -351,7 +354,7 @@ export default function PrintPage() {
   const baseProps = { company, printConfig };
 
   if (docType === 'invoice' && state.invoice && state.invoiceItems && state.printTemplate) {
-    const docData = withPaymentDetails(invoiceToDocumentData({ invoice: state.invoice, items: state.invoiceItems, contact, company, warehouseName: state.warehouseName, salespersonName: state.salespersonName, paidAmount: state.paidAmount }), 'invoice', state.docPayments);
+    const docData = withPaymentDetails(invoiceToDocumentData({ invoice: state.invoice, items: state.invoiceItems, contact, company, warehouseName: state.warehouseName, salespersonName: state.salespersonName, paidAmount: state.paidAmount, zatca: state.zatcaDoc }), 'invoice', state.docPayments);
     return <>{ActionBar}<ConfigurableDocTemplate data={docData} template={state.printTemplate} /></>;
   }
 
@@ -361,7 +364,7 @@ export default function PrintPage() {
   }
 
   if (docType === 'credit-note' && state.creditNote && state.creditNoteItems && state.printTemplate) {
-    const docData = withPaymentDetails(creditNoteToDocumentData({ creditNote: state.creditNote, items: state.creditNoteItems, contact, company }), 'credit_note', state.docPayments);
+    const docData = withPaymentDetails(creditNoteToDocumentData({ creditNote: state.creditNote, items: state.creditNoteItems, contact, company, zatca: state.zatcaDoc }), 'credit_note', state.docPayments);
     return <>{ActionBar}<ConfigurableDocTemplate data={docData} template={state.printTemplate} /></>;
   }
 

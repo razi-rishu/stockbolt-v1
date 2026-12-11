@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { ApprovalPanel } from '@/components/approvals/approval-panel';
 import { useApprovalGate, useDocApproval } from '@/components/approvals/use-approval';
 import { useDocumentPayments } from '@/hooks/use-document-payments';
+import { useZatcaRecord } from '@/hooks/use-zatca-record';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -440,6 +441,7 @@ export default function CreditNoteEditorPage() {
   // credit notes show the read-only template view.
   // Verified payments / refunds / bank-cash lines for the Payment details section.
   const docPayments = useDocumentPayments('credit_note', existing?.id, !!existing && existing.status !== 'draft');
+  const zatcaRecord = useZatcaRecord('credit_note', existing?.id, companyRow?.country_code === 'SA' && !!existing && existing.status !== 'draft');
   if (viewMode && !isNew && existing && existing.status !== 'draft') {
     const linkedInv = existing.linked_invoice_id
       ? invoices.find(i => i.id === existing.linked_invoice_id)
@@ -451,6 +453,7 @@ export default function CreditNoteEditorPage() {
       company: companyRow ?? null,
       products,
       linkedInvoiceNumber: linkedInv?.invoice_number ?? null,
+      zatca: zatcaRecord,
     });
     const doc = withPaymentDetails(docBase, 'credit_note', docPayments);
     return (

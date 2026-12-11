@@ -8874,7 +8874,7 @@ export function createSupabaseAdapter(
         const { data, error } = await client
           // eslint-disable-next-line @typescript-eslint/no-explicit-any -- e_invoice_documents is not in the generated types (same as eInvoices above)
           .from('e_invoice_documents' as any)
-          .select('id, status, reference_number, error_message, zatca_kind, zatca_icv, zatca_environment, submitted_at, created_at')
+          .select('id, status, reference_number, error_message, zatca_kind, zatca_icv, zatca_environment, submitted_at, created_at, qr_data')
           .eq('jurisdiction', 'SA_VAT')
           .eq(kind === 'invoice' ? 'invoice_id' : 'credit_note_id', id)
           .order('created_at', { ascending: false })

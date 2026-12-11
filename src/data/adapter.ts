@@ -1454,6 +1454,8 @@ export interface ZatcaDocumentState {
   zatca_environment: ZatcaEnvironment | null;
   submitted_at: string | null;
   created_at: string;
+  /** Phase 2 QR: ZATCA's stamped one once cleared, else the one we signed. */
+  qr_data: string | null;
 }
 export interface ZatcaPendingDocument {
   kind: 'invoice' | 'credit_note';

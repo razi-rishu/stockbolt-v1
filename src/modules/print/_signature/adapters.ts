@@ -37,6 +37,21 @@ import type {
 import { computeReturnLine, sumReturnLines } from '@/lib/return-line-math';
 import { vatApplies } from '@/core/global-config/country-packs';
 import { zatcaQrPayload, zatcaTimestamp } from '@/lib/zatca-qr';
+import type { ZatcaDocumentState } from '@/data/adapter';
+
+/**
+ * ZATCA phase 2 (Z5): the saved record's QR, when the document may be shared
+ * with it — accepted by ZATCA (cleared or reported), or a simplified (B2C)
+ * one still on its way (those may be handed over before reporting). A tax
+ * invoice not yet cleared, a refused one, or none at all: null, and the
+ * print keeps the phase 1 QR.
+ */
+export function zatcaPrintQr(doc: Pick<ZatcaDocumentState, 'status' | 'zatca_kind' | 'qr_data'> | null | undefined): string | null {
+  if (!doc?.qr_data) return null;
+  if (doc.status === 'submitted') return doc.qr_data;
+  if (doc.status === 'sending' && doc.zatca_kind === 'simplified') return doc.qr_data;
+  return null;
+}
 
 import { roundMoneyPlain } from '@/lib/money';
 /**
@@ -49,17 +64,20 @@ function saudiCompliance(
   company: CompanyRow | null | undefined, contact: ContactRow | null | undefined,
   kind: 'invoice' | 'credit_note',
   doc: { created_at?: string | null; date: string; total: number; tax: number },
+  zatca?: Pick<ZatcaDocumentState, 'status' | 'zatca_kind' | 'qr_data'> | null,
 ): { title: string; qr_payload: string | null } | null {
   if ((company?.country_code ?? '').toUpperCase() !== 'SA') return null;
   const registered = !!company?.is_tax_registered && !!company?.tax_id;
   if (!registered) return { title: kind === 'invoice' ? 'Invoice · فاتورة' : 'Credit Note · إشعار دائن', qr_payload: null };
-  const b2b = !!contact?.tax_id;
+  // Once ZATCA has the document, its class decides the title.
+  const sent = zatca && zatca.zatca_kind && zatca.status !== 'superseded' && zatca.status !== 'cancelled';
+  const b2b = sent ? zatca!.zatca_kind === 'standard' : !!contact?.tax_id;
   const title = kind === 'invoice'
     ? (b2b ? 'Tax Invoice · فاتورة ضريبية' : 'Simplified Tax Invoice · فاتورة ضريبية مبسطة')
     : (b2b ? 'Credit Note · إشعار دائن' : 'Simplified Credit Note · إشعار دائن مبسط');
   return {
     title,
-    qr_payload: zatcaQrPayload({
+    qr_payload: zatcaPrintQr(zatca) ?? zatcaQrPayload({
       seller_name: company!.name, vat_number: company!.tax_id!,
       timestamp: zatcaTimestamp(doc.created_at, doc.date), total_with_vat: doc.total, vat_total: doc.tax,
     }),
@@ -156,6 +174,8 @@ export interface InvoiceToDocInput {
   /** Optional names for the template's Warehouse / Salesperson toggles. */
   warehouseName?:   string | null;
   salespersonName?: string | null;
+  /** Saudi only: the ZATCA record (phase 2 QR and B2B/B2C class). */
+  zatca?: Pick<ZatcaDocumentState, 'status' | 'zatca_kind' | 'qr_data'> | null;
 }
 
 /** phase155 — the pack a line was written in (2 BOX). Lines without one print as before. */
@@ -165,7 +185,7 @@ const unitOf = (it: unknown): string | null => {
 };
 
 export function invoiceToDocumentData({
-  invoice, items, contact, company, products, paidAmount, warehouseName, salespersonName,
+  invoice, items, contact, company, products, paidAmount, warehouseName, salespersonName, zatca,
 }: InvoiceToDocInput): DocumentData {
   const productById: Record<string, ProductRow> = {};
   for (const p of products ?? []) productById[p.id] = p;
@@ -205,7 +225,7 @@ export function invoiceToDocumentData({
   } : null;
 
   const sa = saudiCompliance(company, contact, 'invoice',
-    { created_at: (invoice as { created_at?: string | null }).created_at, date: invoice.date as unknown as string, total, tax });
+    { created_at: (invoice as { created_at?: string | null }).created_at, date: invoice.date as unknown as string, total, tax }, zatca);
   return {
     type:   'tax_invoice',
     number: invoice.invoice_number,
@@ -538,10 +558,12 @@ export interface CreditNoteToDocInput {
   products?:  ProductRow[];
   /** Optional linked invoice number for the reference line. */
   linkedInvoiceNumber?: string | null;
+  /** Saudi only: the ZATCA record (phase 2 QR and B2B/B2C class). */
+  zatca?: Pick<ZatcaDocumentState, 'status' | 'zatca_kind' | 'qr_data'> | null;
 }
 
 export function creditNoteToDocumentData({
-  creditNote, items, contact, company, products, linkedInvoiceNumber,
+  creditNote, items, contact, company, products, linkedInvoiceNumber, zatca,
 }: CreditNoteToDocInput): DocumentData {
   const productById: Record<string, ProductRow> = {};
   for (const p of products ?? []) productById[p.id] = p;
@@ -576,7 +598,7 @@ export function creditNoteToDocumentData({
   if (creditNote.reason)   refBits.push(`Reason: ${creditNote.reason}`);
 
   const sa = saudiCompliance(company, contact, 'credit_note',
-    { created_at: (creditNote as { created_at?: string | null }).created_at, date: creditNote.date as unknown as string, total, tax });
+    { created_at: (creditNote as { created_at?: string | null }).created_at, date: creditNote.date as unknown as string, total, tax }, zatca);
   return {
     type:   'credit_note',
     title:  sa?.title ?? 'Credit Note',
