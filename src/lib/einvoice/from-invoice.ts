@@ -72,6 +72,8 @@ export interface AssembleInput {
   products: Array<{
     id: string; name: string; hsn_code?: string | null; default_tax_treatment?: string | null; type?: string | null;
     default_exemption_reason_code?: string | null;   // phase172
+    /** phase197 — the product's VAT category; Oman uses it when no treatment is set. */
+    tax_category?: string | null;
   }>;
   unitCodeById?: Record<string, string>;
 }
@@ -136,7 +138,10 @@ export function assembleCanonicalFromInvoice(input: AssembleInput): CanonicalBui
         tax_rate: it.tax_rate ?? 0,
         tax_amount: it.tax_amount,
         line_total: it.line_total,
-        default_tax_treatment: p?.default_tax_treatment ?? null,
+        // phase197 — an Oman product marked exempt / zero rated is so on the
+        // e-invoice even without a separate treatment (other countries unchanged).
+        default_tax_treatment: p?.default_tax_treatment
+          ?? (input.company.country_code === 'OM' && (p?.tax_category === 'exempt' || p?.tax_category === 'zero_rated') ? p.tax_category : null),
         exemption_reason_code: it.exemption_reason_code ?? p?.default_exemption_reason_code ?? null,
       };
     }),

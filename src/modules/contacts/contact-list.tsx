@@ -24,6 +24,7 @@ import { CustomerListOcean } from './customer-list-ocean';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { useCompanyCountry } from '@/hooks/use-company-currency';
 import { EMIRATE_CODES, cleanPeppolEndpointId, isPeppolEndpointId } from '@/lib/uae-einvoice';
+import { OM_ZONE_CODES } from '@/lib/einvoice/pint-om';
 
 import { moneyStep } from '@/lib/money';
 const PAGE_SIZE = 50;
@@ -54,6 +55,7 @@ const schema = z.object({
   peppol_endpoint_id:   z.string().refine((v) => v.trim() === '' || isPeppolEndpointId(cleanPeppolEndpointId(v)), 'uaeEinv.peppol_invalid'),
   emirate_code:         z.string(),
   is_free_zone:         z.boolean(),
+  om_zone_code:         z.string(),   // phase197 — Oman zone (CL-13-OM)
   pan:                  z.string(),   // Phase 62 (AC-7A) — India TDS vendor config
   tds_section_code:     z.string(),
   tds_deductee_type:    z.string(),
@@ -120,7 +122,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
   const { onInvalid, bannerMessage, clearBanner } = useFormInvalidBanner('contact-list');
   const { register, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema) as any,
-    defaultValues: { name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', address_street: '', address_city: '', address_postal: '', address_building_number: '', address_district: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' },
+    defaultValues: { name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, om_zone_code: '', pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', address_street: '', address_city: '', address_postal: '', address_building_number: '', address_district: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' },
   });
   // Watched so the warning appears as the number is typed, not only on save.
   // Identifier fields only: the name is deliberately absent.
@@ -153,7 +155,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
 
   function openAdd() {
     setEditing(null);
-    reset({ name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', address_street: '', address_city: '', address_postal: '', address_building_number: '', address_district: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' });
+    reset({ name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, om_zone_code: '', pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', address_street: '', address_city: '', address_postal: '', address_building_number: '', address_district: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' });
     setOpen(true);
   }
 
@@ -166,6 +168,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
       buyer_type: row.buyer_type ?? 'registered', place_of_supply_code: row.place_of_supply_code ?? '',
       peppol_endpoint_id: row.peppol_endpoint_id ?? '', emirate_code: row.emirate_code ?? '',
       is_free_zone: !!row.is_free_zone,
+      om_zone_code: row.om_zone_code ?? '',
       pan: row.pan ?? '', tds_section_code: row.tds_section_code ?? '',
       tds_deductee_type: row.tds_deductee_type ?? 'other',
       lower_deduction_rate: row.lower_deduction_rate === null || row.lower_deduction_rate === undefined
@@ -210,6 +213,8 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
         peppol_endpoint_id: cleanPeppolEndpointId(values.peppol_endpoint_id) || null,
         emirate_code: values.emirate_code || null,
         is_free_zone: values.is_free_zone,
+        // phase197 — only an Oman company edits the zone; elsewhere keep it.
+        om_zone_code: companyCountry === 'OM' ? (values.om_zone_code || null) : (editing?.om_zone_code ?? null),
         // Phase 62 (AC-7A) — India TDS vendor configuration
         pan: values.pan || null,
         tds_section_code: values.tds_section_code || null,
@@ -386,6 +391,24 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
                 <input type="checkbox" className="mt-1" {...register('is_free_zone')} />
                 <span>{t('uaeEinv.free_zone')}<span className="block text-xs text-ink-tertiary">{t('uaeEinv.free_zone_hint')}</span></span>
               </label>
+            </div>
+          )}
+
+          {/* phase197 — Oman e-invoicing: where the customer sits (mainland or a zone). */}
+          {companyCountry === 'OM' && (watchedType === 'customer' || watchedType === 'both') && (watchCountry === 'OM' || watchCountry === '') && (
+            <div className="space-y-3 rounded-card border border-border-subtle p-3">
+              <p className="text-xs font-medium text-ink-secondary">{t('omEinv.section')}</p>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-ink-secondary">{t('omEinv.zone')}</label>
+                <select
+                  className="h-9 w-full rounded-input border border-border-subtle bg-surface-card px-2 text-sm text-ink-primary focus:outline-none focus:ring-1 focus:ring-brand-500"
+                  {...register('om_zone_code')}
+                >
+                  <option value="">{t('omEinv.zone_none')}</option>
+                  {OM_ZONE_CODES.map((c) => <option key={c} value={c}>{t(`omEinv.zones.${c}`)}</option>)}
+                </select>
+                <p className="mt-1 text-xs text-ink-tertiary">{t('omEinv.customer_zone_hint')}</p>
+              </div>
             </div>
           )}
 

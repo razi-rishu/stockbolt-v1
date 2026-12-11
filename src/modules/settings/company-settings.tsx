@@ -12,6 +12,7 @@ import { useFormInvalidBanner } from '@/hooks/use-form-invalid-banner';
 import { FormErrorBanner } from '@/ui/form-error-banner';
 import { ImageIcon, Building2, Percent, Package, Coins, Landmark, Upload, Loader2, FileCode2 } from 'lucide-react';
 import { EMIRATE_CODES, REGISTRATION_TYPES, cleanPeppolEndpointId, isPeppolEndpointId } from '@/lib/uae-einvoice';
+import { OM_ZONE_CODES } from '@/lib/einvoice/pint-om';
 import '@/styles/stockbolt-ocean-teal.css';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { vatApplies } from '@/core/global-config/country-packs';
@@ -54,6 +55,8 @@ const schema = z.object({
   registration_type: z.string(),
   registration_number: z.string(),
   registration_authority: z.string(),
+  // phase197 — Oman e-invoicing zone (Oman companies only).
+  om_zone_code: z.string(),
   // phase194 — Saudi national address (ZATCA e-invoices; Saudi companies only).
   address_street: z.string(),
   address_building_number: z.string().refine((v) => v.trim() === '' || /^\d{4}$/.test(v.trim()), 'zatca.building_invalid'),
@@ -144,6 +147,7 @@ export default function CompanySettingsPage() {
         registration_type: company.registration_type ?? '',
         registration_number: company.registration_number ?? '',
         registration_authority: company.registration_authority ?? '',
+        om_zone_code: company.om_zone_code ?? '',
         address_street: company.address_street ?? '',
         address_building_number: company.address_building_number ?? '',
         address_district: company.address_district ?? '',
@@ -179,6 +183,8 @@ export default function CompanySettingsPage() {
           registration_number: values.registration_number.trim() || null,
           registration_authority: values.registration_authority.trim() || null,
         } : {}),
+        // phase197 — only an Oman company edits its zone.
+        ...(country === 'OM' ? { om_zone_code: values.om_zone_code || null } : {}),
         // phase194 — only a Saudi company edits these.
         ...(country === 'SA' ? {
           address_street: values.address_street.trim() || null,
@@ -341,6 +347,22 @@ export default function CompanySettingsPage() {
               </label>
             </div>
           </section>
+
+          {/* phase197 — Oman e-invoicing (PINT OM seller zone). */}
+          {country === 'OM' && (
+            <section className="sb-card">
+              <SectionHead icon={<FileCode2 size={20} />} title={t('omEinv.section')} hint={t('omEinv.section_hint')} />
+              <div className="sb-form-grid">
+                <label className="sb-select-field">
+                  <span className="sb-select-label">{t('omEinv.zone')}</span>
+                  <select {...register('om_zone_code')} className="sb-field">
+                    <option value="">{t('omEinv.zone_none')}</option>
+                    {OM_ZONE_CODES.map((c) => <option key={c} value={c}>{t(`omEinv.zones.${c}`)}</option>)}
+                  </select>
+                </label>
+              </div>
+            </section>
+          )}
 
           {/* phase172 — UAE e-invoicing (PINT AE seller details). */}
           {country === 'AE' && (

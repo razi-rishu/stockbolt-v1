@@ -41,6 +41,7 @@ import { DuplicateWarning } from '@/ui/duplicate-warning';
 import { findProductDuplicates } from '@/lib/duplicate-check';
 import { useCompanyCurrency, useCompanyCountry } from '@/hooks/use-company-currency';
 import { EXEMPTION_REASONS } from '@/lib/uae-einvoice';
+import { omanReasonCodes } from '@/lib/einvoice/pint-om';
 import { defaultTaxRate } from '@/lib/locale';
 import { TAX_TREATMENTS } from '@/lib/einvoice-metadata';
 import type {
@@ -653,6 +654,17 @@ function Step2({
                 <option value="">{t('uaeEinv.exemption_none')}</option>
                 {EXEMPTION_REASONS.map((r) => (
                   <option key={r} value={r}>{t(`uaeEinv.exemptions.${r.toLowerCase().replace(/\./g, '_')}`)}</option>
+                ))}
+              </Select>
+            </Field>
+          )}
+          {/* phase197 — Oman e-invoice: why an exempt or zero-rated product is so. */}
+          {companyCountry === 'OM' && omanReasonCodes(form.default_tax_treatment || form.tax_category).length > 0 && (
+            <Field label={t((form.default_tax_treatment || form.tax_category) === 'exempt' ? 'omEinv.exemption_reason' : 'omEinv.zero_rating_reason')}>
+              <Select value={form.default_exemption_reason_code} onChange={(e) => set('default_exemption_reason_code', e.target.value)}>
+                <option value="">{t('omEinv.reason_none')}</option>
+                {omanReasonCodes(form.default_tax_treatment || form.tax_category).map((r) => (
+                  <option key={r} value={r}>{`${r} · ${t(`omEinv.reasons.${r}`)}`}</option>
                 ))}
               </Select>
             </Field>

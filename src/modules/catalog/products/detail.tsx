@@ -29,6 +29,7 @@ import '@/styles/stockbolt-ocean-teal.css';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { useCompanyCountry } from '@/hooks/use-company-currency';
 import { EXEMPTION_REASONS } from '@/lib/uae-einvoice';
+import { omanReasonCodes } from '@/lib/einvoice/pint-om';
 
 import { moneyDp, moneyStep } from '@/lib/money';
 const schema = z.object({
@@ -448,6 +449,15 @@ export default function ProductDetailPage() {
                     label={t('uaeEinv.exemption_reason')}
                     options={[{ value: '', label: t('uaeEinv.exemption_none') },
                       ...EXEMPTION_REASONS.map((r) => ({ value: r, label: t(`uaeEinv.exemptions.${r.toLowerCase().replace(/\./g, '_')}`) }))]}
+                    {...register('default_exemption_reason_code')}
+                  />
+                )}
+                {/* phase197 — Oman e-invoice: why an exempt or zero-rated product is so. */}
+                {companyCountry === 'OM' && omanReasonCodes(watch('default_tax_treatment') || watch('tax_category')).length > 0 && (
+                  <Select
+                    label={t((watch('default_tax_treatment') || watch('tax_category')) === 'exempt' ? 'omEinv.exemption_reason' : 'omEinv.zero_rating_reason')}
+                    options={[{ value: '', label: t('omEinv.reason_none') },
+                      ...omanReasonCodes(watch('default_tax_treatment') || watch('tax_category')).map((r) => ({ value: r, label: `${r} · ${t(`omEinv.reasons.${r}`)}` }))]}
                     {...register('default_exemption_reason_code')}
                   />
                 )}

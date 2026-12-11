@@ -12,6 +12,7 @@
  * authoritative figure; we only allocate it across the right heads.
  */
 import { resolveLineTreatment, isValidStateCode, type TaxTreatment } from '../einvoice-metadata';
+import { roundMoney } from '../money';
 
 // ── Input (mapped from real rows by AC-4C/AC-4D; kept row-agnostic here) ──────
 export interface CanonicalParty {
@@ -107,6 +108,8 @@ export interface CanonicalLine {
   line_total: number;
   /** phase172 — AE-Exempt reason, only kept when the category is E. */
   exemption_reason_code: string | null;
+  /** phase197 — Oman zero-rating reason (VATZR-OM-xx) when the line is zero rated or an export. */
+  zero_rating_reason_code: string | null;
 }
 
 export interface CanonicalInvoice {
@@ -131,7 +134,9 @@ export interface CanonicalInvoice {
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-function round2(n: number): number { return Math.round((n + Number.EPSILON) * 100) / 100; }
+// phase197 — amounts round to the document currency's decimals (2, or 3 for
+// KWD/BHD/OMR so an Oman invoice keeps its baisa); roundMoney is the same
+// formula the 2-decimal round2 used, so other currencies are unchanged.
 
 /** UBL tax-category code (UNCL5305 subset) for a resolved treatment. */
 export function uaeTaxCategoryCode(t: TaxTreatment): string {
@@ -160,6 +165,7 @@ export function indiaSupplyType(buyerType: string | null, isExport: boolean, tax
  */
 export function buildCanonicalInvoice(input: CanonicalBuildInput): CanonicalInvoice {
   const jurisdiction: Jurisdiction = input.supplier.country_code === 'IN' ? 'IN_GST' : 'AE_VAT';
+  const round2 = (n: number) => roundMoney(n, input.document.currency);
   const isExport = !!input.document.is_export;
 
   // Place of supply: India uses '96' (other country) for exports.
@@ -210,6 +216,8 @@ export function buildCanonicalInvoice(input: CanonicalBuildInput): CanonicalInvo
       total_tax: tax,
       line_total: round2(l.line_total),
       exemption_reason_code: treatment === 'exempt' ? (l.exemption_reason_code ?? null) : null,
+      zero_rating_reason_code: (treatment === 'zero_rated' || treatment === 'export') && /^VATZR-OM-/.test(l.exemption_reason_code ?? '')
+        ? (l.exemption_reason_code as string) : null,
     };
   });
 

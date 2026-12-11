@@ -10,6 +10,8 @@ type Tables = Database['public']['Tables'];
 export interface CompanyEInvoiceFields {
   peppol_endpoint_id?: string | null;
   emirate_code?: string | null;
+  /** phase197 — Oman zone (CL-13-OM), for PINT OM e-invoices. */
+  om_zone_code?: string | null;
   registration_type?: string | null;
   registration_number?: string | null;
   registration_authority?: string | null;
@@ -54,6 +56,8 @@ export interface ContactEInvoiceFields {
   peppol_endpoint_id?: string | null; emirate_code?: string | null; is_free_zone?: boolean | null;
   /** phase194 — Saudi national address parts, for ZATCA standard invoices. */
   address_building_number?: string | null; address_district?: string | null;
+  /** phase197 — Oman zone (CL-13-OM), for PINT OM e-invoices. */
+  om_zone_code?: string | null;
 }
 // Phase 62 (AC-7A) — India TDS vendor configuration. Same intersection pattern:
 // the columns are live but not yet in the generated Database types.
