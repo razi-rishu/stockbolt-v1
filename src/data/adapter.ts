@@ -1426,6 +1426,7 @@ export interface ZatcaDevice {
   checks: ZatcaCheckResult[] | null;
   last_error: string | null;
   last_attempt_at: string | null;
+  auto_retry: boolean;   // phase196 — the company's retry choice
 }
 export interface ZatcaOnboardResult {
   status: 'onboarded';
@@ -1433,8 +1434,41 @@ export interface ZatcaOnboardResult {
   expires_at: string | null;
   checks: ZatcaCheckResult[];
 }
+/** phase196 (Z4) — what POST /api/zatca/send answers. */
+export interface ZatcaSendResult {
+  status: 'cleared' | 'reported' | 'rejected' | 'waiting' | 'already_done' | 'invalid';
+  zatca_status?: string | null;
+  errors?: string[];
+  warnings?: string[];
+  issues?: { code: string; field: string }[];
+  document_id?: string;
+}
+/** phase196 — the latest ZATCA document of an invoice or credit note. */
+export interface ZatcaDocumentState {
+  id: string;
+  status: 'sending' | 'submitted' | 'rejected' | 'superseded' | 'cancelled' | 'generated';
+  reference_number: string | null;   // ZATCA's word: CLEARED / REPORTED / NOT_CLEARED …
+  error_message: string | null;
+  zatca_kind: 'standard' | 'simplified' | null;
+  zatca_icv: number | null;
+  zatca_environment: ZatcaEnvironment | null;
+  submitted_at: string | null;
+  created_at: string;
+}
+export interface ZatcaPendingDocument {
+  kind: 'invoice' | 'credit_note';
+  id: string;
+  number: string;
+  date: string;
+  document_status: string | null;
+  error_message: string | null;
+}
 export interface ZatcaAPI {
   getDevice(): Promise<ZatcaDevice | null>;
+  send(input: { invoice_id?: string; credit_note_id?: string }): Promise<ZatcaSendResult>;
+  getDocument(kind: 'invoice' | 'credit_note', id: string): Promise<ZatcaDocumentState | null>;
+  pending(limit?: number): Promise<ZatcaPendingDocument[]>;
+  setAutoRetry(on: boolean): Promise<void>;
   /** POST /api/zatca/onboard. Errors are thrown as ZatcaOnboardError. */
   onboard(input: { environment: ZatcaEnvironment; otp: string }): Promise<ZatcaOnboardResult>;
 }

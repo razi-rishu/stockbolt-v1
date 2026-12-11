@@ -153,6 +153,16 @@ describe('onboardZatcaDevice (fake ZATCA)', async () => {
     spy.mockRestore();
   });
 
+  it('sandbox: signs with the compliance certificate but logs in with the production token', async () => {
+    const spy = vi.spyOn(csr, 'newZatcaKey').mockReturnValue(KEY);
+    // the sandbox's production certificate is a sample for another key
+    const r = await onboardZatcaDevice({ ...COMPANY, environment: 'sandbox' }, '123345', new ZatcaApi('sandbox', fakeZatca({ prodCert: 'not ours' }).f));
+    expect(r.certificate).toBe(TEST_CERT);
+    expect(r.secret).toBe('ps');
+    expect(r.token).toBe(Buffer.from('not ours').toString('base64'));
+    spy.mockRestore();
+  });
+
   it('a refused OTP, a failed check, or a certificate for another key all stop onboarding', async () => {
     const spy = vi.spyOn(csr, 'newZatcaKey').mockReturnValue(KEY);
     await expect(onboardZatcaDevice(COMPANY, '000000', new ZatcaApi('simulation', fakeZatca({ otpOk: false }).f)))

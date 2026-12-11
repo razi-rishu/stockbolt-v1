@@ -758,6 +758,10 @@ export function createSelfHostedAdapter(): DataAdapter {
     zatca: {
       getDevice: () => notImplemented('zatca.getDevice'),
       onboard:   () => notImplemented('zatca.onboard'),
+      send:         () => notImplemented('zatca.send'),
+      getDocument:  () => notImplemented('zatca.getDocument'),
+      pending:      () => notImplemented('zatca.pending'),
+      setAutoRetry: () => notImplemented('zatca.setAutoRetry'),
     },
     eInvoiceInbox: {
       list:       () => notImplemented('eInvoiceInbox.list'),

@@ -165,17 +165,19 @@ export async function onboardZatcaDevice(c: ZatcaOnboardingCompany, otp: string,
   try { pcsid = await api.productionCsid(ccsid); } catch (e) {
     throw new ZatcaOnboardingError('production_csid', e instanceof Error ? e.message : String(e), checks);
   }
+  // The production login (token + secret) is what clearance and reporting
+  // accept; the compliance login gets 401 there (sandbox, 2026-12-11).
   // ZATCA's developer sandbox answers with a fixed sample production
-  // certificate for another company (seen 2026-12-11), so there the
-  // compliance certificate — which does carry our key — is what we keep.
+  // certificate for another company, so there we sign with the compliance
+  // certificate, which does carry our key; the sandbox accepts that pairing.
   // Anywhere else the production certificate must carry our key, or nothing
   // we sign would verify.
-  const keep = c.environment === 'sandbox' ? ccsid : pcsid;
-  if (!certificateMatchesKey(keep.certificate, private_key)) {
+  const signing = c.environment === 'sandbox' ? ccsid.certificate : pcsid.certificate;
+  if (!certificateMatchesKey(signing, private_key)) {
     throw new ZatcaOnboardingError('production_csid', 'The certificate ZATCA returned is not for this device\'s key.', checks);
   }
   return {
-    private_key, token: keep.token, secret: keep.secret, certificate: keep.certificate,
-    expires_at: certificateExpiry(keep.certificate), compliance_request_id: ccsid.request_id, checks,
+    private_key, token: pcsid.token, secret: pcsid.secret, certificate: signing,
+    expires_at: certificateExpiry(signing), compliance_request_id: ccsid.request_id, checks,
   };
 }

@@ -14,6 +14,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { ZatcaDocPanel } from './zatca-panel';
 import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import { useHasPermission } from '@/hooks/use-permissions';
@@ -344,12 +345,25 @@ interface EInvoicePanelProps {
   products: ProductRow[];
 }
 
+/** phase196 — Saudi companies use the ZATCA panel instead. */
+function useSaudi(): boolean | undefined {
+  const { company_id } = useAuthStore();
+  const { data: company } = useQuery({
+    queryKey: ['company', company_id],
+    queryFn: () => getAdapter().companies.getById(company_id!),
+    enabled: !!company_id,
+  });
+  return company ? company.country_code === 'SA' : undefined;
+}
+
 export function EInvoicePanel({ invoice, customer, products }: EInvoicePanelProps) {
+  const saudi = useSaudi();
   const assemble = useMemo(
     () => (company: Company, items: AssembleInput['items']) =>
       assembleCanonicalFromInvoice({ company, invoice, customer, items, products }),
     [invoice, customer, products],
   );
+  if (saudi) return <ZatcaDocPanel kind="invoice" id={invoice.id} date={invoice.date} />;
   return (
     <EInvoicePanelCore
       kind="invoice" docId={invoice.id} docNumber={invoice.invoice_number} customer={customer}
@@ -367,6 +381,7 @@ interface CreditNoteEInvoicePanelProps {
 }
 
 export function CreditNoteEInvoicePanel({ creditNote, customer, products }: CreditNoteEInvoicePanelProps) {
+  const saudi = useSaudi();
   // The invoice the note corrects (IBT-025), loaded by id: it may be voided
   // or outside the lists the screen has loaded.
   const { data: original = null } = useQuery({
@@ -394,6 +409,7 @@ export function CreditNoteEInvoicePanel({ creditNote, customer, products }: Cred
     () => (creditNote.linked_invoice_id ? [] : [{ key: 'einvReady.cn_invoice' }]),
     [creditNote.linked_invoice_id],
   );
+  if (saudi) return <ZatcaDocPanel kind="credit_note" id={creditNote.id} date={creditNote.date} />;
   return (
     <EInvoicePanelCore
       kind="credit_note" docId={creditNote.id} docNumber={creditNote.credit_note_number} customer={customer}

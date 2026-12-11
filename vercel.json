@@ -3,8 +3,13 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/zatca/onboard.ts": { "maxDuration": 60 }
+    "api/zatca/onboard.ts": { "maxDuration": 60 },
+    "api/zatca/send.ts": { "maxDuration": 60 },
+    "api/zatca/retry.ts": { "maxDuration": 60 }
   },
+  "crons": [
+    { "path": "/api/zatca/retry", "schedule": "0 21 * * *" }
+  ],
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
   ],

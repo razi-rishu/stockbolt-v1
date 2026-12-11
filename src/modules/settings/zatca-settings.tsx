@@ -19,6 +19,7 @@ import { formatDate } from '@/lib/locale';
 import { isSaudiVatNumber } from '@/lib/einvoice/zatca';
 import { OceanPage } from '@/components/ocean-list';
 import { Input } from '@/ui/input';
+import { ZatcaSending } from './zatca-sending';
 import { ZatcaOnboardError, type Company, type ZatcaCheckResult, type ZatcaDevice, type ZatcaEnvironment } from '@/data/adapter';
 
 type SaudiCompany = Company & {
@@ -178,6 +179,8 @@ export default function ZatcaSettingsPage() {
           )}
         </section>
 
+        {device?.status === 'onboarded' && <ZatcaSending device={device} />}
+
         {checks.length > 0 && (
           <section className="sb-card">
             <h2 className="sb-form-title" style={{ marginTop: 0 }}>{t('zatcaOnb.checks_title')}</h2>
@@ -185,7 +188,6 @@ export default function ZatcaSettingsPage() {
             <CheckList checks={checks} />
           </section>
         )}
-        <p className="sb-form-hint">{t('zatcaOnb.sending_note')}</p>
       </div>
     </OceanPage>
   );

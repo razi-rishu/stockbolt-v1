@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { announceConfirmed } from '@/lib/document-events';
 import type { Database, Json } from '@/types/database';
 import { normalizeSettings, DEFAULT_TEMPLATE_SETTINGS } from '@/modules/print/engine/types';
 import { sha256Hex } from '@/lib/einvoice';   // AC-4C — content hash for e-invoice snapshots
@@ -40,7 +41,7 @@ import type {
   InvoiceRow, InvoiceInsert, InvoiceUpdate, InvoiceItemRow, InvoiceItemInsert,
   EInvoiceDocumentRow, RecordEInvoiceInput, MarkEInvoiceSubmittedInput, EInvoiceActionResult,
   EInvoiceSendResult, EInvoiceProviderAccount, EInvoiceInboundDocument, EInvoiceCompliance,
-  ZatcaDevice, ZatcaOnboardResult, ZatcaCheckResult,
+  ZatcaDevice, ZatcaOnboardResult, ZatcaCheckResult, ZatcaSendResult, ZatcaDocumentState, ZatcaPendingDocument,
   FixedAssetRow, FixedAssetInsert, FixedAssetUpdate, DepreciationEntryRow,
   RunDepreciationResult, DisposeAssetInput, DisposeAssetResult, ReverseDepreciationResult,
   AmortizationScheduleRow, AmortizationScheduleInsert, AmortizationScheduleUpdate,
@@ -334,6 +335,7 @@ function normGratuityDue(d: Record<string, unknown>): GratuityDue {
     min_years: d.min_years == null ? null : n(d.min_years), cap: d.cap == null ? null : n(d.cap),
     wage: n(d.wage), share: d.share == null ? 1 : n(d.share), provision: n(d.provision) };
 }
+
 
 export function createSupabaseAdapter(
   rawClient: SupabaseClient<Database> = getSupabaseClient(),
@@ -2732,6 +2734,7 @@ export function createSupabaseAdapter(
       async confirm(invoice_id): Promise<InvoiceConfirmResult> {
         const { data, error } = await client.rpc('confirm_invoice', { p_invoice_id: invoice_id });
         assertNoError(error, 'invoices.confirm');
+        announceConfirmed('invoice', invoice_id);
         return data as unknown as InvoiceConfirmResult;
       },
       async void(invoice_id, reason?): Promise<void> {
@@ -7072,6 +7075,7 @@ export function createSupabaseAdapter(
       async confirm(id): Promise<CreditNoteConfirmResult> {
         const { data, error } = await client.rpc('confirm_credit_note', { p_credit_note_id: id });
         assertNoError(error, 'creditNotes.confirm');
+        announceConfirmed('credit_note', id);
         return data as unknown as CreditNoteConfirmResult;
       },
       async reopen(id) {
@@ -8820,7 +8824,7 @@ export function createSupabaseAdapter(
       async getDevice(): Promise<ZatcaDevice | null> {
         const { data, error } = await (client.from('zatca_devices' as never) as unknown as {
           select: (c: string) => { maybeSingle: () => Promise<{ data: unknown; error: { message: string } | null }> };
-        }).select('environment, status, invoice_counter, certificate_expires_at, onboarded_at, checks, last_error, last_attempt_at').maybeSingle();
+        }).select('environment, status, invoice_counter, certificate_expires_at, onboarded_at, checks, last_error, last_attempt_at, auto_retry').maybeSingle();
         if (error) {
           if (isMissingRelation(error)) return null;
           throw new SupabaseDataError(`zatca.getDevice: ${error.message}`);
@@ -8845,6 +8849,55 @@ export function createSupabaseAdapter(
         const json = await res.json().catch(() => ({})) as ZatcaOnboardResult & { error?: string; detail?: string; checks?: ZatcaCheckResult[] };
         if (!res.ok) throw new ZatcaOnboardError(json.error ?? `zatca:failed:http_${res.status}`, json.detail ?? null, json.checks ?? []);
         return json;
+      },
+      // phase196 (Z4) — send through api/zatca/send; errors are 'zatca:<code>'.
+      async send(input): Promise<ZatcaSendResult> {
+        const { data } = await client.auth.getSession();
+        const token = data.session?.access_token;
+        if (!token) throw new SupabaseDataError('Not signed in.');
+        const base = isNative() ? WEB_ORIGIN : '';
+        let res: Response;
+        try {
+          res = await fetch(`${base}/api/zatca/send`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify(input),
+          });
+        } catch {
+          throw new SupabaseDataError('zatca:unreachable');
+        }
+        const json = await res.json().catch(() => ({})) as ZatcaSendResult & { error?: string };
+        if (!res.ok) throw new SupabaseDataError(json.error ?? `zatca:failed:http_${res.status}`);
+        return json;
+      },
+      async getDocument(kind, id): Promise<ZatcaDocumentState | null> {
+        const { data, error } = await client
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- e_invoice_documents is not in the generated types (same as eInvoices above)
+          .from('e_invoice_documents' as any)
+          .select('id, status, reference_number, error_message, zatca_kind, zatca_icv, zatca_environment, submitted_at, created_at')
+          .eq('jurisdiction', 'SA_VAT')
+          .eq(kind === 'invoice' ? 'invoice_id' : 'credit_note_id', id)
+          .order('created_at', { ascending: false })
+          .limit(1);
+        if (error) {
+          if (isMissingRelation(error)) return null;
+          throw new SupabaseDataError(`zatca.getDocument: ${error.message}`);
+        }
+        return ((data ?? [])[0] ?? null) as unknown as ZatcaDocumentState | null;
+      },
+      async pending(limit = 50): Promise<ZatcaPendingDocument[]> {
+        const { data, error } = await (client.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>)(
+          'zatca_pending_documents', { p_limit: limit });
+        if (error) {
+          if (isMissingRelation(error) || /zatca_pending_documents/.test(error.message)) return [];
+          throw new SupabaseDataError(`zatca.pending: ${error.message}`);
+        }
+        return (data ?? []) as ZatcaPendingDocument[];
+      },
+      async setAutoRetry(on): Promise<void> {
+        const { error } = await (client.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }>)(
+          'zatca_set_auto_retry', { p_on: on });
+        assertNoError(error, 'zatca.setAutoRetry');
       },
     },
 

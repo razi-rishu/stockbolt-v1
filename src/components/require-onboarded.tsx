@@ -1,5 +1,6 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth';
+import { ZatcaBackgroundSender } from './zatca-background-sender';
 
 /**
  * Wraps routes that require a completed onboarding wizard. Redirects a
@@ -14,5 +15,6 @@ export function RequireOnboarded() {
     return <Navigate to={pending_invite ? '/accept-invite' : '/setup'} replace />;
   }
 
-  return <Outlet />;
+  // phase196 — Saudi companies: send to ZATCA what is still unsent.
+  return <><ZatcaBackgroundSender /><Outlet /></>;
 }
