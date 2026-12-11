@@ -75,7 +75,7 @@ export function resolveLineTreatment(
 
 // ── E-invoice readiness (drives the UI hint; reused by AC-4B/AC-4D) ───────────
 export interface ReadinessInput {
-  jurisdiction: 'AE_VAT' | 'IN_GST';
+  jurisdiction: 'AE_VAT' | 'IN_GST' | 'OM_VAT';
   is_export?: boolean | null;
   contact: {
     tax_id?: string | null; place_of_supply_code?: string | null; buyer_type?: string | null;
@@ -85,13 +85,17 @@ export interface ReadinessInput {
   };
   lines: { hsn_code?: string | null; description?: string | null }[];
   /** phase172 (UAE E1) — the seller's own e-invoicing details. */
-  company?: { peppol_endpoint_id?: string | null; emirate_code?: string | null };
+  company?: { peppol_endpoint_id?: string | null; emirate_code?: string | null;
+              /** Oman O5 — the seller's Oman VAT number (its 0248 address). */
+              tax_id?: string | null };
 }
 /** A missing field as a translation key (`einvReady.*`) plus its values. */
 export interface ReadinessItem { key: string; params?: Record<string, string | number> }
 export interface Readiness { ready: boolean; missing: ReadinessItem[] }
 
 const blank = (v: string | null | undefined) => !(v && v.trim());
+/** Same rule as isOmanVatNumber in einvoice/pint-om (kept here to avoid an import cycle). */
+const isOmanVat = (v: string | null | undefined) => /^OM[0-9]{9}[0-9X]$/.test((v ?? '').replace(/\s/g, '').toUpperCase());
 
 /**
  * List the fields a compliant e-invoice needs but the document is missing.
@@ -113,6 +117,14 @@ export function eInvoiceReadiness(input: ReadinessInput): Readiness {
     input.lines.forEach((l, i) => {
       if (blank(l.hsn_code)) missing.push({ key: 'einvReady.hsn_line', params: { n: i + 1, item: l.description ?? '' } });
     });
+  } else if (input.jurisdiction === 'OM_VAT') {
+    // Oman (Fawtara, PINT OM): the seller's Oman VAT number is its Peppol
+    // address; a business buyer needs a valid Oman VAT number and an address.
+    if (input.company && !isOmanVat(input.company.tax_id)) missing.push({ key: 'einvReady.om_company_vat' });
+    if (buyerType === 'registered') {
+      if (!isOmanVat(input.contact.tax_id)) missing.push({ key: 'einvReady.om_buyer_vat' });
+      if (blank(input.contact.address_street) || blank(input.contact.address_city)) missing.push({ key: 'einvReady.buyer_address' });
+    }
   } else {
     if (input.company) {
       if (!isPeppolEndpointId(input.company.peppol_endpoint_id)) missing.push({ key: 'einvReady.company_peppol' });

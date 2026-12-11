@@ -6324,6 +6324,8 @@
     "dark": "Dark"
   },
   "einvReady": {
+    "om_company_vat": "Your company's Oman VAT number (Company settings)",
+    "om_buyer_vat": "The customer's Oman VAT number (OM + 10 characters)",
     "buyer_gstin": "Buyer GSTIN (registered buyer)",
     "place_of_supply": "Place of supply (GST state code)",
     "hsn_line": "HSN/SAC code for line {{n}} {{item}}",
@@ -6517,6 +6519,10 @@
     "hs_code_length": "Line {{n}} ({{item}}): HS code should have 12 digits (advised)"
   },
   "omEinv": {
+    "timeline_title": "When it starts",
+    "timeline_hint": "The Oman Tax Authority is bringing in Fawtara e-invoicing in phases, starting with a pilot group of large businesses. Your service provider will confirm when your business must start sending e-invoices.",
+    "customers_hint": "An e-invoice to a business customer needs their Oman VAT number and address.",
+    "customers_vat": "Oman VAT number",
     "inbox_vat_no": "VAT number",
     "inbox_supplier_unknown": "This supplier is not in your contacts yet (VAT number {{trn}}, Peppol ID {{peppol}}). Add them as a supplier with this VAT number, or pick the supplier on the bill.",
     "settings_subtitle": "Oman e-invoicing (Fawtara): your readiness and the service provider that sends your e-invoices.",

@@ -389,9 +389,10 @@ export default function InvoiceEditorPage() {
   // it never gates saving or posting. Jurisdiction follows the supplier country.
   // Only where e-invoicing is built (UAE, India): other countries were shown
   // the UAE checklist.
-  const einvoiceHint = selectedCustomer && (companyCountry === 'AE' || companyCountry === 'IN')
+  // Oman O5 — Oman too (PINT OM).
+  const einvoiceHint = selectedCustomer && (companyCountry === 'AE' || companyCountry === 'IN' || companyCountry === 'OM')
     ? eInvoiceReadiness({
-        jurisdiction: companyCountry === 'IN' ? 'IN_GST' : 'AE_VAT',
+        jurisdiction: companyCountry === 'IN' ? 'IN_GST' : companyCountry === 'OM' ? 'OM_VAT' : 'AE_VAT',
         is_export: header.is_export,
         contact: {
           tax_id: selectedCustomer.tax_id,
@@ -404,7 +405,7 @@ export default function InvoiceEditorPage() {
         },
         company: companyCountry === 'AE' && sellerCompany
           ? { peppol_endpoint_id: sellerCompany.peppol_endpoint_id, emirate_code: sellerCompany.emirate_code }
-          : undefined,
+          : companyCountry === 'OM' && sellerCompany ? { tax_id: sellerCompany.tax_id } : undefined,
         lines: lines.filter(l => l.product_id).map(l => {
           const p = products.find(pp => pp.id === l.product_id);
           return { hsn_code: (p as { hsn_code?: string | null } | undefined)?.hsn_code ?? null, description: l.description || p?.name };

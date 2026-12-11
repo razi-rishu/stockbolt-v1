@@ -1545,6 +1545,8 @@ export interface EInvoiceComplianceProblem {
 export interface EInvoiceComplianceCustomer {
   id: string; name: string; tax_id: string | null;
   missing_peppol: boolean; missing_emirate: boolean; missing_address: boolean;
+  /** phase200 (Oman O5) — Oman companies: the customer's Oman VAT number is missing or malformed. */
+  missing_vat?: boolean;
 }
 export interface EInvoiceCompliance {
   from: string; to: string;

@@ -43,8 +43,11 @@ describe('no-VAT countries', () => {
     expect(getTaxLabels('IN').registrationName).toBe('GSTIN');
   });
 
-  it('e-invoice UI only where it is built (UAE, India)', () => {
-    expect(read('src/modules/sales/invoice-editor.tsx')).toContain("selectedCustomer && (companyCountry === 'AE' || companyCountry === 'IN')");
+  it('e-invoice UI only where it is built (UAE, India, and since Oman O5 Oman)', () => {
+    const editor = read('src/modules/sales/invoice-editor.tsx');
+    expect(editor).toContain("selectedCustomer && (companyCountry === 'AE' || companyCountry === 'IN' || companyCountry === 'OM')");
+    // never the no-VAT countries
+    expect(editor).not.toMatch(/companyCountry === '(KW|QA)'/);
     expect(read('src/modules/sales/einvoice-panel.tsx')).toContain('if (!jf.supported) return null;');
     expect(read('src/modules/contacts/contact-list.tsx')).toContain("{(companyCountry === 'AE' || companyCountry === 'IN') && <div>");
   });

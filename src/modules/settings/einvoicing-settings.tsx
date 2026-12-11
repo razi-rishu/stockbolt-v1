@@ -60,9 +60,38 @@ export default function EInvoicingSettingsPage() {
     enabled: !!company_id,
   });
 
-  // Oman O3 — readiness and the service provider (deadlines and the overview come in O5).
+  // Oman O5 — the same overview (phase200 reads the Oman register and Oman customer rules).
+  const complianceSection = (
+    <section className="sb-card">
+      <div className="sb-clist-head" style={{ alignItems: 'center' }}>
+        <h2 className="sb-form-title" style={{ margin: 0 }}>{t('uaeEinv.compliance_title')}</h2>
+        <PeriodPicker mode="range" allowAllTime preset={preset} from={from} to={to} onPresetChange={setPreset} onCustomRange={setCustomRange} />
+      </div>
+      <p className="sb-form-hint">{t('uaeEinv.compliance_hint')}</p>
+      {error && <p className="sb-alert sb-alert-danger" role="alert">{(error as Error).message}</p>}
+      {isLoading || !report ? <p className="sb-form-hint">{t('common.loading')}</p> : (
+        <>
+          <CountsTable invoices={report.invoices} credit={report.credit_notes} />
+          {report.inbox_waiting > 0 && (
+            <p className="sb-alert sb-alert-warn" style={{ marginTop: 12 }}>
+              {t('uaeEinv.inbox_waiting', { count: report.inbox_waiting })}{' '}
+              <Link to="/purchasing/einvoice-inbox" style={{ fontWeight: 600 }}>{t('uaeEinv.inbox_title')}</Link>
+            </p>
+          )}
+          <ProblemsTable report={report} />
+        </>
+      )}
+    </section>
+  );
+
+  // Oman O3/O5 — timeline, readiness, the service provider and the overview.
   if (company && company.country_code === 'OM') {
-    return <OmanEInvoicingPage company={company} providerConnected={provider?.status === 'connected'} />;
+    return (
+      <OmanEInvoicingPage company={company} providerConnected={provider?.status === 'connected'}>
+        {complianceSection}
+        {report && <CustomersCard report={report} oman />}
+      </OmanEInvoicingPage>
+    );
   }
   if (company && company.country_code !== 'AE') {
     return <OceanPage title={t('uaeEinv.settings_title')}><div className="sb-card sb-empty">{t('uaeEinv.settings_uae_only')}</div></OceanPage>;
@@ -115,26 +144,7 @@ export default function EInvoicingSettingsPage() {
 
         <EInvoiceProviderSettings />
 
-        <section className="sb-card">
-          <div className="sb-clist-head" style={{ alignItems: 'center' }}>
-            <h2 className="sb-form-title" style={{ margin: 0 }}>{t('uaeEinv.compliance_title')}</h2>
-            <PeriodPicker mode="range" allowAllTime preset={preset} from={from} to={to} onPresetChange={setPreset} onCustomRange={setCustomRange} />
-          </div>
-          <p className="sb-form-hint">{t('uaeEinv.compliance_hint')}</p>
-          {error && <p className="sb-alert sb-alert-danger" role="alert">{(error as Error).message}</p>}
-          {isLoading || !report ? <p className="sb-form-hint">{t('common.loading')}</p> : (
-            <>
-              <CountsTable invoices={report.invoices} credit={report.credit_notes} />
-              {report.inbox_waiting > 0 && (
-                <p className="sb-alert sb-alert-warn" style={{ marginTop: 12 }}>
-                  {t('uaeEinv.inbox_waiting', { count: report.inbox_waiting })}{' '}
-                  <Link to="/purchasing/einvoice-inbox" style={{ fontWeight: 600 }}>{t('uaeEinv.inbox_title')}</Link>
-                </p>
-              )}
-              <ProblemsTable report={report} />
-            </>
-          )}
-        </section>
+        {complianceSection}
 
         {report && <CustomersCard report={report} />}
       </div>
@@ -144,7 +154,7 @@ export default function EInvoicingSettingsPage() {
 
 const STATES = ['none', 'generated', 'sending', 'rejected', 'submitted'] as const;
 
-function OmanEInvoicingPage({ company, providerConnected }: { company: Company; providerConnected: boolean }) {
+function OmanEInvoicingPage({ company, providerConnected, children }: { company: Company; providerConnected: boolean; children?: React.ReactNode }) {
   const { t } = useTranslation();
   const checks: { key: string; ok: boolean }[] = [
     { key: 'check_vat', ok: isOmanVatNumber(company.tax_id) },
@@ -155,6 +165,11 @@ function OmanEInvoicingPage({ company, providerConnected }: { company: Company; 
   return (
     <OceanPage title={t('uaeEinv.settings_title')} subtitle={t('omEinv.settings_subtitle')}>
       <div className="sb-form-stack" data-testid="einvoicing-settings-om">
+        {/* The Oman dates are still being announced in phases, so no countdown here. */}
+        <section className="sb-card">
+          <h2 className="sb-form-title" style={{ marginTop: 0 }}>{t('omEinv.timeline_title')}</h2>
+          <p className="sb-form-hint" style={{ marginBottom: 0 }}>{t('omEinv.timeline_hint')}</p>
+        </section>
         <section className="sb-card">
           <h2 className="sb-form-title" style={{ marginTop: 0 }}>{t('uaeEinv.company_title')}</h2>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }}>
@@ -170,6 +185,7 @@ function OmanEInvoicingPage({ company, providerConnected }: { company: Company; 
           <p style={{ marginBottom: 0 }}><Link to="/settings/company" className="text-brand-600" style={{ fontWeight: 600 }}>{t('uaeEinv.company_edit')}</Link></p>
         </section>
         <EInvoiceProviderSettings />
+        {children}
       </div>
     </OceanPage>
   );
@@ -241,12 +257,12 @@ function ProblemsTable({ report }: { report: EInvoiceCompliance }) {
   );
 }
 
-function CustomersCard({ report }: { report: EInvoiceCompliance }) {
+function CustomersCard({ report, oman = false }: { report: EInvoiceCompliance; oman?: boolean }) {
   const { t } = useTranslation();
   return (
     <section className="sb-card">
       <h2 className="sb-form-title" style={{ marginTop: 0 }}>{t('uaeEinv.customers_title')}</h2>
-      <p className="sb-form-hint">{t('uaeEinv.customers_hint')}</p>
+      <p className="sb-form-hint">{t(oman ? 'omEinv.customers_hint' : 'uaeEinv.customers_hint')}</p>
       {report.customers.length === 0
         ? <p className="sb-alert sb-alert-good" style={{ marginBottom: 0 }}>{t('uaeEinv.customers_none')}</p>
         : (
@@ -254,7 +270,7 @@ function CustomersCard({ report }: { report: EInvoiceCompliance }) {
             <table className="sb-dtable">
               <thead><tr>
                 <th style={{ textAlign: 'start' }}>{t('common.customer')}</th>
-                <th style={{ textAlign: 'start' }}>{t('uaeEinv.inbox_trn')}</th>
+                <th style={{ textAlign: 'start' }}>{t(oman ? 'omEinv.inbox_vat_no' : 'uaeEinv.inbox_trn')}</th>
                 <th style={{ textAlign: 'start' }}>{t('uaeEinv.customers_missing')}</th>
               </tr></thead>
               <tbody>
@@ -263,6 +279,7 @@ function CustomersCard({ report }: { report: EInvoiceCompliance }) {
                     <td><Link to={`/contacts/customers/${c.id}`} className="text-brand-600" style={{ fontWeight: 600 }}>{c.name}</Link></td>
                     <td><bdi dir="ltr">{c.tax_id ?? '—'}</bdi></td>
                     <td>{[
+                      c.missing_vat && t('omEinv.customers_vat'),
                       c.missing_peppol && t('uaeEinv.peppol_id'),
                       c.missing_emirate && t('uaeEinv.emirate'),
                       c.missing_address && t('uaeEinv.customers_address'),
