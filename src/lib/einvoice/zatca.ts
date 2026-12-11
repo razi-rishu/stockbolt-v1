@@ -15,12 +15,12 @@
  * this exact text, minus the parts ZATCA leaves out (the XML declaration,
  * ext:UBLExtensions, cac:Signature and the QR reference).
  *
- * VERIFY in Z5 against ZATCA's validator / sandbox (built from the public
- * ZATCA material available here; zatca.gov.sa itself could not be reached):
- *   • first PIH constant and the hash rules (base64 of the binary SHA-256);
- *   • the two TaxTotal blocks (first: amount only; second: with subtotals);
- *   • line discounts folded into the net unit price;
- *   • VATEX-SA reason texts for export and out-of-scope lines.
+ * Checked against ZATCA's developer sandbox on 2026-12-11 (made-up company;
+ * the run is recorded in docs/country-compliance-audit-2026-12.md, item 11):
+ * standard + simplified invoices, credit and debit notes, odd unit prices
+ * with discounts, cash rounding and a zero-rated export all passed with no
+ * errors or warnings. Still to see in the simulation environment: the PIH
+ * chain (the sandbox does not check it) and out-of-scope (VATEX-SA-OOS) lines.
  */
 import type { CanonicalInvoice, CanonicalLine } from './canonical';
 
@@ -268,7 +268,7 @@ function invoiceLine(l: CanonicalLine): string {
     money('cbc:LineExtensionAmount', net),
     e('cac:TaxTotal', [money('cbc:TaxAmount', tax), money('cbc:RoundingAmount', net + tax)]),
     e('cac:Item', [e('cbc:Name', l.description || '-'), taxCategory('cac:ClassifiedTaxCategory', cat, rate, null)]),
-    // Discounts are folded into the net unit price (VERIFY Z5).
+    // Discounts are folded into the net unit price (passed ZATCA's sandbox).
     e('cac:Price', [e('cbc:PriceAmount', decimal(net / l.quantity), [['currencyID', SAR]])]),
   ]);
 }
