@@ -22,7 +22,10 @@ import { Button } from '@/ui/button';
 import { Modal } from '@/ui/modal';
 import { Input } from '@/ui/input';
 import { downloadBlob } from '@/lib/io-export';
-import { buildCanonicalInvoice, toIndiaGstJson, toPintAeUbl, type CanonicalBuildInput } from '@/lib/einvoice';
+import {
+  buildCanonicalInvoice, toIndiaGstJson, toPintAeUbl, buildPintOmXml, checkPintOmInput, omanDocumentUuid,
+  omanKindForBuyer, omanNoteReasonCode, type CanonicalBuildInput, type CanonicalInvoice, type OmanExtras,
+} from '@/lib/einvoice';
 import { eInvoiceReadiness, type ReadinessItem } from '@/lib/einvoice-metadata';
 import {
   assembleCanonicalFromInvoice, assembleCanonicalFromCreditNote, jurisdictionAndFormat, type AssembleInput,
@@ -41,6 +44,8 @@ const STATUS_STYLE: Record<EInvoiceStatus, string> = {
   cancelled: 'sb-pill sb-pill-bad',
   superseded: 'sb-pill sb-pill-muted',
 };
+
+const FORMAT_LABEL: Record<string, string> = { india_gst_json: 'India GST', pint_ae_ubl: 'PINT-AE', pint_om_ubl: 'PINT-OM' };
 
 type DocKind = 'invoice' | 'credit_note';
 const docKey = (kind: DocKind, id: string) => [kind === 'invoice' ? 'einvoice' : 'einvoice_cn', id];
@@ -78,9 +83,28 @@ interface CoreProps {
   assemble: (company: Company, items: AssembleInput['items']) => CanonicalBuildInput;
   /** Extra readiness items the document itself owes (e.g. the original invoice). */
   extraMissing?: ReadinessItem[];
+  /** phase198 — credit note: the invoice it corrects, whose Oman UUID it names. */
+  precedingInvoiceId?: string | null;
 }
 
-function EInvoicePanelCore({ kind, docId, docNumber, customer, loadItems, assemble, extraMissing = [] }: CoreProps) {
+/** A well-formed v5 UUID, used only to check readiness before the real one is made. */
+const READINESS_UUID = '00000000-0000-5000-8000-000000000000';
+/** Codes the credit note's own "original invoice" item already covers. */
+const OM_PRECEDING_CODES = new Set(['preceding_missing', 'preceding_uuid_missing']);
+
+/** Oman PINT OM extras for a document: kind, zones, credit note reason. */
+function omanExtras(c: CanonicalInvoice, company: Company, customer: ContactRow | null, uuid: string, preceding_uuid: string | null): OmanExtras {
+  return {
+    kind: omanKindForBuyer(customer),
+    uuid,
+    seller_zone: company.om_zone_code ?? null,
+    buyer_zone: customer?.om_zone_code ?? null,
+    note_reason: c.document.kind === 'credit_note' ? omanNoteReasonCode(c.document.credit_reason) : null,
+    preceding_uuid,
+  };
+}
+
+function EInvoicePanelCore({ kind, docId, docNumber, customer, loadItems, assemble, extraMissing = [], precedingInvoiceId = null }: CoreProps) {
   const { t } = useTranslation();
   const { company_id } = useAuthStore();
   const canWrite = useHasPermission('sales.write');
@@ -100,6 +124,9 @@ function EInvoicePanelCore({ kind, docId, docNumber, customer, loadItems, assemb
   });
   const jf = jurisdictionAndFormat(company?.country_code);
   const uae = jf.jurisdiction === 'AE_VAT';
+  const oman = jf.jurisdiction === 'OM_VAT';
+  // Peppol countries: sent through a provider, no cancel once sent.
+  const peppol = uae || oman;
 
   const { data: items = [] } = useQuery({
     queryKey: [kind === 'invoice' ? 'invoice_items_einv' : 'credit_note_items_einv', docId],
@@ -125,8 +152,24 @@ function EInvoicePanelCore({ kind, docId, docNumber, customer, loadItems, assemb
   const canonicalInput = useMemo(() => (company ? assemble(company, items) : null), [company, items, assemble]);
   const readiness = useMemo(() => {
     if (!canonicalInput) return null;
+    if (jf.jurisdiction === 'OM_VAT') {
+      if (!company) return null;
+      // phase198 — Oman: what the PINT OM checks say a provider would refuse.
+      const c = buildCanonicalInvoice(canonicalInput);
+      const issues = checkPintOmInput(c, omanExtras(c, company, customer, READINESS_UUID, precedingInvoiceId ? READINESS_UUID : null));
+      const missing: ReadinessItem[] = [
+        ...extraMissing,
+        ...issues.filter((i) => !OM_PRECEDING_CODES.has(i.code)).map((i) => {
+          const line = /^lines\[(\d+)\]/.exec(i.field);
+          return line
+            ? { key: `omReady.${i.code}`, params: { n: Number(line[1]) + 1, item: c.lines[Number(line[1])]?.description ?? '' } }
+            : { key: `omReady.${i.code}` };
+        }),
+      ];
+      return { ready: missing.length === 0, missing };
+    }
     const r = eInvoiceReadiness({
-      jurisdiction: jf.jurisdiction,
+      jurisdiction: jf.jurisdiction as 'AE_VAT' | 'IN_GST',
       is_export: canonicalInput.document.is_export,
       contact: {
         tax_id: canonicalInput.buyer.tax_id,
@@ -142,11 +185,18 @@ function EInvoicePanelCore({ kind, docId, docNumber, customer, loadItems, assemb
     });
     const missing = [...extraMissing, ...r.missing];
     return { ready: missing.length === 0, missing };
-  }, [canonicalInput, jf.jurisdiction, uae, customer, company, extraMissing]);
+  }, [canonicalInput, jf.jurisdiction, uae, customer, company, extraMissing, precedingInvoiceId]);
 
-  function buildPayload(): string {
+  async function buildPayload(): Promise<string> {
     const c = buildCanonicalInvoice(canonicalInput!);
-    return jf.format === 'india_gst_json' ? JSON.stringify(toIndiaGstJson(c), null, 2) : toPintAeUbl(c);
+    if (jf.format === 'india_gst_json') return JSON.stringify(toIndiaGstJson(c), null, 2);
+    if (jf.format === 'pint_om_ubl') {
+      // BTOM-002: version 5 UUIDs of the document and of the invoice it corrects.
+      const uuid = await omanDocumentUuid(docId);
+      const preceding = precedingInvoiceId ? await omanDocumentUuid(precedingInvoiceId) : null;
+      return buildPintOmXml(c, omanExtras(c, company!, customer, uuid, preceding));
+    }
+    return toPintAeUbl(c);
   }
   const refresh = () => {
     qc.invalidateQueries({ queryKey: docKey(kind, docId) });
@@ -154,9 +204,12 @@ function EInvoicePanelCore({ kind, docId, docNumber, customer, loadItems, assemb
   };
 
   const genMutation = useMutation<EInvoiceActionResult>({
-    mutationFn: () => (kind === 'invoice'
-      ? getAdapter().eInvoices.record({ invoice_id: docId, format: jf.format, jurisdiction: jf.jurisdiction, payload: buildPayload() })
-      : getAdapter().eInvoices.recordCreditNote({ credit_note_id: docId, format: jf.format, jurisdiction: jf.jurisdiction, payload: buildPayload() })),
+    mutationFn: async () => {
+      const payload = await buildPayload();
+      return kind === 'invoice'
+        ? getAdapter().eInvoices.record({ invoice_id: docId, format: jf.format, jurisdiction: jf.jurisdiction, payload })
+        : getAdapter().eInvoices.recordCreditNote({ credit_note_id: docId, format: jf.format, jurisdiction: jf.jurisdiction, payload });
+    },
     onSuccess: refresh,
   });
   const submitMutation = useMutation({
@@ -192,9 +245,9 @@ function EInvoicePanelCore({ kind, docId, docNumber, customer, loadItems, assemb
 
   const busy = genMutation.isPending || submitMutation.isPending || cancelMutation.isPending || sendMutation.isPending;
   const status = doc?.status;
-  // Peppol has no cancel: a sent UAE e-invoice is corrected by a credit note,
-  // and one on its way cannot be called back.
-  const canCancel = canWrite && status !== 'sending' && status !== 'rejected' && !(uae && status === 'submitted');
+  // Peppol has no cancel: a sent UAE / Oman e-invoice is corrected by a credit
+  // note, and one on its way cannot be called back.
+  const canCancel = canWrite && status !== 'sending' && status !== 'rejected' && !(peppol && status === 'submitted');
   const err = genMutation.error || submitMutation.error || cancelMutation.error || sendMutation.error;
   const providerName = t(`einvoice.providers.${doc?.provider ?? providerAccount?.provider ?? 'mock'}`);
 
@@ -286,8 +339,8 @@ function EInvoicePanelCore({ kind, docId, docNumber, customer, loadItems, assemb
       {/* Mark submitted — record the reference the portal / provider gave */}
       <Modal open={submitOpen} onClose={() => setSubmitOpen(false)} title={t('einvoice.mark_submitted')} width="md">
         <div className="sb-ocean sb-form sb-modal-form">
-          <p className="text-xs text-ink-tertiary">{t(uae ? 'einvoice.submit_help_ae' : 'einvoice.submit_help')}</p>
-          {uae ? (
+          <p className="text-xs text-ink-tertiary">{t(peppol ? 'einvoice.submit_help_ae' : 'einvoice.submit_help')}</p>
+          {peppol ? (
             <>
               <Input label={t('einvoice.provider_ref')} value={ref.reference} onChange={(e) => setRef({ ...ref, reference: e.target.value })} />
               <Input label={t('einvoice.ack_date')} type="date" value={ref.ack_date} onChange={(e) => setRef({ ...ref, ack_date: e.target.value })} />
@@ -327,7 +380,7 @@ function EInvoicePanelCore({ kind, docId, docNumber, customer, loadItems, assemb
             {history.map((h) => (
               <div key={h.id} className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-border-subtle px-3 py-2 text-xs">
                 <span className={STATUS_STYLE[h.status]} style={{ marginTop: 0 }}>{t(`einvoice.status_${h.status}`)}</span>
-                <span className="text-ink-tertiary">{h.format === 'india_gst_json' ? 'India GST' : 'PINT-AE'} · {new Date(h.generated_at).toLocaleString()}</span>
+                <span className="text-ink-tertiary">{FORMAT_LABEL[h.format] ?? h.format} · {new Date(h.generated_at).toLocaleString()}</span>
                 {(h.irn || h.reference_number) && <span className="font-mono text-ink-secondary">{h.irn || h.reference_number}</span>}
               </div>
             ))}
@@ -416,6 +469,7 @@ export function CreditNoteEInvoicePanel({ creditNote, customer, products }: Cred
       loadItems={() => getAdapter().creditNotes.getItems(creditNote.id)}
       assemble={assemble}
       extraMissing={extraMissing}
+      precedingInvoiceId={creditNote.linked_invoice_id}
     />
   );
 }

@@ -16,10 +16,10 @@ import type { CanonicalBuildInput } from './canonical';
 import { packUnitCode } from './unit-codes';
 import { creditNoteReasonCode } from '../uae-einvoice';
 
-export type Jurisdiction = 'IN_GST' | 'AE_VAT';
-export type EInvoiceFormat = 'india_gst_json' | 'pint_ae_ubl';
+export type Jurisdiction = 'IN_GST' | 'AE_VAT' | 'OM_VAT';
+export type EInvoiceFormat = 'india_gst_json' | 'pint_ae_ubl' | 'pint_om_ubl';
 
-/** India → GST JSON; everything else (UAE + GCC) → PINT-AE UBL. */
+/** India → GST JSON; UAE → PINT AE; Oman → PINT OM; others unsupported. */
 export function jurisdictionAndFormat(country_code: string | null | undefined): {
   jurisdiction: Jurisdiction;
   format: EInvoiceFormat;
@@ -27,6 +27,8 @@ export function jurisdictionAndFormat(country_code: string | null | undefined): 
 } {
   if (country_code === 'IN') return { jurisdiction: 'IN_GST', format: 'india_gst_json', supported: true };
   if (country_code === 'AE') return { jurisdiction: 'AE_VAT', format: 'pint_ae_ubl', supported: true };
+  // phase198 — Oman Fawtara (Peppol PINT OM).
+  if (country_code === 'OM') return { jurisdiction: 'OM_VAT', format: 'pint_om_ubl', supported: true };
   // Other GCC VAT countries have no formatter yet (PINT-AE is UAE-specific).
   return { jurisdiction: 'AE_VAT', format: 'pint_ae_ubl', supported: false };
 }

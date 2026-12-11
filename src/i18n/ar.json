@@ -6493,6 +6493,29 @@
       "failed_server": "تعذّر الربط. حاول مجددًا."
     }
   },
+  "omReady": {
+    "seller_not_registered": "يجب أن تكون شركتك مسجلة في ضريبة القيمة المضافة لإرسال الفواتير الإلكترونية في عُمان",
+    "seller_name_missing": "الاسم القانوني لشركتك",
+    "seller_vat_invalid": "رقم ضريبة القيمة المضافة العُماني لشركتك (OM + 10 خانات)",
+    "seller_street_missing": "عنوان شارع شركتك",
+    "seller_city_missing": "مدينة شركتك",
+    "seller_zone_missing": "منطقة شركتك (إعدادات الشركة ← الفوترة الإلكترونية في عُمان)",
+    "uuid_invalid": "معرّف الفاتورة الإلكترونية للمستند",
+    "buyer_name_missing": "اسم العميل",
+    "buyer_street_missing": "عنوان شارع العميل",
+    "buyer_city_missing": "مدينة العميل",
+    "buyer_vat_invalid": "رقم ضريبة العميل ليس رقمًا عُمانيًا (OM + 10 خانات)",
+    "buyer_vat_missing": "رقم ضريبة القيمة المضافة العُماني للعميل (مطلوب في الفاتورة الضريبية الكاملة)",
+    "buyer_zone_missing": "منطقة العميل (البر الرئيسي أو منطقة حرة)",
+    "buyer_country_missing": "دولة العميل (للتصدير)",
+    "note_reason_missing": "سبب إشعار الدائن",
+    "category_unsupported": "السطر {{n}} ({{item}}): لا توجد فئة مبيعات عُمانية للاحتساب العكسي",
+    "exemption_reason_missing": "السطر {{n}} ({{item}}): سبب الإعفاء العُماني",
+    "zero_rating_reason_missing": "السطر {{n}} ({{item}}): سبب نسبة الصفر العُماني",
+    "standard_rate_missing": "السطر {{n}} ({{item}}): السطر الخاضع للنسبة الأساسية يحتاج نسبة ضريبة",
+    "hs_code_missing": "السطر {{n}} ({{item}}): رمز النظام المنسق HS (يُنصح به)",
+    "hs_code_length": "السطر {{n}} ({{item}}): يجب أن يتكون رمز HS من 12 رقمًا (يُنصح به)"
+  },
   "omEinv": {
     "section": "الفوترة الإلكترونية في عُمان",
     "section_hint": "تُستخدم في الفواتير الإلكترونية لنظام فوترة (Peppol PINT OM).",

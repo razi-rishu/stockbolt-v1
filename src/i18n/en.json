@@ -6493,6 +6493,29 @@
       "failed_server": "Connecting failed. Try again."
     }
   },
+  "omReady": {
+    "seller_not_registered": "Your company must be VAT registered to send Oman e-invoices",
+    "seller_name_missing": "Your company's legal name",
+    "seller_vat_invalid": "Your company's Oman VAT number (OM + 10 characters)",
+    "seller_street_missing": "Your company's street address",
+    "seller_city_missing": "Your company's city",
+    "seller_zone_missing": "Your company's zone (Company settings → Oman e-invoicing)",
+    "uuid_invalid": "The document's e-invoice ID",
+    "buyer_name_missing": "The customer's name",
+    "buyer_street_missing": "The customer's street address",
+    "buyer_city_missing": "The customer's city",
+    "buyer_vat_invalid": "The customer's VAT number is not an Oman VAT number (OM + 10 characters)",
+    "buyer_vat_missing": "The customer's Oman VAT number (needed on a full tax invoice)",
+    "buyer_zone_missing": "The customer's zone (mainland or a free zone)",
+    "buyer_country_missing": "The customer's country (for an export)",
+    "note_reason_missing": "The credit note's reason",
+    "category_unsupported": "Line {{n}} ({{item}}): reverse charge has no Oman sales category",
+    "exemption_reason_missing": "Line {{n}} ({{item}}): the Oman exemption reason",
+    "zero_rating_reason_missing": "Line {{n}} ({{item}}): the Oman zero-rating reason",
+    "standard_rate_missing": "Line {{n}} ({{item}}): a standard-rated line needs a VAT rate",
+    "hs_code_missing": "Line {{n}} ({{item}}): HS code (advised)",
+    "hs_code_length": "Line {{n}} ({{item}}): HS code should have 12 digits (advised)"
+  },
   "omEinv": {
     "section": "Oman e-invoicing",
     "section_hint": "Used on Fawtara e-invoices (Peppol PINT OM).",

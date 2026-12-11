@@ -1354,7 +1354,9 @@ export interface InvoicesAPI {
 }
 
 // ── AC-4C — e-invoice document register (persistence for the AC-4B payloads) ──
-export type EInvoiceFormat = 'india_gst_json' | 'pint_ae_ubl';
+/** phase198 adds 'pint_om_ubl' (Oman). */
+export type EInvoiceFormat = 'india_gst_json' | 'pint_ae_ubl' | 'pint_om_ubl';
+export type EInvoiceJurisdiction = 'AE_VAT' | 'IN_GST' | 'OM_VAT';
 /** phase174 adds 'sending' (with the provider, locked) and 'rejected' (by the provider, unlocked). */
 export type EInvoiceStatus = 'generated' | 'sending' | 'submitted' | 'rejected' | 'cancelled' | 'superseded';
 export interface EInvoiceDocumentRow {
@@ -1363,7 +1365,7 @@ export interface EInvoiceDocumentRow {
   /** Exactly one of invoice_id / credit_note_id is set (phase173). */
   invoice_id: string | null;
   credit_note_id?: string | null;
-  jurisdiction: 'AE_VAT' | 'IN_GST';
+  jurisdiction: EInvoiceJurisdiction;
   format: EInvoiceFormat;
   status: EInvoiceStatus;
   payload: string;
@@ -1387,7 +1389,7 @@ export interface EInvoiceDocumentRow {
 export interface RecordEInvoiceInput {
   invoice_id: string;
   format: EInvoiceFormat;
-  jurisdiction: 'AE_VAT' | 'IN_GST';
+  jurisdiction: EInvoiceJurisdiction;
   payload: string;                 // the serialized AC-4B payload; the adapter hashes it
 }
 /** phase174 — what POST /api/einvoice/send answers. */
@@ -1559,7 +1561,7 @@ export interface EInvoiceComplianceAPI {
 export interface RecordCreditNoteEInvoiceInput {
   credit_note_id: string;
   format: EInvoiceFormat;
-  jurisdiction: 'AE_VAT' | 'IN_GST';
+  jurisdiction: EInvoiceJurisdiction;
   payload: string;
 }
 export interface MarkEInvoiceSubmittedInput {

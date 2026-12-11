@@ -185,6 +185,8 @@ export function checkPintOmInput(inv: CanonicalInvoice, x: OmanExtras): OmanIssu
     const buyerOman = (inv.buyer.country_code ?? 'OM') === 'OM';
     if (buyerOman && !d.is_export) {
       if (inv.buyer.tax_id?.trim() && !isOmanVatNumber(inv.buyer.tax_id)) err('buyer_vat_invalid', 'buyer.vat');
+      // A full tax invoice names the buyer by VAT number or another ID.
+      if (!inv.buyer.tax_id?.trim() && !inv.buyer.registration?.number) err('buyer_vat_missing', 'buyer.vat');
       if (!isOmanZoneCode(x.buyer_zone)) err('buyer_zone_missing', 'buyer.zone');
     }
   }

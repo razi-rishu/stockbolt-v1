@@ -104,6 +104,11 @@ describe('PINT OM — invoice XML', () => {
     expect(checkPintOmInput(c, extras({ buyer_zone: null }))).toEqual([]);
   });
 
+  it('a full tax invoice needs the buyer VAT number', () => {
+    const c = canon({ buyer: { ...omInput().buyer, tax_id: null } });
+    expect(checkPintOmInput(c, extras()).map((i) => i.code)).toContain('buyer_vat_missing');
+  });
+
   it('a free-zone buyer sets flag 14', () => {
     expect(buildPintOmXml(canon(), extras({ buyer_zone: 'SEZAD' }))).toContain('name="10000000000001000000"');
   });
