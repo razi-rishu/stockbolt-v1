@@ -44,8 +44,8 @@ describe('Settings groups and rights', () => {
   it('keeps every entry once, in six groups', () => {
     const all = SETTINGS_SECTIONS.flatMap((s) => s.items.map((i) => i.to));
     expect(SETTINGS_SECTIONS).toHaveLength(6);
-    expect(all).toHaveLength(29);
-    expect(new Set(all).size).toBe(29);
+    expect(all).toHaveLength(30);
+    expect(new Set(all).size).toBe(30);
   });
 
   it('every group has its name in both languages', () => {
@@ -67,6 +67,14 @@ describe('Settings groups and rights', () => {
     expect(seen({ ...admin, country: 'AE' })).toContain('/settings/einvoicing');
     expect(seen({ ...admin, country: 'IN' })).not.toContain('/settings/einvoicing');
     expect(seen({ ...admin, country: null })).not.toContain('/settings/einvoicing');
+  });
+
+  it('ZATCA e-invoicing shows for a Saudi company only', () => {
+    const admin = access([], { can: () => true, isAdmin: true });
+    expect(seen({ ...admin, country: 'SA' })).toContain('/settings/zatca');
+    expect(seen({ ...admin, country: 'SA' })).not.toContain('/settings/einvoicing');
+    expect(seen({ ...admin, country: 'AE' })).not.toContain('/settings/zatca');
+    expect(seen({ ...admin, country: null })).not.toContain('/settings/zatca');
   });
 
   it('an admin sees everything; Price Levels only once the company has some', () => {

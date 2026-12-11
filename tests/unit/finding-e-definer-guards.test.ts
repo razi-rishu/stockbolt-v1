@@ -134,7 +134,8 @@ const PHASE109_GUARDED = [
   'save_bank_reconciliation', 'search_contacts', 'search_products',
 ] as const;
 /** Called only by server code with the service role key (Edge Function; phase194: the ZATCA signing service). */
-const SERVICE_ROLE_ONLY = ['api_current_stock', 'company_has_api_access', 'zatca_record_document'] as const;
+const SERVICE_ROLE_ONLY = ['api_current_stock', 'company_has_api_access', 'zatca_record_document',
+  'zatca_finish_onboarding', 'zatca_onboarding_failed', 'zatca_signing_material'] as const;
 /** Called only by triggers (companies / profiles INSERT) or a migration; clients hold no EXECUTE. */
 const TRIGGER_ONLY = ['seed_default_tax_rates', 'seed_default_tds_sections', 'ensure_default_branch', '_ensure_company_top'] as const; // phase113: TDS sections for India companies; global03: Head Office; phase144: owner employee for a new company
 /** Guarded by its own admin-of-this-company check. */

@@ -91,6 +91,7 @@ export const SETTINGS_SECTIONS: SettingsNavSection[] = [
       { to: '/settings/chart-of-accounts', icon: '📒', title: 'Chart of Accounts', desc: 'GL accounts grouped by Asset / Liability / Equity / Income / Expense.', perm: 'accounting.read' },
       { to: '/settings/tax-rates',      icon: '📊', title: 'Tax Rates',          desc: 'VAT % rates (UAE 5%, zero-rated, exempt) used on lines.', perm: 'settings.read' },
       { to: '/settings/einvoicing',     icon: '🧾', title: 'E-invoicing',        desc: 'UAE e-invoicing: deadlines, readiness, service provider and what still needs sending.', perm: 'settings.read', countries: ['AE'] },
+      { to: '/settings/zatca',          icon: '🧾', title: 'ZATCA e-invoicing',  desc: 'Connect to ZATCA (Fatoora) for Saudi phase 2 e-invoicing.', perm: 'settings.read', countries: ['SA'] },
       { to: '/settings/exchange-rates', icon: '💱', title: 'Exchange Rates',     desc: 'Manual currency rates used to convert foreign documents to your base currency.', perm: 'settings.read' },
       { to: '/settings/period-lock',       icon: '🔒', title: 'Period Lock',       desc: 'Close accounting periods so no one back-dates entries.', perm: 'accounting.read' },
       { to: '/settings/opening-balances',  icon: '⤵️', title: 'Opening Balances',  desc: 'Migrate unpaid invoices / bills / credits from a prior system. Posts to 3010 Opening Balance Equity.', perm: 'settings.read' },

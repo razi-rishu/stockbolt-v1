@@ -755,6 +755,10 @@ export function createSelfHostedAdapter(): DataAdapter {
       connect:    () => notImplemented('eInvoiceProviders.connect'),
       disconnect: () => notImplemented('eInvoiceProviders.disconnect'),
     },
+    zatca: {
+      getDevice: () => notImplemented('zatca.getDevice'),
+      onboard:   () => notImplemented('zatca.onboard'),
+    },
     eInvoiceInbox: {
       list:       () => notImplemented('eInvoiceInbox.list'),
       getById:    () => notImplemented('eInvoiceInbox.getById'),

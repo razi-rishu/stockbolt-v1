@@ -1407,6 +1407,44 @@ export interface EInvoiceProvidersAPI {
   connect(input: { provider: EInvoiceProviderId; environment: 'sandbox' | 'production'; api_key?: string | null; participant_id?: string | null }): Promise<void>;
   disconnect(): Promise<void>;
 }
+/** phase195 (ZATCA Z3) — the company's ZATCA connection; keys and secrets never leave the server. */
+export type ZatcaEnvironment = 'sandbox' | 'simulation' | 'production';
+export interface ZatcaCheckResult {
+  kind: 'standard' | 'simplified';
+  doc_type: 'invoice' | 'credit_note' | 'debit_note';
+  status: string | null;
+  passed: boolean;
+  errors: string[];
+  warnings: string[];
+}
+export interface ZatcaDevice {
+  environment: ZatcaEnvironment;
+  status: 'not_onboarded' | 'compliance' | 'onboarded' | 'revoked';
+  invoice_counter: number;
+  certificate_expires_at: string | null;
+  onboarded_at: string | null;
+  checks: ZatcaCheckResult[] | null;
+  last_error: string | null;
+  last_attempt_at: string | null;
+}
+export interface ZatcaOnboardResult {
+  status: 'onboarded';
+  environment: ZatcaEnvironment;
+  expires_at: string | null;
+  checks: ZatcaCheckResult[];
+}
+export interface ZatcaAPI {
+  getDevice(): Promise<ZatcaDevice | null>;
+  /** POST /api/zatca/onboard. Errors are thrown as ZatcaOnboardError. */
+  onboard(input: { environment: ZatcaEnvironment; otp: string }): Promise<ZatcaOnboardResult>;
+}
+/** Onboarding refused: code is 'zatca:…' (translated on screen), detail is ZATCA's own text. */
+export class ZatcaOnboardError extends Error {
+  constructor(public code: string, public detail: string | null, public checks: ZatcaCheckResult[]) {
+    super(code);
+    this.name = 'ZatcaOnboardError';
+  }
+}
 /** phase175 (E4) — a supplier's e-invoice received through the provider. */
 export type EInvoiceInboundStatus = 'received' | 'recorded' | 'ignored';
 export interface EInvoiceInboundLine {
@@ -3742,6 +3780,7 @@ export interface DataAdapter {
   invoices: InvoicesAPI;
   eInvoices: EInvoicesAPI;   // AC-4C — e-invoice document register
   eInvoiceProviders: EInvoiceProvidersAPI;   // phase174 — e-invoicing service provider
+  zatca: ZatcaAPI;                           // phase195 — ZATCA (Saudi) onboarding
   eInvoiceInbox: EInvoiceInboxAPI;           // phase175 — received supplier e-invoices
   eInvoiceCompliance: EInvoiceComplianceAPI; // phase176 — Settings → E-invoicing overview
   fixedAssets: FixedAssetsAPI;   // AC-5A — fixed assets + depreciation

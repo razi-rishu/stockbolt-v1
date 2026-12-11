@@ -96,3 +96,82 @@ describe('ZatcaApi', () => {
     await expect(new ZatcaApi('sandbox', denied.f).complianceCheck({ token: 't', secret: 's' }, '<x/>', 'H', 'U')).rejects.toBeInstanceOf(ZatcaApiError);
   });
 });
+
+describe('onboardZatcaDevice (fake ZATCA)', async () => {
+  const { onboardZatcaDevice, ZatcaOnboardingError, certificateMatchesKey } = await import('../../api/_lib/zatca/onboard');
+  const COMPANY = {
+    company_id: 'c', user_id: 'u', environment: 'simulation' as const, egs_serial: '3cf5ee18-ee25-44ea-a444-2c37ba7f28be',
+    taxpayer_name: 'Test Co', vat_number: '399999999900003', cr_number: '1010010000', street: 'King Fahd Rd',
+    building_number: '1234', district: 'Al Olaya', city: 'Riyadh', postal_code: '12211',
+  };
+  const TEST_CERT = readFileSync('tests/fixtures/zatca/test-cert.pem', 'utf8').replace(/-----[^-]+-----|\s/g, '');
+
+  /** A fake Fatoora: issues TEST_CERT for any CSR; each call's answer can be overridden. */
+  function fakeZatca(opts: { otpOk?: boolean; failCheck?: number; prodCert?: string } = {}) {
+    let n = 0;
+    const calls: string[] = [];
+    const f = async (url: string, init: { body: string }) => {
+      const path = url.replace(/^https:\/\/[^/]+\/e-invoicing\/[a-z-]+/, '');
+      calls.push(path);
+      const token = (cert: string) => Buffer.from(cert).toString('base64');
+      if (path === '/compliance') {
+        return opts.otpOk === false
+          ? { status: 400, text: async () => JSON.stringify({ errors: [{ code: 'Invalid-OTP', message: 'bad' }] }) }
+          : { status: 200, text: async () => JSON.stringify({ binarySecurityToken: token(TEST_CERT), secret: 's', requestID: 42 }) };
+      }
+      if (path === '/compliance/invoices') {
+        n++;
+        const bad = n === opts.failCheck;
+        JSON.parse(init.body);
+        return { status: bad ? 400 : 200, text: async () => JSON.stringify(bad
+          ? { reportingStatus: 'NOT_REPORTED', validationResults: { errorMessages: [{ code: 'BR-X', message: 'nope' }] } }
+          : { reportingStatus: 'REPORTED', validationResults: { status: 'PASS', errorMessages: [] } }) };
+      }
+      if (path === '/production/csids') {
+        return { status: 200, text: async () => JSON.stringify({ binarySecurityToken: token(opts.prodCert ?? TEST_CERT), secret: 'ps', requestID: 43 }) };
+      }
+      return { status: 404, text: async () => '' };
+    };
+    return { calls, f };
+  }
+  // onboardZatcaDevice makes its own key, so the fake's certificate never matches it — except
+  // when we hand it the fixture key. These tests swap newZatcaKey for the fixture key.
+  const csr = await import('../../api/_lib/zatca/csr');
+  const { vi } = await import('vitest');
+
+  it('runs CSR → compliance certificate → six checks → production certificate', async () => {
+    const spy = vi.spyOn(csr, 'newZatcaKey').mockReturnValue(KEY);
+    const z = fakeZatca();
+    const r = await onboardZatcaDevice(COMPANY, '123456', new ZatcaApi('simulation', z.f));
+    expect(z.calls).toEqual(['/compliance', ...Array(6).fill('/compliance/invoices'), '/production/csids']);
+    expect(r.checks.map((c) => `${c.kind}/${c.doc_type}:${c.passed}`)).toEqual([
+      'standard/invoice:true', 'standard/credit_note:true', 'standard/debit_note:true',
+      'simplified/invoice:true', 'simplified/credit_note:true', 'simplified/debit_note:true']);
+    expect(r.secret).toBe('ps');                    // the production credentials are kept
+    expect(r.compliance_request_id).toBe('42');
+    expect(r.certificate).toBe(TEST_CERT);
+    spy.mockRestore();
+  });
+
+  it('a refused OTP, a failed check, or a certificate for another key all stop onboarding', async () => {
+    const spy = vi.spyOn(csr, 'newZatcaKey').mockReturnValue(KEY);
+    await expect(onboardZatcaDevice(COMPANY, '000000', new ZatcaApi('simulation', fakeZatca({ otpOk: false }).f)))
+      .rejects.toMatchObject({ step: 'compliance_csid' });
+    const failed = fakeZatca({ failCheck: 4 });
+    const e = await onboardZatcaDevice(COMPANY, '123456', new ZatcaApi('simulation', failed.f)).catch((x) => x);
+    expect(e).toBeInstanceOf(ZatcaOnboardingError);
+    expect(e.step).toBe('checks');
+    expect(e.checks.filter((c: { passed: boolean }) => !c.passed)).toHaveLength(1);
+    expect(failed.calls).not.toContain('/production/csids');
+    spy.mockRestore();
+    // a fresh key: the fake's certificate is not for it
+    await expect(onboardZatcaDevice(COMPANY, '123456', new ZatcaApi('simulation', fakeZatca().f)))
+      .rejects.toMatchObject({ step: 'production_csid' });
+  });
+
+  it('certificateMatchesKey', () => {
+    expect(certificateMatchesKey(TEST_CERT, KEY)).toBe(true);
+    expect(certificateMatchesKey(TEST_CERT, newZatcaKey())).toBe(false);
+    expect(certificateMatchesKey('not a cert', KEY)).toBe(false);
+  });
+});

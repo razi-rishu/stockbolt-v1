@@ -40,6 +40,7 @@ import type {
   InvoiceRow, InvoiceInsert, InvoiceUpdate, InvoiceItemRow, InvoiceItemInsert,
   EInvoiceDocumentRow, RecordEInvoiceInput, MarkEInvoiceSubmittedInput, EInvoiceActionResult,
   EInvoiceSendResult, EInvoiceProviderAccount, EInvoiceInboundDocument, EInvoiceCompliance,
+  ZatcaDevice, ZatcaOnboardResult, ZatcaCheckResult,
   FixedAssetRow, FixedAssetInsert, FixedAssetUpdate, DepreciationEntryRow,
   RunDepreciationResult, DisposeAssetInput, DisposeAssetResult, ReverseDepreciationResult,
   AmortizationScheduleRow, AmortizationScheduleInsert, AmortizationScheduleUpdate,
@@ -97,7 +98,7 @@ import type {
   OwnerDashboard,
   InvariantResult,
 } from './adapter';
-import { EMPLOYEE_FILE_TYPES, EMPLOYEE_FILE_MAX_BYTES } from './adapter';
+import { EMPLOYEE_FILE_TYPES, EMPLOYEE_FILE_MAX_BYTES, ZatcaOnboardError } from './adapter';
 import { searchPatterns, rankMatches } from '@/lib/search-patterns';
 import {
   jurisdictionForCountry, taxAccountsFor, netPayable, reconciliation as buildReconciliation,
@@ -8808,6 +8809,42 @@ export function createSupabaseAdapter(
       async disconnect(): Promise<void> {
         const { error } = await (client.rpc as unknown as (fn: string) => Promise<{ error: { message: string } | null }>)('disconnect_einvoice_provider');
         assertNoError(error, 'eInvoiceProviders.disconnect');
+      },
+    },
+
+    // ── phase195 — ZATCA (Saudi) onboarding ──────────────────────────────
+    // The device row is readable without its Vault ids (column grants);
+    // onboarding runs in a Vercel function (api/zatca/onboard), which makes
+    // the signing key and talks to ZATCA.
+    zatca: {
+      async getDevice(): Promise<ZatcaDevice | null> {
+        const { data, error } = await (client.from('zatca_devices' as never) as unknown as {
+          select: (c: string) => { maybeSingle: () => Promise<{ data: unknown; error: { message: string } | null }> };
+        }).select('environment, status, invoice_counter, certificate_expires_at, onboarded_at, checks, last_error, last_attempt_at').maybeSingle();
+        if (error) {
+          if (isMissingRelation(error)) return null;
+          throw new SupabaseDataError(`zatca.getDevice: ${error.message}`);
+        }
+        return (data ?? null) as ZatcaDevice | null;
+      },
+      async onboard(input): Promise<ZatcaOnboardResult> {
+        const { data } = await client.auth.getSession();
+        const token = data.session?.access_token;
+        if (!token) throw new SupabaseDataError('Not signed in.');
+        const base = isNative() ? WEB_ORIGIN : '';
+        let res: Response;
+        try {
+          res = await fetch(`${base}/api/zatca/onboard`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify(input),
+          });
+        } catch {
+          throw new SupabaseDataError('zatca:unreachable');
+        }
+        const json = await res.json().catch(() => ({})) as ZatcaOnboardResult & { error?: string; detail?: string; checks?: ZatcaCheckResult[] };
+        if (!res.ok) throw new ZatcaOnboardError(json.error ?? `zatca:failed:http_${res.status}`, json.detail ?? null, json.checks ?? []);
+        return json;
       },
     },
 

@@ -2664,6 +2664,7 @@
     },
     "items": {
       "einvoicing": {"title": "E-invoicing", "desc": "UAE e-invoicing: deadlines, readiness, service provider and what still needs sending."},
+      "zatca": {"title": "ZATCA e-invoicing", "desc": "Connect to ZATCA (Fatoora) for Saudi phase 2 e-invoicing."},
       "company": {
         "title": "Company profile",
         "desc": "Name, logo, tax number, currency and fiscal year start."
@@ -6347,6 +6348,75 @@
     "building_invalid": "Building number is 4 digits",
     "postal_invalid": "Postal code is 5 digits",
     "customer_address_hint": "For business customers, ZATCA standard invoices need street, building number, district, city and postal code."
+  },
+  "zatcaOnb": {
+    "settings_link_hint": "Once the details above are complete, connect StockBolt to ZATCA with a one-time code from your Fatoora portal.",
+    "settings_open": "Open ZATCA e-invoicing",
+    "title": "ZATCA e-invoicing",
+    "subtitle": "Saudi phase 2 e-invoicing: connect StockBolt to ZATCA's Fatoora platform.",
+    "saudi_only": "ZATCA e-invoicing is for companies in Saudi Arabia.",
+    "ready_title": "Your company details",
+    "company_edit": "Edit company details",
+    "ready": {
+      "vat": "VAT number (15 digits, starts and ends with 3)",
+      "cr": "Commercial registration (CR) number",
+      "street": "Street",
+      "building_number": "Building number (4 digits)",
+      "district": "District",
+      "city": "City",
+      "postal_code": "Postal code (5 digits)"
+    },
+    "passed": "Done",
+    "missing": "Missing",
+    "failed": "Failed",
+    "connect_title": "Connection to ZATCA",
+    "connect_hint": "Sign in to the Fatoora portal, choose Onboard new solution unit / device, and generate a one-time code (OTP). Type it here within an hour. StockBolt makes the signing key, gets your certificate and passes ZATCA's checks; the key stays on our server.",
+    "not_connected": "Not connected yet.",
+    "connected": "Connected to ZATCA ({{environment}}).",
+    "onboarded_at": "Connected on",
+    "expires_at": "Certificate expires",
+    "counter": "Documents sent",
+    "environment": "Environment",
+    "env": {
+      "simulation": "Simulation (test)",
+      "production": "Production (live)",
+      "sandbox": "Developer sandbox (local only)"
+    },
+    "otp": "One-time code (OTP)",
+    "otp_hint_simulation": "From the Fatoora simulation portal. 6 digits.",
+    "otp_hint_production": "From the Fatoora portal. 6 digits.",
+    "otp_hint_sandbox": "ZATCA's sandbox code is 123345.",
+    "connect": "Connect to ZATCA",
+    "connecting": "Connecting… this takes up to a minute",
+    "finish_company_first": "Complete the company details above first.",
+    "production_confirm": "Connect to ZATCA's live platform? Once live, the company stays live; test connections are no longer possible.",
+    "success": "Connected. ZATCA passed all six checks.",
+    "last_error": "Last attempt failed:",
+    "checks_title": "ZATCA compliance checks",
+    "checks_hint": "ZATCA checks six sample documents before it issues the certificate. They are test documents and are not in your books.",
+    "doc": {
+      "standard_invoice": "Tax invoice (B2B)",
+      "standard_credit_note": "Credit note (B2B)",
+      "standard_debit_note": "Debit note (B2B)",
+      "simplified_invoice": "Simplified invoice (B2C)",
+      "simplified_credit_note": "Simplified credit note (B2C)",
+      "simplified_debit_note": "Simplified debit note (B2C)"
+    },
+    "sending_note": "Sending your confirmed invoices to ZATCA comes in the next update. Connecting now does not change any invoice.",
+    "err": {
+      "missing": "Complete these company details first: {{list}}.",
+      "not_saudi": "ZATCA e-invoicing is for companies in Saudi Arabia.",
+      "bad_environment": "Choose an environment.",
+      "otp_invalid": "The one-time code is 6 digits.",
+      "busy": "A connection attempt is already running. Wait a moment and try again.",
+      "already_live": "This company is already live with ZATCA.",
+      "unreachable": "Could not reach StockBolt's server. Check your connection and try again.",
+      "failed_compliance_csid": "ZATCA did not accept the one-time code. It may be wrong or expired; generate a new one and try again.",
+      "failed_checks": "ZATCA refused one or more compliance checks. Nothing was connected; see the checks below.",
+      "failed_production_csid": "ZATCA passed the checks but did not issue the certificate. Try again with a new code.",
+      "failed_store": "Connected at ZATCA but the certificate could not be saved. Try again with a new code.",
+      "failed_server": "Connecting failed. Try again."
+    }
   },
   "uaeEinv": {
     "settings_title": "E-invoicing",

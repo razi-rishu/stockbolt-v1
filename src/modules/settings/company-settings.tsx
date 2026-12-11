@@ -449,6 +449,14 @@ export default function CompanySettingsPage() {
             <Link to="/settings/einvoicing" className="text-brand-600" style={{ fontWeight: 600 }}>{t('uaeEinv.settings_open')}</Link>
           </section>
         )}
+        {/* phase195 (ZATCA Z3) — connecting to ZATCA lives on Settings → ZATCA e-invoicing. */}
+        {country === 'SA' && (
+          <section className="sb-card">
+            <h2 className="sb-form-title" style={{ marginTop: 0 }}>{t('zatcaOnb.title')}</h2>
+            <p className="sb-form-hint">{t('zatcaOnb.settings_link_hint')}</p>
+            <Link to="/settings/zatca" className="text-brand-600" style={{ fontWeight: 600 }}>{t('zatcaOnb.settings_open')}</Link>
+          </section>
+        )}
 
         {/* Finance — read-only. Set during onboarding; changing currency,
             fiscal year or costing method after transactions exist would
