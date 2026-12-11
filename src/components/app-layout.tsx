@@ -139,7 +139,10 @@ function useNavSections(t: (k: string) => string): NavSection[] {
   // separately below, so this is the module switch, not the permission check.
   const projectsEnabled = useProjectsEnabled();
   // phase175 (E4) — the supplier e-invoice inbox exists under the UAE mandate only.
-  const isUae = useCompanyCountry() === 'AE';
+  const country = useCompanyCountry();
+  const isUae = country === 'AE';
+  // Oman O4 — the supplier e-invoice inbox is Peppol, so UAE and Oman.
+  const hasEInvoiceInbox = isUae || country === 'OM';
   // phase133 — replies waiting for this user (+ the inbox, for an operator).
   const { data: support } = useQuery({
     queryKey: ['support', 'unread'],
@@ -208,7 +211,7 @@ function useNavSections(t: (k: string) => string): NavSection[] {
           // is still readable, and the debit notes page links to the list
           // while any exist.
           { to: '/purchasing/debit-notes', label: t('returns.debit_notes_title') },
-          ...(isUae ? [{ to: '/purchasing/einvoice-inbox', label: t('uaeEinv.inbox_title') }] : []),
+          ...(hasEInvoiceInbox ? [{ to: '/purchasing/einvoice-inbox', label: t('uaeEinv.inbox_title') }] : []),
         ],
       }],
     },

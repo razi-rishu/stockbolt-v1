@@ -6517,6 +6517,8 @@
     "hs_code_length": "Line {{n}} ({{item}}): HS code should have 12 digits (advised)"
   },
   "omEinv": {
+    "inbox_vat_no": "VAT number",
+    "inbox_supplier_unknown": "This supplier is not in your contacts yet (VAT number {{trn}}, Peppol ID {{peppol}}). Add them as a supplier with this VAT number, or pick the supplier on the bill.",
     "settings_subtitle": "Oman e-invoicing (Fawtara): your readiness and the service provider that sends your e-invoices.",
     "settings_link_hint": "Your service provider and e-invoicing readiness are on the E-invoicing page.",
     "check_vat": "Oman VAT number (OM + 10 characters)",

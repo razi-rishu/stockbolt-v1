@@ -19,7 +19,7 @@ import { Download, FileInput, Loader2 } from 'lucide-react';
 import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import { useHasPermission } from '@/hooks/use-permissions';
-import { useCompanyCurrency } from '@/hooks/use-company-currency';
+import { useCompanyCountry, useCompanyCurrency } from '@/hooks/use-company-currency';
 import { formatDate } from '@/lib/locale';
 import { downloadBlob } from '@/lib/io-export';
 import { BackButton } from '@/ui/back-button';
@@ -72,6 +72,7 @@ export default function EInvoiceInboxDetailPage() {
   const qc = useQueryClient();
   const canWrite = useHasPermission('purchasing.write');
   const baseCurrency = useCompanyCurrency();
+  const oman = useCompanyCountry() === 'OM';
   const [reason, setReason] = useState('');
   const [askReason, setAskReason] = useState(false);
 
@@ -196,7 +197,7 @@ export default function EInvoiceInboxDetailPage() {
       <section className="sb-card sb-form-stack">
         {!doc.supplier_id && (
           <p className="sb-alert sb-alert-warn" style={{ margin: 0 }}>
-            {t('uaeEinv.inbox_supplier_unknown', { trn: doc.supplier_tax_id ?? '—', peppol: doc.supplier_endpoint ?? '—' })}
+            {t(oman ? 'omEinv.inbox_supplier_unknown' : 'uaeEinv.inbox_supplier_unknown', { trn: doc.supplier_tax_id ?? '—', peppol: doc.supplier_endpoint ?? '—' })}
           </p>
         )}
         {foreign && <p className="sb-alert sb-alert-warn" style={{ margin: 0 }}>{t('uaeEinv.inbox_foreign', { currency: doc.currency, base: baseCurrency })}</p>}
@@ -241,10 +242,11 @@ export default function EInvoiceInboxDetailPage() {
 
 function DocSummary({ doc, supplierName }: { doc: EInvoiceInboundDocument; supplierName: string | null }) {
   const { t } = useTranslation();
+  const oman = useCompanyCountry() === 'OM';
   const money = (n: number | null | undefined) => (n == null ? '—' : `${doc.currency ?? ''} ${fmt(n)}`);
   const rows: [string, React.ReactNode][] = [
     [t('common.supplier'), <span key="v0">{supplierName ?? doc.supplier_name ?? '—'}{supplierName && doc.supplier_name && supplierName !== doc.supplier_name ? <span className="sb-form-hint"> ({doc.supplier_name})</span> : null}</span>],
-    [t('uaeEinv.inbox_trn'), <bdi key="v1" dir="ltr">{doc.supplier_tax_id ?? '—'}</bdi>],
+    [t(oman ? 'omEinv.inbox_vat_no' : 'uaeEinv.inbox_trn'), <bdi key="v1" dir="ltr">{doc.supplier_tax_id ?? '—'}</bdi>],
     [t('uaeEinv.peppol_id'), <bdi key="v2" dir="ltr">{doc.supplier_endpoint ?? '—'}</bdi>],
     [t('common.date'), <bdi key="v3" dir="ltr">{doc.issue_date ? formatDate(doc.issue_date) : '—'}</bdi>],
     [t('uaeEinv.inbox_due'), <bdi key="v4" dir="ltr">{doc.due_date ? formatDate(doc.due_date) : '—'}</bdi>],
