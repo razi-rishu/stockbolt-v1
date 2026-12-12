@@ -40,7 +40,7 @@ import type {
   // Phase 4
   InvoiceRow, InvoiceInsert, InvoiceUpdate, InvoiceItemRow, InvoiceItemInsert,
   EInvoiceDocumentRow, RecordEInvoiceInput, MarkEInvoiceSubmittedInput, EInvoiceActionResult,
-  EInvoiceSendResult, EInvoiceProviderAccount, EInvoiceInboundDocument, EInvoiceCompliance,
+  EInvoiceSendResult, EInvoiceProviderAccount, EwayBillRow, EwayBillTransportInput, EInvoiceInboundDocument, EInvoiceCompliance,
   ZatcaDevice, ZatcaOnboardResult, ZatcaCheckResult, ZatcaSendResult, ZatcaDocumentState, ZatcaPendingDocument,
   FixedAssetRow, FixedAssetInsert, FixedAssetUpdate, DepreciationEntryRow,
   RunDepreciationResult, DisposeAssetInput, DisposeAssetResult, ReverseDepreciationResult,
@@ -8822,6 +8822,42 @@ export function createSupabaseAdapter(
         assertNoError(error, 'eInvoiceProviders.disconnect');
       },
     },
+
+    // ── phase202 — India e-way bill ──────────────────────────────────────
+    ewayBills: (() => {
+      type Q = {
+        select: (c: string) => Q; eq: (c: string, v: unknown) => Q; neq: (c: string, v: unknown) => Q;
+        insert: (r: Record<string, unknown>) => Q; update: (r: Record<string, unknown>) => Q;
+        maybeSingle: () => Promise<{ data: unknown; error: { message: string } | null }>;
+        single: () => Promise<{ data: unknown; error: { message: string } | null }>;
+        then: Promise<{ error: { message: string } | null }>['then'];
+      };
+      const tbl = () => client.from('eway_bills' as never) as unknown as Q;
+      return {
+        async getForInvoice(invoice_id: string) {
+          const { data, error } = await tbl().select('*').eq('invoice_id', invoice_id).neq('status', 'cancelled').maybeSingle();
+          assertNoError(error, 'ewayBills.getForInvoice');
+          return (data ?? null) as EwayBillRow | null;
+        },
+        async saveDraft(input: { company_id: string; invoice_id: string; id?: string | null; transport: EwayBillTransportInput; payload: unknown }) {
+          const fields = { ...input.transport, payload: input.payload };
+          const { data, error } = input.id
+            ? await tbl().update(fields).eq('id', input.id).select('*').single()
+            : await tbl().insert({ ...fields, company_id: input.company_id, invoice_id: input.invoice_id }).select('*').single();
+          assertNoError(error, 'ewayBills.saveDraft');
+          return data as EwayBillRow;
+        },
+        async markGenerated(id: string, input: { ewb_number: string; ewb_date: string; valid_until: string | null }) {
+          const { data, error } = await tbl().update({ ...input, status: 'generated' }).eq('id', id).select('*').single();
+          assertNoError(error, 'ewayBills.markGenerated');
+          return data as EwayBillRow;
+        },
+        async cancel(id: string) {
+          const { error } = await tbl().update({ status: 'cancelled' }).eq('id', id);
+          assertNoError(error, 'ewayBills.cancel');
+        },
+      };
+    })(),
 
     // ── phase195 — ZATCA (Saudi) onboarding ──────────────────────────────
     // The device row is readable without its Vault ids (column grants);

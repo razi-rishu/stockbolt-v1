@@ -27,3 +27,16 @@ export function packUnitCode(label: string, isIndia: boolean): string {
   if (hit) return isIndia ? hit[1] : hit[2];
   return isIndia ? 'OTH' : 'XPK';
 }
+
+/** phase202 — GST UQC for a company unit code (PCS, KG, LITRE…); 'OTH' when nothing fits. */
+const UQC: Record<string, string> = {
+  PCS: 'PCS', PC: 'PCS', PIECE: 'PCS', PIECES: 'PCS', NOS: 'NOS', NO: 'NOS', EA: 'NOS', EACH: 'NOS', UNIT: 'UNT', UNITS: 'UNT',
+  KG: 'KGS', KGS: 'KGS', KILOGRAM: 'KGS', G: 'GMS', GM: 'GMS', GMS: 'GMS', GRAM: 'GMS', TON: 'TON', MT: 'MTS',
+  L: 'LTR', LTR: 'LTR', LITRE: 'LTR', LITER: 'LTR', ML: 'MLT', M: 'MTR', MTR: 'MTR', METRE: 'MTR', METER: 'MTR', CM: 'CMS',
+  SQM: 'SQM', SQFT: 'SQF',
+};
+export function uqcForUnitCode(code: string | null | undefined): string {
+  const c = (code ?? '').trim().toUpperCase();
+  if (!c) return 'OTH';
+  return UQC[c] ?? packUnitCode(c, true);
+}

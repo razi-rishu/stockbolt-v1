@@ -18,6 +18,7 @@ import { applyRoundOff } from '@/core/sales/invoice-calc';
 import { defaultTaxRate } from '@/lib/locale';
 import { eInvoiceReadiness } from '@/lib/einvoice-metadata';
 import { EInvoicePanel, useEInvoiceSent } from './einvoice-panel';
+import { EwayBillPanel } from './eway-bill-panel';
 import { EMPTY_FLAGS, TRANSACTION_FLAGS, hasFlag, normaliseFlags, setFlag } from '@/lib/uae-einvoice';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { Button } from '@/ui/button';
@@ -911,6 +912,12 @@ export default function InvoiceEditorPage() {
         {isConfirmed && (
           <div data-print-hide>
             <EInvoicePanel
+              invoice={existing}
+              customer={contacts.find(c => c.id === existing.contact_id) ?? null}
+              products={products}
+            />
+            {/* phase202 — India e-way bill (goods only; hidden elsewhere) */}
+            <EwayBillPanel
               invoice={existing}
               customer={contacts.find(c => c.id === existing.contact_id) ?? null}
               products={products}

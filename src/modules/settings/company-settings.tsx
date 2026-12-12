@@ -62,6 +62,8 @@ const schema = z.object({
   address_building_number: z.string().refine((v) => v.trim() === '' || /^\d{4}$/.test(v.trim()), 'zatca.building_invalid'),
   address_district: z.string(),
   address_postal: z.string().refine((v) => v.trim() === '' || /^\d{5}$/.test(v.trim()), 'zatca.postal_invalid'),
+  // phase202 — India PIN code (same column; needed on the e-way bill and e-invoice).
+  pin_code: z.string().refine((v) => v.trim() === '' || /^[1-9][0-9]{5}$/.test(v.replace(/\s/g, '')), 'eway.pin_invalid'),
 });
 type FormValues = z.infer<typeof schema>;
 
@@ -152,6 +154,7 @@ export default function CompanySettingsPage() {
         address_building_number: company.address_building_number ?? '',
         address_district: company.address_district ?? '',
         address_postal: company.address_postal ?? '',
+        pin_code: company.country_code === 'IN' ? (company.address_postal ?? '') : '',
       });
       setLogoUrl(company.logo_url);
     }
@@ -185,6 +188,8 @@ export default function CompanySettingsPage() {
         } : {}),
         // phase197 — only an Oman company edits its zone.
         ...(country === 'OM' ? { om_zone_code: values.om_zone_code || null } : {}),
+        // phase202 — an India company edits its PIN code.
+        ...(country === 'IN' ? { address_postal: values.pin_code.replace(/\s/g, '') || null } : {}),
         // phase194 — only a Saudi company edits these.
         ...(country === 'SA' ? {
           address_street: values.address_street.trim() || null,
@@ -304,6 +309,12 @@ export default function CompanySettingsPage() {
               )}
               <Input label={t('settings.company.city')} error={errors.city?.message} {...register('city')} />
               <Input label={t('settings.company.state')} error={errors.state?.message} {...register('state')} />
+              {country === 'IN' && (
+                <Input label={t('eway.pin_code')} dir="ltr" inputMode="numeric" maxLength={7} autoComplete="off"
+                  aria-invalid={!!errors.pin_code}
+                  error={errors.pin_code?.message ? t(errors.pin_code.message) : undefined}
+                  {...register('pin_code')} />
+              )}
               <Input label={t('settings.company.phone')} type="tel" dir="ltr" placeholder="+971 …" error={errors.phone?.message} {...register('phone')} />
               <Input label={t('settings.company.email')} type="email" dir="ltr" placeholder="info@company.com" error={errors.email?.message} {...inv('email')} {...register('email')} />
             </div>

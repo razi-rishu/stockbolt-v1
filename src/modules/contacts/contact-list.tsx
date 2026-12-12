@@ -68,6 +68,7 @@ const schema = z.object({
   address_city:         z.string(),
   // phase194 — Saudi national address (ZATCA standard invoices; Saudi companies only).
   address_postal:       z.string(),
+  pin_code:             z.string().refine((v) => v.trim() === '' || /^[1-9][0-9]{5}$/.test(v.replace(/\s/g, '')), 'eway.pin_invalid'),   // phase202 — India
   address_building_number: z.string().refine((v) => v.trim() === '' || /^\d{4}$/.test(v.trim()), 'zatca.building_invalid'),
   address_district:     z.string(),
   address_country:      z.string(),
@@ -126,7 +127,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
   const { onInvalid, bannerMessage, clearBanner } = useFormInvalidBanner('contact-list');
   const { register, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema) as any,
-    defaultValues: { name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, om_zone_code: '', pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', msme_category: '', udyam_number: '', address_street: '', address_city: '', address_postal: '', address_building_number: '', address_district: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' },
+    defaultValues: { name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, om_zone_code: '', pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', msme_category: '', udyam_number: '', address_street: '', address_city: '', address_postal: '', pin_code: '', address_building_number: '', address_district: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' },
   });
   // Watched so the warning appears as the number is typed, not only on save.
   // Identifier fields only: the name is deliberately absent.
@@ -159,7 +160,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
 
   function openAdd() {
     setEditing(null);
-    reset({ name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, om_zone_code: '', pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', msme_category: '', udyam_number: '', address_street: '', address_city: '', address_postal: '', address_building_number: '', address_district: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' });
+    reset({ name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, om_zone_code: '', pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', msme_category: '', udyam_number: '', address_street: '', address_city: '', address_postal: '', pin_code: '', address_building_number: '', address_district: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' });
     setOpen(true);
   }
 
@@ -179,7 +180,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
         ? '' : String(row.lower_deduction_rate),
       msme_category: row.msme_category ?? '', udyam_number: row.udyam_number ?? '',
       address_street: row.address_street ?? '', address_city: row.address_city ?? '', address_country: row.address_country ?? '',
-      address_postal: row.address_postal ?? '', address_building_number: row.address_building_number ?? '', address_district: row.address_district ?? '',
+      address_postal: row.address_postal ?? '', pin_code: row.address_postal ?? '', address_building_number: row.address_building_number ?? '', address_district: row.address_district ?? '',
       country_code: row.country_code ?? (row.address_country && row.address_country.length === 2 ? row.address_country.toUpperCase() : ''),
       region_id: row.region_id ?? '',
       contact_person_name: row.contact_person_name ?? '', contact_person_phone: row.contact_person_phone ?? '',
@@ -250,6 +251,9 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
           address_postal: values.address_postal.trim() || null,
           address_building_number: values.address_building_number.trim() || null,
           address_district: values.address_district.trim() || null,
+        } : companyCountry === 'IN' ? {
+          // phase202 — an India company edits the PIN code (e-way bill, e-invoice).
+          address_postal: values.pin_code.replace(/\s/g, '') || null,
         } : {
           address_postal: editing?.address_postal ?? null,
         }),
@@ -504,6 +508,11 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
             <div className="grid grid-cols-2 gap-4">
               <Input label={t('contacts.address_street')} {...register('address_street')} />
               <Input label={t('contacts.address_city')} {...register('address_city')} />
+              {companyCountry === 'IN' && (
+                <Input label={t('eway.pin_code')} dir="ltr" inputMode="numeric" maxLength={7} autoComplete="off"
+                  error={errors.pin_code?.message ? t(errors.pin_code.message) : undefined}
+                  {...register('pin_code')} />
+              )}
               {companyCountry === 'SA' && (
                 <>
                   <Input label={t('zatca.building_number')} dir="ltr" inputMode="numeric" maxLength={4} autoComplete="off"

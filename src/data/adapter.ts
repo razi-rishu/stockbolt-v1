@@ -1417,6 +1417,29 @@ export interface EInvoiceProvidersAPI {
   connect(input: { provider: EInvoiceProviderId; environment: 'sandbox' | 'production'; api_key?: string | null; participant_id?: string | null }): Promise<void>;
   disconnect(): Promise<void>;
 }
+/** phase202 — India e-way bill: transport details + the number the portal gave. */
+export interface EwayBillRow {
+  id: string; company_id: string; invoice_id: string;
+  status: 'draft' | 'generated' | 'cancelled';
+  trans_mode: 1 | 2 | 3 | 4; distance_km: number;
+  transporter_id: string | null; transporter_name: string | null;
+  trans_doc_no: string | null; trans_doc_date: string | null;
+  vehicle_no: string | null; vehicle_type: 'R' | 'O';
+  payload: unknown | null;
+  ewb_number: string | null; ewb_date: string | null; valid_until: string | null;
+  created_at: string; updated_at: string;
+}
+export type EwayBillTransportInput = Pick<EwayBillRow,
+  'trans_mode' | 'distance_km' | 'transporter_id' | 'transporter_name' | 'trans_doc_no' | 'trans_doc_date' | 'vehicle_no' | 'vehicle_type'>;
+export interface EwayBillsAPI {
+  /** The live (not cancelled) e-way bill of an invoice, if any. */
+  getForInvoice(invoice_id: string): Promise<EwayBillRow | null>;
+  /** Save the transport details and the file built (insert or update the live row). */
+  saveDraft(input: { company_id: string; invoice_id: string; id?: string | null; transport: EwayBillTransportInput; payload: unknown }): Promise<EwayBillRow>;
+  /** Record the number the portal gave. */
+  markGenerated(id: string, input: { ewb_number: string; ewb_date: string; valid_until: string | null }): Promise<EwayBillRow>;
+  cancel(id: string): Promise<void>;
+}
 /** phase195 (ZATCA Z3) — the company's ZATCA connection; keys and secrets never leave the server. */
 export type ZatcaEnvironment = 'sandbox' | 'simulation' | 'production';
 export interface ZatcaCheckResult {
@@ -3846,6 +3869,7 @@ export interface DataAdapter {
   invoices: InvoicesAPI;
   eInvoices: EInvoicesAPI;   // AC-4C — e-invoice document register
   eInvoiceProviders: EInvoiceProvidersAPI;   // phase174 — e-invoicing service provider
+  ewayBills: EwayBillsAPI;                   // phase202 — India e-way bill
   zatca: ZatcaAPI;                           // phase195 — ZATCA (Saudi) onboarding
   eInvoiceInbox: EInvoiceInboxAPI;           // phase175 — received supplier e-invoices
   eInvoiceCompliance: EInvoiceComplianceAPI; // phase176 — Settings → E-invoicing overview

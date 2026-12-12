@@ -47,6 +47,8 @@ export interface AssembleInput {
     legal_name?: string | null; city?: string | null; is_tax_registered?: boolean | null;
     peppol_endpoint_id?: string | null; emirate_code?: string | null;
     registration_type?: string | null; registration_number?: string | null; registration_authority?: string | null;
+    /** phase202 — India PIN code. */
+    address_postal?: string | null;
   };
   invoice: {
     invoice_number: string; date: string; currency: string;
@@ -91,8 +93,10 @@ export function assembleCanonicalFromInvoice(input: AssembleInput): CanonicalBui
       country_code: input.company.country_code,
       state_code: isIndia ? gstinStateCode(input.company.tax_id) : null,
       address_line: input.company.address,
-      city: isIndia ? null : (input.company.city ?? null),
-      pincode: null,
+      // phase202 — India now sends the company's city and PIN code (the IRP
+      // and the e-way bill both need them; they used to go out empty).
+      city: input.company.city ?? null,
+      pincode: isIndia ? (input.company.address_postal ?? null) : null,
       peppol_endpoint_id: input.company.peppol_endpoint_id ?? null,
       emirate_code: input.company.emirate_code ?? null,
       registration: input.company.registration_number
