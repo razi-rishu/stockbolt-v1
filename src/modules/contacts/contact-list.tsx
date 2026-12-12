@@ -24,6 +24,7 @@ import { CustomerListOcean } from './customer-list-ocean';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { useCompanyCountry } from '@/hooks/use-company-currency';
 import { EMIRATE_CODES, cleanPeppolEndpointId, isPeppolEndpointId } from '@/lib/uae-einvoice';
+import { cleanUdyamNumber, isUdyamNumber } from '@/lib/india-msme';
 import { OM_ZONE_CODES } from '@/lib/einvoice/pint-om';
 
 import { moneyStep } from '@/lib/money';
@@ -60,6 +61,9 @@ const schema = z.object({
   tds_section_code:     z.string(),
   tds_deductee_type:    z.string(),
   lower_deduction_rate: z.string(),   // '' = no §197 certificate
+  // phase201 — India MSME supplier (45-day payment rule).
+  msme_category:        z.string(),
+  udyam_number:         z.string().refine((v) => v.trim() === '' || isUdyamNumber(v), 'msme.udyam_invalid'),
   address_street:       z.string(),
   address_city:         z.string(),
   // phase194 — Saudi national address (ZATCA standard invoices; Saudi companies only).
@@ -122,7 +126,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
   const { onInvalid, bannerMessage, clearBanner } = useFormInvalidBanner('contact-list');
   const { register, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema) as any,
-    defaultValues: { name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, om_zone_code: '', pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', address_street: '', address_city: '', address_postal: '', address_building_number: '', address_district: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' },
+    defaultValues: { name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, om_zone_code: '', pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', msme_category: '', udyam_number: '', address_street: '', address_city: '', address_postal: '', address_building_number: '', address_district: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' },
   });
   // Watched so the warning appears as the number is typed, not only on save.
   // Identifier fields only: the name is deliberately absent.
@@ -155,7 +159,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
 
   function openAdd() {
     setEditing(null);
-    reset({ name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, om_zone_code: '', pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', address_street: '', address_city: '', address_postal: '', address_building_number: '', address_district: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' });
+    reset({ name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, om_zone_code: '', pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', msme_category: '', udyam_number: '', address_street: '', address_city: '', address_postal: '', address_building_number: '', address_district: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' });
     setOpen(true);
   }
 
@@ -173,6 +177,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
       tds_deductee_type: row.tds_deductee_type ?? 'other',
       lower_deduction_rate: row.lower_deduction_rate === null || row.lower_deduction_rate === undefined
         ? '' : String(row.lower_deduction_rate),
+      msme_category: row.msme_category ?? '', udyam_number: row.udyam_number ?? '',
       address_street: row.address_street ?? '', address_city: row.address_city ?? '', address_country: row.address_country ?? '',
       address_postal: row.address_postal ?? '', address_building_number: row.address_building_number ?? '', address_district: row.address_district ?? '',
       country_code: row.country_code ?? (row.address_country && row.address_country.length === 2 ? row.address_country.toUpperCase() : ''),
@@ -220,6 +225,14 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
         tds_section_code: values.tds_section_code || null,
         tds_deductee_type: values.tds_deductee_type || 'other',
         lower_deduction_rate: values.lower_deduction_rate === '' ? null : Number(values.lower_deduction_rate),
+        // phase201 — only an India company edits the MSME details; elsewhere keep them.
+        ...(companyCountry === 'IN' ? {
+          msme_category: values.msme_category || null,
+          udyam_number: values.udyam_number.trim() ? cleanUdyamNumber(values.udyam_number) : null,
+        } : {
+          msme_category: editing?.msme_category ?? null,
+          udyam_number: editing?.udyam_number ?? null,
+        }),
         address_street: values.address_street || null, address_city: values.address_city || null,
         address_country: values.country_code || values.address_country || null,
         country_code: values.country_code || null, region_id: values.region_id || null,
@@ -437,6 +450,32 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
                   placeholder={t('tds.f_lower_rate_ph')} {...register('lower_deduction_rate')} />
               </div>
               <p className="mt-2 text-xs text-ink-tertiary">{t('tds.no_pan_warning')}</p>
+            </div>
+          )}
+
+          {/* phase201 — India MSME supplier: drives the MSME payments report
+              (pay micro/small suppliers within 15 days, or the agreed term up to 45). */}
+          {companyCountry === 'IN' && (watchedType === 'supplier' || watchedType === 'both') && (
+            <div className="rounded-card border border-border-subtle p-3">
+              <p className="mb-2 text-xs font-semibold text-ink-tertiary">{t('msme.section')}</p>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-ink-secondary" htmlFor="msme-category">{t('msme.category')}</label>
+                  <select id="msme-category"
+                    className="h-9 w-full rounded-input border border-border-subtle bg-surface-input px-2 text-sm text-ink-primary focus:outline-none focus:ring-1 focus:ring-brand-500"
+                    {...register('msme_category')}
+                  >
+                    <option value="">{t('msme.category_none')}</option>
+                    <option value="micro">{t('msme.category_micro')}</option>
+                    <option value="small">{t('msme.category_small')}</option>
+                    <option value="medium">{t('msme.category_medium')}</option>
+                  </select>
+                </div>
+                <Input label={t('msme.udyam')} placeholder="UDYAM-KL-07-0012345" dir="ltr" autoComplete="off"
+                  {...register('udyam_number')}
+                  error={errors.udyam_number?.message ? t(errors.udyam_number.message) : undefined} />
+              </div>
+              <p className="mt-2 text-xs text-ink-tertiary">{t('msme.hint')}</p>
             </div>
           )}
 

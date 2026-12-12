@@ -32,6 +32,7 @@
  */
 import { useCallback, useState } from 'react';
 import type { FieldErrors, FieldValues } from 'react-hook-form';
+import i18n from 'i18next';
 
 export interface UseFormInvalidBannerResult {
   /** Pass as the second arg to `handleSubmit`. */
@@ -66,7 +67,10 @@ export function firstFormError(errors: FieldErrors<FieldValues>): string {
     if (e?.message) {
       // Prefix with the field name so the operator knows where to look.
       const fieldLabel = humanizeFieldName(key);
-      return `${fieldLabel}: ${e.message}`;
+      // Some schemas store a translation key as the message (e.g.
+      // 'msme.udyam_invalid', 'uaeEinv.peppol_invalid'): show the sentence.
+      const message = i18n.isInitialized && i18n.exists(e.message) ? i18n.t(e.message) : e.message;
+      return `${fieldLabel}: ${message}`;
     }
   }
   return 'Please re-check the form — one or more fields look invalid.';

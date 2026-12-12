@@ -66,6 +66,10 @@ export interface ContactTdsFields {
   tds_section_code?: string | null;
   tds_deductee_type?: string | null;
   lower_deduction_rate?: number | null;
+  /** phase201 — India MSME supplier: 'micro' | 'small' | 'medium' (null = not MSME). */
+  msme_category?: string | null;
+  /** phase201 — Udyam registration number, UDYAM-XX-00-0000000. */
+  udyam_number?: string | null;
 }
 export interface InvoiceEInvoiceFields {
   is_export?: boolean | null; place_of_supply_code?: string | null;
@@ -2220,6 +2224,8 @@ export interface ReportsAPI {
   getCustomerStatement(company_id: string, contact_id: string, from: string, to: string): Promise<CustomerStatement>;
   getStockValuation(company_id: string, as_of_date: string): Promise<StockValuationReport>;
   getAPAgingReport(company_id: string, as_of_date: string): Promise<APAgingReport>;
+  /** phase201 — India MSME 45-day payments (bills from micro/small suppliers dated from–to, as of as_of). */
+  getMsmePayments(from: string, to: string, as_of: string): Promise<MsmePaymentsReport>;
   getSupplierStatement(company_id: string, contact_id: string, from: string, to: string): Promise<SupplierStatement>;
   getGRNReconciliation(company_id: string, as_of_date: string): Promise<GRNReconciliationReport>;
   // Phase 6 reports
@@ -2795,6 +2801,22 @@ export interface APAgingBucket {
   days_61_90: number;
   over_90: number;
   total: number;
+}
+
+// phase201 — India MSME payments report (msme_payment_report).
+export type MsmeBillState = 'overdue' | 'paid_late' | 'not_due' | 'paid_on_time';
+export interface MsmeBillRow {
+  id: string; bill_number: string; supplier_bill_number: string | null;
+  date: string; deadline: string; limit_days: number; has_terms: boolean;
+  supplier_id: string; supplier: string; msme_category: 'micro' | 'small'; udyam_number: string | null;
+  currency: string; total_amount: number; paid_on_time: number; paid_late: number;
+  last_late_payment: string | null; unpaid: number;
+  days_since_bill: number; days_overdue: number; days_late: number; state: MsmeBillState;
+}
+export interface MsmePaymentsReport {
+  from: string; to: string; as_of: string;
+  totals: { bills: number; overdue: number; not_due: number; paid_late: number; over_45_days: number };
+  bills: MsmeBillRow[];
 }
 
 export interface APAgingReport {

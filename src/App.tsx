@@ -163,6 +163,7 @@ const PayslipPrintPage     = lazy(() => import('@/modules/payroll/payslips/paysl
 
 // Phase 5 reports
 const APAgingPage            = lazy(() => import('@/modules/reports/ap-aging'));
+const MsmePaymentsPage       = lazy(() => import('@/modules/reports/msme-payments'));   // phase201 — India
 const SupplierStatementPage  = lazy(() => import('@/modules/reports/supplier-statement'));
 const GRNReconciliationPage  = lazy(() => import('@/modules/reports/grn-reconciliation'));
 
@@ -494,6 +495,7 @@ function AppRoutes() {
 
               {/* Phase 5 reports */}
               <Route path="/reports/ap-aging"                   element={<APAgingPage />} />
+              <Route path="/reports/msme-payments"              element={<MsmePaymentsPage />} />
               <Route path="/reports/supplier-statement"         element={<SupplierStatementPage />} />
               <Route path="/reports/grn-reconciliation"         element={<GRNReconciliationPage />} />
 

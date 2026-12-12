@@ -141,6 +141,7 @@ function useNavSections(t: (k: string) => string): NavSection[] {
   // phase175 (E4) — the supplier e-invoice inbox exists under the UAE mandate only.
   const country = useCompanyCountry();
   const isUae = country === 'AE';
+  const isIndia = country === 'IN';   // phase201 — MSME payments report
   // Oman O4 — the supplier e-invoice inbox is Peppol, so UAE and Oman.
   const hasEInvoiceInbox = isUae || country === 'OM';
   // phase133 — replies waiting for this user (+ the inbox, for an operator).
@@ -357,6 +358,7 @@ function useNavSections(t: (k: string) => string): NavSection[] {
           label: t('navOcean.rg_purchases'),
           items: [
             { to: '/reports/ap-aging', label: t('reports.ap_aging') },
+            ...(isIndia ? [{ to: '/reports/msme-payments', label: t('msme.report_title') }] : []),
             { to: '/reports/supplier-statement', label: t('reports.supplier_statement') },
             { to: '/reports/grn-reconciliation', label: t('reports.grn_reconciliation') },
             { to: '/reports/purchases-by-supplier', label: t('reports.purchases_by_supplier') },

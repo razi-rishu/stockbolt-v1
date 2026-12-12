@@ -390,6 +390,7 @@ export function createSelfHostedAdapter(): DataAdapter {
       getCustomerStatement:  () => notImplemented('reports.getCustomerStatement'),
       getStockValuation:     () => notImplemented('reports.getStockValuation'),
       getAPAgingReport:      () => notImplemented('reports.getAPAgingReport'),
+      getMsmePayments:       () => notImplemented('reports.getMsmePayments'),
       getSupplierStatement:  () => notImplemented('reports.getSupplierStatement'),
       getGRNReconciliation:       () => notImplemented('reports.getGRNReconciliation'),
       getStockMovement:           () => notImplemented('reports.getStockMovement'),

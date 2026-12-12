@@ -4156,6 +4156,13 @@ export function createSupabaseAdapter(
         };
       },
 
+      async getMsmePayments(from, to, as_of) {
+        // phase201 — worked out in the database (RLS: the caller's company only).
+        const { data, error } = await client.rpc('msme_payment_report' as never, { p_from: from, p_to: to, p_as_of: as_of } as never);
+        assertNoError(error, 'reports.getMsmePayments');
+        return data as unknown as import('./adapter').MsmePaymentsReport;
+      },
+
       async getAPAgingReport(company_id, as_of_date): Promise<APAgingReport> {
         const { data: glRows, error } = await client
           .from('general_ledger')
