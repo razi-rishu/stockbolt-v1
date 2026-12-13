@@ -52,6 +52,7 @@ import { packError } from '@/lib/pack-errors';
 import { lineFactor, linePackFrom, linePackOf, NO_PACK, packColumn, packInput, packPrice, type LinePack, type ProductUnitRow } from '@/lib/packs';
 
 import { moneyDp, moneyEpsilon, moneyFractionDigits, moneyStep } from '@/lib/money';
+import { useAutoPartsFields } from '@/hooks/use-auto-parts-fields';
 // ── Types ───────────────────────────────────────────────────────────────────
 
 interface LineRow extends LinePack {
@@ -133,6 +134,7 @@ function productRow(p: ProductRow, match_rank: number): ProductSearchRow {
 
 export default function InvoiceEditorPage() {
   const taxName = useTaxName();   // GST for India, VAT for the GCC
+  const autoParts = useAutoPartsFields();   // OEM number in item search: automotive only
   const { t } = useTranslation();
   const { company_id } = useAuthStore();
   const companyCurrency = useCompanyCurrency();   // Phase 14.14m — reads companies.currency, falls back to AED
@@ -1368,7 +1370,7 @@ export default function InvoiceEditorPage() {
                               <div className={`mt-0.5 text-[11px] truncate ${subCls}`}>
                                 {t('invOcean.sku')} <span className="font-mono">{highlightMatch(row.sku, query)}</span>
                                 {row.brand_name && <> · {row.brand_name}</>}
-                                {row.oe_number && <> · OEM {highlightMatch(row.oe_number, query)}</>}
+                                {autoParts && row.oe_number && <> · OEM {highlightMatch(row.oe_number, query)}</>}
                                 {mac > 0 && <> · {t('invOcean.rate')} {row.unit_code ? `${row.unit_code} ` : ''}{Number(row.selling_price ?? 0).toFixed(moneyDp())}</>}
                               </div>
                             </div>

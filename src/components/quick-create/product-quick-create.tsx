@@ -8,6 +8,7 @@ import { useAuthStore } from '@/store/auth';
 import type { ProductInsert, CategoryRow, BrandRow } from '@/data/adapter';
 
 import { moneyStep } from '@/lib/money';
+import { useAutoPartsFields } from '@/hooks/use-auto-parts-fields';
 /**
  * ProductQuickCreate — modal popup for creating a product from inside the
  * picker dropdown. After save, calls onCreated(id) so the picker can
@@ -65,6 +66,7 @@ export function ProductQuickCreate({
   const [categoryId, setCategoryId] = useState('');
   const [sellingPrice, setSellingPrice] = useState('0');
   const [oeNumber, setOeNumber] = useState('');
+  const autoParts = useAutoPartsFields();   // OEM number: automotive only
   const [error, setError]       = useState<string | null>(null);
 
   // Inline create state
@@ -182,11 +184,11 @@ export function ProductQuickCreate({
             onChange={e => setSku(e.target.value)}
             autoFocus
           />
-          <Input
+          {autoParts && <Input
             label="OEM number"
             value={oeNumber}
             onChange={e => setOeNumber(e.target.value)}
-          />
+          />}
           <div className="md:col-span-2">
             <Input
               label="Product name *"

@@ -14,6 +14,7 @@ import { Plus, Search } from 'lucide-react';
 import type { ProductRow } from '@/data/adapter';
 
 import { moneyDp } from '@/lib/money';
+import { useAutoPartsFields } from '@/hooks/use-auto-parts-fields';
 // Quality tier pills — Ocean tones, same tiers as before.
 const QUALITY_TONE: Record<string, string> = {
   genuine: '', oem: 'sb-pill-good', premium: 'sb-pill-warn', economy: 'sb-pill-muted',
@@ -23,6 +24,7 @@ export default function ProductsListPage() {
   const { t } = useTranslation();
   const { company_id } = useAuthStore();
   const navigate = useNavigate();
+  const autoParts = useAutoPartsFields();   // OE number and quality tier columns: automotive only
   const [search, setSearch] = useState('');
   const [searching, setSearching] = useState(false);
 
@@ -58,7 +60,7 @@ export default function ProductsListPage() {
   const rows = search.trim().length >= 2 ? results : all;
   const loading = isLoading || searching;
 
-  const columns: Column<ProductRow>[] = [
+  const allColumns: Column<ProductRow>[] = [
     { key: 'sku', sortValue: (r) => r.sku, header: t('products.sku'), render: (r) => <bdi dir="ltr" className="sb-inv-no">{r.sku}</bdi> },
     {
       key: 'name', sortValue: (r) => r.name, header: t('products.name'),
@@ -113,6 +115,7 @@ export default function ProductsListPage() {
       render: (r) => <span className={`sb-pill ${r.is_active ? 'sb-pill-good' : 'sb-pill-muted'}`} style={{ marginTop: 0 }}>{r.is_active ? t('common.active') : t('common.inactive')}</span>,
     },
   ];
+  const columns = allColumns.filter((c) => autoParts || (c.key !== 'oe' && c.key !== 'quality'));
 
   // Ocean Teal (UI v1.1): look only — same products, search (2+ letters),
   // stock map, stock deep-link, import/export and add.
@@ -130,12 +133,12 @@ export default function ProductsListPage() {
       below={
         <label className="sb-search" style={{ marginTop: 14 }}>
           <Search size={18} className="sb-icon" aria-hidden="true" />
-          <span className="sr-only">{t('products.search_placeholder')}</span>
+          <span className="sr-only">{t(autoParts ? 'products.search_placeholder' : 'products.search_placeholder_plain')}</span>
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('products.search_placeholder')}
+            placeholder={t(autoParts ? 'products.search_placeholder' : 'products.search_placeholder_plain')}
           />
         </label>
       }

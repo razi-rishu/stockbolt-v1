@@ -66,6 +66,7 @@ function Panel({ icon, title, children }: { icon?: ReactNode; title: string; chi
 import { ContactQuickCreate } from '@/components/quick-create/contact-quick-create';
 import { useInnerNav } from '@/hooks/use-inner-nav';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
+import { useAutoPartsFields } from '@/hooks/use-auto-parts-fields';
 
 import { moneyDp, moneyStep } from '@/lib/money';
 // ── Step metadata ───────────────────────────────────────────────────────
@@ -483,6 +484,7 @@ function Step1({
 }) {
   const { t } = useTranslation();
   const arabicOn = useArabicEnabled();   // India companies: English only
+  const autoParts = useAutoPartsFields(); // OE / replacement numbers: automotive only
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <Panel icon={<Tag size={17} />} title={t('pwOcean.sec_identity')}>
@@ -558,12 +560,12 @@ function Step1({
               <QcBtn onClick={openCategoryQC} label={t('pwOcean.add_category')} />
             </div>
           </Field>}
-          <Field label={t('pwOcean.oe')}>
+          {autoParts && <Field label={t('pwOcean.oe')}>
             <Input value={form.oe_number} onChange={(e) => set('oe_number', e.target.value)} placeholder={t('pwOcean.oe_ph')} />
-          </Field>
-          <Field label={t('pwOcean.replacements')} hint={t('pwOcean.replacements_hint')}>
+          </Field>}
+          {autoParts && <Field label={t('pwOcean.replacements')} hint={t('pwOcean.replacements_hint')}>
             <Input value={form.replacement_numbers} onChange={(e) => set('replacement_numbers', e.target.value)} placeholder={t('pwOcean.replacements_ph')} />
-          </Field>
+          </Field>}
         </Grid>
 
         <label style={{
@@ -595,6 +597,7 @@ function Step2({
   const companyCurrency = useCompanyCurrency();   // Issue 1 — localize money to tenant currency
   const companyCountry = useCompanyCountry();
   const stdRate = defaultTaxRate(companyCountry);   // 5% GCC / 18% India
+  const autoParts = useAutoPartsFields();           // quality tier: automotive only
   const selling = parseFloat(form.selling_price) || 0;
   const cost    = parseFloat(form.opening_stock_rate) || 0;
   const { margin, markup } = useMemo(() => {
@@ -670,7 +673,7 @@ function Step2({
             </Field>
           )}
         </Grid>
-        <Field label={t('products.quality_tier')}>
+        {autoParts && <Field label={t('products.quality_tier')}>
           <Select value={form.quality_tier} onChange={(e) => set('quality_tier', e.target.value as WizardForm['quality_tier'])}>
             <option value="">{t('common.none')}</option>
             <option value="genuine">{t('products.quality_genuine')}</option>
@@ -678,7 +681,7 @@ function Step2({
             <option value="premium">{t('products.quality_premium')}</option>
             <option value="economy">{t('products.quality_economy')}</option>
           </Select>
-        </Field>
+        </Field>}
         <Field label={t('common.description')}>
           <Textarea
             value={form.description}
@@ -713,6 +716,7 @@ function Step3({
   inv: InventorySettings;
 }) {
   const { t } = useTranslation();
+  const isIndia = useCompanyCountry() === 'IN';   // HSN / SAC in India, HS code elsewhere
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       {/* phase153 — the serial-number choice is hidden until selling and
@@ -737,8 +741,8 @@ function Step3({
 
       <Panel icon={<Landmark size={17} />} title={t('pwOcean.sec_customs')}>
         <Grid cols={2}>
-          <Field label={t('products.hsn_code')}>
-            <Input value={form.hsn_code} onChange={(e) => set('hsn_code', e.target.value)} placeholder={t('prodOcean.hsn_ph')} />
+          <Field label={t(isIndia ? 'products.hsn_code' : 'products.hs_code')}>
+            <Input value={form.hsn_code} onChange={(e) => set('hsn_code', e.target.value)} placeholder={t(isIndia ? 'prodOcean.hsn_ph' : 'prodOcean.hs_ph')} />
           </Field>
           <Field label={t('pwOcean.origin')}>
             <Input value={form.country_of_origin} onChange={(e) => set('country_of_origin', e.target.value)} placeholder={t('pwOcean.origin_ph')} />

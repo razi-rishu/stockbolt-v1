@@ -27,6 +27,7 @@ import { FormErrorBanner } from '@/ui/form-error-banner';
 import { Pencil, Trash2, Plus } from 'lucide-react';
 import '@/styles/stockbolt-ocean-teal.css';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
+import { useAutoPartsFields } from '@/hooks/use-auto-parts-fields';
 import { useCompanyCountry } from '@/hooks/use-company-currency';
 import { EXEMPTION_REASONS } from '@/lib/uae-einvoice';
 import { omanReasonCodes } from '@/lib/einvoice/pint-om';
@@ -96,6 +97,8 @@ const S = {
 export default function ProductDetailPage() {
   const { t } = useTranslation();
   const arabicOn = useArabicEnabled();   // India companies: English only
+  // OE / replacement numbers, quality tier and the Compatibility tab: automotive only.
+  const autoParts = useAutoPartsFields();
   const { id } = useParams<{ id: string }>();
   const isNew = id === 'new';
   const navigate = useNavigate();
@@ -133,13 +136,13 @@ export default function ProductDetailPage() {
   const { data: categories = [] } = useQuery({ queryKey: ['categories', company_id], queryFn: () => getAdapter().categories.list(company_id!), enabled: !!company_id });
   const { data: units = [] } = useQuery({ queryKey: ['units', company_id], queryFn: () => getAdapter().units.list(company_id!), enabled: !!company_id });
   const { data: coaAccounts = [] } = useQuery<CoaRow[]>({ queryKey: ['coa', company_id], queryFn: () => getAdapter().coa.list(company_id!), enabled: !!company_id });
-  const { data: makes = [] } = useQuery<VehicleMakeRow[]>({ queryKey: ['vehicle_makes', company_id], queryFn: () => getAdapter().vehicleMakes.list(company_id!), enabled: !!company_id });
+  const { data: makes = [] } = useQuery<VehicleMakeRow[]>({ queryKey: ['vehicle_makes', company_id], queryFn: () => getAdapter().vehicleMakes.list(company_id!), enabled: !!company_id && autoParts });
   const { data: models = [] } = useQuery<VehicleModelRow[]>({ queryKey: ['vehicle_models', compatMakeId], queryFn: () => getAdapter().vehicleMakes.listModels(compatMakeId), enabled: !!compatMakeId });
   const { data: compatGenerations = [] } = useQuery<VehicleGenerationRow[]>({ queryKey: ['vehicle_generations', compatModelId], queryFn: () => getAdapter().vehicleMakes.listGenerations(compatModelId), enabled: !!compatModelId });
   const { data: compatVariants = [] } = useQuery<VehicleVariantRow[]>({ queryKey: ['vehicle_variants', compatGenId], queryFn: () => getAdapter().vehicleMakes.listVariants(compatGenId), enabled: !!compatGenId });
-  const { data: compatEngines = [] } = useQuery<VehicleEngineRow[]>({ queryKey: ['vehicle_engines', company_id], queryFn: () => getAdapter().vehicleMakes.listEngines(company_id!), enabled: !!company_id });
+  const { data: compatEngines = [] } = useQuery<VehicleEngineRow[]>({ queryKey: ['vehicle_engines', company_id], queryFn: () => getAdapter().vehicleMakes.listEngines(company_id!), enabled: !!company_id && autoParts });
   const { data: suppliers = [] } = useQuery<ContactRow[]>({ queryKey: ['contacts', company_id, 'supplier'], queryFn: () => getAdapter().contacts.list(company_id!, 'supplier'), enabled: !!company_id });
-  const { data: compat = [] } = useQuery<ProductCompatibilityRow[]>({ queryKey: ['compat', id], queryFn: () => getAdapter().products.listCompatibility(id!), enabled: !isNew && !!id });
+  const { data: compat = [] } = useQuery<ProductCompatibilityRow[]>({ queryKey: ['compat', id], queryFn: () => getAdapter().products.listCompatibility(id!), enabled: !isNew && !!id && autoParts });
   const { data: supplierCodes = [] } = useQuery<ProductSupplierCodeRow[]>({ queryKey: ['supplier_codes', id], queryFn: () => getAdapter().products.listSupplierCodes(id!), enabled: !isNew && !!id });
   const { data: images } = useQuery({ queryKey: ['product', id], queryFn: () => getAdapter().products.getById(id!), enabled: !isNew && !!id, select: (p) => p?.image_urls ?? [] });
 
@@ -288,7 +291,7 @@ export default function ProductDetailPage() {
   const modelMap = Object.fromEntries((models as VehicleModelRow[]).map((m) => [m.id, m.name]));
   const supplierMap = Object.fromEntries(suppliers.map((s) => [s.id, s.name]));
 
-  const tabs = ['details', 'stock', 'compat', 'suppliers', 'images'] as const;
+  const tabs = (['details', 'stock', 'compat', 'suppliers', 'images'] as const).filter((tab) => autoParts || tab !== 'compat');
 
   return (
     // Ocean Teal (UI v1.1): look only — same tabs, form, save, delete,
@@ -392,8 +395,8 @@ export default function ProductDetailPage() {
                 <DuplicateWarning hits={duplicateHits} docType="product" />
                 <Input label={t('products.sku')} required error={errors.sku ? t('prodOcean.required') : undefined} {...register('sku')} />
                 {inv.barcodes_enabled && <Input label={t('products.barcode')} {...register('barcode')} />}
-                <Input label={t('products.oe_number')} {...register('oe_number')} />
-                <Input label={t('products.replacement_numbers')} hint={t('products.replacement_hint')} {...register('replacement_numbers')} />
+                {autoParts && <Input label={t('products.oe_number')} {...register('oe_number')} />}
+                {autoParts && <Input label={t('products.replacement_numbers')} hint={t('products.replacement_hint')} {...register('replacement_numbers')} />}
               </div>
             </div>
 
@@ -403,7 +406,7 @@ export default function ProductDetailPage() {
                 {inv.brands_enabled && <Select label={t('products.brand')} options={[{ value: '', label: t('common.none') }, ...brands.map((b) => ({ value: b.id, label: b.name }))]} {...register('brand_id')} />}
                 {inv.brands_enabled && <Select label={t('products.category')} options={[{ value: '', label: t('common.none') }, ...categories.map((c) => ({ value: c.id, label: c.name }))]} {...register('category_id')} />}
                 <Select label={t('products.unit')} options={[{ value: '', label: t('common.none') }, ...units.map((u) => ({ value: u.id, label: u.code }))]} {...register('unit_id')} />
-                <Select label={t('products.quality_tier')} options={QUALITY_OPTIONS.map((q) => ({ value: q, label: q ? t(`products.quality_${q}`) : t('common.none') }))} {...register('quality_tier')} />
+                {autoParts && <Select label={t('products.quality_tier')} options={QUALITY_OPTIONS.map((q) => ({ value: q, label: q ? t(`products.quality_${q}`) : t('common.none') }))} {...register('quality_tier')} />}
                 <Select
                   label={t('products.item_type')}
                   options={[
@@ -462,8 +465,8 @@ export default function ProductDetailPage() {
                   />
                 )}
                 <Input
-                  label={t('products.hsn_code')}
-                  placeholder={t('prodOcean.hsn_ph')}
+                  label={t(companyCountry === 'IN' ? 'products.hsn_code' : 'products.hs_code')}
+                  placeholder={t(companyCountry === 'IN' ? 'prodOcean.hsn_ph' : 'prodOcean.hs_ph')}
                   {...register('hsn_code')}
                 />
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', paddingTop: '2px' }}>
@@ -548,7 +551,7 @@ export default function ProductDetailPage() {
       )}
 
       {/* ── Compatibility tab ────────────────────────────────────────────── */}
-      {activeTab === 'compat' && !isNew && (
+      {activeTab === 'compat' && autoParts && !isNew && (
         <div className="flex flex-col gap-4">
           <div className="flex justify-end">
             <Button size="sm" onClick={() => { setCompatMakeId(''); setCompatModelId(''); setCompatGenId(''); setCompatVarId(''); setCompatYearFrom(''); setCompatYearTo(''); setCompatEngine(''); setCompatModal(true); }}><Plus size={15} aria-hidden="true" /> {t('common.add')} {t('products.compatibility')}</Button>

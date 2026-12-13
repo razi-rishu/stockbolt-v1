@@ -49,6 +49,7 @@ import { BusinessSetupPrompt } from '@/components/business-setup-prompt';
 import '@/styles/stockbolt-ocean-teal.css';
 
 import { moneyEpsilon } from '@/lib/money';
+import { useAutoPartsFields } from '@/hooks/use-auto-parts-fields';
 // ── Formatters ───────────────────────────────────────────────────────────────
 function fmt(n: number, dp = 2) {
   return n.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
@@ -189,6 +190,7 @@ const QUICK_PRESETS: PeriodPreset[] = ['today', 'this_week', 'this_month', 'this
 // ── Main component ──────────────────────────────────────────────────────────
 export default function DashboardPage() {
   const taxName = useTaxName();   // GST for India, VAT for the GCC
+  const autoParts = useAutoPartsFields();   // OE number on recent items: automotive only
   const vat = useVatApplies();    // Kuwait / Qatar: no VAT, so no "excl. VAT"
   const { t, i18n } = useTranslation();
   const adapter = getAdapter();
@@ -434,7 +436,7 @@ export default function DashboardPage() {
                       <span className="sb-dash-thumb" aria-hidden="true"><Box size={18} /></span>
                       <Link to={`/products/${it.product_id}`} style={{ flex: 1, minWidth: 0, textDecoration: 'none', color: 'inherit' }}>
                         <span className="sb-dash-ellipsis" style={{ display: 'block', fontWeight: 600 }}>{it.name}</span>
-                        {it.oe_number && <span className="sb-fx-name" style={{ fontSize: 12 }}>OE <bdi dir="ltr">{it.oe_number}</bdi></span>}
+                        {autoParts && it.oe_number && <span className="sb-fx-name" style={{ fontSize: 12 }}>OE <bdi dir="ltr">{it.oe_number}</bdi></span>}
                       </Link>
                       <bdi dir="ltr" className="sb-dash-num">{fmtQty(it.quantity)} {(it.unit_code || 'PCS').toUpperCase()}</bdi>
                     </li>

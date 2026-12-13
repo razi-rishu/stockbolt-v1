@@ -18,6 +18,7 @@ import {
   DEFAULT_HARDWARE_CONFIG, type HardwareConfig, type ScanField,
 } from '@/lib/hardware-config';
 import type { ProductRow } from '@/data/adapter';
+import { useAutoPartsFields } from '@/hooks/use-auto-parts-fields';
 
 const FIELD_LABEL: Record<ScanField, string> = {
   barcode: 'Barcode',
@@ -30,6 +31,8 @@ const ALL_FIELDS: ScanField[] = ['barcode', 'sku', 'oe_number', 'replacement_num
 export default function HardwareSettingsPage() {
   const { company_id } = useAuthStore();
   const { t } = useTranslation();
+  const autoParts = useAutoPartsFields();   // OE / replacement scan fields: automotive only
+  const shownFields = ALL_FIELDS.filter((f) => autoParts || (f !== 'oe_number' && f !== 'replacement_numbers'));
   const fieldLabel = (f: ScanField) => t(`settingsPages.hardware.field_${f}`, { defaultValue: FIELD_LABEL[f] });
   const [cfg, setCfg] = useState<HardwareConfig>(() => loadHardwareConfig());
   const [saved, setSaved] = useState(false);
@@ -98,7 +101,7 @@ export default function HardwareSettingsPage() {
           <fieldset className="sb-hw-fieldset">
             <legend className="sb-select-label">{t('settingsPages.hardware.match_fields')}</legend>
             <div className="sb-form-grid">
-              {ALL_FIELDS.map((f, i) => (
+              {shownFields.map((f, i) => (
                 <label key={f} className="sb-check-row">
                   <input type="checkbox" checked={cfg.scanner.matchFields.includes(f)} onChange={e => toggleField(f, e.target.checked)} />
                   <span className="sb-check-text"><bdi dir="ltr" className="sb-hw-num">{i + 1}.</bdi> {fieldLabel(f)}</span>
