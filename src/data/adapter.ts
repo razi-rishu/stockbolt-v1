@@ -49,7 +49,11 @@ export interface ContactGeoFields {
 // Phase 58 (AC-4A) — e-invoice / tax-classification metadata. Same pattern as
 // the geo fields: the columns are live (migration applied) but not in the
 // generated Database types yet, so we intersect them onto the app-facing types.
-export interface ProductEInvoiceFields { default_tax_treatment?: string | null; default_exemption_reason_code?: string | null; }
+export interface ProductEInvoiceFields {
+  default_tax_treatment?: string | null; default_exemption_reason_code?: string | null;
+  /** phase203 — extra details from the industry presets (src/lib/product-attributes.ts). */
+  attributes?: Record<string, string | number> | null;
+}
 export interface ContactEInvoiceFields {
   buyer_type?: string | null; place_of_supply_code?: string | null;
   // phase172 (UAE e-invoicing E1): Peppol id (scheme 0235), emirate, free zone.
@@ -3759,11 +3763,14 @@ export interface ProductUnitsAPI {
 }
 
 /** phase153 — which optional inventory features the company shows. */
+/** phase203 — the stored row: switches plus the industry product fields turned off. */
+export type InventorySettingsRow = Partial<InventorySettings> & { hidden_product_fields?: string[] | null };
+
 export interface InventorySettingsAPI {
   /** The company's saved switches, or null (every feature on). */
-  get(company_id: string): Promise<InventorySettings | null>;
-  /** Needs settings.write (RLS). */
-  save(company_id: string, settings: InventorySettings): Promise<void>;
+  get(company_id: string): Promise<InventorySettingsRow | null>;
+  /** Needs settings.write (RLS). Only the keys given are written. */
+  save(company_id: string, settings: Partial<InventorySettingsRow>): Promise<void>;
 }
 
 export interface CompanyConfigurationAPI {

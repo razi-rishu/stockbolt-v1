@@ -28,6 +28,8 @@ import { Pencil, Trash2, Plus } from 'lucide-react';
 import '@/styles/stockbolt-ocean-teal.css';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { useAutoPartsFields } from '@/hooks/use-auto-parts-fields';
+import { useProductAttributeFields } from '@/hooks/use-product-attribute-fields';
+import { attributesForSave, attributesToForm } from '@/lib/product-attributes';
 import { useCompanyCountry } from '@/hooks/use-company-currency';
 import { EXEMPTION_REASONS } from '@/lib/uae-einvoice';
 import { omanReasonCodes } from '@/lib/einvoice/pint-om';
@@ -56,6 +58,7 @@ const schema = z.object({
   requires_serial:    z.boolean(),
   is_active:          z.boolean(),
   barcode:            z.string(),
+  attributes:         z.record(z.string(), z.string()),   // phase203 — industry extra details
 });
 type FormValues = z.infer<typeof schema>;
 
@@ -174,7 +177,8 @@ export default function ProductDetailPage() {
       default_exemption_reason_code: product.default_exemption_reason_code ?? '',
       hsn_code: (product as { hsn_code?: string | null }).hsn_code ?? '',
       min_stock_level: Number(product.min_stock_level), requires_serial: product.requires_serial, is_active: product.is_active, barcode: product.barcode ?? '',
-    } : { sku: '', name: '', name_ar: '', description: '', description_ar: '', oe_number: '', replacement_numbers: '', brand_id: null, category_id: null, unit_id: null, purchase_account_id: null, quality_tier: null, type: 'goods' as const, selling_price: 0, tax_category: 'standard', default_tax_treatment: '', default_exemption_reason_code: '', hsn_code: '', min_stock_level: 0, requires_serial: false, is_active: true, barcode: '' },
+      attributes: attributesToForm(product.attributes),
+    } : { sku: '', name: '', name_ar: '', description: '', description_ar: '', oe_number: '', replacement_numbers: '', brand_id: null, category_id: null, unit_id: null, purchase_account_id: null, quality_tier: null, type: 'goods' as const, selling_price: 0, tax_category: 'standard', default_tax_treatment: '', default_exemption_reason_code: '', hsn_code: '', min_stock_level: 0, requires_serial: false, is_active: true, barcode: '', attributes: {} },
   });
   const duplicateHits = findProductDuplicates(
     productIdentities,
@@ -185,6 +189,7 @@ export default function ProductDetailPage() {
   // phase153 — hidden fields keep their saved values: the form still holds
   // them and sends them back unchanged.
   const inv = useInventorySettings();
+  const { fields: attrFields } = useProductAttributeFields();   // phase203
 
   const saveMutation = useMutation({
     mutationFn: async (values: FormValues) => {
@@ -206,6 +211,13 @@ export default function ProductDetailPage() {
         barcode: values.barcode || null, image_urls: product?.image_urls ?? null,
         max_stock_level: null, weight_kg: null,
       };
+      // phase203 — values of fields not shown now are kept (attributesForSave),
+      // and the column is sent only when it has something or had something,
+      // so a database without it still saves every other product.
+      const attributes = attributesForSave(values.type === 'goods' ? values.attributes ?? {} : {}, product?.attributes);
+      if (Object.keys(attributes).length || Object.keys(attributesToForm(product?.attributes)).length) {
+        Object.assign(row, { attributes });
+      }
       if (isNew) {
         const p = await getAdapter().products.create(row);
         return p.id;
@@ -386,6 +398,25 @@ export default function ProductDetailPage() {
 
           {/* ── Section 2: Identifiers + Classification (2-col) ──────── */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '14px' }}>
+
+            {/* phase203 — the industry's extra details (construction: grade,
+                size…). Only for goods, only when the industry has any. */}
+            {attrFields.length > 0 && watch('type') === 'goods' && (
+              <div style={S.card} data-testid="product-attributes">
+                <div style={S.head}>{t('productAttr.title')}</div>
+                <div style={S.body}>
+                  {attrFields.map((f) => f.kind === 'select' ? (
+                    <Select key={f.key} label={t(`productAttr.${f.key}`)}
+                      options={[{ value: '', label: t('common.none') }, ...f.options!.map((o) => ({ value: o, label: t(`productAttr.opt_${o}`) }))]}
+                      {...register(`attributes.${f.key}`)} />
+                  ) : (
+                    <Input key={f.key} label={t(`productAttr.${f.key}`)} placeholder={t(`productAttr.${f.key}_ph`)}
+                      type={f.kind === 'number' ? 'number' : 'text'} min={f.kind === 'number' ? 0 : undefined}
+                      {...register(`attributes.${f.key}`)} />
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div style={S.card}>
               <div style={S.head}>{t('prodOcean.sec_identifiers')}</div>

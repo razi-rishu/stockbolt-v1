@@ -173,6 +173,7 @@ phase153 — the optional inventory features a company shows (menus and product 
 | shelf_enabled | boolean NOT NULL DEFAULT true | Aisle / bin |
 | packs_enabled | boolean NOT NULL DEFAULT **false** | phase155. Buying and selling in packs. Off for every company until it turns it on; cannot be turned off while open documents use packs |
 | repack_enabled | boolean NOT NULL DEFAULT **false** | phase157. Repack documents |
+| hidden_product_fields | text[] NOT NULL DEFAULT '{}' | phase203. Industry product fields (`products.attributes`) the company turned off. At most 50 |
 | updated_by, created_at, updated_at | | |
 
 RLS: read by the company; insert / update need `settings.write`; no client delete.
@@ -225,7 +226,7 @@ Auto-parts-specific. Lookup tables for fitment data.
 | chassis_code | text | 'W213' |
 
 ### `products`
-The most important master table. Auto-parts-rich.
+The most important master table. Auto-parts-rich; the auto-parts columns (oe_number, replacement_numbers, quality_tier, compatibility) show only to companies with the Automotive Parts Catalog module, and other industries get their own fields through `attributes` (phase203).
 
 | Column | Type | Notes |
 |---|---|---|
@@ -251,6 +252,7 @@ The most important master table. Auto-parts-rich.
 | weight_kg | numeric(10,3) | For shipping |
 | image_urls | text[] | |
 | is_active | bool DEFAULT true | |
+| attributes | jsonb NOT NULL DEFAULT '{}' | phase203. Extra details from the industry presets in `src/lib/product-attributes.ts` (construction: grade, size, material, colour; IT: model number, warranty…). Flat object of short values, at most 4,000 bytes. Descriptive only: no posting, stock or cost logic reads it |
 | created_at, updated_at | | |
 
 UNIQUE (company_id, sku)

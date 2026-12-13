@@ -16,13 +16,18 @@
  *   5. Stock & location — opening stock + rate (goods only), min/max,
  *                          warehouse + aisle + bin, active toggle
  *
+ * A SERVICE skips what only stock needs: step 3 shows just the HSN / SAC code
+ * and only in India (GST invoices need it), step 4 (supplier) is skipped, and
+ * step 5 becomes Status. A company without the Inventory module starts a new
+ * item as a service.
+ *
  * On Save:
  *   • INSERT product (+ supplier_code if set)
  *   • If type='goods' AND opening_stock > 0 → post_opening_stock RPC
  *     (writes stock_ledger 'opening_balance' row + Dr 1300 / Cr 3200 JE)
  *   • Navigate to /products/<id> in read-only view.
  */
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ccy as ccyLabel } from '@/lib/currency-display';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -67,6 +72,9 @@ import { ContactQuickCreate } from '@/components/quick-create/contact-quick-crea
 import { useInnerNav } from '@/hooks/use-inner-nav';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { useAutoPartsFields } from '@/hooks/use-auto-parts-fields';
+import { useEnabledModules } from '@/hooks/use-enabled-modules';
+import { useProductAttributeFields } from '@/hooks/use-product-attribute-fields';
+import { ATTRIBUTE_FIELDS, attributesForSave, type AttributeValues } from '@/lib/product-attributes';
 
 import { moneyDp, moneyStep } from '@/lib/money';
 // ── Step metadata ───────────────────────────────────────────────────────
@@ -77,6 +85,20 @@ const STEPS = [
   { id: 4, key: 'step_supplier',   Icon: Truck },
   { id: 5, key: 'step_stock',      Icon: WarehouseIcon },
 ] as const;
+
+type StepId = typeof STEPS[number]['id'];
+
+/** The steps this item goes through: a service skips the stock-only ones. */
+function stepFlow(type: 'goods' | 'service', isIndia: boolean): StepId[] {
+  if (type === 'goods') return [1, 2, 3, 4, 5];
+  return isIndia ? [1, 2, 3, 5] : [1, 2, 5];
+}
+
+/** Step 5 holds only the active tick for a service, so it is called Status. */
+function stepMeta(id: StepId, type: 'goods' | 'service') {
+  const s = STEPS[id - 1];
+  return type === 'service' && id === 5 ? { ...s, key: 'step_status', Icon: CircleCheck } : s;
+}
 
 // ── Form state ──────────────────────────────────────────────────────────
 interface WizardForm {
@@ -91,6 +113,7 @@ interface WizardForm {
   oe_number:           string;
   replacement_numbers: string;
   is_excise:           boolean;
+  attributes:          AttributeValues;   // phase203 — industry extra details
   // Step 2
   selling_price:       string;
   tax_category:        'standard' | 'zero_rated' | 'exempt';
@@ -125,7 +148,7 @@ const initialForm: WizardForm = {
   type: 'goods',
   name: '', name_ar: '', sku: '',
   brand_id: '', category_id: '', unit_id: '',
-  oe_number: '', replacement_numbers: '', is_excise: false,
+  oe_number: '', replacement_numbers: '', is_excise: false, attributes: {},
   selling_price: '', tax_category: 'standard', default_tax_treatment: '', default_exemption_reason_code: '', quality_tier: '',
   description: '', purchase_account_id: '',
   barcode: '', requires_serial: false,
@@ -150,7 +173,9 @@ export function ProductWizard() {
   const companyCurrency = useCompanyCurrency();   // Issue 1 — localize money to tenant currency
 
   const inv = useInventorySettings();
-  const [step, setStep]           = useState(1);
+  const isIndia = useCompanyCountry() === 'IN';
+  const { ready: modulesReady, isEnabled } = useEnabledModules();
+  const [step, setStep]           = useState<StepId>(1);
   const [completed, setCompleted] = useState<Set<number>>(new Set());
   const [form, setForm]           = useState<WizardForm>(initialForm);
   const [showReview, setShowReview] = useState(false);
@@ -183,11 +208,25 @@ export function ProductWizard() {
     setForm((f) => ({ ...f, [k]: v }));
   }
 
+  // A business without the Inventory module (a consultancy, an agency) mostly
+  // sells services: start the new item as one. Once, and only on an untouched form.
+  const typeDefaulted = useRef(false);
+  useEffect(() => {
+    if (!modulesReady || typeDefaulted.current) return;
+    typeDefaulted.current = true;
+    if (!isEnabled('inventory')) setForm((f) => (f.name || f.sku ? f : { ...f, type: 'service' }));
+  }, [modulesReady, isEnabled]);
+
+  const flow = stepFlow(form.type, isIndia);
+  const pos = Math.max(0, flow.indexOf(step));
+  const isLast = pos === flow.length - 1;
+  const meta = (id: StepId) => stepMeta(id, form.type);
+
   function validateStep(s: number): string | null {
     if (s === 1) {
       if (!form.name.trim()) return t('pwOcean.err_name');
       if (!form.sku.trim())  return t('pwOcean.err_sku');
-      if (inv.brands_enabled && !form.brand_id) return t('pwOcean.err_brand');
+      if (inv.brands_enabled && form.type === 'goods' && !form.brand_id) return t('pwOcean.err_brand');
     }
     if (s === 2) {
       if (!form.selling_price) return t('pwOcean.err_price');
@@ -205,9 +244,9 @@ export function ProductWizard() {
     const err = validateStep(step);
     if (err) { setError(err); return; }
     setError(null);
-    if (step < 5) {
+    if (!isLast) {
       setCompleted((c) => new Set([...c, step]));
-      setStep((s) => s + 1);
+      setStep(flow[pos + 1]);
     } else {
       setShowReview(true);
     }
@@ -215,7 +254,7 @@ export function ProductWizard() {
 
   function goPrev() {
     setError(null);
-    setStep((s) => Math.max(1, s - 1));
+    setStep(flow[Math.max(0, pos - 1)]);
   }
 
   const saveMutation = useMutation({
@@ -226,6 +265,9 @@ export function ProductWizard() {
       const openingQty   = parseFloat(form.opening_stock) || 0;
       const openingRate  = parseFloat(form.opening_stock_rate) || 0;
 
+      // A service keeps nothing that only stock uses, even if it was typed
+      // before the type was switched.
+      const goods = form.type === 'goods';
       const productRow = {
         company_id: company_id!,
         sku: form.sku.trim(),
@@ -249,24 +291,29 @@ export function ProductWizard() {
         tax_category: form.tax_category,
         default_tax_treatment: form.default_tax_treatment || null,
         default_exemption_reason_code: form.default_exemption_reason_code || null,
-        min_stock_level: minStock,
-        max_stock_level: Number.isFinite(maxStock) ? maxStock : null,
+        min_stock_level: goods ? minStock : 0,
+        max_stock_level: goods && Number.isFinite(maxStock) ? maxStock : null,
         requires_serial: form.requires_serial,
         is_active: form.is_active,
-        barcode: form.barcode.trim() || null,
+        barcode: goods ? form.barcode.trim() || null : null,
         image_urls: null,
         weight_kg: null,
         type: form.type,
         hsn_code: form.hsn_code.trim() || null,
-        country_of_origin: form.country_of_origin.trim() || null,
-        is_excise: form.is_excise,
-        default_aisle: form.default_aisle.trim() || null,
-        default_bin: form.default_bin.trim() || null,
+        country_of_origin: goods ? form.country_of_origin.trim() || null : null,
+        is_excise: goods && form.is_excise,
+        default_aisle: goods ? form.default_aisle.trim() || null : null,
+        default_bin: goods ? form.default_bin.trim() || null : null,
       };
 
-      const created = await getAdapter().products.create(productRow);
+      // phase203 — sent only when something was typed, so a database without
+      // the column still saves every other product.
+      const attributes = goods ? attributesForSave(form.attributes) : {};
+      const created = await getAdapter().products.create(
+        Object.keys(attributes).length ? { ...productRow, attributes } : productRow,
+      );
 
-      if (form.supplier_id && form.supplier_sku.trim()) {
+      if (goods && form.supplier_id && form.supplier_sku.trim()) {
         await getAdapter().products.upsertSupplierCode({
           company_id:         company_id!,
           product_id:         created.id,
@@ -293,7 +340,7 @@ export function ProductWizard() {
     onError: (e: Error) => { setShowReview(false); setError(e.message); },
   });
 
-  const progress = (step / 5) * 100;
+  const progress = ((pos + 1) / flow.length) * 100;
 
   return (
     // Ocean Teal (UI v1.1): look only — same five steps, validation, quick
@@ -345,6 +392,7 @@ export function ProductWizard() {
           brands={brands}
           suppliers={suppliers}
           warehouses={warehouses}
+          isIndia={isIndia}
           onClose={() => setShowReview(false)}
           onConfirm={() => saveMutation.mutate()}
           saving={saveMutation.isPending}
@@ -363,10 +411,11 @@ export function ProductWizard() {
           </div>
           <div className="sb-pw-steps" role="list">
 
-          {STEPS.map((s) => {
+          {flow.map((id, i) => {
+            const s = meta(id);
             const isActive = s.id === step;
             const isDone   = completed.has(s.id);
-            const clickable = isDone || s.id <= step;
+            const clickable = isDone || i <= pos;
             return (
               <button
                 type="button"
@@ -377,7 +426,7 @@ export function ProductWizard() {
                 aria-current={isActive ? 'step' : undefined}
                 className={`sb-pw-step ${isActive ? 'active' : ''} ${isDone ? 'done' : ''}`}
               >
-                <span className="sb-pw-step-dot">{isDone ? <Check size={14} aria-hidden="true" /> : s.id}</span>
+                <span className="sb-pw-step-dot">{isDone ? <Check size={14} aria-hidden="true" /> : i + 1}</span>
                 <span className="sb-pw-step-label">{t(`pwOcean.${s.key}`)}</span>
               </button>
             );
@@ -385,7 +434,7 @@ export function ProductWizard() {
           </div>
 
           <div className="sb-pw-rail-foot">
-            <div className="sb-pw-rail-count">{t('pwOcean.step_of', { step, total: 5 })}</div>
+            <div className="sb-pw-rail-count">{t('pwOcean.step_of', { step: pos + 1, total: flow.length })}</div>
             <div className="sb-pw-minibar"><i style={{ width: `${progress}%` }} /></div>
           </div>
         </aside>
@@ -403,8 +452,8 @@ export function ProductWizard() {
                 <span>{t('pwOcean.new_item')}</span>
               </div>
               <h1 className="sb-pw-title">
-                {(() => { const I = STEPS[step - 1].Icon; return <I size={20} aria-hidden="true" />; })()}
-                {t(`pwOcean.${STEPS[step - 1].key}`)}
+                {(() => { const I = meta(step).Icon; return <I size={20} aria-hidden="true" />; })()}
+                {t(`pwOcean.${meta(step).key}`)}
               </h1>
             </div>
             <div className="sb-pw-head-actions">
@@ -434,7 +483,7 @@ export function ProductWizard() {
               openCategoryQC={() => setOpenQcFor('category')}
             />}
             {step === 2 && <Step2 form={form} set={set} coa={coa} />}
-            {step === 3 && <Step3 form={form} set={set} inv={inv} />}
+            {step === 3 && <Step3 form={form} set={set} inv={inv} isIndia={isIndia} />}
             {step === 4 && <Step4
               form={form} set={set} suppliers={suppliers}
               openSupplierQC={() => setOpenQcFor('supplier')}
@@ -450,13 +499,13 @@ export function ProductWizard() {
 
           {/* Footer */}
           <div className="sb-card sb-pw-foot">
-            <button type="button" className="sb-btn-ghost sb-pw-btn" onClick={goPrev} disabled={step === 1}>
+            <button type="button" className="sb-btn-ghost sb-pw-btn" onClick={goPrev} disabled={pos === 0}>
               <ArrowLeft size={15} className="sb-pw-flip" aria-hidden="true" /> {t('pwOcean.back')}
             </button>
             <div className="sb-pw-foot-actions">
               <button type="button" className="sb-btn-ghost sb-pw-btn" onClick={() => navigate('/products')}>{t('common.cancel')}</button>
               <button type="button" className="sb-primary-btn sb-btn-inline sb-pw-next" onClick={goNext} disabled={!!validateStep(step)}>
-                {step === 5 ? t('pwOcean.review_save') : t('pwOcean.next', { step: t(`pwOcean.${STEPS[step].key}`) })}
+                {isLast ? t('pwOcean.review_save') : t('pwOcean.next', { step: t(`pwOcean.${meta(flow[pos + 1]).key}`) })}
                 <ArrowRight size={16} className="sb-pw-flip" aria-hidden="true" />
               </button>
             </div>
@@ -485,6 +534,7 @@ function Step1({
   const { t } = useTranslation();
   const arabicOn = useArabicEnabled();   // India companies: English only
   const autoParts = useAutoPartsFields(); // OE / replacement numbers: automotive only
+  const { fields: attrFields } = useProductAttributeFields();   // phase203
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <Panel icon={<Tag size={17} />} title={t('pwOcean.sec_identity')}>
@@ -535,7 +585,7 @@ function Step1({
               <QcBtn onClick={openUnitQC} label={t('pwOcean.add_unit')} />
             </div>
           </Field>
-          {inv.brands_enabled && <Field label={t('products.brand')} required>
+          {inv.brands_enabled && <Field label={t('products.brand')} required={form.type === 'goods'}>
             <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <Select value={form.brand_id} onChange={(e) => set('brand_id', e.target.value)}>
@@ -568,7 +618,7 @@ function Step1({
           </Field>}
         </Grid>
 
-        <label style={{
+        {form.type === 'goods' && <label style={{
           display: 'flex', alignItems: 'center', gap: '8px',
           fontSize: '13px', color: 'var(--sb-text-secondary)', cursor: 'pointer',
         }}>
@@ -579,8 +629,33 @@ function Step1({
             style={{ accentColor: 'var(--sb-primary)', width: '14px', height: '14px' }}
           />
           {t('pwOcean.excise')}
-        </label>
+        </label>}
       </Panel>
+
+      {form.type === 'goods' && attrFields.length > 0 && (
+        <Panel icon={<ClipboardList size={17} />} title={t('productAttr.title')}>
+          <Grid cols={2}>
+            {attrFields.map((f) => (
+              <Field key={f.key} label={t(`productAttr.${f.key}`)}>
+                {f.kind === 'select' ? (
+                  <Select value={form.attributes[f.key] ?? ''} onChange={(e) => set('attributes', { ...form.attributes, [f.key]: e.target.value })}>
+                    <option value="">{t('pwOcean.select')}</option>
+                    {f.options!.map((o) => <option key={o} value={o}>{t(`productAttr.opt_${o}`)}</option>)}
+                  </Select>
+                ) : (
+                  <Input
+                    type={f.kind === 'number' ? 'number' : 'text'}
+                    min={f.kind === 'number' ? '0' : undefined}
+                    value={form.attributes[f.key] ?? ''}
+                    onChange={(e) => set('attributes', { ...form.attributes, [f.key]: e.target.value })}
+                    placeholder={t(`productAttr.${f.key}_ph`)}
+                  />
+                )}
+              </Field>
+            ))}
+          </Grid>
+        </Panel>
+      )}
     </div>
   );
 }
@@ -709,14 +784,26 @@ function Step2({
 
 // ── Step 3 — Identifiers ────────────────────────────────────────────────
 function Step3({
-  form, set, inv,
+  form, set, inv, isIndia,
 }: {
   form: WizardForm;
   set: <K extends keyof WizardForm>(k: K, v: WizardForm[K]) => void;
   inv: InventorySettings;
+  isIndia: boolean;   // HSN / SAC in India, HS code elsewhere
 }) {
   const { t } = useTranslation();
-  const isIndia = useCompanyCountry() === 'IN';   // HSN / SAC in India, HS code elsewhere
+  // A service reaches this step only in India, for its SAC code.
+  if (form.type === 'service') {
+    return (
+      <Panel icon={<Landmark size={17} />} title={t('pwOcean.sec_sac')}>
+        <Grid cols={2}>
+          <Field label={t('products.hsn_code')} hint={t('pwOcean.sac_hint')}>
+            <Input value={form.hsn_code} onChange={(e) => set('hsn_code', e.target.value)} placeholder={t('pwOcean.sac_ph')} />
+          </Field>
+        </Grid>
+      </Panel>
+    );
+  }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       {/* phase153 — the serial-number choice is hidden until selling and
@@ -832,12 +919,12 @@ function Step5({
   const isService = form.type === 'service';
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      <p className="sb-alert sb-alert-warn" style={{ fontWeight: 400, display: 'flex', gap: 8, alignItems: 'center' }} role="note">
+      {!isService && <p className="sb-alert sb-alert-warn" style={{ fontWeight: 400, display: 'flex', gap: 8, alignItems: 'center' }} role="note">
         <AlertTriangle size={16} aria-hidden="true" style={{ flex: 'none' }} />
         <span>{t('pwOcean.tracking_warn')}</span>
-      </p>
+      </p>}
 
-      {inv.reorder_enabled && <Panel icon={<Package size={17} />} title={t('pwOcean.sec_thresholds')}>
+      {!isService && inv.reorder_enabled && <Panel icon={<Package size={17} />} title={t('pwOcean.sec_thresholds')}>
         <Grid cols={2}>
           <Field label={t('pwOcean.reorder')}>
             <Input type="number" min="0" step="0.001" value={form.min_stock_level} onChange={(e) => set('min_stock_level', e.target.value)} placeholder="0" />
@@ -1103,7 +1190,7 @@ function WarehouseQC({
 
 // ── Review modal ────────────────────────────────────────────────────────
 function ReviewModal({
-  form, currency, brands, suppliers, warehouses,
+  form, currency, brands, suppliers, warehouses, isIndia,
   onClose, onConfirm, saving,
 }: {
   form: WizardForm;
@@ -1111,6 +1198,7 @@ function ReviewModal({
   brands: BrandRow[];
   suppliers: ContactRow[];
   warehouses: WarehouseRow[];
+  isIndia: boolean;
   onClose: () => void;
   onConfirm: () => void;
   saving: boolean;
@@ -1123,6 +1211,7 @@ function ReviewModal({
   const openingRate  = parseFloat(form.opening_stock_rate) || 0;
   const openingValue = openingQty * openingRate;
 
+  const goods = form.type === 'goods';
   const rows: [string, string][] = [
     [t('pwOcean.type'),          form.type === 'goods' ? t('pwOcean.goods_tracked') : t('pwOcean.service_no_stock')],
     [t('products.name'),         form.name],
@@ -1130,12 +1219,17 @@ function ReviewModal({
     [t('products.brand'),        brandName],
     [t('pwOcean.selling_price'), `${ccyLabel(currency)} ${(parseFloat(form.selling_price) || 0).toFixed(moneyDp())}`],
     [t('common.tax'),            t(`products.tax_${form.tax_category}`)],
-    [t('products.barcode'),      form.barcode || '—'],
-    [t('pwOcean.hsn'),           form.hsn_code || '—'],
-    [t('pwOcean.country'),       form.country_of_origin || '—'],
-    [t('pwOcean.supplier'),      supplierName],
-    [t('pwOcean.opening_stock'), openingQty > 0 ? `${openingQty} × ${ccyLabel(currency)} ${openingRate.toFixed(moneyDp())} = ${ccyLabel(currency)} ${openingValue.toFixed(moneyDp())}` : '—'],
-    [t('billOcean.warehouse'),   warehouseName],
+    ...(goods ? [[t('products.barcode'), form.barcode || '—']] as [string, string][] : []),
+    // Asked for goods everywhere, and for a service only in India (SAC).
+    ...(goods || isIndia ? [[t(isIndia ? 'pwOcean.hsn' : 'products.hs_code'), form.hsn_code || '—']] as [string, string][] : []),
+    ...(goods ? [
+      [t('pwOcean.country'),       form.country_of_origin || '—'],
+      [t('pwOcean.supplier'),      supplierName],
+      [t('pwOcean.opening_stock'), openingQty > 0 ? `${openingQty} × ${ccyLabel(currency)} ${openingRate.toFixed(moneyDp())} = ${ccyLabel(currency)} ${openingValue.toFixed(moneyDp())}` : '—'],
+      [t('billOcean.warehouse'),   warehouseName],
+    ] as [string, string][] : []),
+    ...(goods ? Object.entries(form.attributes).filter(([, v]) => v.trim())
+      .map(([k, v]) => [t(`productAttr.${k}`), ATTRIBUTE_FIELDS[k]?.kind === 'select' ? t(`productAttr.opt_${v}`) : v.trim()] as [string, string]) : []),
     [t('common.active'),         form.is_active ? t('returns.yes') : t('returns.no')],
   ];
 

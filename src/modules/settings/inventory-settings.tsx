@@ -16,8 +16,9 @@ import { useInventorySettings } from '@/hooks/use-inventory-settings';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { ALL_ON, INVENTORY_SWITCHES, OFF_BY_DEFAULT, type InventorySettings, type InventorySwitch } from '@/lib/inventory-settings';
 import { OceanPage } from '@/components/ocean-list';
+import { useProductAttributeFields } from '@/hooks/use-product-attribute-fields';
 
-type Draft = InventorySettings & { sell_without_stock: boolean };
+type Draft = InventorySettings & { sell_without_stock: boolean; hidden_product_fields: string[] };
 
 export default function InventorySettingsPage() {
   const { t } = useTranslation();
@@ -25,7 +26,8 @@ export default function InventorySettingsPage() {
   const qc = useQueryClient();
   const canEdit = useHasPermission('settings.write');
   const { ready, ...current } = useInventorySettings();
-  const [draft, setDraft] = useState<Draft>({ ...ALL_ON, sell_without_stock: false });
+  const { offered: attrOffered } = useProductAttributeFields();   // phase203
+  const [draft, setDraft] = useState<Draft>({ ...ALL_ON, sell_without_stock: false, hidden_product_fields: [] });
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
   useUnsavedChangesGuard(dirty);
@@ -60,7 +62,10 @@ export default function InventorySettingsPage() {
       const row = Object.fromEntries(INVENTORY_SWITCHES
         .filter((k) => !OFF_BY_DEFAULT.has(k) || draft[k] !== current[k])
         .map((k) => [k, draft[k]])) as unknown as InventorySettings;
-      await getAdapter().inventorySettings.save(company_id!, row);
+      // phase203 — sent only when changed: older databases lack the column.
+      const hiddenChanged = [...draft.hidden_product_fields].sort().join() !== [...current.hidden_product_fields].sort().join();
+      await getAdapter().inventorySettings.save(company_id!,
+        hiddenChanged ? { ...row, hidden_product_fields: draft.hidden_product_fields } : row);
     },
     onSuccess: async () => {
       await Promise.all([
@@ -73,7 +78,14 @@ export default function InventorySettingsPage() {
     },
   });
 
-  const set = (k: keyof Draft, v: boolean) => { setDraft((d) => ({ ...d, [k]: v })); setDirty(true); setSaved(false); };
+  const set = (k: Exclude<keyof Draft, 'hidden_product_fields'>, v: boolean) => { setDraft((d) => ({ ...d, [k]: v })); setDirty(true); setSaved(false); };
+  const setAttrShown = (key: string, shown: boolean) => {
+    setDraft((d) => ({
+      ...d,
+      hidden_product_fields: shown ? d.hidden_product_fields.filter((k) => k !== key) : [...d.hidden_product_fields.filter((k) => k !== key), key],
+    }));
+    setDirty(true); setSaved(false);
+  };
   const lockReason = (k: InventorySwitch): string | null =>
     k === 'transfers_enabled' && draft.transfers_enabled && activeWarehouses > 1
       ? t('inventorySettings.transfers_locked', { count: activeWarehouses }) : null;
@@ -108,6 +120,22 @@ export default function InventorySettingsPage() {
           })}
         </div>
       </section>
+
+      {attrOffered.length > 0 && (
+        <section className="sb-card" data-testid="inventory-attr-fields">
+          <h2 className="sb-form-title">{t('productAttr.title')}</h2>
+          <p className="sb-form-hint" style={{ marginBottom: 12 }}>{t('productAttr.settings_hint')}</p>
+          <div style={{ display: 'grid', gap: 10 }}>
+            {attrOffered.map((f) => (
+              <label key={f.key} className="sb-check-row">
+                <input type="checkbox" checked={!draft.hidden_product_fields.includes(f.key)} disabled={!canEdit || !loaded}
+                  data-testid={`inv-attr-${f.key}`} onChange={(e) => setAttrShown(f.key, e.target.checked)} />
+                <span className="sb-check-text">{t(`productAttr.${f.key}`)}</span>
+              </label>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="sb-card">
         <h2 className="sb-form-title">{t('inventorySettings.rules')}</h2>
