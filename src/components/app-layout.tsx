@@ -510,6 +510,7 @@ function buildShortcuts(canSales: boolean, canPurchasing: boolean, t: (k: string
 function SidebarContent({
   sections,
   onNavigate,
+  onExpand,
   companyName,
   companySub,
   canSales,
@@ -517,6 +518,8 @@ function SidebarContent({
 }: {
   sections: NavSection[];
   onNavigate: () => void;
+  /** Rail only: a section was opened while the rail was narrow — widen it. */
+  onExpand?: () => void;
   companyName: string;
   companySub: string;
   canSales: boolean;
@@ -556,7 +559,7 @@ function SidebarContent({
               key={section.label}
               section={section}
               open={openSection === section.label}
-              onToggle={() => setOpenSection((cur) => (cur === section.label ? null : section.label))}
+              onToggle={() => { onExpand?.(); setOpenSection((cur) => (cur === section.label ? null : section.label)); }}
               onNavigate={onNavigate}
               pathname={location.pathname}
             />
@@ -682,6 +685,45 @@ function UserMenu({ email, companyName, onSignOut }: { email: string | null; com
   );
 }
 
+// ── Sidebar rail (desktop) ──────────────────────────────────────────────────
+// Icons only until the user needs the labels: it widens over the page while
+// the pointer rests on it (after a short pause, so passing across does not
+// flash it) or the keyboard moves into it, and narrows again on leaving. The
+// slot keeps its 72px, so the page never shifts. Labels stay in the page for
+// screen readers; only their look is hidden.
+const SIDEBAR_PIN_KEY = 'sb.sidebar.pinned';
+function readSidebarPinned(): boolean {
+  try { return localStorage.getItem(SIDEBAR_PIN_KEY) === '1'; } catch { return false; }
+}
+function writeSidebarPinned(v: boolean): void {
+  try { if (v) localStorage.setItem(SIDEBAR_PIN_KEY, '1'); else localStorage.removeItem(SIDEBAR_PIN_KEY); } catch { /* private mode: not remembered */ }
+}
+
+function SidebarRail({ open, onOpenChange, children }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  children: ReactNode;
+}) {
+  const timer = useRef<number | null>(null);
+  const clear = () => { if (timer.current !== null) { window.clearTimeout(timer.current); timer.current = null; } };
+  useEffect(() => clear, []);
+  return (
+    <div data-print-hide className="sb-rail-slot relative hidden w-[72px] shrink-0 lg:block">
+      <aside
+        className={`sb-ocean sb-side-aside sb-rail absolute start-0 top-0 z-40 h-full ${open ? 'is-open' : 'is-collapsed'}`}
+        onMouseEnter={() => { clear(); timer.current = window.setTimeout(() => onOpenChange(true), 120); }}
+        onMouseLeave={() => { clear(); onOpenChange(false); }}
+        // Keyboard only: a mouse click also focuses, and must not hold it open.
+        onFocus={(e) => { if ((e.target as HTMLElement).matches(':focus-visible')) onOpenChange(true); }}
+        onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onOpenChange(false); }}
+        onKeyDown={(e) => { if (e.key === 'Escape') { onOpenChange(false); (document.activeElement as HTMLElement | null)?.blur(); } }}
+      >
+        {children}
+      </aside>
+    </div>
+  );
+}
+
 // ── AppLayout ───────────────────────────────────────────────────────────────
 interface AppLayoutProps {
   children: ReactNode;
@@ -692,7 +734,12 @@ export function AppLayout({ children }: AppLayoutProps) {
   const { email, clear, role, permissions, company_id } = useAuthStore();
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [sidebarHidden, setSidebarHidden] = useState(false);
+  // Desktop menu: a narrow icon rail that widens while the pointer or keyboard
+  // is in it, or pinned open at full width (the menu button switches, and the
+  // choice is kept per device like the theme).
+  const [pinned, setPinnedState] = useState<boolean>(() => readSidebarPinned());
+  const setPinned = (v: boolean) => { setPinnedState(v); writeSidebarPinned(v); };
+  const [railOpen, setRailOpen] = useState(false);
   const location = useLocation();
   const currency = useCompanyCurrency();
   // India companies work in English only — switch back if Arabic was remembered.
@@ -728,24 +775,16 @@ export function AppLayout({ children }: AppLayoutProps) {
   const companyName = company?.name ?? '';
   const companySub = `${currency} · ${fiscalYearLabel(company?.fiscal_year_start)}`;
 
-  // Close the mobile drawer whenever the route changes.
-  useEffect(() => { setDrawerOpen(false); }, [location.pathname]);
+  // Close the mobile drawer and the widened rail whenever the route changes.
+  useEffect(() => { setDrawerOpen(false); setRailOpen(false); }, [location.pathname]);
 
   // A screen with its own side menu (Settings rail, product step rail) is on
-  // show: collapse the main sidebar so two side menus never sit side by side.
-  // The menu button still reopens it, and when the inner menu goes away the
-  // sidebar goes back to how it was before.
+  // show: the main menu stays a narrow rail even when pinned, so two wide side
+  // menus never sit side by side. The menu button can still widen it there.
   const innerNavActive = useUiLayoutStore((s) => s.innerNavCount > 0);
-  const hiddenBeforeInnerNav = useRef<boolean | null>(null);
-  useEffect(() => {
-    if (innerNavActive) {
-      setSidebarHidden((h) => { hiddenBeforeInnerNav.current = h; return true; });
-    } else if (hiddenBeforeInnerNav.current !== null) {
-      const prev = hiddenBeforeInnerNav.current;
-      hiddenBeforeInnerNav.current = null;
-      setSidebarHidden(prev);
-    }
-  }, [innerNavActive]);
+  const [innerOverride, setInnerOverride] = useState(false);
+  useEffect(() => { setInnerOverride(false); }, [innerNavActive, location.pathname]);
+  const showFull = innerNavActive ? innerOverride : pinned;
   useBackHandler(drawerOpen, () => setDrawerOpen(false));
 
   async function handleSignOut() {
@@ -790,10 +829,22 @@ export function AppLayout({ children }: AppLayoutProps) {
           (see src/index.css @media print). Without this, any in-app
           window.print() call — including a report's own Print button —
           prints the sidebar/topbar chrome along with the content. */}
-      {!sidebarHidden && (
+      {showFull ? (
         <aside data-print-hide className="sb-ocean sb-side-aside hidden w-[248px] shrink-0 lg:block">
           {sidebarContent}
         </aside>
+      ) : (
+        <SidebarRail open={railOpen} onOpenChange={setRailOpen}>
+          <SidebarContent
+            sections={sections}
+            onNavigate={() => setRailOpen(false)}
+            onExpand={() => setRailOpen(true)}
+            companyName={companyName}
+            companySub={companySub}
+            canSales={canSales}
+            canPurchasing={canPurchasing}
+          />
+        </SidebarRail>
       )}
 
       {/* ── Mobile drawer ─────────────────────────────────────────────── */}
@@ -822,10 +873,12 @@ export function AppLayout({ children }: AppLayoutProps) {
             type="button"
             className="sb-top-iconbtn"
             onClick={() => {
-              if (window.innerWidth >= 1024) setSidebarHidden((h) => !h);
-              else setDrawerOpen(true);
+              if (window.innerWidth < 1024) setDrawerOpen(true);
+              else if (innerNavActive) setInnerOverride((o) => !o);
+              else setPinned(!pinned);
             }}
             aria-label={t('navOcean.toggle_menu')}
+            aria-pressed={showFull}
           >
             <MenuIcon />
           </button>

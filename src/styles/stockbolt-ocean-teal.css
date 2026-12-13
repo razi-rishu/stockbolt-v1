@@ -2694,3 +2694,32 @@
 .sb-ocean .sb-settle-release legend { padding: 0 4px; font-weight: 600; color: var(--sb-text); }
 .sb-ocean .sb-settle-release label { display: flex; align-items: flex-start; gap: 8px; color: var(--sb-text); }
 .sb-ocean .sb-settle-release bdi { color: var(--sb-text-secondary); margin-inline-start: 4px; }
+
+/* ── Sidebar rail (desktop) — icons only until needed ──────────────────────
+   The aside floats over the page inside a 72px slot, so widening never shifts
+   the content. Collapsed: labels are visually hidden (still read by screen
+   readers), sub-menus closed, badges become a small mark on the icon. */
+.sb-ocean.sb-rail { width: 72px; overflow-x: hidden; overflow-y: hidden; transition: width .18s ease, box-shadow .18s ease; }
+.sb-ocean.sb-rail.is-open { width: 248px; box-shadow: 0 12px 32px rgba(13, 25, 53, .16); }
+.sb-ocean.sb-rail .sb-side { width: 248px; }
+.sb-ocean.sb-rail.is-collapsed .sb-side { width: 72px; }
+.sb-ocean.sb-rail.is-collapsed .sb-side-brand { padding-inline: 19px; }
+.sb-ocean.sb-rail.is-collapsed .sb-side-nav { padding-inline: 10px; scrollbar-width: none; }
+.sb-ocean.sb-rail.is-collapsed .sb-side-row { justify-content: center; position: relative; }
+.sb-ocean.sb-rail.is-collapsed .sb-side-label,
+.sb-ocean.sb-rail.is-collapsed .sb-side-brand > span,
+.sb-ocean.sb-rail.is-collapsed .sb-side-short-label,
+.sb-ocean.sb-rail.is-collapsed .sb-side-company > span.flex-1 {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.sb-ocean.sb-rail.is-collapsed .sb-side-chev,
+.sb-ocean.sb-rail.is-collapsed .sb-side-sub,
+.sb-ocean.sb-rail.is-collapsed .sb-side-shortcuts .sb-side-group-label { display: none; }
+.sb-ocean.sb-rail.is-collapsed .sb-side-section.open > .sb-side-row { background: transparent; }
+.sb-ocean.sb-rail.is-collapsed .sb-side-row > .sb-support-count {
+  position: absolute; top: 2px; inset-inline-end: 4px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; line-height: 16px;
+}
+.sb-ocean.sb-rail.is-collapsed .sb-side-short-grid { grid-template-columns: 1fr; }
+.sb-ocean.sb-rail.is-collapsed .sb-side-short { align-items: center; padding: 8px; }
+.sb-ocean.sb-rail.is-collapsed .sb-side-company { justify-content: center; padding: 8px; }
+@media (prefers-reduced-motion: reduce) { .sb-ocean.sb-rail { transition: none; } }
