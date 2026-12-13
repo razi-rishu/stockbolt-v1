@@ -85,7 +85,7 @@ export function StatementOcean(p: StatementOceanProps) {
 
   const q = p.search.trim().toLowerCase();
   const shown = q
-    ? p.lines.filter(l => `${l.doc_number ?? ''} ${l.doc_type ?? ''} ${l.reference ?? ''}`.toLowerCase().includes(q))
+    ? p.lines.filter(l => `${l.doc_number ?? ''} ${l.doc_type ?? ''} ${l.reference ?? ''} ${l.details ?? ''}`.toLowerCase().includes(q))
     : p.lines;
   const shownOutstanding = q
     ? p.outstanding.filter(d => d.number.toLowerCase().includes(q))
@@ -217,6 +217,7 @@ export function StatementOcean(p: StatementOceanProps) {
                     <span className="sb-ledger-type">{l.doc_type}</span>{' '}
                     <span className="sb-ledger-doc"><DocLink type={l.ref_type} id={l.doc_id ?? null} label={l.doc_number} /></span>
                     {l.reference && <span className="sb-ledger-ref"> · {l.reference}</span>}
+                    {l.details && <div className="sb-ledger-ref sb-ledger-details">{l.details}</div>}
                   </td>
                   <td className="sb-num">{amountOf(l) > 0 ? num(amountOf(l)) : <span className="sb-dash">—</span>}</td>
                   <td className="sb-num sb-tone-good">{paymentOf(l) > 0 ? num(paymentOf(l)) : <span className="sb-dash">—</span>}</td>

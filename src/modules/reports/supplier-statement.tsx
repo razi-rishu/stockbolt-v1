@@ -35,6 +35,7 @@ export default function SupplierStatementPage() {
   const columns: ReportColumn<Row>[] = [
     { key: 'date', header: t('reports.date'), cls: 'muted', cell: l => <Num>{l.date}</Num>, exp: l => l.date },
     { key: 'doc', header: t('reports.document'), cell: l => <DocLink type={l.doc_type} id={l.doc_id ?? null} label={l.doc_number} status={l.is_reversed ? 'reversed' : 'active'} />, exp: l => l.doc_number },
+    { key: 'details', header: t('reports.description'), cls: 'muted', cell: l => <span className="sb-rpt-clip" title={l.details ?? ''}>{l.details ?? '—'}</span>, exp: l => l.details ?? '' },
     { key: 'debit', header: t('reports.debit'), num: true, cell: l => dash(l.debit), exp: l => l.debit.toFixed(moneyDp()) },
     { key: 'credit', header: t('reports.credit'), num: true, cell: l => dash(l.credit), exp: l => l.credit.toFixed(moneyDp()) },
     { key: 'balance', header: t('reports.balance'), num: true, cls: 'strong', cell: l => fmt(l.balance), foot: data ? fmt(data.closing_balance) : '', exp: l => l.balance.toFixed(moneyDp()) },

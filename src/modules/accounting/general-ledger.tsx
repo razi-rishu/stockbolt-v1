@@ -243,7 +243,9 @@ export default function GeneralLedgerPage() {
                             </bdi>
                           </td>
                           <td className="px-4 py-2.5"><SourceCell type={e.source_type} id={e.source_id} number={e.source_number} /></td>
-                          <td className="px-4 py-2.5 text-ink-primary">{e.description || '—'}</td>
+                          {/* The source document's party, reference and note — the
+                              posted text only repeats the Source column. */}
+                          <td className="px-4 py-2.5 text-ink-primary" title={e.details ? e.description : undefined}>{e.details || e.description || '—'}</td>
                           <td className="px-4 py-2.5 text-end font-mono" dir="ltr">{e.debit > 0 ? fmt(e.debit) : ''}</td>
                           <td className="px-4 py-2.5 text-end font-mono" dir="ltr">{e.credit > 0 ? fmt(e.credit) : ''}</td>
                           <td className={`px-4 py-2.5 text-end font-mono ${e.running_balance < 0 ? 'text-red-500' : ''}`} dir="ltr">

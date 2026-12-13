@@ -51,7 +51,13 @@ export default function JournalEntriesPage() {
   const columns: Column<JeRow>[] = [
     { key: 'no', sortValue: (je) => je.entry_number, header: t('accounting.entry_number'), render: (je) => <bdi dir="ltr" className="sb-inv-no">{je.entry_number}</bdi> },
     { key: 'date', sortValue: (je) => je.date, header: t('accounting.date'), render: (je) => <bdi dir="ltr">{formatDate(je.date)}</bdi> },
-    { key: 'desc', sortValue: (je) => je.description, header: t('accounting.description'), render: (je) => <span style={{ fontWeight: 600 }}>{je.description ?? '—'}</span> },
+    { key: 'desc', sortValue: (je) => je.description, header: t('accounting.description'), render: (je) => (
+      <span>
+        <span style={{ fontWeight: 600 }}>{je.description ?? '—'}</span>
+        {/* The source document's party, reference and note. */}
+        {je.details && <span className="sb-form-hint" style={{ display: 'block', marginTop: 2 }}>{je.details}</span>}
+      </span>
+    ) },
     {
       key: 'src', sortValue: (je) => (je.source_type ? srcLabel(je.source_type) : null), header: t('accounting.source_type'),
       render: (je) => je.source_type

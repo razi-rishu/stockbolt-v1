@@ -296,6 +296,7 @@ export default function SupplierDetailPage() {
       ref_type:   l.doc_type,
       doc_id:     l.doc_id ?? null,
       reference:  l.doc_id && docNumberById[l.doc_id] ? l.doc_number : null,
+            details:    l.details ?? null,
       debit:      l.debit,
       credit:     l.credit,
       balance:    runBal,

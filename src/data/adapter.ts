@@ -796,7 +796,10 @@ export interface PriceLevelsAPI {
 }
 
 // ── Phase 3 types ─────────────────────────────────────────────────────────────
-export type JournalEntryRow = Tables['journal_entries']['Row'];
+export type JournalEntryRow = Tables['journal_entries']['Row'] & {
+  /** listJEs only — who / reference / note of the source document (doc-details). */
+  details?: string | null;
+};
 export type GeneralLedgerRow = Tables['general_ledger']['Row'];
 export type StockLedgerRow = Tables['stock_ledger']['Row'];
 export type AuditLogRow = Tables['audit_logs']['Row'];
@@ -856,6 +859,8 @@ export interface LedgerEntry {
   source_id: string | null;
   /** Human document number ("INV-1002", "BILL-1003") resolved from source_id. */
   source_number: string | null;
+  /** Who / reference / note from the source document (src/data/doc-details.ts); null when none. */
+  details?: string | null;
   /** Non-null when this JE was subsequently voided by another JE. */
   reversed_by_id: string | null;
   /** Non-null when this JE IS the reversal of another JE. */
@@ -1289,6 +1294,8 @@ export interface CustomerStatementLine {
    *  'customer_advance', 'manual'). Lets the UI render a clearer
    *  document label than the raw related_doc_type. */
   source_type?: string;
+  /** Reference and note from the source document (doc-details); null when none. */
+  details?: string | null;
   /** True when the JE has been reversed by a later entry (void / edit). */
   is_reversed?: boolean;
   /** True when the JE itself IS a reversal of an earlier entry. */
@@ -2112,6 +2119,10 @@ export interface BankAccountActivity {
   related_doc_id: string | null;
   /** The GL line's own description, used when there is no linked document. */
   description: string | null;
+  /** Debit side of that line (money in) — picks the other account of a transfer. */
+  debit?: number;
+  /** Who / reference / note of the linked document (doc-details). */
+  details?: string | null;
 }
 
 /**
@@ -2867,6 +2878,8 @@ export interface SupplierStatementLine {
   balance: number;
   /** Phase 12.52 — mirrors CustomerStatementLine fields. */
   source_type?: string;
+  /** Reference and note from the source document (doc-details); null when none. */
+  details?: string | null;
   is_reversed?: boolean;
   is_reversal?: boolean;
   /** Phase 12.54 — '2100' AP or '1400' Vendor Advances. */
@@ -3594,6 +3607,8 @@ export interface ReconGlLine {
   related_doc_type:    string | null;
   related_doc_id:      string | null;
   description:         string | null;
+  /** Who / reference / note from the source document (doc-details). */
+  details?:            string | null;
   debit:               number;
   credit:              number;
   reconciliation_id:   string | null;

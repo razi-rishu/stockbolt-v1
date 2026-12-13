@@ -403,6 +403,7 @@ export default function BankAccountsPage() {
               {a.related_doc_type && a.related_doc_id
                 ? <DocLink type={a.related_doc_type} id={a.related_doc_id} />
                 : (a.description ?? '—')}
+              {a.details && <span className="sb-form-hint">{a.details}</span>}
             </div>
           </div>
         );

@@ -299,7 +299,7 @@ export default function BankReconciliationPage() {
                             {t(`jeOcean.src_${line.source_type}`, { defaultValue: line.source_type.replace(/_/g, ' ') })}
                           </span>
                         </td>
-                        <td className="px-4 py-2 text-ink-secondary max-w-xs truncate">{line.description}</td>
+                        <td className="px-4 py-2 text-ink-secondary max-w-xs truncate" title={line.details || line.description || ''}>{line.details || line.description}</td>
                         <td className="px-4 py-2 text-end">
                           <bdi dir="ltr" style={{ color: line.debit > 0 ? 'var(--sb-success)' : 'var(--sb-text-secondary)', fontWeight: 600 }}>{line.debit > 0 ? fmt(line.debit) : '—'}</bdi>
                         </td>

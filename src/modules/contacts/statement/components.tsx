@@ -486,6 +486,8 @@ export interface SpineLine {
   ref_type?:    string;
   doc_id?:      string | null;
   reference?:   string | null;
+  /** Reference and note from the source document. */
+  details?:     string | null;
   debit:        number;
   credit:       number;
   balance:      number;

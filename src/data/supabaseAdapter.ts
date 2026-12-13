@@ -10,6 +10,7 @@ import { fetchAllPages } from '@/lib/paging';
 import { authRedirectOrigin, isNative, WEB_ORIGIN } from '@/lib/platform';
 import { isCompanyReadOnly, readOnlyErrorMessage } from '@/lib/company-access';
 import { lineBaseQty, lineCogs } from '@/lib/line-cost';
+import { docDetailsText, docKey, loadDocInfo } from './doc-details';
 // R6a — the Returns Analysis fold lives in a pure module so it can be unit
 // tested without a database; the whole risk in a report is the arithmetic.
 import {
@@ -1805,7 +1806,25 @@ export function createSupabaseAdapter(
         const { data, error } = await client.from('journal_entries').select('*')
           .eq('company_id', company_id).order('date', { ascending: false }).order('created_at', { ascending: false }).limit(limit);
         assertNoError(error, 'accounting.listJEs');
-        return data ?? [];
+        // Who / reference / note of each entry's source document (doc-details).
+        // The document is named on the GL lines (related_doc_*), not the JE.
+        const sourced = (data ?? []).filter((je) => je.source_id);
+        if (sourced.length === 0) return data ?? [];
+        const { data: links } = await client.from('general_ledger')
+          .select('journal_entry_id, related_doc_type, related_doc_id')
+          .in('journal_entry_id', sourced.map((je) => je.id))
+          .not('related_doc_id', 'is', null);
+        const docOf = new Map<string, { type: string; id: string }>();
+        for (const l of links ?? []) {
+          if (!docOf.has(l.journal_entry_id) && l.related_doc_type && l.related_doc_id) {
+            docOf.set(l.journal_entry_id, { type: l.related_doc_type, id: l.related_doc_id });
+          }
+        }
+        const jeDocs = await loadDocInfo(client as unknown as SupabaseClient, [...docOf.values()]);
+        return (data ?? []).map((je) => {
+          const d = docOf.get(je.id);
+          return { ...je, details: d ? docDetailsText(jeDocs.get(docKey(d.type, d.id)), 'both') : null };
+        });
       },
       async getJEById(id): Promise<JournalEntryRow | null> {
         const { data, error } = await client.from('journal_entries').select('*').eq('id', id).maybeSingle();
@@ -1910,38 +1929,11 @@ export function createSupabaseAdapter(
           }
         }
 
-        // Resolve source document numbers ("INV-1002") — one batch query per
-        // document type present. Unknown types just render their type label.
-        const DOC_SOURCES: Record<string, { table: string; column: string }> = {
-          invoice:              { table: 'invoices',              column: 'invoice_number' },
-          vendor_bill:          { table: 'vendor_bills',          column: 'bill_number' },
-          payment:              { table: 'payments',              column: 'payment_number' },
-          expense:              { table: 'expenses',              column: 'expense_number' },
-          goods_receipt:        { table: 'goods_receipts',        column: 'grn_number' },
-          credit_note:          { table: 'credit_notes',          column: 'credit_note_number' },
-          debit_note:           { table: 'debit_notes',           column: 'debit_note_number' },
-          sales_return:         { table: 'sales_returns',         column: 'return_number' },
-          inventory_adjustment: { table: 'inventory_adjustments', column: 'adjustment_number' },
-          stock_transfer:       { table: 'stock_transfers',       column: 'transfer_number' },
-          bank_transfer:        { table: 'bank_transfers',        column: 'transfer_number' },
-        };
-        const idsByType: Record<string, Set<string>> = {};
-        for (const r of glRows ?? []) {
+        // Source documents — number plus who / reference / note (doc-details),
+        // one batch query per document type present.
+        const docInfo = await loadDocInfo(client as unknown as SupabaseClient, (glRows ?? []).map((r) => {
           const je = jeMap[r.journal_entry_id];
-          const type = (r as any).related_doc_type || je?.source_type || '';
-          const id   = (r as any).related_doc_id || je?.source_id || null;
-          if (id && DOC_SOURCES[type]) (idsByType[type] ??= new Set()).add(id);
-        }
-        const numberMap: Record<string, string> = {}; // `${type}:${id}` → doc number
-        await Promise.all(Object.entries(idsByType).map(async ([type, ids]) => {
-          const src = DOC_SOURCES[type];
-          const { data } = await client
-            .from(src.table as never)
-            .select(`id, ${src.column}`)
-            .in('id', [...ids]);
-          for (const row of (data ?? []) as Array<Record<string, string>>) {
-            numberMap[`${type}:${row.id}`] = row[src.column];
-          }
+          return { type: (r as any).related_doc_type || je?.source_type || '', id: (r as any).related_doc_id || je?.source_id || '' };
         }));
 
         let running = 0;
@@ -1961,7 +1953,8 @@ export function createSupabaseAdapter(
             running_balance: running,
             source_type: srcType,
             source_id: srcId,
-            source_number: srcId ? (numberMap[`${srcType}:${srcId}`] ?? null) : null,
+            source_number: srcId ? (docInfo.get(docKey(srcType, srcId))?.number ?? null) : null,
+            details: srcId ? docDetailsText(docInfo.get(docKey(srcType, srcId)), r.debit > 0 ? 'debit' : 'credit') : null,
             reversed_by_id: jeInfo?.reversed_by_id ?? null,
             reversal_of_id: jeInfo?.reversal_of_id ?? null,
           };
@@ -2594,7 +2587,7 @@ export function createSupabaseAdapter(
         const results = await Promise.all(withCoa.map(async (acct) => {
           const { data, error } = await client
             .from('gl_active')
-            .select('date, related_doc_type, related_doc_id, description')
+            .select('date, debit, related_doc_type, related_doc_id, description')
             .eq('company_id', company_id)
             .eq('account_id', acct.coa_account_id!)
             .order('date', { ascending: false })
@@ -2608,10 +2601,20 @@ export function createSupabaseAdapter(
             related_doc_type: row.related_doc_type as string | null,
             related_doc_id:   row.related_doc_id as string | null,
             description:      row.description as string | null,
+            debit:            Number(row.debit ?? 0),
           }] as const;
         }));
+        // Who / reference / note of each last document (doc-details).
+        const lastDocs = await loadDocInfo(client as unknown as SupabaseClient, results
+          .filter((r): r is NonNullable<typeof r> => !!r)
+          .map((r) => ({ type: r[1].related_doc_type ?? '', id: r[1].related_doc_id ?? '' })));
         const out: Record<string, import('./adapter').BankAccountActivity> = {};
-        for (const r of results) if (r) out[r[0]] = r[1];
+        for (const r of results) if (r) out[r[0]] = {
+          ...r[1],
+          details: r[1].related_doc_id
+            ? docDetailsText(lastDocs.get(docKey(r[1].related_doc_type ?? '', r[1].related_doc_id)), r[1].debit > 0 ? 'debit' : 'credit')
+            : null,
+        };
         return out;
       },
 
@@ -4122,6 +4125,9 @@ export function createSupabaseAdapter(
         assertNoError(glErr, 'reports.getCustomerStatement gl');
 
         let balance = 0;
+        // Reference and note of each source document (doc-details).
+        const stmtDocs = await loadDocInfo(client as unknown as SupabaseClient, (glRows ?? [])
+          .map(r => ({ type: (r as any).related_doc_type ?? '', id: (r as any).related_doc_id ?? '' })));
         const lines: CustomerStatementLine[] = (glRows ?? []).map(row => {
           const je = row.journal_entries as unknown as {
             entry_number: string;
@@ -4141,6 +4147,9 @@ export function createSupabaseAdapter(
             source_type: je?.source_type ?? undefined,
             is_reversed: !!je?.reversed_by_id,
             is_reversal: !!je?.reversal_of_id,
+            details: (row as any).related_doc_id
+              ? docDetailsText(stmtDocs.get(docKey((row as any).related_doc_type ?? '', (row as any).related_doc_id)), Number(row.debit) > 0 ? 'debit' : 'credit', { withParty: false })
+              : null,
             account_code: row.account_code as string | undefined,
           };
         });
@@ -4236,6 +4245,9 @@ export function createSupabaseAdapter(
         assertNoError(glErr, 'reports.getSupplierStatement gl');
 
         let balance = 0;
+        // Reference and note of each source document (doc-details).
+        const stmtDocs = await loadDocInfo(client as unknown as SupabaseClient, (glRows ?? [])
+          .map(r => ({ type: (r as any).related_doc_type ?? '', id: (r as any).related_doc_id ?? '' })));
         const lines: SupplierStatementLine[] = (glRows ?? []).map(row => {
           const je = row.journal_entries as unknown as {
             entry_number: string;
@@ -4255,6 +4267,9 @@ export function createSupabaseAdapter(
             source_type: je?.source_type ?? undefined,
             is_reversed: !!je?.reversed_by_id,
             is_reversal: !!je?.reversal_of_id,
+            details: (row as any).related_doc_id
+              ? docDetailsText(stmtDocs.get(docKey((row as any).related_doc_type ?? '', (row as any).related_doc_id)), Number(row.debit) > 0 ? 'debit' : 'credit', { withParty: false })
+              : null,
             account_code: row.account_code as string | undefined,
           };
         });
@@ -7536,6 +7551,12 @@ export function createSupabaseAdapter(
           journal_entries: { entry_number: string; source_type: string; source_id: string | null } | null;
         }>;
 
+        // Who / reference / note of each source document (doc-details).
+        const reconDocs = await loadDocInfo(client as unknown as SupabaseClient, rows.map(r => ({
+          type: r.related_doc_type || r.journal_entries?.source_type || '',
+          id: r.related_doc_id || r.journal_entries?.source_id || '',
+        })));
+
         return rows
           .filter(r => {
             if (includeAll) return true;
@@ -7554,6 +7575,9 @@ export function createSupabaseAdapter(
             related_doc_type:   r.related_doc_type,
             related_doc_id:     r.related_doc_id,
             description:        r.description,
+            details:            docDetailsText(reconDocs.get(docKey(
+              r.related_doc_type || r.journal_entries?.source_type || '',
+              r.related_doc_id || r.journal_entries?.source_id || '')), Number(r.debit) > 0 ? 'debit' : 'credit'),
             debit:              Number(r.debit),
             credit:             Number(r.credit),
             reconciliation_id:  r.reconciliation_id,
