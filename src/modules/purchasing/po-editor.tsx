@@ -306,7 +306,7 @@ export default function POEditorPage() {
         await recordPackAcceptance('purchase_order', created.id, packLines);
         return created;
       }
-      await getAdapter().purchaseOrders.update(id!, row, buildItems());
+      await getAdapter().purchaseOrders.update(id!, { ...row, updated_at: existing?.updated_at } as typeof row, buildItems());
       await recordPackAcceptance('purchase_order', id!, packLines);
       return null;
     },

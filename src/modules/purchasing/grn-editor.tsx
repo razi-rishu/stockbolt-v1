@@ -244,7 +244,7 @@ export default function GRNEditorPage() {
       const created = await getAdapter().goodsReceipts.create(row, buildItems());
       return created.id;
     }
-    await getAdapter().goodsReceipts.update(id!, row, buildItems());
+    await getAdapter().goodsReceipts.update(id!, { ...row, updated_at: existing?.updated_at } as typeof row, buildItems());
     return id!;
   }
 

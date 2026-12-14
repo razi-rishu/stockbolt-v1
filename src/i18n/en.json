@@ -983,7 +983,9 @@
     "search_account": "Search account",
     "party": "Party",
     "party_required": "Choose a party…",
-    "party_warning": "Lines on {{accounts}} have no party. The account will move but the customer or supplier balance will not — they will disagree permanently. Set a party unless this is a deliberate aggregate entry.",
+    "party_warning": "Lines on {{accounts}} have no customer or supplier. Choose one for each of these lines: the account and the customer's or supplier's balance must move together.",
+    "party_required": "Choose a customer or supplier for every line on a receivable, payable or advance account.",
+    "inventory_not_in_journal": "Inventory (1300) moves with stock. Use a stock adjustment instead of a journal.",
     "coa_title": "Chart of accounts",
     "add_account": "Add custom account",
     "code": "Code",
@@ -7065,5 +7067,14 @@
     "col_charged": "Charged",
     "col_to_charge": "To charge",
     "total": "Total"
+  },
+  "serverRefusal": {
+    "posted_doc": "This document is posted and can't be changed here. Reopen or void it instead.",
+    "settle": "Payments applied to this document don't allow this. Check the amounts, or void or reopen the payments first.",
+    "bill_dup": "This bill repeats one that is already entered: the same goods receipt, or the same supplier bill number for this supplier.",
+    "total_lines": "The document total doesn't match its lines. Open it and save it again.",
+    "journal": "This journal can't be posted: lines on receivable, payable or advance accounts need a customer or supplier, and Inventory (1300) moves only through stock documents.",
+    "period_lock": "This date is in a locked period. Move the lock date back first.",
+    "edit_conflict": "Someone else saved this document after you opened it. Reload it to see their changes, then make yours again."
   }
 }

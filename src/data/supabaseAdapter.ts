@@ -9,6 +9,7 @@ import { sha256Hex } from '@/lib/einvoice';   // AC-4C — content hash for e-in
 import { fetchAllPages } from '@/lib/paging';
 import { authRedirectOrigin, isNative, WEB_ORIGIN } from '@/lib/platform';
 import { isCompanyReadOnly, readOnlyErrorMessage } from '@/lib/company-access';
+import { serverRefusalMessage } from '@/lib/server-refusals';
 import { lineBaseQty, lineCogs } from '@/lib/line-cost';
 import { docDetailsText, docKey, loadDocInfo } from './doc-details';
 // R6a — the Returns Analysis fold lives in a pure module so it can be unit
@@ -159,7 +160,7 @@ const GLOBAL_DOC_SPECS: GlobalDocSpec[] = [
 class SupabaseDataError extends Error {
   // phase151 — a save refused because the company is read-only reads as one
   // clear sentence instead of a database error.
-  constructor(message: string) { super(readOnlyErrorMessage(message) ?? message); this.name = 'SupabaseDataError'; }
+  constructor(message: string) { super(readOnlyErrorMessage(message) ?? serverRefusalMessage(message) ?? message); this.name = 'SupabaseDataError'; }
 }
 
 function assertNoError(error: { message: string } | null, context: string): void {

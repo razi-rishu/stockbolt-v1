@@ -1,0 +1,56 @@
+# Improvement plan — December 2026
+
+Source: the analysis of 2026-12-14 (November audit `docs/erp-real-world-audit/`
+re-checked against today's code and local staging). Worked in this order.
+Tick = built AND verified on local staging. "Prod" column = SQL Rashid applies.
+
+## Progress
+
+| Step | Section | Done | Left |
+|---|---|---|---|
+| 1 | Lock the books | 8 / 8 | 0 (prod SQL to apply) |
+| 2 | Reports tell the truth | 0 / 7 | 7 |
+| 3 | Safety net | 0 / 6 | 6 |
+| 4 | Code health | 0 / 4 | 4 |
+| 5 | Security | 0 / 5 | 5 |
+| 6 | Features | 0 / 6 | 6 |
+
+## Step 1 — Lock the books
+
+| # | Item | Audit | Status | Prod SQL |
+|---|---|---|---|---|
+| 1.1 | Posted documents can't be changed, deleted or created as confirmed except through Confirm / Reopen / Void | SEC-02 | ✅ staging 43/43 | phase205 (check first: `scripts/check-before-phase205.sql`) |
+| 1.2 | A payment can't settle more than an invoice / bill / note owes (discounts counted); not on a void or another company's document | PAY-01 | ✅ staging 12/12 | phase206 |
+| 1.3 | A paid invoice / bill / note can't be voided, deleted or lowered below what is settled until its payments are voided or reopened (decided: refuse) | PAY-02 | ✅ (in phase206 suite) | phase206 |
+| 1.4 | One goods receipt billed once; one supplier bill number per supplier, case and spaces ignored (decided: block). Old duplicates left as they are | PUR-02, PUR-05 | ✅ staging 9/9 | phase207 |
+| 1.5 | Invoice / bill / note total must equal its lines (±0.05) when confirming | SAL-02 | ✅ staging 3/3 | phase208 |
+| 1.6 | Manual journals: receivable / payable / advance lines need a customer or supplier; 1300 refused (decided: use a stock adjustment); a direct call can't post a document's source type. The journal screen now blocks the same lines | ACC-01 | ✅ staging 9/9 + direct call refused | phase209 |
+| 1.7 | Opening balances (customer, supplier, GL, bank, stock) refused on or before the lock date | ACC-02 | ✅ staging 5/5 | phase210 |
+| 1.8 | Two people editing one draft: the later save is told to reload (10 document types; receipts / payments later) | GEN-01 | ✅ staging 3/3 + two-tab browser test | phase211 |
+
+**Step 1 also:** database refusals reach the user as one plain sentence (English: the server's own words naming the documents; Arabic: a translated sentence) via `src/lib/server-refusals.ts`, and the invoice, bill, credit note and debit note views now show a refused void / reopen instead of failing silently.
+
+**Prod apply order:** run `scripts/check-before-phase205.sql` (read-only), then phase205 → 206 → 207 → 208 → 209 → 210 → 211, each with its CHECK query. Then deploy the web app (the screens expect the new messages, but old screens still work with the new SQL).
+
+## Step 2 — Reports tell the truth
+2.1 Statements start from the opening balance (RPT-01) · 2.2 VAT return taxable amounts (ACC-03/04) ·
+2.3 Openings not counted as sales/purchases (RPT-02) · 2.4 Sales reports net of returns (RPT-03) ·
+2.5 Purchases by supplier without VAT, with debit notes (RPT-04) · 2.6 Aging by document (RPT-05) ·
+2.7 Health check shows uncleared cheques apart (RPT-06)
+
+## Step 3 — Safety net
+3.1 Posting suites run in CI on Docker staging · 3.2 Regression suite off production ·
+3.3 Applied-migrations record · 3.4 Browser smoke tests (10 flows) · 3.5 Fix the red rupee test ·
+3.6 CURRENT_PHASE.md brought up to date
+
+## Step 4 — Code health
+4.1 Regenerate database types · 4.2 Split supabaseAdapter by module · 4.3 Lint to zero · 4.4 Lint in CI
+
+## Step 5 — Security
+5.1 Enforce CSP · 5.2 Replace xlsx · 5.3 Update zod / react-router / i18next ·
+5.4 Admin two-step login · 5.5 Backup restore drill (Rashid)
+
+## Step 6 — Features
+6.1 Sales orders + delivery notes + reservation · 6.2 Bank statement import + matching ·
+6.3 Void for goods receipts, transfers, adjustments, bills · 6.4 Email invoices / statements ·
+6.5 Credit-limit block option · 6.6 Unsaved-changes guard on credit / debit notes

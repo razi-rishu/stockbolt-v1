@@ -113,7 +113,7 @@ Original GL rows are kept forever. Reversals add new rows. Trial balance computa
 The `general_ledger` always stores amounts in the **company's base currency**, never the document currency. Conversion happens at post time using `exchange_rate`. The original currency + rate are stored on the `journal_entries` header for traceability.
 
 ### Rule 7 — Period Lock Is Final
-If `journal_entries.date <= company.period_lock_date`, the post is rejected. This includes reversals — once a period is closed, you cannot retroactively reverse a transaction inside it. You must post a *new* adjusting entry in an open period.
+If `journal_entries.date <= company.period_lock_date`, the post is rejected. This includes reversals — once a period is closed, you cannot retroactively reverse a transaction inside it. You must post a *new* adjusting entry in an open period. Opening balances (customer, supplier, GL, bank, stock) follow the same rule (phase210, 2026-12-14).
 
 ### Rule 8 — Stock Ledger Posts Match GL Posts
 Anything that affects inventory must produce BOTH a `general_ledger` entry AND a `stock_ledger` entry, in the same database transaction. If one fails, the other must roll back. They are atomically linked.
@@ -123,6 +123,16 @@ Customer balance, supplier balance, bank balance, stock value, paid amount on in
 
 ### Rule 10 — Audit Log Every Post
 Every JE creates an `audit_logs` row with action='post_gl', the source document id, and a hash of the line items. A failed audit log must NEVER block the GL post (the audit logger catches its own errors).
+
+### Rule 11 — Manual Journals Respect The Subledgers (phase209, decided 2026-12-14)
+A `manual` journal entry:
+- needs a customer or supplier (`contact_id`) on every line that touches a control account — 1200 receivables, 2100 payables, 2400 customer advances, 1400 supplier advances — so the account and the party balance move together;
+- may not touch Inventory 1300: stock value changes only through stock documents (use a stock adjustment);
+- needs at least two lines with a non-zero total.
+Entries for a document's own `source_type` (sales_invoice, vendor_bill, …) are made only by that document's posting function, never by a direct call.
+
+### Rule 12 — Settled Documents Stay Settled (phase206, decided 2026-12-14)
+A payment can't settle more than a document owes (amount applied + discount). An invoice, bill, credit note or debit note with payments applied can't be voided, deleted or lowered below what is settled until those payments are voided or reopened.
 
 ---
 

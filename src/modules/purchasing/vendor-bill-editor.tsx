@@ -592,7 +592,7 @@ export default function VendorBillEditorPage() {
       const created = await getAdapter().vendorBills.create(row as unknown as Parameters<ReturnType<typeof getAdapter>['vendorBills']['create']>[0], buildItems(), landedRows);
       return created.id;
     }
-    await getAdapter().vendorBills.update(id!, row as unknown as Parameters<ReturnType<typeof getAdapter>['vendorBills']['update']>[1], buildItems(), landedRows);
+    await getAdapter().vendorBills.update(id!, { ...row, updated_at: existing?.updated_at } as unknown as Parameters<ReturnType<typeof getAdapter>['vendorBills']['update']>[1], buildItems(), landedRows);
     return id!;
   }
 
@@ -831,6 +831,8 @@ export default function VendorBillEditorPage() {
             )}
           </div>
         </div>
+        {/* phase205–211 — a refused void/reopen says why, here in the view. */}
+        {error && <p data-print-hide className="sb-alert sb-alert-danger" role="alert">{error}</p>}
         {assetNote}
         <ApprovalPanel docType="vendor_bill" docId={existing.id} isDraft={existing.status === 'draft'} onChanged={refreshBill} packLines={packLines} />
         {/* Phase 62 (AC-7B) — India TDS deduction panel (screen only, never

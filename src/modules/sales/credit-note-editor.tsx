@@ -378,7 +378,7 @@ export default function CreditNoteEditorPage() {
         const created = await getAdapter().creditNotes.create(header, buildItems());
         noteId = created.id;
       } else {
-        await getAdapter().creditNotes.update(id!, header, buildItems());
+        await getAdapter().creditNotes.update(id!, { ...header, updated_at: existing?.updated_at } as typeof header, buildItems());
         noteId = id!;
       }
       await recordPackAcceptance('credit_note', noteId, packLines);
@@ -413,6 +413,7 @@ export default function CreditNoteEditorPage() {
       qc.invalidateQueries({ queryKey: ['credit_note', id] });
       setShowVoidDlg(false);
     },
+    onError: () => setShowVoidDlg(false),
   });
 
   // Phase 34 — Edit a CONFIRMED note: reverse the posting + reopen as a draft.
@@ -482,6 +483,8 @@ export default function CreditNoteEditorPage() {
             )}
           </div>
         </div>
+        {/* phase205–211 — a refused void/reopen says why, here in the view. */}
+        {(voidMutation.error ?? reopenMutation.error)?.message && <p data-print-hide className="sb-alert sb-alert-danger" role="alert">{(voidMutation.error ?? reopenMutation.error)?.message}</p>}
         {/* The document that actually puts the credit on 1200. A note raised
             with no return behind it is the commonest way a customer ends up
             in credit, so the refund belongs here too. The banner reads the ledger, so it shows only when the

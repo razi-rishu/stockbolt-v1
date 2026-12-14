@@ -171,7 +171,7 @@ export default function AdjustmentEditorPage() {
         const adj = await getAdapter().inventoryAdjustments.create(row, items);
         return adj.id;
       } else {
-        await getAdapter().inventoryAdjustments.update(id!, row, items);
+        await getAdapter().inventoryAdjustments.update(id!, { ...row, updated_at: existing?.updated_at } as typeof row, items);
         return id!;
       }
     },

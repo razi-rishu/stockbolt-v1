@@ -640,7 +640,7 @@ export default function InvoiceEditorPage() {
         const created = await getAdapter().invoices.create(row, buildItems());
         invId = created.id;
       } else {
-        await getAdapter().invoices.update(id!, row, buildItems());
+        await getAdapter().invoices.update(id!, { ...row, updated_at: existing?.updated_at } as typeof row, buildItems());
         invId = id!;
       }
       await recordPackAcceptance('invoice', invId, packLines);
@@ -953,6 +953,8 @@ export default function InvoiceEditorPage() {
             )}
           </div>
         </div>
+        {/* phase205–211 — a refused void/reopen says why, here in the view. */}
+        {error && <p data-print-hide className="sb-alert sb-alert-danger" role="alert">{error}</p>}
         <ApprovalPanel docType="invoice" docId={existing.id} isDraft={existing.status === 'draft'} onChanged={refreshInvoice} />
 
         {/* Phase 59 (AC-4D) — e-invoice status panel (screen only, never printed) */}

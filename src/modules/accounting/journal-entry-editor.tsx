@@ -298,8 +298,11 @@ export default function JournalEntryEditorPage() {
   const handleSubmit = useCallback((e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    // phase209 — the server refuses these too; say so before posting.
+    if (unattributed.length > 0) { setError(t('accounting.party_required')); return; }
+    if (lines.some((l) => l.account_code === '1300')) { setError(t('accounting.inventory_not_in_journal')); return; }
     postMutation.mutate();
-  }, [postMutation]);
+  }, [postMutation, unattributed.length, lines, t]);
 
   // View mode
   if (!isNew && existingJE) {
@@ -562,11 +565,10 @@ export default function JournalEntryEditorPage() {
             <p className="sb-alert sb-alert-danger" style={{ fontWeight: 400 }}>{t('accounting.unbalanced_hint')}</p>
           )}
 
-          {/* S5 — a warning, not a block. Posting is still allowed because an
-              aggregate opening entry legitimately has no single party; what is
-              not acceptable is doing it by accident. */}
+          {/* S5 / phase209 — a line on a control account must name its party.
+              Openings without a party belong on the Opening balances screen. */}
           {unattributed.length > 0 && (
-            <p className="sb-alert sb-alert-warn" style={{ fontWeight: 400 }}>
+            <p className="sb-alert sb-alert-danger" style={{ fontWeight: 400 }}>
               {t('accounting.party_warning', {
                 accounts: [...new Set(unattributed.map(l => `${l.account_code} ${t(CONTROL_ACCOUNTS[l.account_code])}`))].join(', '),
               })}

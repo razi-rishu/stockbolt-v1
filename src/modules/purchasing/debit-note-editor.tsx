@@ -327,7 +327,7 @@ export default function DebitNoteEditorPage() {
         const created = await getAdapter().debitNotes.create(header, buildItems());
         noteId = created.id;
       } else {
-        await getAdapter().debitNotes.update(id!, header, buildItems());
+        await getAdapter().debitNotes.update(id!, { ...header, updated_at: existing?.updated_at } as typeof header, buildItems());
         noteId = id!;
       }
       await recordPackAcceptance('debit_note', noteId, packLines);
@@ -362,6 +362,7 @@ export default function DebitNoteEditorPage() {
       qc.invalidateQueries({ queryKey: ['debit_note', id] });
       setShowVoidDlg(false);
     },
+    onError: () => setShowVoidDlg(false),
   });
 
   // Phase 34 — Edit a CONFIRMED note: reverse the posting + reopen as a draft.
@@ -427,6 +428,8 @@ export default function DebitNoteEditorPage() {
             )}
           </div>
         </div>
+        {/* phase205–211 — a refused void/reopen says why, here in the view. */}
+        {(voidMutation.error ?? reopenMutation.error)?.message && <p data-print-hide className="sb-alert sb-alert-danger" role="alert">{(voidMutation.error ?? reopenMutation.error)?.message}</p>}
         {/* The purchase-side mirror: a debit note against a bill we had already
             paid leaves the supplier holding our money as a DEBIT on 2100. The banner reads the ledger, so it shows only when the
             party's NET position is in their favour, and never prints. */}

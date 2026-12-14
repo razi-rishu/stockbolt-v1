@@ -86,7 +86,7 @@ export default function BankTransferEditorPage() {
         status:          'draft' as const,
       };
       if (isNew) return getAdapter().bankTransfers.create(payload);
-      return getAdapter().bankTransfers.update(id!, { from_account_id: fromAccountId, to_account_id: toAccountId, amount: parseFloat(amount), date, reference: reference || null, notes: notes || null });
+      return getAdapter().bankTransfers.update(id!, { from_account_id: fromAccountId, to_account_id: toAccountId, amount: parseFloat(amount), date, reference: reference || null, notes: notes || null, updated_at: transfer?.updated_at });
     },
     onSuccess: async () => {
       await invalidateBooks();

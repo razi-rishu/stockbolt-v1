@@ -284,7 +284,7 @@ export default function QuoteEditorPage() {
         await recordPackAcceptance('sales_quote', created.id, packLines);
         return created;
       }
-      await getAdapter().salesQuotes.update(id!, row, buildItems());
+      await getAdapter().salesQuotes.update(id!, { ...row, updated_at: existing?.updated_at } as typeof row, buildItems());
       await recordPackAcceptance('sales_quote', id!, packLines);
       return null;
     },

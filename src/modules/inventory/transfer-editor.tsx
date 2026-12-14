@@ -157,7 +157,7 @@ export default function TransferEditorPage() {
         const t = await getAdapter().stockTransfers.create(row, items);
         return t.id;
       } else {
-        await getAdapter().stockTransfers.update(id!, row, items);
+        await getAdapter().stockTransfers.update(id!, { ...row, updated_at: existing?.updated_at } as typeof row, items);
         return id!;
       }
     },
