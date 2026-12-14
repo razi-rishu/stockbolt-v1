@@ -490,6 +490,7 @@ Same shape as `sales_quote_items` PLUS:
 | cost_at_sale | numeric(15,2) | Snapshot of the unit MAC at time of sale (display) |
 | cost_total | numeric(15,2) NULL | phase154: exact cost posted for the line. NULL (older lines) = cost_at_sale × quantity |
 | serial_id | UUID FK → product_serials | NULLABLE; for serial-tracked items |
+| source_expense_item_id | UUID FK → expense_items | phase204. NULLABLE, ON DELETE RESTRICT. An expense line charged back to the customer. Whether an expense line is still to be charged is derived from this link (no live invoice line points at it); a trigger allows only confirmed, charge-marked lines of the invoice's own customer, on one live invoice at a time |
 
 ### `credit_notes`, `credit_note_items`
 Reduces customer balance. Created from a return or as a direct credit (rebate, error correction).
@@ -729,6 +730,8 @@ Direct expense booking — bypasses vendor bill flow.
 | tax_amount | numeric(15,2) DEFAULT 0 | |
 | total_amount | numeric(15,2) NOT NULL | |
 | supplier_id | UUID FK → contacts | NULLABLE (for supplier-attributed expenses) |
+| related_contact_id | UUID FK → contacts | phase204. NULLABLE. The customer or supplier the cost was for ("Related to"). A tag only: no posting reads it, so it never changes their balance. Charging a customer is done per line (`expense_items.is_billable` + `customer_id`) and onto an invoice line (`invoice_items.source_expense_item_id`) |
+| project_id | UUID FK → projects | phase104. NULLABLE; saved by `save_expense_with_items` from phase204 |
 | reference | text | |
 | description | text NOT NULL | |
 | receipt_url | text | Attached scanned receipt |

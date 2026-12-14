@@ -1420,6 +1420,7 @@
     "invoices": "Invoices"
   },
   "sales": {
+    "add_expense_charges": "Add expenses to charge ({{count}})",
     "invoices_title": "Invoices",
     "new_invoice": "New invoice",
     "invoices_empty": "No invoices yet",
@@ -2485,6 +2486,11 @@
     }
   },
   "customer360": {
+    "docs_related_expenses": "Related expenses (not in balance)",
+    "docs_none_related_expenses": "No related expenses.",
+    "exp_paid_to": "Paid to them",
+    "exp_charged_on": "Charged on {{list}}",
+    "exp_to_charge": "To charge {{amount}}",
     "not_provided": "Not provided",
     "since": "Since",
     "credit_terms": "Credit terms",
@@ -3764,6 +3770,13 @@
     "unallocated_hint": "The unallocated part stays as a supplier advance and can be applied to future bills."
   },
   "expOcean": {
+    "related_to": "Related to",
+    "related_customer": "Customer",
+    "related_supplier": "Supplier",
+    "charge_to": "Charge to {{name}}",
+    "charged_on": "Charged on {{list}}",
+    "create_invoice": "Create invoice",
+    "err_charged": "This expense is already charged on an invoice. Remove those lines from the invoice first, then edit the expense.",
     "asset_purchase_draft_note": "This draft belongs to a fixed-asset purchase. Finish, post or delete it from Accounting → Fixed Assets.",
     "err_paid_from": "Pick where the money was paid from.",
     "err_line": "Add at least one line.",
@@ -7041,5 +7054,16 @@
     "opt_cream": "Cream / ointment",
     "opt_drops": "Drops",
     "opt_other": "Other"
+  },
+  "expByContact": {
+    "title": "Expenses by customer / supplier",
+    "hint": "Confirmed expenses tagged \"Related to\" a contact, before tax. Not part of their balance.",
+    "col_contact": "Contact",
+    "col_type": "Type",
+    "col_count": "Expenses",
+    "col_cost": "Cost",
+    "col_charged": "Charged",
+    "col_to_charge": "To charge",
+    "total": "Total"
   }
 }

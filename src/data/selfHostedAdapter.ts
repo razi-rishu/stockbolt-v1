@@ -536,6 +536,10 @@ export function createSelfHostedAdapter(): DataAdapter {
       saveWithItems: () => notImplemented('expenses.saveWithItems'),
       categoryBreakdown: () => notImplemented('expenses.categoryBreakdown'),
       reopen:        () => notImplemented('expenses.reopen'),
+      chargedOn:     () => notImplemented('expenses.chargedOn'),
+      listChargeable: () => notImplemented('expenses.listChargeable'),
+      listRelated:   () => notImplemented('expenses.listRelated'),
+      byRelatedContact: () => notImplemented('expenses.byRelatedContact'),
     },
     pdcCheques: {
       list:    () => notImplemented('pdcCheques.list'),

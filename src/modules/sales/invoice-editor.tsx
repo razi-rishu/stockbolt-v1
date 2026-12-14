@@ -51,7 +51,7 @@ import { recordPackAcceptance, usePackGate } from '@/components/packs/use-pack-g
 import { packError } from '@/lib/pack-errors';
 import { lineFactor, linePackFrom, linePackOf, NO_PACK, packColumn, packInput, packPrice, type LinePack, type ProductUnitRow } from '@/lib/packs';
 
-import { moneyDp, moneyEpsilon, moneyFractionDigits, moneyStep } from '@/lib/money';
+import { moneyDp, moneyEpsilon, moneyFractionDigits, moneyStep, roundMoneyPlain } from '@/lib/money';
 import { useAutoPartsFields } from '@/hooks/use-auto-parts-fields';
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -63,6 +63,8 @@ interface LineRow extends LinePack {
   unit_price: string;
   discount_percent: string;
   tax_rate: string;
+  /** phase204 — set when the line charges an expense back to the customer. */
+  source_expense_item_id?: string | null;
   // computed (display only)
   line_subtotal: number;
   discount_amount: number;
@@ -352,6 +354,7 @@ export default function InvoiceEditorPage() {
           unit_price:       String(item.unit_price),
           discount_percent: String(item.discount_percent ?? 0),
           tax_rate:         String(item.tax_rate ?? 0),
+          source_expense_item_id: item.source_expense_item_id ?? null,
           line_subtotal: 0, discount_amount: 0, tax_amount: 0, line_total: 0,
         };
         return { ...base, ...calcLine(base, pricesInclusive) };
@@ -465,6 +468,46 @@ export default function InvoiceEditorPage() {
   };
   const removeLine = (key: string) => { setLines(prev => prev.filter(l => l._key !== key)); setDirty(true); };
 
+  // ── phase204 — expenses marked to charge to this customer ───────────────
+  const { data: chargeable = [] } = useQuery({
+    queryKey: ['chargeable_expenses', company_id, header.contact_id],
+    queryFn:  () => getAdapter().expenses.listChargeable(company_id!, header.contact_id),
+    enabled:  !!company_id && !!header.contact_id,
+  });
+  const pendingCharges = chargeable.filter(c => !lines.some(l => l.source_expense_item_id === c.expense_item_id));
+  const addCharges = (list: typeof chargeable) => {
+    if (list.length === 0) return;
+    const rate = parseFloat(stdTaxRate) || 0;
+    const added = list.map(c => {
+      // The expense's own tax was input tax; the customer is charged the net
+      // amount, with this invoice's tax on top (or inside, for inclusive prices).
+      const price = pricesInclusive ? roundMoneyPlain(c.line_subtotal * (1 + rate / 100)) : c.line_subtotal;
+      const base: LineRow = {
+        ...emptyLine(),
+        description: [c.expense_number, c.account_name, c.description].filter(Boolean).join(' · '),
+        unit_price: String(price),
+        tax_rate: stdTaxRate,
+        source_expense_item_id: c.expense_item_id,
+      };
+      return { ...base, ...calcLine(base, pricesInclusive) };
+    });
+    setLines(prev => {
+      // Replace the untouched starter line rather than leaving it blank above.
+      const kept = prev.filter(l => l.product_id || l.description.trim() || (parseFloat(l.unit_price) || 0) !== 0);
+      return [...kept, ...added];
+    });
+    setDirty(true);
+  };
+  // Arriving from an expense ("Create invoice") adds that expense's lines once.
+  const chargeFromParam = useRef(false);
+  useEffect(() => {
+    const exp = preselectParams.get('charge_expense');
+    if (!isNew || !exp || chargeFromParam.current || chargeable.length === 0) return;
+    chargeFromParam.current = true;
+    addCharges(chargeable.filter(c => c.expense_id === exp));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chargeable]);
+
   // Phase 21 — pre-fill the pristine opening line on a NEW invoice with the
   // company's standard rate once tax rates + country resolve. Touches only the
   // untouched starter line (no product, no edits), runs once, and never clobbers
@@ -535,6 +578,8 @@ export default function InvoiceEditorPage() {
       cost_at_sale:     null,
       serial_id:        null,
       ...packColumn(l),
+      // Sent only when set, so a database without phase204 is never asked for the column.
+      ...(l.source_expense_item_id ? { source_expense_item_id: l.source_expense_item_id } : {}),
     }));
   }
 
@@ -1506,6 +1551,12 @@ export default function InvoiceEditorPage() {
             <button type="button" className="sb-row-link text-brand-600" onClick={addLine}>
               <Plus size={16} aria-hidden="true" /> {t('sales.add_line')}
             </button>
+            {pendingCharges.length > 0 && (
+              <button type="button" className="sb-row-link text-brand-600" data-testid="invoice-add-charges"
+                onClick={() => addCharges(pendingCharges)}>
+                <Plus size={16} aria-hidden="true" /> {t('sales.add_expense_charges', { count: pendingCharges.length })}
+              </button>
+            )}
           </div>
         )}
 

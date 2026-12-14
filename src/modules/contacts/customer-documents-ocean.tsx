@@ -8,7 +8,11 @@
 import { useTranslation } from 'react-i18next';
 import { ccy as ccyLabel } from '@/lib/currency-display';
 import { useNavigate } from 'react-router-dom';
-import { FileText, FileSpreadsheet, Receipt, FileMinus, Undo2 } from 'lucide-react';
+import { FileText, FileSpreadsheet, Receipt, FileMinus, Undo2, Wallet } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { getAdapter } from '@/data/index';
+import { useAuthStore } from '@/store/auth';
+import { useCompanyCurrency } from '@/hooks/use-company-currency';
 import { formatDate } from '@/lib/locale';
 import { StatusBadge } from '@/ui/status-badge';
 import { CustomerHeroOcean, CustomerTabsOcean, type Tab } from './customer-overview-ocean';
@@ -69,6 +73,39 @@ export function DocSection({ icon, title, rows, empty }: { icon: React.ReactNode
   );
 }
 
+/**
+ * phase204 — expenses tagged to this contact ("Related to"), paid to them as
+ * supplier, or charged back to them. A cost record only: none of it is part
+ * of the contact's balance; a charged line counts once it is on an invoice.
+ */
+export function RelatedExpensesSection({ contactId, fmt }: { contactId: string; fmt: (n: number) => string }) {
+  const { t } = useTranslation();
+  const { company_id } = useAuthStore();
+  const ccy = useCompanyCurrency();
+  const { data = [] } = useQuery({
+    queryKey: ['related_expenses', company_id, contactId],
+    queryFn:  () => getAdapter().expenses.listRelated(company_id!, contactId),
+    enabled:  !!company_id && !!contactId,
+  });
+  const rows: DocRow[] = data.map(e => {
+    const parts: string[] = [];
+    if (e.description && e.description !== '(no description)') parts.push(e.description);
+    if (e.link === 'supplier') parts.push(t('customer360.exp_paid_to'));
+    if (e.charged_on.length > 0) parts.push(t('customer360.exp_charged_on', { list: e.charged_on.join(', ') }));
+    else if (e.charge_amount > 0 && e.status === 'confirmed') parts.push(t('customer360.exp_to_charge', { amount: `${ccyLabel(ccy)} ${fmt(e.charge_amount)}` }));
+    return {
+      key: e.id, to: `/purchasing/expenses/${e.id}`, number: e.expense_number, date: e.date, status: e.status,
+      amount: `${ccyLabel(ccy)} ${fmt(e.total_amount)}`.trim(), extra: parts.join(' · ') || null,
+    };
+  });
+  return (
+    <div data-testid="related-expenses">
+      <DocSection icon={<Wallet size={20} />} title={t('customer360.docs_related_expenses')} rows={rows}
+        empty={t('customer360.docs_none_related_expenses')} />
+    </div>
+  );
+}
+
 export function CustomerDocumentsOcean(p: CustomerDocumentsOceanProps) {
   const { t } = useTranslation();
   const money = (ccy: string | null | undefined, n: number) => `${ccyLabel(ccy ?? '')} ${p.fmt(n)}`.trim();
@@ -115,6 +152,7 @@ export function CustomerDocumentsOcean(p: CustomerDocumentsOceanProps) {
         <DocSection icon={<Receipt size={20} />} title={t('customer360.docs_receipts')} rows={receipts} empty={t('customer360.docs_none_receipts')} />
         <DocSection icon={<FileMinus size={20} />} title={t('customer360.docs_credit_notes')} rows={creditNotes} empty={t('customer360.docs_none_credit_notes')} />
         <DocSection icon={<Undo2 size={20} />} title={t('customer360.docs_sales_returns')} rows={returns} empty={t('customer360.docs_none_sales_returns')} />
+        <RelatedExpensesSection contactId={p.id} fmt={p.fmt} />
       </div>
     </div>
   );

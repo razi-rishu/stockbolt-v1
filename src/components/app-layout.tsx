@@ -363,6 +363,7 @@ function useNavSections(t: (k: string) => string): NavSection[] {
             { to: '/reports/grn-reconciliation', label: t('reports.grn_reconciliation') },
             { to: '/reports/purchases-by-supplier', label: t('reports.purchases_by_supplier') },
             { to: '/reports/purchases-by-product', label: t('reports.purchases_by_product') },
+            { to: '/reports/expenses-by-contact', label: t('expByContact.title') },
             { to: '/reports/outstanding-pos', label: t('reports.outstanding_pos') },
           ],
         },

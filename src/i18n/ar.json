@@ -1431,6 +1431,7 @@
     "invoices": "الفواتير"
   },
   "sales": {
+    "add_expense_charges": "إضافة مصروفات للتحميل ({{count}})",
     "invoices_title": "الفواتير",
     "new_invoice": "فاتورة جديدة",
     "invoices_empty": "لا توجد فواتير بعد",
@@ -2485,6 +2486,11 @@
     }
   },
   "customer360": {
+    "docs_related_expenses": "مصروفات مرتبطة (خارج الرصيد)",
+    "docs_none_related_expenses": "لا توجد مصروفات مرتبطة.",
+    "exp_paid_to": "مدفوع لهم",
+    "exp_charged_on": "تم تحميله على {{list}}",
+    "exp_to_charge": "للتحميل {{amount}}",
     "not_provided": "غير متوفر",
     "since": "منذ",
     "credit_terms": "شروط الائتمان",
@@ -3764,6 +3770,13 @@
     "unallocated_hint": "الجزء غير المخصص يبقى دفعة مقدمة للمورد ويمكن تطبيقه على فواتير مستقبلية."
   },
   "expOcean": {
+    "related_to": "متعلق بـ",
+    "related_customer": "عميل",
+    "related_supplier": "مورد",
+    "charge_to": "تحميل على {{name}}",
+    "charged_on": "تم تحميله على {{list}}",
+    "create_invoice": "إنشاء فاتورة",
+    "err_charged": "هذا المصروف محمّل على فاتورة. احذف سطوره من الفاتورة أولاً ثم عدّل المصروف.",
     "asset_purchase_draft_note": "هذه المسودة تابعة لشراء أصل ثابت. أكملها أو رحّلها أو احذفها من المحاسبة ← الأصول الثابتة.",
     "err_paid_from": "اختر الحساب الذي دُفع منه المبلغ.",
     "err_line": "أضف سطرًا واحدًا على الأقل.",
@@ -7041,5 +7054,16 @@
     "opt_cream": "كريم / مرهم",
     "opt_drops": "قطرات",
     "opt_other": "أخرى"
+  },
+  "expByContact": {
+    "title": "المصروفات حسب العميل / المورد",
+    "hint": "المصروفات المؤكدة المرتبطة بجهة اتصال، قبل الضريبة. ليست جزءاً من رصيدهم.",
+    "col_contact": "جهة الاتصال",
+    "col_type": "النوع",
+    "col_count": "المصروفات",
+    "col_cost": "التكلفة",
+    "col_charged": "تم تحميله",
+    "col_to_charge": "للتحميل",
+    "total": "الإجمالي"
   }
 }

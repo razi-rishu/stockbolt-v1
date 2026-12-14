@@ -80,7 +80,11 @@ export interface InvoiceEInvoiceFields {
   /** phase172 — PINT AE BTAE-02, eight 0/1 positions (src/lib/uae-einvoice.ts). */
   transaction_flags?: string | null;
 }
-export interface InvoiceItemEInvoiceFields { tax_treatment?: string | null; exemption_reason_code?: string | null; }
+export interface InvoiceItemEInvoiceFields {
+  tax_treatment?: string | null; exemption_reason_code?: string | null;
+  /** phase204 — the expense line this invoice line charges back to the customer. */
+  source_expense_item_id?: string | null;
+}
 export type ContactRow = Tables['contacts']['Row'] & ContactGeoFields & ContactEInvoiceFields & ContactTdsFields;
 export type PriceLevelRow = Tables['price_levels']['Row'];
 export type ProductPriceLevelRow = Tables['product_price_levels']['Row'];
@@ -3516,8 +3520,39 @@ export type BankTransferRow = Tables['bank_transfers']['Row'];
 export type BankTransferInsert = Omit<Tables['bank_transfers']['Insert'], 'id' | 'created_at' | 'updated_at'>;
 export type BankTransferUpdate = Tables['bank_transfers']['Update'];
 
-export type ExpenseRow = Tables['expenses']['Row'];
+/** phase104 / phase204 columns the generated types do not have yet. */
+export interface ExpenseLinkFields { project_id?: string | null; related_contact_id?: string | null }
+export type ExpenseRow = Tables['expenses']['Row'] & ExpenseLinkFields;
 export type ExpenseInsert = Omit<Tables['expenses']['Insert'], 'id' | 'created_at' | 'updated_at'>;
+
+/** phase204 — an expense line marked to charge to a customer, not yet on a live invoice. */
+export interface ChargeableExpenseLine {
+  expense_item_id: string;
+  expense_id: string;
+  expense_number: string;
+  date: string;
+  description: string | null;
+  /** Expense category name, for the invoice line text. */
+  account_name: string | null;
+  /** Net of tax: what is charged on, before the invoice's own tax. */
+  line_subtotal: number;
+}
+
+/** phase204 — an expense linked to a contact (related to, paid to, or charged to). */
+export interface RelatedExpense {
+  id: string;
+  expense_number: string;
+  date: string;
+  status: string;
+  description: string | null;
+  total_amount: number;
+  /** How it relates: 'related' (tagged), 'supplier' (paid to them). */
+  link: 'related' | 'supplier';
+  /** Sum of the lines marked to charge to this contact. */
+  charge_amount: number;
+  /** Invoice numbers those lines are charged on (live invoices only). */
+  charged_on: string[];
+}
 export type ExpenseUpdate = Tables['expenses']['Update'];
 
 // Phase 13.01 — expense_items child rows. Declared by hand (not yet in the
@@ -3692,6 +3727,28 @@ export interface ExpensesAPI {
   /** Phase 25 — reverse a confirmed expense's posting and reopen it as a draft
    *  for editing + re-confirm (mirrors the payment reopen pattern). */
   reopen(id: string): Promise<void>;
+  /** phase204 — expense_item_id → number of the live (not void) invoice charging it. */
+  chargedOn(expense_item_ids: string[]): Promise<Record<string, { invoice_id: string; invoice_number: string }>>;
+  /** phase204 — confirmed expense lines marked to charge to this customer and not yet on a live invoice. */
+  listChargeable(company_id: string, customer_id: string): Promise<ChargeableExpenseLine[]>;
+  /** phase204 — expenses tagged to, paid to, or charged to this contact, newest first. */
+  listRelated(company_id: string, contact_id: string): Promise<RelatedExpense[]>;
+  /** phase204 — confirmed expenses in the period grouped by their "Related to" contact. */
+  byRelatedContact(company_id: string, from: string, to: string): Promise<ExpensesByContactLine[]>;
+}
+
+/** phase204 — one row of the Expenses by customer / supplier report. */
+export interface ExpensesByContactLine {
+  contact_id: string;
+  contact_name: string;
+  contact_type: string;
+  expense_count: number;
+  /** Net of tax: the cost to the business. */
+  cost: number;
+  /** Lines marked to charge and on a live invoice. */
+  charged: number;
+  /** Lines marked to charge, not on an invoice yet. */
+  to_charge: number;
 }
 
 export interface PDCCreateParams {

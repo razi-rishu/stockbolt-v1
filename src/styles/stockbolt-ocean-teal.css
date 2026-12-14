@@ -2723,3 +2723,10 @@
 .sb-ocean.sb-rail.is-collapsed .sb-side-short { align-items: center; padding: 8px; }
 .sb-ocean.sb-rail.is-collapsed .sb-side-company { justify-content: center; padding: 8px; }
 @media (prefers-reduced-motion: reduce) { .sb-ocean.sb-rail { transition: none; } }
+
+/* phase204 — expense "Related to" (customer / supplier switch + picker) */
+.sb-ocean .sb-exp-related { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sb-ocean .sb-exp-related .sb-exp-seg { align-self: flex-start; }
+.sb-ocean .sb-exp-related-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; font-size: 14px; color: var(--sb-text-secondary); }
+.sb-ocean .sb-exp-related-note strong { color: var(--sb-text); font-weight: 600; }
+.sb-ocean .sb-exp-related-note .sb-btn, .sb-ocean .sb-exp-related-note button { margin-inline-start: auto; }

@@ -20,7 +20,7 @@ import { formatDate } from '@/lib/locale';
 import { RefundAdvanceModal } from './refund-advance-modal';
 import { RefundDueBanner } from '@/components/refund-due-banner';
 import { CustomerTabsOcean, type Tab } from './customer-overview-ocean';
-import { DocSection, type DocRow } from './customer-documents-ocean';
+import { DocSection, RelatedExpensesSection, type DocRow } from './customer-documents-ocean';
 import type { ContactRow, OpenVendorBill, PaymentRow, VendorBillRow, PurchaseOrderRow, DebitNoteRow } from '@/data/adapter';
 import '@/styles/stockbolt-ocean-teal.css';
 
@@ -352,6 +352,7 @@ export function SupplierDocumentsOcean(p: {
         <DocSection icon={<ShoppingCart size={20} />} title={t('supplier360.docs_pos')} rows={pos} empty={t('supplier360.docs_none_pos')} />
         <DocSection icon={<Banknote size={20} />} title={t('supplier360.docs_payments')} rows={payments} empty={t('supplier360.docs_none_payments')} />
         <DocSection icon={<FileMinus size={20} />} title={t('supplier360.docs_debit_notes')} rows={debitNotes} empty={t('supplier360.docs_none_debit_notes')} />
+        <RelatedExpensesSection contactId={p.id} fmt={p.fmt} />
       </div>
     </div>
   );

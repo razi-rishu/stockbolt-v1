@@ -200,6 +200,13 @@ function assertNoError(error: { message: string } | null, context: string): void
  * pending apply (e.g. AC-1.2's fiscal_year_closes before phase56). Postgres
  * reports 42P01; PostgREST reports PGRST205 ("... in the schema cache").
  */
+/** A column the running database does not have yet (migration not applied). */
+function isMissingColumn(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  return error.code === '42703' || error.code === 'PGRST204' || error.code === 'PGRST200'
+    || /column .* does not exist|could not find .* column|relationship/i.test(error.message || '');
+}
+
 function isMissingRelation(error: { code?: string; message?: string } | null): boolean {
   if (!error) return false;
   if (error.code === '42P01' || error.code === 'PGRST205' || error.code === 'PGRST106') return true;
@@ -6944,6 +6951,114 @@ export function createSupabaseAdapter(
         });
         assertNoError(error as Error | null, 'expenses.saveWithItems');
         return data as string;
+      },
+      // ── phase204 — related contact + charge to customer ──────────────────
+      // Charged or not is derived from invoice_items.source_expense_item_id on
+      // a live invoice; nothing is stored on the expense (Rule 1).
+      async chargedOn(expense_item_ids) {
+        const out: Record<string, { invoice_id: string; invoice_number: string }> = {};
+        if (expense_item_ids.length === 0) return out;
+        const db = client as unknown as SupabaseClient;
+        const { data, error } = await db.from('invoice_items')
+          .select('source_expense_item_id, invoice_id, invoices!inner(invoice_number, status)')
+          .in('source_expense_item_id', expense_item_ids)
+          .neq('invoices.status', 'void');
+        if (error && isMissingColumn(error)) return out;   // phase204 not applied yet
+        assertNoError(error, 'expenses.chargedOn');
+        for (const r of (data ?? []) as unknown as { source_expense_item_id: string; invoice_id: string; invoices: { invoice_number: string } }[]) {
+          out[r.source_expense_item_id] = { invoice_id: r.invoice_id, invoice_number: r.invoices.invoice_number };
+        }
+        return out;
+      },
+      async listChargeable(company_id, customer_id) {
+        const db = client as unknown as SupabaseClient;
+        const { data, error } = await db.from('expense_items')
+          .select('id, expense_id, description, line_subtotal, chart_of_accounts(name), expenses!inner(company_id, expense_number, date, status)')
+          .eq('expenses.company_id', company_id)
+          .eq('expenses.status', 'confirmed')
+          .eq('is_billable', true)
+          .eq('customer_id', customer_id);
+        assertNoError(error, 'expenses.listChargeable');
+        type Row = { id: string; expense_id: string; description: string | null; line_subtotal: number;
+          chart_of_accounts: { name: string } | null; expenses: { expense_number: string; date: string } };
+        const rows = (data ?? []) as unknown as Row[];
+        const charged = await this.chargedOn(rows.map(r => r.id));
+        return rows.filter(r => !charged[r.id]).map(r => ({
+          expense_item_id: r.id, expense_id: r.expense_id,
+          expense_number: r.expenses.expense_number, date: r.expenses.date,
+          description: r.description, account_name: r.chart_of_accounts?.name ?? null,
+          line_subtotal: Number(r.line_subtotal) || 0,
+        })).sort((a, b) => a.date.localeCompare(b.date));
+      },
+      async listRelated(company_id, contact_id) {
+        const db = client as unknown as SupabaseClient;
+        const cols = 'id, expense_number, date, status, description, total_amount, supplier_id, related_contact_id';
+        const first = await db.from('expenses').select(cols)
+          .eq('company_id', company_id)
+          .or(`related_contact_id.eq.${contact_id},supplier_id.eq.${contact_id}`)
+          .order('date', { ascending: false }).limit(200);
+        let data: unknown = first.data;
+        let error = first.error;
+        if (error && isMissingColumn(error)) {
+          // phase204 not applied yet: paid-to only.
+          const second = await db.from('expenses').select('id, expense_number, date, status, description, total_amount, supplier_id')
+            .eq('company_id', company_id).eq('supplier_id', contact_id)
+            .order('date', { ascending: false }).limit(200);
+          data = second.data; error = second.error;
+        }
+        assertNoError(error, 'expenses.listRelated');
+        type Row = { id: string; expense_number: string; date: string; status: string; description: string | null;
+          total_amount: number; supplier_id: string | null; related_contact_id?: string | null };
+        const rows = (data ?? []) as unknown as Row[];
+        if (rows.length === 0) return [];
+        const { data: lines, error: lErr } = await db.from('expense_items')
+          .select('id, expense_id, line_subtotal')
+          .in('expense_id', rows.map(r => r.id))
+          .eq('is_billable', true).eq('customer_id', contact_id);
+        assertNoError(lErr, 'expenses.listRelated lines');
+        const chargeLines = (lines ?? []) as { id: string; expense_id: string; line_subtotal: number }[];
+        const charged = await this.chargedOn(chargeLines.map(l => l.id));
+        return rows.map(r => {
+          const mine = chargeLines.filter(l => l.expense_id === r.id);
+          return {
+            id: r.id, expense_number: r.expense_number, date: r.date, status: r.status,
+            description: r.description, total_amount: Number(r.total_amount) || 0,
+            link: r.related_contact_id === contact_id ? 'related' as const : 'supplier' as const,
+            charge_amount: mine.reduce((s, l) => s + (Number(l.line_subtotal) || 0), 0),
+            charged_on: [...new Set(mine.map(l => charged[l.id]?.invoice_number).filter((n): n is string => !!n))],
+          };
+        });
+      },
+      async byRelatedContact(company_id, from, to) {
+        const db = client as unknown as SupabaseClient;
+        const { data, error } = await db.from('expenses')
+          .select('id, amount, related_contact_id, contacts:related_contact_id(name, type), expense_items(id, is_billable, customer_id, line_subtotal)')
+          .eq('company_id', company_id).eq('status', 'confirmed')
+          .not('related_contact_id', 'is', null)
+          .gte('date', from).lte('date', to);
+        if (error && isMissingColumn(error)) return [];   // phase204 not applied yet
+        assertNoError(error, 'expenses.byRelatedContact');
+        type Row = { id: string; amount: number; related_contact_id: string; contacts: { name: string; type: string } | null;
+          expense_items: { id: string; is_billable: boolean; customer_id: string | null; line_subtotal: number }[] };
+        const rows = (data ?? []) as unknown as Row[];
+        const chargeLines = rows.flatMap(r => r.expense_items.filter(l => l.is_billable && l.customer_id === r.related_contact_id));
+        const charged = await this.chargedOn(chargeLines.map(l => l.id));
+        const by = new Map<string, import('./adapter').ExpensesByContactLine>();
+        for (const r of rows) {
+          const g = by.get(r.related_contact_id) ?? {
+            contact_id: r.related_contact_id, contact_name: r.contacts?.name ?? '—', contact_type: r.contacts?.type ?? '',
+            expense_count: 0, cost: 0, charged: 0, to_charge: 0,
+          };
+          g.expense_count += 1;
+          g.cost += Number(r.amount) || 0;
+          for (const l of r.expense_items) {
+            if (!l.is_billable || l.customer_id !== r.related_contact_id) continue;
+            if (charged[l.id]) g.charged += Number(l.line_subtotal) || 0;
+            else g.to_charge += Number(l.line_subtotal) || 0;
+          }
+          by.set(r.related_contact_id, g);
+        }
+        return [...by.values()].sort((a, b) => b.cost - a.cost);
       },
       async categoryBreakdown(company_id) {
         // Phase 21b — spend by expense account for confirmed expenses only.

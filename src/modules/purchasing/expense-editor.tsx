@@ -150,6 +150,10 @@ export default function ExpenseEditorPage() {
   const [projectId, setProjectId]   = useState(() => (isNew ? preselectParams.get('project') ?? '' : ''));
   const [reference, setReference] = useState('');
   const [description, setDescription] = useState('');
+  // phase204 — "Related to": the customer or supplier this cost was for. A tag
+  // only; with a customer, lines can also be marked to charge back to them.
+  const [relatedKind, setRelatedKind] = useState<'customer' | 'supplier'>('customer');
+  const [relatedId, setRelatedId] = useState('');
   const [voidReason, setVoidReason] = useState('');
 
   // Lines (always at least 1 — the "primary" expense category)
@@ -232,7 +236,37 @@ export default function ExpenseEditorPage() {
     setProjectId((expense as { project_id?: string | null }).project_id ?? '');
     setReference(expense.reference ?? '');
     setDescription(expense.description ?? '');
+    setRelatedId(expense.related_contact_id ?? '');
   }, [expense]);
+
+  // The related contact's kind, for an existing expense. Lines already marked
+  // to charge (or a legacy line billed back before phase204) mean a customer.
+  useEffect(() => {
+    if (!expense) return;
+    const billedTo = items.find(it => it.is_billable && it.customer_id)?.customer_id ?? '';
+    const rel = expense.related_contact_id ?? '';
+    if (!rel && billedTo) { setRelatedKind('customer'); setRelatedId(billedTo); return; }
+    if (!rel || billedTo) { setRelatedKind('customer'); return; }
+    let live = true;
+    void getAdapter().contacts.getById(rel).then(c => {
+      if (live && c) setRelatedKind(c.type === 'supplier' ? 'supplier' : 'customer');
+    });
+    return () => { live = false; };
+  }, [expense, items]);
+
+  // phase204 — lines already charged on a live invoice (derived, not stored).
+  const { data: chargedOn = {} } = useQuery({
+    queryKey: ['expense_charged_on', id, items.map(i => i.id).join(',')],
+    queryFn:  () => getAdapter().expenses.chargedOn(items.filter(i => i.is_billable).map(i => i.id)),
+    enabled:  !isNew && items.some(i => i.is_billable),
+  });
+  const chargedNumbers = [...new Set(Object.values(chargedOn).map(c => c.invoice_number))];
+  const canCharge = relatedKind === 'customer' && !!relatedId;
+  const { data: relatedContact } = useQuery({
+    queryKey: ['contact', relatedId],
+    queryFn:  () => getAdapter().contacts.getById(relatedId),
+    enabled:  !!relatedId,
+  });
 
   useEffect(() => {
     if (items.length > 0) {
@@ -315,7 +349,6 @@ export default function ExpenseEditorPage() {
       if (lines.length === 0) throw new Error(t('expOcean.err_line'));
       for (const l of lines) {
         if (!l.expense_account_id) throw new Error(t('expOcean.err_category'));
-        if (l.is_billable && !l.customer_id) throw new Error(t('expOcean.err_customer'));
       }
 
       const itemInserts: ExpenseItemInsert[] = lines.map((l, idx) => {
@@ -330,8 +363,9 @@ export default function ExpenseEditorPage() {
           tax_amount: c.tax_amount,
           line_subtotal: c.line_subtotal,
           line_total: c.line_total,
-          is_billable: l.is_billable,
-          customer_id: l.is_billable ? l.customer_id : null,
+          // Charging needs a customer in "Related to"; every charged line goes to them.
+          is_billable: canCharge && l.is_billable,
+          customer_id: canCharge && l.is_billable ? relatedId : null,
         };
       });
 
@@ -341,6 +375,7 @@ export default function ExpenseEditorPage() {
         paid_from_account_id: paidFromId,
         supplier_id:          supplierId || null,
         project_id:           projectId || null,
+        related_contact_id:   relatedId || null,
         reference:            reference || null,
         // Notes, else the first line's description, so the list never shows a blank.
         description:          description.trim() || lines[0]?.description.trim() || '(no description)',
@@ -361,11 +396,18 @@ export default function ExpenseEditorPage() {
       const header = isNew
         ? { ...headerCommon, expense_number: nextNumber! }
         : (headerCommon as unknown as Parameters<ReturnType<typeof getAdapter>['expenses']['saveWithItems']>[0]['header']);
-      const expenseId = await getAdapter().expenses.saveWithItems({
-        id: isNew ? null : id!,
-        header,
-        items: itemInserts,
-      });
+      let expenseId: string;
+      try {
+        expenseId = await getAdapter().expenses.saveWithItems({
+          id: isNew ? null : id!,
+          header,
+          items: itemInserts,
+        });
+      } catch (e) {
+        // phase204 — a line already on an invoice cannot be replaced.
+        if (/source_expense_item/i.test((e as Error).message)) throw new Error(t('expOcean.err_charged'));
+        throw e;
+      }
       // phase145 — needs approval: keep it a draft and send it to an approver.
       if (gate.needs(totals.total)) return { expenseId, submit: true };
       // Save = persist then immediately post (single-step). Failed post leaves
@@ -509,6 +551,22 @@ export default function ExpenseEditorPage() {
             {isDraft ? t('expOcean.asset_purchase_draft_note') : t('expOcean.asset_purchase_note')}
           </p>
         )}
+        {/* phase204 — who the cost was for, and what was charged on (screen only). */}
+        {relatedContact && (() => {
+          const toCharge = items.filter(it => it.is_billable && !chargedOn[it.id]);
+          return (
+            <div data-print-hide className="sb-card sb-exp-related-note" data-testid="expense-related-note">
+              <span>{t('expOcean.related_to')}: <strong>{relatedContact.name}</strong></span>
+              {chargedNumbers.length > 0 && <span className="sb-form-hint" style={{ display: 'inline' }}> · {t('expOcean.charged_on', { list: chargedNumbers.join(', ') })}</span>}
+              {isConfirmed && toCharge.length > 0 && (
+                <Button size="sm" data-testid="expense-create-invoice"
+                  onClick={() => navigate(`/sales/invoices/new?contact=${relatedContact.id}&charge_expense=${expense.id}`)}>
+                  {t('expOcean.create_invoice')}
+                </Button>
+              )}
+            </div>
+          );
+        })()}
         {isVoid && expense.void_reason && (
           <p data-print-hide className="sb-alert sb-alert-warn"><strong>{t('expOcean.void_reason')}</strong> {expense.void_reason}</p>
         )}
@@ -583,6 +641,22 @@ export default function ExpenseEditorPage() {
             <ContactPicker type="supplier" value={supplierId}
               onChange={(v) => { setSupplierId(v ?? ''); setDirty(true); }}
               disabled={lockedStyle} placeholder={t('expOcean.optional')} />
+          </Field>
+          <Field label={t('expOcean.related_to')}>
+            <div className="sb-exp-related">
+              <div className="sb-exp-seg" role="group" aria-label={t('expOcean.related_to')}>
+                {(['customer', 'supplier'] as const).map(k => (
+                  <button key={k} type="button" disabled={lockedStyle}
+                    aria-pressed={relatedKind === k} className={relatedKind === k ? 'active' : ''}
+                    data-testid={`expense-related-${k}`}
+                    onClick={() => { if (relatedKind !== k) { setRelatedKind(k); setRelatedId(''); setDirty(true); } }}
+                  >{k === 'customer' ? t('expOcean.related_customer') : t('expOcean.related_supplier')}</button>
+                ))}
+              </div>
+              <ContactPicker key={relatedKind} type={relatedKind} value={relatedId}
+                onChange={(v) => { setRelatedId(v ?? ''); setDirty(true); }}
+                disabled={lockedStyle} placeholder={t('expOcean.optional')} />
+            </div>
           </Field>
           <Field label={t('expOcean.reference')}>
             <input type="text" value={reference} disabled={lockedStyle} placeholder={t('expOcean.reference_ph')}
@@ -687,20 +761,17 @@ export default function ExpenseEditorPage() {
                     </button>
                   )}
                 </div>
-                <div className="sb-exp-c-bill">
-                  <label className="sb-exp-bill-check">
-                    <input type="checkbox" checked={line.is_billable} disabled={lockedStyle} aria-label={t('expOcean.bill_back')}
-                      onChange={e => setLine(line._key, { is_billable: e.target.checked, customer_id: e.target.checked ? line.customer_id : '' })} />
-                    <span>{t('expOcean.bill_back')}</span>
-                  </label>
-                  {line.is_billable && (
-                    <div className="sb-exp-bill-pick">
-                      <ContactPicker type="customer" value={line.customer_id}
-                        onChange={(v) => setLine(line._key, { customer_id: v ?? '' })}
-                        disabled={lockedStyle} placeholder={t('expOcean.pick_customer')} />
-                    </div>
-                  )}
-                </div>
+                {/* phase204 — only with a customer in "Related to". */}
+                {canCharge && (
+                  <div className="sb-exp-c-bill">
+                    <label className="sb-exp-bill-check">
+                      <input type="checkbox" checked={line.is_billable} disabled={lockedStyle}
+                        data-testid="expense-line-charge"
+                        onChange={e => setLine(line._key, { is_billable: e.target.checked })} />
+                      <span>{t('expOcean.charge_to', { name: relatedContact?.name ?? '' })}</span>
+                    </label>
+                  </div>
+                )}
               </div>
             );
           })}
