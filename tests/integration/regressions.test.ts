@@ -37,6 +37,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
 import * as dotenv from 'dotenv';
 import { readFileSync } from 'node:fs';
+import { adapterFiles, adapterSource } from '../unit/_adapter-source';
 import { resolve } from 'node:path';
 import { loadStagingEnv } from './_env-guard';
 
@@ -5311,8 +5312,7 @@ describe('Returns — delete is draft-only', () => {
   });
 
   it('both adapters guard deleteDraft on status', async () => {
-    const { readFileSync } = await import('node:fs');
-    const src = readFileSync(resolve(process.cwd(), 'src/data/supabaseAdapter.ts'), 'utf8');
+    const src = adapterSource();
     for (const tbl of ['sales_returns', 'purchase_returns']) {
       const i = src.indexOf(`assertNoError(fErr as Error | null, 'purchaseReturns.deleteDraft fetch')`);
       const j = src.indexOf(`assertNoError(fErr, 'salesReturns.deleteDraft fetch')`);
@@ -5345,8 +5345,7 @@ describe('Returns — delete is draft-only', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 describe('Reports — the statements page the ledger', () => {
   it('every statement and tax return uses fetchAllPages', async () => {
-    const { readFileSync } = await import('node:fs');
-    const src = readFileSync(resolve(process.cwd(), 'src/data/supabaseAdapter.ts'), 'utf8');
+    const src = adapterSource();
 
     // Each of these sums the GL client-side and is reported as a financial
     // figure, so each must page. Named individually rather than counted,
@@ -5521,9 +5520,8 @@ describe('Refunds — offered where the debt is created', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 describe('Supabase client — methods stay bound to their object', () => {
   it('no adapter code assigns a client method to a variable', async () => {
-    const { readFileSync } = await import('node:fs');
-    for (const file of ['src/data/supabaseAdapter.ts', 'src/data/index.ts']) {
-      const src = readFileSync(resolve(process.cwd(), file), 'utf8');
+    const files = { ...adapterFiles(), 'src/data/index.ts': readFileSync('src/data/index.ts', 'utf8') };
+    for (const [file, src] of Object.entries(files)) {
       // `= client.rpc` / `= client.from` with nothing following it but a cast
       // or a semicolon: a detached method. `= client.storage.from(...)` and
       // `= client.auth.onAuthStateChange(...)` are member CALLS and fine, so
@@ -5540,8 +5538,7 @@ describe('Supabase client — methods stay bound to their object', () => {
   });
 
   it('the refund helper calls rpc through the client, not through a copy', async () => {
-    const { readFileSync } = await import('node:fs');
-    const src = readFileSync(resolve(process.cwd(), 'src/data/supabaseAdapter.ts'), 'utf8');
+    const src = adapterSource();
     const i = src.indexOf('async function postRefund');
     expect(i, 'postRefund still exists').toBeGreaterThan(-1);
     const body = src.slice(i, i + 3000);
@@ -5972,9 +5969,9 @@ describe('Z3 — returns retired, history intact', () => {
   });
 
   it('Returns Analysis reads both sources and cannot double-count', async () => {
-    const src = await read('src/data/supabaseAdapter.ts');
+    const src = adapterSource();
     const i = src.indexOf('async getSalesReturnsByReason');
-    const body = src.slice(i, src.indexOf('async getPurchaseReturnsByReason'));
+    const body = src.slice(i, src.indexOf('\nexport function', i));
     expect(body, 'still reads sales returns').toMatch(/from\('sales_returns'\)/);
     expect(body, 'now reads credit notes too').toMatch(/from\('credit_notes'\)/);
     expect(body, 'merges rather than replacing').toMatch(/mergeReasonLines\(/);
@@ -5984,10 +5981,10 @@ describe('Z3 — returns retired, history intact', () => {
   });
 
   it('the purchase-side report reads both sources too', async () => {
-    const src = await read('src/data/supabaseAdapter.ts');
+    const src = adapterSource();
     const i = src.indexOf('async getPurchaseReturnsByReason');
     const body = src.slice(i, i + 2500);
-    expect(body, 'still reads purchase returns').toMatch(/from\('purchase_returns' as any\)/);
+    expect(body, 'still reads purchase returns').toMatch(/from\('purchase_returns'\)/);
     expect(body, 'now reads debit notes too').toMatch(/from\('debit_notes'\)/);
     expect(body, 'merges rather than replacing').toMatch(/mergePurchaseReasonLines\(/);
     expect(body, 'excludes return-generated notes').toMatch(/fromReturn\.has\(n\.id\)/);
@@ -6126,9 +6123,9 @@ describe('Z5 — refund provenance (soft until applied)', () => {
     // The decision this rests on. payment_allocations is how the app derives
     // what a document has been paid; writing one for a refund would corrupt
     // every balance computed from them.
-    const src = await read('src/data/supabaseAdapter.ts');
+    const src = adapterSource();
     const i = src.indexOf('async function postRefund');
-    const body = src.slice(i, src.indexOf('export function createSupabaseAdapter'));
+    const body = src.slice(i, src.indexOf('\nexport function', i));
     expect(body, 'writes the provenance pair').toMatch(/source_doc_type:\s+input\.source_doc_type/);
     expect(body, 'and never an allocation').not.toMatch(/payment_allocations/);
   });
@@ -6200,8 +6197,7 @@ describe('Phase 91 — refunded status', () => {
   it('a voided refund never marks a document Refunded', async () => {
     // The money came back out, so the note is not refunded any more. Both the
     // list lookup and the pill have to agree on that.
-    const { readFileSync } = await import('node:fs');
-    const src = readFileSync(resolve(process.cwd(), 'src/data/supabaseAdapter.ts'), 'utf8');
+    const src = adapterSource();
     const i = src.indexOf('async listRefundedDocIds');
     expect(i, 'the bulk lookup exists').toBeGreaterThan(-1);
     expect(src.slice(i, i + 700), 'excludes void refunds')
@@ -6370,7 +6366,7 @@ describe('Stock ledger — movement types', () => {
     const en = JSON.parse(readFileSync(resolve(process.cwd(), 'src/i18n/en.json'), 'utf8'));
     const ar = JSON.parse(readFileSync(resolve(process.cwd(), 'src/i18n/ar.json'), 'utf8'));
     const src = await read('src/lib/stock-movement.ts');
-    const types = [...src.matchAll(/^  '([a-z_]+)',$/gm)].map(m => m[1]!);
+    const types = [...src.matchAll(/^ {2}'([a-z_]+)',$/gm)].map(m => m[1]!);
     expect(types.length, 'the type list was parsed').toBeGreaterThan(5);
     for (const t of types) {
       expect(en.inventory?.movement?.[t], `en label for ${t}`).toBeTruthy();
@@ -6563,7 +6559,7 @@ describe('Stock ledger — drill-down to the source document', () => {
   };
 
   it('the query fetches the document, and the mapper keeps it', async () => {
-    const src = await read('src/data/supabaseAdapter.ts');
+    const src = adapterSource();
     // Bound to the function, not a fixed window: the mapper sits well past
     // any round number of characters from the declaration.
     const i = src.indexOf('async getStockMovement');
@@ -6769,7 +6765,7 @@ describe('Contacts — new documents keep the contact', () => {
       for (const t of targets) {
         const base = t.replace(/\/new$/, '');
         expect(
-          app.includes(`path=\"${t}\"`) || app.includes(`path=\"${base}/:id\"`),
+          app.includes(`path="${t}"`) || app.includes(`path="${base}/:id"`),
           `${t} has no route in App.tsx`,
         ).toBe(true);
       }
@@ -6843,7 +6839,6 @@ describe('Advances — applying one from the document', () => {
       unspent:    /unallocated/.test(src) && /partial/.test(src),
       newestFirst: /localeCompare/.test(src),
     });
-    const { readFileSync } = require('node:fs') as typeof import('node:fs');
     const button  = readFileSync(resolve(process.cwd(), 'src/components/apply-advance-button.tsx'), 'utf8');
     const contact = readFileSync(resolve(process.cwd(), 'src/modules/contacts/customer-overview-ocean.tsx'), 'utf8');
     expect(rule(button), 'the shared button and the contact page agree')
@@ -6968,8 +6963,7 @@ describe('phase94 — aging nets off a note that has already been settled', () =
     // the GL. If the two disagreed about what makes a credit note settled,
     // System Health would pass while the report quietly overstated a
     // customer — or the reverse, which is exactly the state we just fixed.
-    const { readFileSync } = require('node:fs') as typeof import('node:fs');
-    const adapter = readFileSync(resolve(process.cwd(), 'src/data/supabaseAdapter.ts'), 'utf8');
+    const adapter = adapterSource();
     const start = adapter.indexOf('async getARAgingReport');
     const report = adapter.slice(start, adapter.indexOf('async getSupplierStatement', start));
     expect(start, 'getARAgingReport still exists').toBeGreaterThan(-1);
@@ -7049,7 +7043,7 @@ describe('phase95 — Bank Accounts is a Banking page, not a Settings page', () 
     expect(src, 'never reads a balance column off the row')
       .not.toMatch(/r\.(current_)?balance\b/);
     // And the activity column is derived too.
-    const adapter = await read('src/data/supabaseAdapter.ts');
+    const adapter = adapterSource();
     const start = adapter.indexOf('async listActivity');
     expect(start, 'listActivity exists').toBeGreaterThan(-1);
     expect(adapter.slice(start, start + 900), 'reads gl_active, not a stored column')
@@ -7127,8 +7121,8 @@ describe('phase96 — duplicate identifiers warn before they are saved', () => {
     // A customer sharing a supplier's mobile is exactly the collision worth
     // catching, and the list behind the modal is type-filtered, so reusing
     // it would quietly miss half the duplicates.
-    const adapter = await read('src/data/supabaseAdapter.ts');
-    const start = adapter.indexOf('async listIdentities(company_id): Promise<import(\'./adapter\').ContactIdentityRow[]>');
+    const adapter = adapterSource();
+    const start = adapter.indexOf('async listIdentities(company_id): Promise<import(\'../adapter\').ContactIdentityRow[]>');
     expect(start, 'contacts.listIdentities exists').toBeGreaterThan(-1);
     const body = adapter.slice(start, start + 600);
     expect(body, 'selects both phone columns').toMatch(/phone, mobile/);
@@ -7150,7 +7144,7 @@ describe('phase96 — duplicate identifiers warn before they are saved', () => {
     // The readable message is keyed by constraint NAME. Rename or drop one
     // and the mapping silently falls back to "that value is already used",
     // which is true but useless. This fails instead.
-    const adapter = await read('src/data/supabaseAdapter.ts');
+    const adapter = adapterSource();
     const named = [...adapter.matchAll(/^\s{6}([a-z0-9_]+_key):/gm)].map(m => m[1]!);
     expect(named.length, 'the mapping names some constraints').toBeGreaterThan(0);
     const live = await sql<{ conname: string }>(`
@@ -7208,7 +7202,7 @@ describe('phase97 — the dashboard period is the shared picker', () => {
     // row outside the fetch window is not an error - it is simply absent
     // from the total, and the number looks perfectly plausible. Pin the
     // range-aware bounds in place.
-    const src = await read('src/data/supabaseAdapter.ts');
+    const src = adapterSource();
     const start = src.indexOf('async getOwnerDashboard');
     expect(start, 'getOwnerDashboard exists').toBeGreaterThan(-1);
     const body = src.slice(start, start + 20000);
@@ -7223,7 +7217,7 @@ describe('phase97 — the dashboard period is the shared picker', () => {
   it('All time shows no delta, because there is nothing before it', async () => {
     // prev would be 0, and deltaPct(x, 0) renders -100% - which reads as a
     // collapse in sales rather than the absence of a comparison.
-    const adapter = await read('src/data/supabaseAdapter.ts');
+    const adapter = adapterSource();
     expect(adapter, 'adapter reports whether a comparison exists')
       .toMatch(/has_prev: hasPrev/);
     expect(adapter, 'and all-time has none')
@@ -7248,7 +7242,7 @@ describe('phase97 — the dashboard period is the shared picker', () => {
     // Jan 2025 and Jan 2026 would render as the same bar.
     const src = await read('src/modules/dashboard/index.tsx');
     expect(src, "TrendMode has a multi-year case").toMatch(/'week' \| 'month' \| 'year' \| 'range'/);
-    const adapter = await read('src/data/supabaseAdapter.ts');
+    const adapter = adapterSource();
     expect(adapter, 'the adapter can return it').toMatch(/trend_selected_mode: trendMode/);
     expect(adapter, 'buckets by month for a long span').toMatch(/bucketMonthly/);
   });
@@ -7346,7 +7340,7 @@ describe('phase99 — All time is unbounded at both ends; the dashboard fits a p
     // It used to. A post-dated invoice - ordinary in trade - was excluded
     // from a total labelled "all time". Nothing errored; the figure was
     // just quietly short, which is the worst way for a number to be wrong.
-    const src = await read('src/data/supabaseAdapter.ts');
+    const src = adapterSource();
     const start = src.indexOf('async getOwnerDashboard');
     const body = src.slice(start, start + 20000);
     expect(body, 'all time is recognised as both ends empty')
@@ -7378,7 +7372,7 @@ describe('phase99 — All time is unbounded at both ends; the dashboard fits a p
       .map(f => readFileSync(`${dir}/${f}`, 'utf8')).join('');
     expect(css, 'the sm breakpoint exists').toContain('@media (min-width: 640px)');
     expect(css, 'the xl breakpoint exists').toContain('@media (min-width: 1280px)');
-    expect(css, 'six-column rule was generated').toContain('grid-cols-6');
+    expect(css, 'the six-across KPI rule was generated').toMatch(/\.sb-dash-kpis\{[^}]*repeat\(6,/);
   });
 });
 
@@ -7434,7 +7428,7 @@ describe('phase100 — the summary cards follow the period filter', () => {
     // NULL means "no window asked for" to the function, which falls back to
     // the card's own default. Sending NULL for All time would make the one
     // preset that means "do not bound me" the one that silently re-bounds.
-    const src = await read('src/data/supabaseAdapter.ts');
+    const src = adapterSource();
     const start = src.indexOf('async getDashboardCards');
     const body = src.slice(start, start + 1600);
     expect(body, "unbounded start becomes 1900").toMatch(/range\.from \|\| '1900-01-01'/);
@@ -7445,7 +7439,7 @@ describe('phase100 — the summary cards follow the period filter', () => {
     // The deployed bundle is ahead of the database for as long as it takes to
     // run the migration. Without a fallback the whole card block shows an
     // error panel during that window.
-    const src = await read('src/data/supabaseAdapter.ts');
+    const src = adapterSource();
     const start = src.indexOf('async getDashboardCards');
     const body = src.slice(start, start + 2200);
     expect(body, 'detects the missing signature').toMatch(/PGRST202/);
@@ -7570,7 +7564,7 @@ describe('phase102 — "Download my data" backs up the whole company', () => {
     // PostgREST caps a response at 1000 rows and returns success. A plain
     // select would give a backup that is short, silent and plausible - the
     // precise failure this feature exists to prevent.
-    const src = await read('src/data/supabaseAdapter.ts');
+    const src = adapterSource();
     const start = src.indexOf('async exportAll');
     expect(start, 'exportAll exists').toBeGreaterThan(-1);
     const body = src.slice(start, start + 3500);
@@ -7586,7 +7580,7 @@ describe('phase102 — "Download my data" backs up the whole company', () => {
   it('the backup never reaches for the service key', async () => {
     // It runs as the signed-in user so RLS applies. Service-role code has no
     // safety net: one missing filter there is a breach, not a bug.
-    const src = await read('src/data/supabaseAdapter.ts');
+    const src = adapterSource();
     const body = src.slice(src.indexOf('async exportAll'), src.indexOf('async exportAll') + 3500);
     expect(body, 'no service key anywhere near the export')
       .not.toMatch(/SERVICE_ROLE|service_role|SUPABASE_SECRET/);
@@ -7924,7 +7918,7 @@ describe('phase104 stage 3 — the Projects module is per-tenant and bilingual',
     // An Arabic value identical to its English one is an untranslated stub
     // that would silently ship. Arabic text is never pure ASCII.
     const stubs = Object.keys(en.projects).filter(
-      k => /^[\x00-\x7F]*$/.test(String(ar.projects[k])));
+      k => /^\p{ASCII}*$/u.test(String(ar.projects[k])));
     expect(stubs, 'no Arabic value is left as ASCII/untranslated').toEqual([]);
   });
 
@@ -8113,7 +8107,7 @@ describe('phase104 stage 3b — the Project field round-trips on every document'
     for (const k of ['no_project', 'none_yet', 'select', 'singular']) {
       expect(en.projects[k], `en projects.${k}`).toBeTruthy();
       expect(ar.projects[k], `ar projects.${k}`).toBeTruthy();
-      expect(/^[\x00-\x7F]*$/.test(String(ar.projects[k])),
+      expect(/^\p{ASCII}*$/u.test(String(ar.projects[k])),
         `ar projects.${k} is actually translated`).toBe(false);
     }
   });
@@ -8370,7 +8364,7 @@ describe('phase108 — project profitability agrees with the ledger', () => {
     for (const k of ['report_title', 'report_desc', 'revenue', 'cost', 'margin', 'nothing_posted']) {
       expect(en.projects[k], `en projects.${k}`).toBeTruthy();
       expect(ar.projects[k], `ar projects.${k}`).toBeTruthy();
-      expect(/^[\x00-\x7F]*$/.test(String(ar.projects[k])),
+      expect(/^\p{ASCII}*$/u.test(String(ar.projects[k])),
         `ar projects.${k} is actually translated`).toBe(false);
     }
   });
@@ -8519,7 +8513,7 @@ describe('Phase 129–131 — staff identity + payroll hardening (soft until app
     }
     const rows = await sql<{ proname: string; prosecdef: boolean; anon_exec: boolean; guarded: boolean }>(`
       SELECT p.proname, p.prosecdef, has_function_privilege('anon', p.oid, 'EXECUTE') AS anon_exec,
-             p.prosrc ~ 'current_user_company_id\(\)' AS guarded
+             p.prosrc ~ 'current_user_company_id\\(\\)' AS guarded
         FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname = ANY (ARRAY['${STAFF_FNS.join("','")}'])`);
     expect(rows.map(r => r.proname).sort()).toEqual([...STAFF_FNS].sort());
     for (const r of rows) {
@@ -8620,7 +8614,7 @@ describe('Phase 133 — Help & Support (soft until applied)', () => {
       SELECT p.proname, p.prosecdef, array_to_string(p.proconfig, ',') AS cfg,
              has_function_privilege('anon', p.oid, 'EXECUTE') AS anon_exec
         FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
-         AND (p.proname LIKE 'support\_%' OR p.proname IN ('is_support_operator', '_support_log'))
+         AND (p.proname LIKE 'support\\_%' OR p.proname IN ('is_support_operator', '_support_log'))
          AND p.proname <> 'support_path_ticket'`);
     expect(rows.length).toBeGreaterThan(8);
     for (const r of rows) {
@@ -8681,7 +8675,7 @@ describe('Phase 134 — write-permission gaps (soft until applied)', () => {
               OR has_table_privilege('authenticated', c.oid, 'DELETE'))
          AND EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = c.relname
                       AND p.permissive = 'PERMISSIVE' AND p.cmd IN ('INSERT','UPDATE','DELETE','ALL')
-                      AND coalesce(p.qual,'') || coalesce(p.with_check,'') !~ 'has_perm|has_any_write|auth_require|is_platform_admin|is_support_operator|auth\.uid\(\)')
+                      AND coalesce(p.qual,'') || coalesce(p.with_check,'') !~ 'has_perm|has_any_write|auth_require|is_platform_admin|is_support_operator|auth\\.uid\\(\\)')
          AND NOT EXISTS (SELECT 1 FROM pg_policies r WHERE r.schemaname = 'public' AND r.tablename = c.relname
                           AND r.permissive = 'RESTRICTIVE' AND r.cmd IN ('INSERT','UPDATE','DELETE','ALL')
                           AND coalesce(r.qual,'') || coalesce(r.with_check,'') ~ 'has_perm|has_any_write|_hr_write')

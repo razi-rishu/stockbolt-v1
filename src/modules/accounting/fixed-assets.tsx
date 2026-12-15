@@ -125,8 +125,8 @@ export default function FixedAssetsPage() {
     queryFn: () => getAdapter().companies.getById(company_id!),
     enabled: !!company_id,
   });
-  const currency = (company as any)?.currency ?? '';
-  const lockDate: string | null = (company as any)?.period_lock_date ?? null;
+  const currency = company?.currency ?? '';
+  const lockDate: string | null = company?.period_lock_date ?? null;
 
   const { data: assets = [], isLoading } = useQuery<FixedAssetRow[]>({
     queryKey: ['fixed_assets', company_id],

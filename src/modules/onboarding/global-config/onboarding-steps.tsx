@@ -64,7 +64,6 @@ export function useGlobalOnboarding(country_code: string) {
       return true;
     } catch (err) {
       // The company stays a legacy company (every module on) until saved again.
-      // eslint-disable-next-line no-console
       console.error('[setup-wizard] company created; business configuration not saved:', err);
       return false;
     }
@@ -93,7 +92,6 @@ export function useGlobalOnboarding(country_code: string) {
       }
       return true;
     } catch (err) {
-      // eslint-disable-next-line no-console
       console.error('[setup-wizard] company created; branches not fully set up:', err);
       return false;
     }

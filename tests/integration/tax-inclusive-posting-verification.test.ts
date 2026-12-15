@@ -55,19 +55,19 @@ async function tenant(country: 'SA' | 'BH' | 'IN' | 'KW'): Promise<T> {
     warehouse_name: 'Main', warehouse_name_ar: 'رئيسي', warehouse_code: 'MAIN', load_sample_data: false,
   }, adapter);
   cleanup.push({ companyId: company_id, userIds: [data.user.id] });
-  await (admin.from('companies') as any).update({ allow_negative_stock: true, state: india ? 'Kerala' : null }).eq('id', company_id);
+  await (admin.from('companies')).update({ allow_negative_stock: true, state: india ? 'Kerala' : null }).eq('id', company_id);
   const customer = (await adapter.contacts.create({
     company_id, type: 'customer', name: 'TI Customer', name_ar: null, email: null, phone: null, mobile: null, tax_id: null,
     address_city: null, address_country: country, currency, contact_person_name: null, contact_person_phone: null,
     contact_person_email: null, credit_limit: 0, payment_terms_days: 30, notes: null, is_active: true,
     default_price_level_id: null, place_of_supply_code: india ? '32' : null,   // intra-state for India
-  } as any)).id;
+  })).id;
   const product = await adapter.products.create({
     company_id, sku: `TI-${Date.now()}-${seq++}`, barcode: null, name: 'TI Part', name_ar: null, description: null,
     description_ar: null, oe_number: null, replacement_numbers: null, brand_id: null, category_id: null, unit_id: null,
     quality_tier: null, selling_price: 100, tax_category: 'standard', min_stock_level: 0, requires_serial: false,
     is_active: true, image_urls: null,
-  } as any);
+  });
   return { adapter, companyId: company_id, currency, customer, productId: product.id };
 }
 
@@ -83,14 +83,14 @@ async function postInvoice(t: T, inclusive: boolean, rows: Row[]) {
     company_id: t.companyId, contact_id: t.customer, invoice_number: number, date: DATE, due_date: DATE,
     currency: t.currency, exchange_rate: 1, subtotal: h.subtotal, tax_amount: h.tax_amount, discount_amount: h.discount_amount,
     total_amount: h.total_amount, prices_inclusive: inclusive, status: 'draft',
-  } as any, lines.map((l, i) => ({
+  }, lines.map((l, i) => ({
     invoice_id: '', product_id: t.productId, quantity: l.quantity, unit_price: l.unit_price, line_subtotal: l.line_subtotal,
     line_total: l.line_total, tax_amount: l.tax_amount, tax_rate: l.tax_rate, discount_amount: l.discount_amount,
     discount_percent: l.discount_percent, sort_order: i,
-  } as any)));
+  })));
   await t.adapter.invoices.confirm(inv.id);
 
-  const { data, error } = await (admin.from('general_ledger') as any)
+  const { data, error } = await (admin.from('general_ledger'))
     .select('journal_entry_id, debit, credit, chart_of_accounts!inner(code)')
     .eq('company_id', t.companyId).eq('related_doc_id', inv.id);
   if (error) throw new Error(error.message);

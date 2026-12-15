@@ -130,24 +130,23 @@ function prepaid(over: Partial<AmortizationScheduleInsert> = {}): AmortizationSc
 }
 
 async function getSchedule(id: string) {
-  const { data } = await (admin.from('amortization_schedules' as any) as any).select('*').eq('id', id).single();
-  return data as any;
+  const { data } = await (admin.from('amortization_schedules')).select('*').eq('id', id).single();
+  return data;
 }
 async function getCompany(companyId: string) {
   const { data } = await admin.from('companies').select('*').eq('id', companyId).single();
-  return data as any;
+  return data;
 }
 async function glForJE(jeId: string): Promise<Array<{ account_code: string; debit: number; credit: number }>> {
   const { data } = await admin.from('general_ledger')
     .select('account_code, debit, credit').eq('journal_entry_id', jeId);
-  return (data ?? []).map((r: any) => ({ account_code: r.account_code, debit: Number(r.debit), credit: Number(r.credit) }));
+  return (data ?? []).map((r) => ({ account_code: r.account_code, debit: Number(r.debit), credit: Number(r.credit) }));
 }
 /** Net (debit − credit) on an account_code — natural sign for assets/expenses. */
 async function glDebitNet(companyId: string, code: string): Promise<number> {
-  // `as any` — a projected + reassigned PostgREST builder collapses its generics.
-  const { data } = await (admin.from('general_ledger') as any)
+  const { data } = await (admin.from('general_ledger'))
     .select('debit, credit').eq('company_id', companyId).eq('account_code', code);
-  return (data ?? []).reduce((sum: number, r: any) => sum + (Number(r.debit) - Number(r.credit)), 0);
+  return (data ?? []).reduce((sum: number, r) => sum + (Number(r.debit) - Number(r.credit)), 0);
 }
 async function assertInvariants(companyId: string, asOf: string): Promise<void> {
   const { data, error } = await admin.rpc('verify_invariants', { p_company_id: companyId, p_as_of_date: asOf });
@@ -185,9 +184,9 @@ describe('AC-6A.2/G1 — prepaid expense amortizes the asset down', () => {
     expect(sum(legs, 'debit')).toBeCloseTo(sum(legs, 'credit'), 2);
 
     const row = await getSchedule(sch.id);
-    expect(Number(row.amortized_amount)).toBeCloseTo(100, 2);
-    expect(row.periods_posted).toBe(1);
-    expect(row.status).toBe('active');
+    expect(Number(row!.amortized_amount)).toBeCloseTo(100, 2);
+    expect(row!.periods_posted).toBe(1);
+    expect(row!.status).toBe('active');
 
     await assertInvariants(s!.companyId, '2025-01-31');
   }, 60_000);
@@ -231,8 +230,8 @@ describe('AC-6A.2/G2 — the final installment absorbs the remainder', () => {
       expect(Number(entries[2].remaining_after)).toBeCloseTo(0, 2);
 
       const row = await getSchedule(sch.id);
-      expect(Number(row.amortized_amount)).toBeCloseTo(1000, 2);
-      expect(row.status).toBe('completed');
+      expect(Number(row!.amortized_amount)).toBeCloseTo(1000, 2);
+      expect(row!.status).toBe('completed');
 
       // a completed schedule posts nothing further
       const again = await s.adapter.amortization.run('2026-06-30');
@@ -306,7 +305,7 @@ describe('AC-6A.2/G4 — cancel stops future postings only', () => {
       const after = await s.adapter.amortization.run('2025-12-31');
       expect(after.entries_posted).toBe(0);
       expect(await glDebitNet(s.companyId, '6200')).toBeCloseTo(before, 2);  // untouched
-      expect((await getSchedule(sch.id)).status).toBe('cancelled');
+      expect((await getSchedule(sch.id))!.status).toBe('cancelled');
       await assertInvariants(s.companyId, '2025-12-31');
     } finally { await destroyScratch(s); }
   }, 90_000);
@@ -332,13 +331,13 @@ describe('AC-6A.2/G5 — reversing the last installment', () => {
 
       expect(await glDebitNet(s.companyId, '6200')).toBeCloseTo(200, 2);
       const row = await getSchedule(sch.id);
-      expect(Number(row.amortized_amount)).toBeCloseTo(200, 2);
-      expect(row.periods_posted).toBe(2);
+      expect(Number(row!.amortized_amount)).toBeCloseTo(200, 2);
+      expect(row!.periods_posted).toBe(2);
 
       // re-running re-posts exactly that one period
       const again = await s.adapter.amortization.run('2025-03-31');
       expect(again.entries_posted).toBe(1);
-      expect(Number((await getSchedule(sch.id)).amortized_amount)).toBeCloseTo(300, 2);
+      expect(Number((await getSchedule(sch.id))!.amortized_amount)).toBeCloseTo(300, 2);
       await assertInvariants(s.companyId, '2025-03-31');
     } finally { await destroyScratch(s); }
   }, 90_000);
@@ -352,14 +351,14 @@ describe('AC-6A.2/G6 — period lock', () => {
     const s = await createScratch();
     try {
       await s.adapter.amortization.create(s.companyId, prepaid());
-      await admin.from('companies').update({ period_lock_date: '2025-03-31' } as any).eq('id', s.companyId);
+      await admin.from('companies').update({ period_lock_date: '2025-03-31' }).eq('id', s.companyId);
       await expect(s.adapter.amortization.run('2025-03-31')).rejects.toThrow(/lock|period/i);
       expect(await glDebitNet(s.companyId, '6200')).toBeCloseTo(0, 2);
 
-      await admin.from('companies').update({ period_lock_date: null } as any).eq('id', s.companyId);
+      await admin.from('companies').update({ period_lock_date: null }).eq('id', s.companyId);
       const res = await s.adapter.amortization.run('2025-03-31');
       expect(res.entries_posted).toBe(3);
-      expect((await getCompany(s.companyId)).period_lock_date ?? null).toBeNull();
+      expect((await getCompany(s.companyId))!.period_lock_date ?? null).toBeNull();
       await assertInvariants(s.companyId, '2025-03-31');
     } finally { await destroyScratch(s); }
   }, 90_000);

@@ -115,10 +115,10 @@ const inSale = (net: number, cgst: number, sgst: number): JELine[] => [
 
 async function getCompany(companyId: string) {
   const { data } = await admin.from('companies').select('*').eq('id', companyId).single();
-  return data as any;
+  return data;
 }
-async function getFilings(companyId: string): Promise<any[]> {
-  const { data } = await (admin.from('tax_filings' as any) as any).select('*').eq('company_id', companyId);
+async function getFilings(companyId: string) {
+  const { data } = await (admin.from('tax_filings')).select('*').eq('company_id', companyId);
   return data ?? [];
 }
 async function countJEs(companyId: string): Promise<number> {
@@ -185,7 +185,7 @@ describe('AC-3C/G1 — file a UAE VAT return', () => {
     expect(Number(row.net_payable)).toBeCloseTo(10, 2);
     expect(row.reference_number).toBe('FTA-REF-001');
 
-    expect((await getCompany(s!.companyId)).period_lock_date).toBe('2024-06-30');   // lock advanced
+    expect((await getCompany(s!.companyId))!.period_lock_date).toBe('2024-06-30');   // lock advanced
     expect(await countJEs(s!.companyId)).toBe(jesBefore);                            // no JE posted
     expect(await auditCount(s!.companyId, 'file_tax_return')).toBeGreaterThan(0);    // audited
   });
@@ -216,7 +216,7 @@ describe('AC-3C/G2 — lock enforcement + reopen', () => {
     expect(res.status).toBe('reopened');
     expect((await getFilings(s!.companyId))[0].status).toBe('reopened');
     // lock rolled back to prior (none was set before the first filing)
-    expect((await getCompany(s!.companyId)).period_lock_date ?? null).toBeNull();
+    expect((await getCompany(s!.companyId))!.period_lock_date ?? null).toBeNull();
     expect(await auditCount(s!.companyId, 'reopen_tax_return')).toBeGreaterThan(0);
 
     // now the previously-blocked post is allowed
@@ -241,15 +241,15 @@ describe('AC-3C/G3 — LIFO reopen + guards', () => {
 
   it('cannot reopen the earlier period while a later one is filed (LIFO)', async () => {
     const q1 = (await getFilings(s!.companyId)).find((f) => f.period_end === '2024-03-31');
-    await expect(s!.adapter.accounting.reopenTaxReturn(q1.id)).rejects.toThrow(/reverse order|later tax periods/i);
+    await expect(s!.adapter.accounting.reopenTaxReturn(q1!.id)).rejects.toThrow(/reverse order|later tax periods/i);
   });
 
   it('reopening in strict reverse order works', async () => {
     const filings = await getFilings(s!.companyId);
     const q1 = filings.find((f) => f.period_end === '2024-03-31');
     const q2 = filings.find((f) => f.period_end === '2024-06-30');
-    await expect(s!.adapter.accounting.reopenTaxReturn(q2.id)).resolves.toMatchObject({ status: 'reopened' });
-    await expect(s!.adapter.accounting.reopenTaxReturn(q1.id)).resolves.toMatchObject({ status: 'reopened' });
+    await expect(s!.adapter.accounting.reopenTaxReturn(q2!.id)).resolves.toMatchObject({ status: 'reopened' });
+    await expect(s!.adapter.accounting.reopenTaxReturn(q1!.id)).resolves.toMatchObject({ status: 'reopened' });
   });
 
   it('cannot file a period that has not ended yet', async () => {

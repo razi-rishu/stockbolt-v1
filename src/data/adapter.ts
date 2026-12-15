@@ -6,7 +6,7 @@ import type { TaxReturn, TaxFiling, TaxFileResult, TaxReopenResult, TaxJurisdict
 type Tables = Database['public']['Tables'];
 
 // ── Re-exported table row types ───────────────────────────────────────────────
-/** phase172 — UAE e-invoicing (E1). Live columns, not yet in the generated types. */
+/** phase172 — UAE e-invoicing (E1) */
 export interface CompanyEInvoiceFields {
   peppol_endpoint_id?: string | null;
   emirate_code?: string | null;
@@ -39,16 +39,15 @@ export type VehicleModelRow = Tables['vehicle_models']['Row'];
 export type ProductRow = Tables['products']['Row'] & ProductEInvoiceFields;
 export type ProductCompatibilityRow = Tables['product_compatibility']['Row'] & CompatibilityVehicleFields;
 export type ProductSupplierCodeRow = Tables['product_supplier_codes']['Row'];
-// Phase 16 — structured geography. These columns are added by migration but
-// may not be in the generated Database types yet, so we intersect them on.
+// Phase 16 — structured geography. Optional here, so a form
+// that does not edit them need not name them.
 export interface ContactGeoFields {
   country_code?: string | null;
   region_id?:    string | null;
   area_id?:      string | null;
 }
 // Phase 58 (AC-4A) — e-invoice / tax-classification metadata. Same pattern as
-// the geo fields: the columns are live (migration applied) but not in the
-// generated Database types yet, so we intersect them onto the app-facing types.
+// the geo fields.
 export interface ProductEInvoiceFields {
   default_tax_treatment?: string | null; default_exemption_reason_code?: string | null;
   /** phase203 — extra details from the industry presets (src/lib/product-attributes.ts). */
@@ -95,7 +94,9 @@ export type CoaUpdate = Tables['chart_of_accounts']['Update'];
 export type TaxRateInsert = Omit<Tables['tax_rates']['Insert'], 'id' | 'created_at' | 'updated_at'>;
 export type PaymentMethodInsert = Omit<Tables['payment_methods']['Insert'], 'id' | 'created_at' | 'updated_at'>;
 export type UnitInsert = Omit<Tables['units_of_measure']['Insert'], 'id' | 'created_at' | 'updated_at'>;
-export type WarehouseInsert = Omit<Tables['warehouses']['Insert'], 'id' | 'created_at' | 'updated_at'>;
+/** branch_id may be left out: the database puts the warehouse in the company's
+ *  default branch. The column is NOT NULL, so the generated type demands it. */
+export type WarehouseInsert = Omit<Tables['warehouses']['Insert'], 'id' | 'created_at' | 'updated_at' | 'branch_id'> & { branch_id?: string };
 export type BankAccountInsert = Omit<Tables['bank_accounts']['Insert'], 'id' | 'created_at' | 'updated_at'>;
 export type CompanyUpdate = Tables['companies']['Update'] & CompanyEInvoiceFields;
 
@@ -402,9 +403,8 @@ export interface OnboardingAPI {
 // ── Phase 2 APIs ──────────────────────────────────────────────────────────────
 
 /**
- * A project / job (phase104). Hand-written rather than Tables['projects'],
- * because the generated database types predate the migration — the same
- * treatment FixedAssetRow and CompanyInviteRow already get.
+ * A project / job (phase104). Hand-written, as FixedAssetRow and
+ * CompanyInviteRow are.
  *
  * Holds NO money. estimated_revenue / estimated_cost are a budget the operator
  * types; every ACTUAL figure is derived from gl_active at read time, because
@@ -3134,7 +3134,7 @@ export interface InventoryAdjustmentReportLine {
 
 // ── Phase 6 APIs ──────────────────────────────────────────────────────────────
 
-/** phase157 — one product made from others; newer than the generated types. */
+/** phase157 — one product made from others. */
 export interface StockRepackRow {
   id: string; company_id: string; repack_number: string; date: string; warehouse_id: string;
   status: 'draft' | 'confirmed' | 'void'; output_product_id: string; output_quantity: number; notes: string | null;
@@ -3275,7 +3275,7 @@ export interface PosAPI {
 // ── Phase 9 row types ─────────────────────────────────────────────────────────
 export type CreditNoteRow     = Tables['credit_notes']['Row'] & {
   /** R4b (phase88) — a charge kept OUT of the credit, entered INCLUSIVE
-   *  of tax. Optional: the generated types predate the column. */
+   *  of tax. */
   restocking_fee?: number | null;
 };
 export type CreditNoteItemRow = Tables['credit_note_items']['Row'] & PackLineFields & {
@@ -3287,8 +3287,7 @@ export type CreditNoteItemRow = Tables['credit_note_items']['Row'] & PackLineFie
   /** P3 — where the goods physically go back. Null means the note's own
    *  warehouse. Already in the database since phase83. */
   restock_warehouse_id?: string | null;
-  /** R4a (phase88) — 'damaged' goods restock and are then written off.
-   *  Optional because the generated types predate the column. */
+  /** R4a (phase88) — 'damaged' goods restock and are then written off. */
   condition?:            'resellable' | 'damaged' | null;
 };
 export type CreditNoteInsert  = Omit<Tables['credit_notes']['Insert'], 'id' | 'created_at' | 'updated_at'> & {
@@ -3309,18 +3308,14 @@ export type CreditNoteItemInsert = Omit<Tables['credit_note_items']['Insert'], '
   /** P3 — where the goods physically go back. Null means the note's own
    *  warehouse. Already in the database since phase83. */
   restock_warehouse_id?: string | null;
-  /** R4a (phase88) — 'damaged' goods restock and are then written off.
-   *  Optional because the generated types predate the column. */
+  /** R4a (phase88) — 'damaged' goods restock and are then written off. */
   condition?:            'resellable' | 'damaged' | null;
 };
 
-/** R4b — restocking_fee is a phase-77 column the generated database.ts
- *  predates, so it is spelled out here rather than waiting on a regen. */
 export type SalesReturnRow     = Tables['sales_returns']['Row'] & { restocking_fee?: number | null };
 export type SalesReturnItemRow = Tables['sales_return_items']['Row'] & {
-  /** R2b — the invoice line this came from. Phase 72 added the column; the
-   *  generated types predate it, so it was cast at every read. Optional
-   *  because a row saved before that phase genuinely carries null. */
+  /** R2b — the invoice line this came from. Optional because a
+   *  row saved before phase 72 genuinely carries null. */
   invoice_item_id?: string | null;
   /** P3 — phase 83. Null means the document's own warehouse. */
   restock_warehouse_id?: string | null;
@@ -3332,8 +3327,7 @@ export type SalesReturnInsert  = Omit<Tables['sales_returns']['Insert'], 'id' | 
   restocking_fee?: number;
 };
 export type SalesReturnUpdate  = Tables['sales_returns']['Update'] & {
-  /** R4b — as on SalesReturnInsert, a phase-77 column the generated types
-   *  predate. 0 clears a fee that an earlier save had entered. */
+  /** R4b — as on SalesReturnInsert. 0 clears a fee that an earlier save had entered. */
   restocking_fee?: number | null;
 };
 export type SalesReturnItemInsert = Omit<Tables['sales_return_items']['Insert'], 'id' | 'created_at'> & {
@@ -3375,7 +3369,7 @@ export type DebitNoteItemRow = Tables['debit_note_items']['Row'] & PackLineField
    *  these, so it is what caps a return at what was actually billed. */
   vendor_bill_item_id?:  string | null;
   /** P3 / Z6 — which warehouse the goods leave from. Null = the note's own.
-   *  In the database since phase83; the generated types predate it. */
+   *  In the database since phase83. */
   restock_warehouse_id?: string | null;
 };
 export type DebitNoteInsert     = Omit<Tables['debit_notes']['Insert'], 'id' | 'created_at' | 'updated_at'>;
@@ -3387,7 +3381,7 @@ export type DebitNoteItemInsert = Omit<Tables['debit_note_items']['Insert'], 'id
    *  all. Lines that DO name one are capped at what remains returnable. */
   vendor_bill_item_id?: string | null;
   /** P3 / Z6 — which warehouse the goods leave from. Null = the note's own.
-   *  In the database since phase83; the generated types predate it. */
+   *  In the database since phase83. */
   restock_warehouse_id?: string | null;
 };
 
@@ -3453,9 +3447,6 @@ export interface SalesReturnsAPI {
 }
 
 // ── R3 — Purchase Returns ───────────────────────────────────────────────────
-// Hand-written rather than derived from Tables[...]: purchase_returns is a
-// phase-75 table and the generated database.ts predates it. Writing the shape
-// out is clearer than casting around a stale generated type.
 
 export interface PurchaseReturnRow {
   id:             string;
@@ -3538,7 +3529,7 @@ export type BankTransferRow = Tables['bank_transfers']['Row'];
 export type BankTransferInsert = Omit<Tables['bank_transfers']['Insert'], 'id' | 'created_at' | 'updated_at'>;
 export type BankTransferUpdate = Tables['bank_transfers']['Update'];
 
-/** phase104 / phase204 columns the generated types do not have yet. */
+/** phase104 / phase204 columns. */
 export interface ExpenseLinkFields { project_id?: string | null; related_contact_id?: string | null }
 export type ExpenseRow = Tables['expenses']['Row'] & ExpenseLinkFields;
 export type ExpenseInsert = Omit<Tables['expenses']['Insert'], 'id' | 'created_at' | 'updated_at'>;

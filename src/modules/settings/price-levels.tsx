@@ -42,8 +42,8 @@ export default function PriceLevelsPage() {
   });
 
   const { onInvalid, bannerMessage, clearBanner } = useFormInvalidBanner('price-levels');
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<FormValues>({
-    resolver: zodResolver(schema) as any,
+  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<z.input<typeof schema>, unknown, FormValues>({
+    resolver: zodResolver(schema),
     defaultValues: { name: '', name_ar: '', markup_percent: '', is_default: false, sort_order: 0 },
   });
 
@@ -102,7 +102,7 @@ export default function PriceLevelsPage() {
       }
 
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? t('settings.price_levels.edit') : t('settings.price_levels.add')}>
-        <form onSubmit={handleSubmit((v) => { clearBanner(); return saveMutation.mutateAsync(v as FormValues); }, onInvalid)} className="sb-ocean sb-form sb-modal-form">
+        <form onSubmit={handleSubmit((v) => { clearBanner(); return saveMutation.mutateAsync(v); }, onInvalid)} className="sb-ocean sb-form sb-modal-form">
           <FormErrorBanner message={bannerMessage} onDismiss={clearBanner} />
           <Input label={t('settings.price_levels.name')} required error={errors.name?.message} {...register('name')} />
           {arabicOn && (

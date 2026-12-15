@@ -125,8 +125,8 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
   });
 
   const { onInvalid, bannerMessage, clearBanner } = useFormInvalidBanner('contact-list');
-  const { register, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } = useForm<FormValues>({
-    resolver: zodResolver(schema) as any,
+  const { register, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } = useForm<z.input<typeof schema>, unknown, FormValues>({
+    resolver: zodResolver(schema),
     defaultValues: { name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, om_zone_code: '', pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', msme_category: '', udyam_number: '', address_street: '', address_city: '', address_postal: '', pin_code: '', address_building_number: '', address_district: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' },
   });
   // Watched so the warning appears as the number is typed, not only on save.
@@ -297,7 +297,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
       {oceanList}
 
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? t('contacts.edit') : `${t('common.add')} ${t(singularKey)}`} width="xl">
-        <form onSubmit={handleSubmit((v) => { clearBanner(); return saveMutation.mutateAsync(v as FormValues); }, onInvalid)} className="flex flex-col gap-4">
+        <form onSubmit={handleSubmit((v) => { clearBanner(); return saveMutation.mutateAsync(v); }, onInvalid)} className="flex flex-col gap-4">
           <FormErrorBanner message={bannerMessage} onDismiss={clearBanner} />
           {/* Identifiers only - never the name. Two customers really can
               both be called Mohammed Ali. */}

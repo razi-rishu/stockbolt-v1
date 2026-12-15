@@ -63,7 +63,6 @@ interface ModuleEntry {
 // The second type-param of ModuleAdapter varies across modules; using
 // `any` here is the variance edge-case the wizard accepts because each
 // adapter is the only thing that introspects its own validated rows.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function plainExportSerialize<R>(
   rows: R[],
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

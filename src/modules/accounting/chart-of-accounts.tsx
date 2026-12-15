@@ -153,8 +153,8 @@ export default function ChartOfAccountsPage() {
     bank_account_number: '', bank_name: '', bank_iban: '',
     bank_swift: '', bank_branch: '', bank_currency: companyCurrency,
   };
-  const { register, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } = useForm<FormValues>({
-    resolver: zodResolver(schema) as any,
+  const { register, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } = useForm<z.input<typeof schema>, unknown, FormValues>({
+    resolver: zodResolver(schema),
     defaultValues: {
       code: '', name: '', name_ar: '', flat_type: 'current_asset',
       sub_type_extra: '', parent_id: null,
@@ -578,7 +578,7 @@ export default function ChartOfAccountsPage() {
         <form
           onSubmit={handleSubmit((v) => {
             clearBanner();
-            (editing ? editMutation : createMutation).mutate(v as FormValues);
+            (editing ? editMutation : createMutation).mutate(v);
           }, onInvalid)}
           className="sb-ocean sb-form sb-modal-form"
         >

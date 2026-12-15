@@ -3,11 +3,11 @@
  * columns that do not exist (found 2026-11-24). scripts/check-query-columns.mjs
  * checks every query against staging; this locks the three without a database.
  */
-import { readFileSync } from 'fs';
 import { describe, expect, it } from 'vitest';
+import { adapterSource } from './_adapter-source';
 
-const src = readFileSync('src/data/supabaseAdapter.ts', 'utf8').replace(/\r\n/g, '\n');
-const fn = (name: string) => { const i = src.indexOf(`async ${name}(`); return src.slice(i, src.indexOf('\n      async ', i + 10)); };
+const src = adapterSource();
+const fn = (name: string) => { const i = src.indexOf(`async ${name}(`); return src.slice(i, src.indexOf('\n    async ', i + 10)); };
 
 describe('report queries', () => {
   it('never ask a product for "code" (the column is sku)', () => {

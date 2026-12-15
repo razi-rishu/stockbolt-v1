@@ -103,7 +103,8 @@ stockbolt/
 │   │
 │   ├── data/                      ← Data adapter layer (Supabase / self-hosted abstraction)
 │   │   ├── adapter.ts             ← The interface
-│   │   ├── supabaseAdapter.ts     ← Cloud implementation
+│   │   ├── supabaseAdapter.ts     ← Cloud implementation (only puts the parts together)
+│   │   ├── supabase/              ← One file per module: sales.ts, purchasing.ts, reports-tax.ts…
 │   │   └── selfHostedAdapter.ts   ← Self-hosted stub
 │   │
 │   ├── modules/                   ← UI modules (one per Doc 1 module)
@@ -414,6 +415,8 @@ When stopping, your response template:
 - The adapter exposes typed methods like `getInvoiceById(id)`, `listInvoices(filters)`, `createInvoice(data)`.
 - This abstraction is what makes self-hosted mode possible later. Don't bypass it.
 - Realtime subscriptions also go through the adapter.
+- The Supabase reads and writes of a module live in `src/data/supabase/<module>.ts`, under 800 lines each. `supabaseAdapter.ts` only puts them together (`tests/unit/adapter-structure.test.ts` checks both).
+- `src/types/database.ts` is generated: after a migration run `npm run db:types`. CI fails when it does not match the database. Never cast a table or column to `any` to get past it.
 
 ### 7.4 — State Management
 
@@ -576,7 +579,7 @@ At the start of every session, before writing code:
 ### 11.2 — Ending A Work Session
 
 Before declaring work "done":
-1. Run the project linter: `npm run lint`
+1. Run the project linter: `npm run lint` (zero errors and zero warnings; CI enforces it)
 2. Run TypeScript check: `npm run typecheck`
 3. Run relevant tests
 4. If you touched accounting code: run the invariants test

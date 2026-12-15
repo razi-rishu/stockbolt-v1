@@ -49,9 +49,9 @@ async function tenant(name: string, country: 'IN' | 'AE'): Promise<T> {
 
 type Patch = Record<string, string | null>;
 const save = (t: T, companyId: string, patch: Patch) =>
-  (t.client.from('companies') as any).update(patch).eq('id', companyId).select('id') as PromiseLike<{ data: { id: string }[] | null; error: { message: string } | null }>;
+  (t.client.from('companies')).update(patch as Database['public']['Tables']['companies']['Update']).eq('id', companyId).select('id') as PromiseLike<{ data: { id: string }[] | null; error: { message: string } | null }>;
 const read = async (companyId: string) =>
-  ((await (admin.from('companies') as any).select('legal_form, legal_name, registration_number, registration_authority, incorporation_date')
+  ((await (admin.from('companies')).select('legal_form, legal_name, registration_number, registration_authority, incorporation_date')
     .eq('id', companyId).single()).data) as Patch;
 
 let india: T, uae: T;

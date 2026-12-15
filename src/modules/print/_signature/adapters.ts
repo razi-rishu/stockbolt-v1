@@ -213,16 +213,9 @@ export function invoiceToDocumentData({
   const total    = Number(invoice.total_amount ?? 0);
   const paid     = paidAmount ?? 0;
 
-  // Inherit any onboarding-provided default banking from the company row
-  // if it has those fields; otherwise leave null so the card hides.
-  const banking = (company && (company as any).bank_account_number) ? {
-    account_name:   (company as any).bank_account_name ?? company.name,
-    bank_name:      (company as any).bank_name ?? null,
-    account_number: (company as any).bank_account_number ?? null,
-    iban:           (company as any).bank_iban ?? null,
-    swift:          (company as any).bank_swift ?? null,
-    branch:         (company as any).bank_branch ?? null,
-  } : null;
+  // Bank details are typed in Print Settings: the company has none of its own,
+  // so the template fills them in when this is null.
+  const banking = null;
 
   const sa = saudiCompliance(company, contact, 'invoice',
     { created_at: (invoice as { created_at?: string | null }).created_at, date: invoice.date as unknown as string, total, tax }, zatca);

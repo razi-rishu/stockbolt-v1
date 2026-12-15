@@ -55,31 +55,31 @@ async function tenant(name: string): Promise<T> {
     warehouse_name: 'Main', warehouse_name_ar: 'رئيسي', warehouse_code: 'MAIN', load_sample_data: false }, adapter);
   cleanup.push({ companyId: company_id, userIds: [data.user.id] });
   // Selling before buying is what creates a deferred-COGS queue row.
-  await (admin.from('companies') as any).update({ allow_negative_stock: true }).eq('id', company_id);
+  await (admin.from('companies')).update({ allow_negative_stock: true }).eq('id', company_id);
   const customer = await adapter.contacts.create({
     company_id, type: 'customer', name: 'IE Customer', name_ar: null, email: null, phone: null, mobile: null, tax_id: null,
     address_city: null, address_country: 'AE', currency: 'AED', contact_person_name: null, contact_person_phone: null,
     contact_person_email: null, credit_limit: 0, payment_terms_days: 30, notes: null, is_active: true, default_price_level_id: null,
-  } as any);
+  });
   const product = await adapter.products.create({
     company_id, sku: `IE-${Date.now()}-${seq++}`, barcode: null, name: 'IE Part', name_ar: null, description: null,
     description_ar: null, oe_number: null, replacement_numbers: null, brand_id: null, category_id: null, unit_id: null,
     quality_tier: null, selling_price: 100, tax_category: 'standard', min_stock_level: 0, requires_serial: false,
     is_active: true, image_urls: null,
-  } as any);
+  });
   return { client, adapter, companyId: company_id, customerId: customer.id, productId: product.id };
 }
 
 const header = (t: T, number: string, qty: number, status: 'draft' | 'confirmed') => ({
   company_id: t.companyId, contact_id: t.customerId, invoice_number: number, date: '2026-03-01', due_date: '2026-03-01',
   currency: 'AED', exchange_rate: 1, subtotal: qty * 100, tax_amount: 0, discount_amount: 0, total_amount: qty * 100, status,
-}) as any;
+});
 const line = (t: T, qty: number) => [{
   invoice_id: '', product_id: t.productId, quantity: qty, unit_price: 100, line_subtotal: qty * 100, line_total: qty * 100,
   tax_amount: 0, tax_rate: 0, discount_amount: 0, discount_percent: 0, sort_order: 0,
-} as any];
+}];
 const queued = async (invoiceId: string) => {
-  const { data } = await (admin.from('deferred_cogs_queue' as any) as any).select('quantity, status').eq('sale_invoice_id', invoiceId);
+  const { data } = await (admin.from('deferred_cogs_queue')).select('quantity, status').eq('sale_invoice_id', invoiceId);
   return (data ?? []) as { quantity: number; status: string }[];
 };
 
@@ -115,7 +115,7 @@ describe('Invoice edits after Finding C (phase121)', () => {
 
     const rows = await queued(inv.id);
     expect(rows.map((r) => Number(r.quantity))).toEqual([5]);
-    const { data, error } = await admin.rpc('verify_invariants', { p_company_id: a.companyId, p_as_of_date: '2026-12-31' } as any);
+    const { data, error } = await admin.rpc('verify_invariants', { p_company_id: a.companyId, p_as_of_date: '2026-12-31' });
     expect(error).toBeNull();
     const failed = ((data ?? []) as { name: string; pass: boolean }[]).filter((c) => !c.pass);
     expect(failed).toEqual([]);
@@ -134,7 +134,7 @@ describe('Invoice edits after Finding C (phase121)', () => {
   });
 
   it('E5 a client still cannot DELETE from deferred_cogs_queue directly', async () => {
-    const { error } = await (a.client.from('deferred_cogs_queue' as any) as any).delete().eq('sale_invoice_id', confirmedId);
+    const { error } = await (a.client.from('deferred_cogs_queue')).delete().eq('sale_invoice_id', confirmedId);
     expect(error?.message ?? '').toMatch(/permission denied/i);
     expect((await queued(confirmedId)).length).toBe(1);
   });

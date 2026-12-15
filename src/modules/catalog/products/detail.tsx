@@ -161,8 +161,8 @@ export default function ProductDetailPage() {
 
   const { onInvalid, bannerMessage, clearBanner } = useFormInvalidBanner('product-detail');
   const companyCountry = useCompanyCountry();   // phase172
-  const { register, handleSubmit, reset, watch, formState: { errors, isSubmitting } } = useForm<FormValues>({
-    resolver: zodResolver(schema) as any,
+  const { register, handleSubmit, reset, watch, formState: { errors, isSubmitting } } = useForm<z.input<typeof schema>, unknown, FormValues>({
+    resolver: zodResolver(schema),
     values: product ? {
       sku: product.sku, name: product.name, name_ar: product.name_ar ?? '',
       description: product.description ?? '', description_ar: product.description_ar ?? '',
@@ -255,15 +255,12 @@ export default function ProductDetailPage() {
 
   const addCompatMutation = useMutation({
     mutationFn: () => {
-      // generation_id/variant_id are only sent when picked, so adding compatibility
-      // still works before the Phase 32 columns exist (migration-tolerant).
-      const row: any = {
+      const row = {
         product_id: id!, make_id: compatMakeId,
         model_id: compatModelId || null, year_from: compatYearFrom ? parseInt(compatYearFrom) : null,
         year_to: compatYearTo ? parseInt(compatYearTo) : null, engine: compatEngine || null, notes: null,
+        generation_id: compatGenId || null, variant_id: compatVarId || null,
       };
-      if (compatGenId) row.generation_id = compatGenId;
-      if (compatVarId) row.variant_id = compatVarId;
       return getAdapter().products.addCompatibility(row);
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['compat', id] }); setCompatModal(false); },
@@ -365,7 +362,7 @@ export default function ProductDetailPage() {
         <form
           onSubmit={handleSubmit(async (v) => {
             clearBanner();
-            await saveMutation.mutateAsync(v as FormValues);
+            await saveMutation.mutateAsync(v);
             if (!isNew) setEditMode(false);
           }, onInvalid)}
           style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}

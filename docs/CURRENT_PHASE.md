@@ -6,8 +6,8 @@ at stockbolt.online and on Google Play. Work now follows
 [IMPROVEMENT_PLAN_2026-12.md](IMPROVEMENT_PLAN_2026-12.md), one step at a time,
 in order. That file is the live progress record.
 
-**Status (2026-12-15):** Steps 1 (lock the books), 2 (reports tell the truth) and
-3 (safety net) done. **Next: Step 4 — code health.**
+**Status (2026-12-15):** Steps 1 (lock the books), 2 (reports tell the truth),
+3 (safety net) and 4 (code health) done. **Next: Step 5 — security.**
 
 **Database:** newest migration in the repo is phase215. Production has everything
 up to phase204; phase205–215 are written and tested and wait for Rashid to apply

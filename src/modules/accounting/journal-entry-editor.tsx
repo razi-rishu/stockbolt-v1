@@ -306,14 +306,14 @@ export default function JournalEntryEditorPage() {
 
   // View mode
   if (!isNew && existingJE) {
-    const je = existingJE as any;
+    const je = existingJE;
     // Only an ordinary manual entry can be edited or reversed here. A reversal
     // is itself a correction: reversing it puts the original back into the
     // books while the ledger still lists both as cancelled. A system entry is
     // voided from its own document, so the document and the books stay in step.
     const canChange = je.source_type === 'manual' && !je.reversed_by_id && !je.reversal_of_id && !approvalLocked;
     const lineSeed = () => (glLines as GeneralLedgerRow[]).map((gl) => ({
-      account_code: (gl as any).account_code as string,
+      account_code: gl.account_code as string,
       debit: Number(gl.debit) || 0,
       credit: Number(gl.credit) || 0,
       description: gl.description ?? undefined,
@@ -392,7 +392,7 @@ export default function JournalEntryEditorPage() {
             <tbody>
               {(glLines as GeneralLedgerRow[]).map((gl) => (
                 <tr key={gl.id} className="border-b border-border-subtle last:border-0">
-                  <td className="px-4 py-2 font-mono text-xs"><bdi dir="ltr">{(gl as any).account_code}</bdi></td>
+                  <td className="px-4 py-2 font-mono text-xs"><bdi dir="ltr">{gl.account_code}</bdi></td>
                   <td className="px-4 py-2 text-ink-secondary">{gl.description ?? '—'}</td>
                   <td className="px-4 py-2 text-end font-mono" dir="ltr">{gl.debit > 0 ? fmt(gl.debit) : ''}</td>
                   <td className="px-4 py-2 text-end font-mono" dir="ltr">{gl.credit > 0 ? fmt(gl.credit) : ''}</td>

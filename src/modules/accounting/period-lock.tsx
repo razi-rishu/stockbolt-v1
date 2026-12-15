@@ -23,7 +23,7 @@ export default function PeriodLockPage() {
   // Prefill the date input from the loaded company. Must be an effect —
   // setting state inside the query's `select` ran during render and
   // infinite-looped once the app shell began observing the same query.
-  const loadedLock = (company as any)?.period_lock_date as string | null | undefined;
+  const loadedLock = company?.period_lock_date as string | null | undefined;
   useEffect(() => {
     if (loadedLock !== undefined) setLockDate(loadedLock ?? '');
   }, [loadedLock]);
@@ -37,7 +37,7 @@ export default function PeriodLockPage() {
     },
   });
 
-  const currentLock = (company as any)?.period_lock_date as string | null | undefined;
+  const currentLock = company?.period_lock_date as string | null | undefined;
 
   // Ocean Teal (UI v1.1): look only — same lock date, prefill and save.
   return (

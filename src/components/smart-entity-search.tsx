@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   useFloating,
   autoUpdate,
@@ -118,6 +119,7 @@ interface RecentEntry<T> {
 }
 
 export function SmartEntitySearch<T>(props: SmartEntitySearchProps<T>) {
+  const { t } = useTranslation();
   const {
     value,
     onChange,
@@ -257,7 +259,6 @@ export function SmartEntitySearch<T>(props: SmartEntitySearchProps<T>) {
           // 99% of the time this means the search RPC migration hasn't been
           // applied to Supabase, and a generic empty-state message hides
           // that root cause.
-          // eslint-disable-next-line no-console
           console.error('[SmartEntitySearch] search failed:', err);
           const msg = err instanceof Error ? err.message : String(err);
           setSearchError(msg);
@@ -266,6 +267,7 @@ export function SmartEntitySearch<T>(props: SmartEntitySearchProps<T>) {
         });
     }, delay);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- callers pass autoPickOnExact as a new object each render; listing it would search again every time
   }, [query, open, search, debounceMs]);
 
   // ── Outside click to close ────────────────────────────────────────────
@@ -454,11 +456,11 @@ export function SmartEntitySearch<T>(props: SmartEntitySearchProps<T>) {
               </ul>
             ) : !loading && query.trim().length > 0 ? (
               <div className="px-4 py-6 text-center text-xs text-ink-tertiary">
-                No results for "{query}"
+                {t('entitySearch.none', { query })}
               </div>
             ) : !loading ? (
               <div className="px-4 py-6 text-center text-xs text-ink-tertiary">
-                Nothing here yet — use the button below to add one.
+                {t('entitySearch.empty')}
               </div>
             ) : null}
           </div>

@@ -66,19 +66,19 @@ async function tenant(name: string, country: 'IN' | 'AE'): Promise<T> {
     warehouse_name: 'Main', warehouse_name_ar: 'رئيسي', warehouse_code: 'MAIN', load_sample_data: false,
   }, adapter);
   cleanup.push({ companyId: company_id, userIds: [data.user.id] });
-  await (admin.from('companies') as any).update({ allow_negative_stock: true, state: india ? 'Kerala' : null }).eq('id', company_id);
+  await (admin.from('companies')).update({ allow_negative_stock: true, state: india ? 'Kerala' : null }).eq('id', company_id);
   const contact = async (type: 'customer' | 'supplier', nm: string, pos: string | null) => (await adapter.contacts.create({
     company_id, type, name: nm, name_ar: null, email: null, phone: null, mobile: null, tax_id: null,
     address_city: null, address_country: country, currency, contact_person_name: null, contact_person_phone: null,
     contact_person_email: null, credit_limit: 0, payment_terms_days: 30, notes: null, is_active: true,
     default_price_level_id: null, place_of_supply_code: pos,
-  } as any)).id;
+  })).id;
   const product = await adapter.products.create({
     company_id, sku: `GST-${Date.now()}-${seq++}`, barcode: null, name: 'GST Part', name_ar: null, description: null,
     description_ar: null, oe_number: null, replacement_numbers: null, brand_id: null, category_id: null, unit_id: null,
     quality_tier: null, selling_price: 1000, tax_category: 'standard', min_stock_level: 0, requires_serial: false,
     is_active: true, image_urls: null,
-  } as any);
+  });
   return {
     client, adapter, companyId: company_id, currency,
     localCustomer: await contact('customer', 'Kochi Customer', india ? '32' : null),
@@ -96,17 +96,17 @@ async function invoice(t: T, customer: string, rate: number): Promise<string> {
     company_id: t.companyId, contact_id: customer, invoice_number: number, date: DATE, due_date: DATE,
     currency: t.currency, exchange_rate: 1, subtotal: 1000, tax_amount: tax, discount_amount: 0,
     total_amount: 1000 + tax, status: 'draft',
-  } as any, [{
+  }, [{
     invoice_id: '', product_id: t.productId, quantity: 1, unit_price: 1000, line_subtotal: 1000,
     line_total: 1000 + tax, tax_amount: tax, tax_rate: rate, discount_amount: 0, discount_percent: 0, sort_order: 0,
-  } as any]);
+  }]);
   await t.adapter.invoices.confirm(inv.id);
   return inv.id;
 }
 
 /** Net tax per account code for one document: output = credit − debit, input = debit − credit. */
 async function taxLines(companyId: string, docId: string, prefix: '22' | '15') {
-  const { data } = await (admin.from('general_ledger') as any)
+  const { data } = await (admin.from('general_ledger'))
     .select('account_code, debit, credit, chart_of_accounts!inner(code)')
     .eq('company_id', companyId).eq('related_doc_id', docId).like('chart_of_accounts.code', `${prefix}%`);
   const out: Record<string, number> = {};
@@ -140,7 +140,7 @@ describe('India GST posting follows Doc 3 Part K', () => {
   });
 
   it('G3 every GL row is coded with its own account\'s code', async () => {
-    const { data } = await (admin.from('general_ledger') as any)
+    const { data } = await (admin.from('general_ledger'))
       .select('account_code, chart_of_accounts!inner(code)').eq('company_id', india.companyId);
     const wrong = ((data ?? []) as { account_code: string; chart_of_accounts: { code: string } }[])
       .filter((r) => r.account_code !== r.chart_of_accounts.code).map((r) => `${r.account_code}@${r.chart_of_accounts.code}`);
@@ -157,10 +157,10 @@ describe('India GST posting follows Doc 3 Part K', () => {
     const bill = await india.adapter.vendorBills.create({
       company_id: india.companyId, supplier_id: india.localSupplier, bill_number: number, date: DATE, due_date: DATE,
       currency: 'INR', exchange_rate: 1, subtotal: 1000, tax_amount: 180, discount_amount: 0, total_amount: 1180, status: 'draft',
-    } as any, [{
+    }, [{
       bill_id: '', product_id: india.productId, quantity: 1, unit_cost: 1000, line_subtotal: 1000, line_total: 1180,
       tax_amount: 180, tax_rate: 18, discount_amount: 0, discount_percent: 0, sort_order: 0,
-    } as any]);
+    }]);
     await india.adapter.vendorBills.confirm(bill.id);
     expect(await taxLines(india.companyId, bill.id, '15')).toEqual({ '1510@1510': 90, '1520@1520': 90 });
   });
@@ -169,19 +169,19 @@ describe('India GST posting follows Doc 3 Part K', () => {
     const dn = await india.adapter.debitNotes.create({
       company_id: india.companyId, debit_note_number: `DN-GST-${seq++}`, supplier_id: india.localSupplier, date: DATE,
       currency: 'INR', exchange_rate: 1, subtotal: 100, tax_amount: 18, discount_amount: 0, total_amount: 118, status: 'draft',
-    } as any, [{
+    }, [{
       debit_note_id: '', product_id: india.productId, quantity: 0.1, unit_cost: 1000, tax_rate: 18, tax_amount: 18,
       line_subtotal: 100, line_total: 118, discount_amount: 0, discount_percent: 0, sort_order: 0,
-    } as any]);
+    }]);
     await expect(india.adapter.debitNotes.confirm(dn.id)).resolves.toBeTruthy();
     expect(await taxLines(india.companyId, dn.id, '15')).toEqual({ '1510@1510': -9, '1520@1520': -9 });
   });
 
   it('G7 an expense with tax books input GST instead of folding it into the expense', async () => {
-    const acct = async (code: string) => ((await (admin.from('chart_of_accounts') as any)
+    const acct = async (code: string) => ((await (admin.from('chart_of_accounts'))
       .select('id').eq('company_id', india.companyId).eq('code', code).single()).data as { id: string }).id;
     // Expenses are paid from a bank/cash account (bank_accounts), not a chart row.
-    const { data: cash, error: cErr } = await (admin.from('bank_accounts') as any).insert({
+    const { data: cash, error: cErr } = await (admin.from('bank_accounts')).insert({
       company_id: india.companyId, name: 'GST Cash', account_type: 'cash', currency: 'INR', coa_account_id: await acct('1100'),
     }).select('id').single();
     if (cErr) throw new Error(`bank account: ${cErr.message}`);
@@ -189,7 +189,7 @@ describe('India GST posting follows Doc 3 Part K', () => {
       company_id: india.companyId, expense_number: `EXP-GST-${seq++}`, date: DATE, description: 'GST expense',
       expense_account_id: await acct('6100'), paid_from_account_id: (cash as { id: string }).id, supplier_id: india.localSupplier,
       amount: 1000, tax_amount: 180, total_amount: 1180, status: 'draft',
-    } as any);
+    });
     await india.adapter.expenses.confirm(exp.id);
     const lines = await taxLines(india.companyId, exp.id, '15');
     expect(Object.values(lines).reduce((s, v) => s + v, 0)).toBe(180);
@@ -202,10 +202,10 @@ describe('India GST posting follows Doc 3 Part K', () => {
       company_id: india.companyId, credit_note_number: `CN-GST-${seq++}`, contact_id: india.localCustomer,
       linked_invoice_id: invId, date: DATE, currency: 'INR', exchange_rate: 1, subtotal: 1000, tax_amount: 180,
       discount_amount: 0, total_amount: 1180, status: 'draft', restock: false,
-    } as any, [{
+    }, [{
       credit_note_id: '', product_id: india.productId, invoice_item_id: items[0].id, quantity: 1, unit_price: 1000,
       tax_rate: 18, tax_amount: 180, line_subtotal: 1000, line_total: 1180, discount_amount: 0, discount_percent: 0, sort_order: 0,
-    } as any]);
+    }]);
     await india.adapter.creditNotes.confirm(cn.id);
     expect(await taxLines(india.companyId, cn.id, '22')).toEqual({ '2210@2210': -90, '2220@2220': -90 });
   });
@@ -213,16 +213,16 @@ describe('India GST posting follows Doc 3 Part K', () => {
   it('G10 editing an inter-state invoice re-posts its tax as IGST', async () => {
     const id = await invoice(india, india.otherStateCustomer, 18);
     const inv = (await india.adapter.invoices.getById(id))!;
-    await india.adapter.invoices.saveEdit(id, { ...inv, subtotal: 2000, tax_amount: 360, total_amount: 2360 } as any, [{
+    await india.adapter.invoices.saveEdit(id, { ...inv, subtotal: 2000, tax_amount: 360, total_amount: 2360 }, [{
       invoice_id: '', product_id: india.productId, quantity: 2, unit_price: 1000, line_subtotal: 2000,
       line_total: 2360, tax_amount: 360, tax_rate: 18, discount_amount: 0, discount_percent: 0, sort_order: 0,
-    } as any]);
+    }]);
     // The old 180 is reversed and 360 re-posted, all on IGST: net 360.
     expect(await taxLines(india.companyId, id, '22')).toEqual({ '2230@2230': 360 });
   });
 
   it('G11 the books of the Indian company still pass every invariant', async () => {
-    const { data, error } = await admin.rpc('verify_invariants', { p_company_id: india.companyId, p_as_of_date: '2026-12-31' } as any);
+    const { data, error } = await admin.rpc('verify_invariants', { p_company_id: india.companyId, p_as_of_date: '2026-12-31' });
     expect(error).toBeNull();
     // G2 "Cash balance >= 0" is informational: G7 pays an expense from an empty
     // cash account on purpose. Every accounting invariant must pass.

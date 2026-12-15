@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { adapterSource } from './_adapter-source';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -410,7 +411,7 @@ const PUBLIC_API: Record<string, string[]> = {
 
 /** Parameter names the web adapter passes to `fn`, read from the source. */
 function webParams(fn: string): string[] | null {
-  const src = readFileSync(resolve(process.cwd(), 'src/data/supabaseAdapter.ts'), 'utf8');
+  const src = adapterSource();
   const at = src.indexOf(`'${fn}'`);
   if (at === -1) return null;
   const open = src.indexOf('{', at);

@@ -53,10 +53,14 @@
 import { beforeAll, afterAll, describe, it, expect } from 'vitest';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../../src/types/database';
+import type { VendorBillLandedCostInsert } from '../../src/data/adapter';
 import { createSupabaseAdapter } from '../../src/data/supabaseAdapter';
 import { runOnboarding, type WizardData } from '../../src/core/onboarding';
 import { assertNotProductionTarget, loadStagingEnv } from './_env-guard';
 import { destroyTenantOrThrow } from './_tenant-cleanup';
+
+/** What the two COGS repair functions return. */
+type RepairResult = { dry_run: boolean; total: number; entries_posted: number; rows: number };
 
 // INFRA-1: .env.staging.local only, never .env.local (production). Refused
 // unless every target is the local Supabase stack (127.0.0.1:54321/54322).
@@ -125,9 +129,7 @@ async function createScratch(): Promise<Scratch> {
 
   // Selling before buying drives stock negative, which the phase-30 guard
   // blocks by default. Backorders are the entire premise of this suite.
-  // `as any` — allow_negative_stock is a phase-30 column, absent from the
-  // generated types.
-  await (admin.from('companies') as any)
+  await (admin.from('companies'))
     .update({ allow_negative_stock: true }).eq('id', company_id);
 
   const customer = await adapter.contacts.create({
@@ -137,7 +139,7 @@ async function createScratch(): Promise<Scratch> {
     contact_person_name: null, contact_person_phone: null, contact_person_email: null,
     credit_limit: 0, payment_terms_days: 30,
     notes: null, is_active: true, default_price_level_id: null,
-  } as any);
+  });
 
   const supplier = await adapter.contacts.create({
     company_id, type: 'supplier', name: 'DC Supplier', name_ar: null,
@@ -146,7 +148,7 @@ async function createScratch(): Promise<Scratch> {
     contact_person_name: null, contact_person_phone: null, contact_person_email: null,
     credit_limit: 0, payment_terms_days: 30,
     notes: null, is_active: true, default_price_level_id: null,
-  } as any);
+  });
 
   return {
     adapter, userClient, companyId: company_id, userId,
@@ -180,7 +182,7 @@ async function makeProduct(s: Scratch, sellingPrice = 100): Promise<string> {
     requires_serial: false,
     is_active: true,
     image_urls: null,
-  } as any);
+  });
   return p.id;
 }
 
@@ -193,12 +195,12 @@ async function sell(s: Scratch, productId: string, qty: number, price: number, d
       date, due_date: date, currency: 'AED', exchange_rate: 1,
       subtotal: qty * price, tax_amount: 0, discount_amount: 0,
       total_amount: qty * price, status: 'draft',
-    } as any,
+    },
     [{
       invoice_id: '', product_id: productId, quantity: qty, unit_price: price,
       line_subtotal: qty * price, line_total: qty * price,
       tax_amount: 0, tax_rate: 0, discount_amount: 0, discount_percent: 0, sort_order: 0,
-    } as any],
+    }],
   );
   await s.adapter.invoices.confirm(inv.id);
   return inv.id;
@@ -210,14 +212,14 @@ async function buy(
   landed?: { label: string; amount: number; credit_account_code: string },
 ): Promise<string> {
   const number = await s.adapter.vendorBills.getNextNumber(s.companyId);
-  let landedCosts: any[] | undefined;
+  let landedCosts: VendorBillLandedCostInsert[] | undefined;
   if (landed) {
-    const { data: acct } = await (admin.from('chart_of_accounts') as any)
+    const { data: acct } = await (admin.from('chart_of_accounts'))
       .select('id').eq('company_id', s.companyId).eq('code', landed.credit_account_code).single();
     landedCosts = [{
       // company_id is required (RLS checks it), as the bill editor sends it.
-      company_id: s.companyId, bill_id: '', label: landed.label, amount: landed.amount,
-      credit_account_id: acct.id, contact_id: null, sort_order: 0,
+      company_id: s.companyId, label: landed.label, amount: landed.amount,
+      credit_account_id: acct!.id, contact_id: null, sort_order: 0,
     }];
   }
   const bill = await s.adapter.vendorBills.create(
@@ -226,30 +228,30 @@ async function buy(
       date, due_date: date, currency: 'AED', exchange_rate: 1,
       subtotal: qty * cost, tax_amount: 0, discount_amount: 0,
       total_amount: qty * cost, status: 'draft',
-    } as any,
+    },
     [{
       bill_id: '', product_id: productId, quantity: qty, unit_cost: cost,
       line_subtotal: qty * cost, line_total: qty * cost,
       tax_amount: 0, tax_rate: 0, discount_amount: 0, discount_percent: 0, sort_order: 0,
-    } as any],
+    }],
     landedCosts,
   );
   await s.adapter.vendorBills.confirm(bill.id);
   return bill.id;
 }
 
-async function queueRows(companyId: string, productId?: string): Promise<any[]> {
-  let q = (admin.from('deferred_cogs_queue' as any) as any).select('*').eq('company_id', companyId);
+async function queueRows(companyId: string, productId?: string) {
+  let q = (admin.from('deferred_cogs_queue')).select('*').eq('company_id', companyId);
   if (productId) q = q.eq('product_id', productId);
   const { data } = await q;
-  return (data ?? []) as any[];
+  return (data ?? []);
 }
 
 /** Net (debit − credit) on an account_code — natural sign for assets/expenses. */
 async function glNet(companyId: string, code: string): Promise<number> {
-  const { data } = await (admin.from('general_ledger') as any)
+  const { data } = await (admin.from('general_ledger'))
     .select('debit, credit').eq('company_id', companyId).eq('account_code', code);
-  return (data ?? []).reduce((sum: number, r: any) => sum + (Number(r.debit) - Number(r.credit)), 0);
+  return (data ?? []).reduce((sum: number, r) => sum + (Number(r.debit) - Number(r.credit)), 0);
 }
 
 async function assertInvariants(companyId: string, asOf: string): Promise<void> {
@@ -303,11 +305,11 @@ describe('Phase 63/G1 — sell-before-buy defers, then flushes at the arriving c
     expect(q[0].flushed_journal_entry_id).toBeTruthy();
 
     // COGS = 10 × 40. Inventory nets to zero: bought 400, relieved 400.
-    const legs = await (admin.from('general_ledger') as any)
+    const legs = await (admin.from('general_ledger'))
       .select('debit, credit').eq('company_id', s!.companyId)
-      .eq('journal_entry_id', q[0].flushed_journal_entry_id);
-    const dr = (legs.data ?? []).reduce((a: number, r: any) => a + Number(r.debit), 0);
-    const cr = (legs.data ?? []).reduce((a: number, r: any) => a + Number(r.credit), 0);
+      .eq('journal_entry_id', q[0].flushed_journal_entry_id!);
+    const dr = (legs.data ?? []).reduce((a: number, r) => a + Number(r.debit), 0);
+    const cr = (legs.data ?? []).reduce((a: number, r) => a + Number(r.credit), 0);
     expect(dr, 'flush JE balances').toBeCloseTo(cr, 2);
     expect(dr).toBeCloseTo(400, 2);
 
@@ -439,7 +441,7 @@ describe('Phase 63/G3 — flush_stranded_deferred_cogs repairs stranded rows', (
         await admin.from('general_ledger').delete().eq('journal_entry_id', r.flushed_journal_entry_id);
         await admin.from('journal_entries').delete().eq('id', r.flushed_journal_entry_id);
       }
-      await (admin.from('deferred_cogs_queue' as any) as any)
+      await (admin.from('deferred_cogs_queue'))
         .update({ status: 'pending', flushed_at: null, flushed_journal_entry_id: null, flush_unit_cost: null })
         .eq('id', r.id);
     }
@@ -452,10 +454,10 @@ describe('Phase 63/G3 — flush_stranded_deferred_cogs repairs stranded rows', (
     await strand(s!.companyId, pid);
 
     const before5100 = await glNet(s!.companyId, '5100');
-    const { data, error } = await s!.userClient.rpc('flush_stranded_deferred_cogs' as any, {} as any);
+    const { data, error } = await s!.userClient.rpc('flush_stranded_deferred_cogs', {});
     expect(error, `dry run error: ${error?.message}`).toBeFalsy();
 
-    const res = data as any;
+    const res = data as RepairResult;
     expect(res.dry_run).toBe(true);
     expect(Number(res.total), 'plan totals 8 × 3.49').toBeCloseTo(27.92, 2);
     expect(res.entries_posted).toBe(0);
@@ -484,9 +486,9 @@ describe('Phase 63/G3 — flush_stranded_deferred_cogs repairs stranded rows', (
     expect(round2((await glNet(own.companyId, '5100')) - before5100)).toBeCloseTo(0, 2);
 
     const { data, error } = await own.userClient.rpc(
-      'flush_stranded_deferred_cogs' as any, { p_dry_run: false } as any);
+      'flush_stranded_deferred_cogs', { p_dry_run: false });
     expect(error, `repair error: ${error?.message}`).toBeFalsy();
-    expect((data as any).entries_posted).toBeGreaterThanOrEqual(1);
+    expect((data as RepairResult).entries_posted).toBeGreaterThanOrEqual(1);
 
     // Repaired: stock is zero, so 1300 is back to base and COGS carries it.
     expect(round2((await glNet(own.companyId, '1300')) - before1300)).toBeCloseTo(0, 2);
@@ -499,8 +501,8 @@ describe('Phase 63/G3 — flush_stranded_deferred_cogs repairs stranded rows', (
     // Second run must find nothing left to do.
     const after5100 = await glNet(own.companyId, '5100');
     const { data: again } = await own.userClient.rpc(
-      'flush_stranded_deferred_cogs' as any, { p_dry_run: false } as any);
-    expect((again as any).entries_posted, 'idempotent').toBe(0);
+      'flush_stranded_deferred_cogs', { p_dry_run: false });
+    expect((again as RepairResult).entries_posted, 'idempotent').toBe(0);
     expect(await glNet(own.companyId, '5100'), 'no double post').toBeCloseTo(after5100, 2);
 
     await assertInvariants(own.companyId, '2025-10-02');
@@ -554,12 +556,12 @@ describe('Phase 64/G4 — flush writes the cost back to the subledger', () => {
 
   /** Subledger value the way E1 computes it: latest running_qty × MAC. */
   async function subledgerValue(companyId: string): Promise<number> {
-    const { data } = await (admin.from('stock_ledger') as any)
+    const { data } = await (admin.from('stock_ledger'))
       .select('product_id, warehouse_id, running_qty, running_avg_cost, seq')
       .eq('company_id', companyId).order('seq', { ascending: false });
     const seen = new Set<string>();
     let total = 0;
-    for (const r of (data ?? []) as any[]) {
+    for (const r of (data ?? [])) {
       const key = `${r.product_id}:${r.warehouse_id}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -568,18 +570,18 @@ describe('Phase 64/G4 — flush writes the cost back to the subledger', () => {
     return round2(total);
   }
 
-  async function saleRow(companyId: string, productId: string): Promise<any> {
-    const { data } = await (admin.from('stock_ledger') as any)
+  async function saleRow(companyId: string, productId: string) {
+    const { data } = await (admin.from('stock_ledger'))
       .select('*').eq('company_id', companyId).eq('product_id', productId)
       .eq('direction', -1).order('seq', { ascending: true });
-    return ((data ?? []) as any[]).filter((r) => !r.reversal_of_id).pop();
+    return ((data ?? [])).filter((r) => !r.reversal_of_id).pop();
   }
 
-  async function latestRow(companyId: string, productId: string): Promise<any> {
-    const { data } = await (admin.from('stock_ledger') as any)
+  async function latestRow(companyId: string, productId: string) {
+    const { data } = await (admin.from('stock_ledger'))
       .select('*').eq('company_id', companyId).eq('product_id', productId)
       .order('seq', { ascending: false }).limit(1);
-    return ((data ?? []) as any[])[0];
+    return ((data ?? []))[0];
   }
 
   it('D9: after a flush the sale row is costed and the average is not inflated', async () => {
@@ -597,8 +599,8 @@ describe('Phase 64/G4 — flush writes the cost back to the subledger', () => {
     await buy(s!, pid, 10, 250, '2025-11-03');
 
     const sr = await saleRow(s!.companyId, pid);
-    expect(Number(sr.unit_cost), 'sale row was written back').toBeCloseTo(200, 2);
-    expect(Number(sr.total_cost)).toBeCloseTo(200, 2);
+    expect(Number(sr!.unit_cost), 'sale row was written back').toBeCloseTo(200, 2);
+    expect(Number(sr!.total_cost)).toBeCloseTo(200, 2);
 
     const last = await latestRow(s!.companyId, pid);
     expect(Number(last.running_qty)).toBeCloseTo(29, 3);
@@ -619,10 +621,10 @@ describe('Phase 64/G4 — flush writes the cost back to the subledger', () => {
 
     // Re-create the pre-phase-64 state: flushed in the GL, sale row still at 0.
     const sr = await saleRow(s!.companyId, pid);
-    await (admin.from('stock_ledger') as any)
-      .update({ unit_cost: 0, total_cost: 0 }).eq('id', sr.id);
+    await (admin.from('stock_ledger'))
+      .update({ unit_cost: 0, total_cost: 0 }).eq('id', sr!.id);
     // `as any` — phase-29 helper, absent from the generated RPC types.
-    await admin.rpc('recompute_stock_valuation' as any, { p_company_id: s!.companyId } as any);
+    await admin.rpc('recompute_stock_valuation', { p_company_id: s!.companyId });
 
     const glBefore = await glNet(s!.companyId, '1300');
     const inflated = await latestRow(s!.companyId, pid);
@@ -633,25 +635,25 @@ describe('Phase 64/G4 — flush writes the cost back to the subledger', () => {
     expect(Math.abs(await subledgerValue(s!.companyId) - glBefore), 'subledger drifts').toBeGreaterThan(50);
 
     // Dry run reports but changes nothing.
-    const { data: dry } = await s!.userClient.rpc('repair_flushed_cogs_subledger' as any, {} as any);
-    expect((dry as any).dry_run).toBe(true);
-    expect((dry as any).rows).toBeGreaterThanOrEqual(1);
-    expect(Number((await saleRow(s!.companyId, pid)).unit_cost), 'dry run posted nothing').toBeCloseTo(0, 2);
+    const { data: dry } = await s!.userClient.rpc('repair_flushed_cogs_subledger', {});
+    expect((dry as RepairResult).dry_run).toBe(true);
+    expect((dry as RepairResult).rows).toBeGreaterThanOrEqual(1);
+    expect(Number((await saleRow(s!.companyId, pid))!.unit_cost), 'dry run posted nothing').toBeCloseTo(0, 2);
 
     const { data: run, error } = await s!.userClient.rpc(
-      'repair_flushed_cogs_subledger' as any, { p_dry_run: false } as any);
+      'repair_flushed_cogs_subledger', { p_dry_run: false });
     expect(error, `repair error: ${error?.message}`).toBeFalsy();
-    expect((run as any).rows).toBeGreaterThanOrEqual(1);
+    expect((run as RepairResult).rows).toBeGreaterThanOrEqual(1);
 
     // GL untouched — this repair may never move the books.
     expect(await glNet(s!.companyId, '1300'), 'GL is unchanged').toBeCloseTo(glBefore, 2);
-    expect(Number((await saleRow(s!.companyId, pid)).unit_cost)).toBeCloseTo(50, 2);
+    expect(Number((await saleRow(s!.companyId, pid))!.unit_cost)).toBeCloseTo(50, 2);
     expect(Math.abs(await subledgerValue(s!.companyId) - glBefore), 'subledger now ties').toBeLessThan(0.10);
 
     // Idempotent: nothing left to claim.
     const { data: again } = await s!.userClient.rpc(
-      'repair_flushed_cogs_subledger' as any, { p_dry_run: false } as any);
-    expect((again as any).rows, 'idempotent').toBe(0);
+      'repair_flushed_cogs_subledger', { p_dry_run: false });
+    expect((again as RepairResult).rows, 'idempotent').toBe(0);
 
     await assertInvariants(s!.companyId, '2025-12-02');
   }, 60_000);

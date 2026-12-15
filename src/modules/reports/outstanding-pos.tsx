@@ -10,14 +10,13 @@ import type { OutstandingPOLine } from '@/data/adapter';
 import { moneyDp } from '@/lib/money';
 export default function OutstandingPOsPage() {
   const { t } = useTranslation();
-  const adapter = getAdapter();
   const company_id = useAuthStore(s => s.company_id);
   const [rows, setRows]     = useState<OutstandingPOLine[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!company_id) return;
-    adapter.reports.getOutstandingPOs(company_id).then(setRows).catch(console.error).finally(() => setLoading(false));
+    getAdapter().reports.getOutstandingPOs(company_id).then(setRows).catch(console.error).finally(() => setLoading(false));
   }, [company_id]);
 
   const totPending = rows.reduce((s, r) => s + r.pending_value, 0);

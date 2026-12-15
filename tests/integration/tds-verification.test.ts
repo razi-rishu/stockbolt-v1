@@ -130,7 +130,7 @@ async function makeSupplier(
     tds_section_code: opts.section ?? '194C',
     tds_deductee_type: opts.deductee ?? 'other',
     lower_deduction_rate: opts.lower ?? null,
-  } as any);
+  });
   return created.id;
 }
 
@@ -142,7 +142,7 @@ async function makeSupplier(
 async function makeConfirmedBill(s: Scratch, supplierId: string, amount: number, status = 'confirmed'): Promise<string> {
   // vendor_bills.currency is required; a bill is in the company's base currency.
   const { data: co } = await (admin.from('companies') as Untyped).select('base_currency').eq('id', s.companyId).single();
-  const { data, error } = await (admin.from('vendor_bills') as any).insert({
+  const { data, error } = await (admin.from('vendor_bills')).insert({
     company_id: s.companyId, supplier_id: supplierId, currency: co.base_currency,
     bill_number: `BILL-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
     date: '2025-06-15', status,
@@ -162,20 +162,19 @@ async function makeConfirmedBill(s: Scratch, supplierId: string, amount: number,
       ],
     });
   }
-  return (data as any).id;
+  return data.id;
 }
 
 async function glForJE(jeId: string): Promise<Array<{ account_code: string; debit: number; credit: number }>> {
   const { data } = await admin.from('general_ledger')
     .select('account_code, debit, credit').eq('journal_entry_id', jeId);
-  return (data ?? []).map((r: any) => ({ account_code: r.account_code, debit: Number(r.debit), credit: Number(r.credit) }));
+  return (data ?? []).map((r) => ({ account_code: r.account_code, debit: Number(r.debit), credit: Number(r.credit) }));
 }
 /** Credit-positive balance — natural sign for liabilities (AP, TDS Payable). */
 async function glCreditNet(companyId: string, code: string): Promise<number> {
-  // `as any` — a projected + reassigned PostgREST builder collapses its generics.
-  const { data } = await (admin.from('general_ledger') as any)
+  const { data } = await (admin.from('general_ledger'))
     .select('debit, credit').eq('company_id', companyId).eq('account_code', code);
-  return (data ?? []).reduce((sum: number, r: any) => sum + (Number(r.credit) - Number(r.debit)), 0);
+  return (data ?? []).reduce((sum: number, r) => sum + (Number(r.credit) - Number(r.debit)), 0);
 }
 async function assertInvariants(companyId: string, asOf: string): Promise<void> {
   const { data, error } = await admin.rpc('verify_invariants', { p_company_id: companyId, p_as_of_date: asOf });

@@ -309,7 +309,7 @@ export default function VendorBillEditorPage() {
     );
     setViewMode(false);
     setDirty(true);   // a clone is unsaved data — warn if the user backs out
-  }, [location.key, location.state, isNew]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [location.key, location.state, isNew]);
 
   // E4 (phase175) — "Create bill" on a received supplier e-invoice. The
   // supplier's own number, dates and lines fill a NEW bill; prices are
@@ -344,12 +344,12 @@ export default function VendorBillEditorPage() {
     );
     setViewMode(false);
     setDirty(true);
-  }, [location.key, location.state, isNew]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [location.key, location.state, isNew]);
 
   // Recalculate all line totals when inclusive toggle changes
   useEffect(() => {
     setLines(prev => prev.map(l => ({ ...l, ...calcLine(l, pricesInclusive) })));
-  }, [pricesInclusive]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pricesInclusive]);
 
   useEffect(() => {
     if (existingItems.length > 0) {
@@ -380,7 +380,7 @@ export default function VendorBillEditorPage() {
         credit_account_id: l.credit_account_id,
       })));
     }
-  }, [existingLanded]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [existingLanded]);
 
   // Pre-fill from GRN
   useEffect(() => {

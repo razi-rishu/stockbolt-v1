@@ -38,8 +38,7 @@ const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
  * it's an estimate.
  */
 export function AccountingPreview({ lines, currency }: { lines: PreviewLine[]; currency: string }) {
-  const { t: _t } = useTranslation();
-  void _t;
+  const { t } = useTranslation();
   const totalDr = lines.reduce((s, l) => s + l.debit, 0);
   const totalCr = lines.reduce((s, l) => s + l.credit, 0);
   const balanced = Math.abs(totalDr - totalCr) < moneyEpsilon();
@@ -49,20 +48,19 @@ export function AccountingPreview({ lines, currency }: { lines: PreviewLine[]; c
   return (
     <div className="rounded-card border border-border-subtle bg-surface-card overflow-hidden">
       <div className="border-b border-border-subtle px-5 py-3 bg-surface-muted/40">
-        <h2 className="text-sm font-semibold text-ink-primary">Accounting Preview</h2>
+        <h2 className="text-sm font-semibold text-ink-primary">{t('acctPreview.title')}</h2>
         <p className="mt-0.5 text-xs text-ink-tertiary">
-          What this document will post to the General Ledger when confirmed. Account names use the standard chart;
-          if you've renamed accounts the posting will use your custom names — the codes and amounts match.
+          {t('acctPreview.hint')}
         </p>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border-subtle bg-surface-muted text-xs text-ink-tertiary">
-              <th className="px-4 py-2 text-start font-medium">Account</th>
-              <th className="px-4 py-2 text-start font-medium">Description</th>
-              <th className="px-4 py-2 text-end font-medium">Debit</th>
-              <th className="px-4 py-2 text-end font-medium">Credit</th>
+              <th className="px-4 py-2 text-start font-medium">{t('acctPreview.account')}</th>
+              <th className="px-4 py-2 text-start font-medium">{t('acctPreview.description')}</th>
+              <th className="px-4 py-2 text-end font-medium">{t('acctPreview.debit')}</th>
+              <th className="px-4 py-2 text-end font-medium">{t('acctPreview.credit')}</th>
             </tr>
           </thead>
           <tbody>
@@ -82,15 +80,14 @@ export function AccountingPreview({ lines, currency }: { lines: PreviewLine[]; c
               </tr>
             ))}
             <tr className="bg-surface-muted/60 font-semibold">
-              <td colSpan={2} className="px-4 py-2 text-end text-ink-secondary">Totals</td>
+              <td colSpan={2} className="px-4 py-2 text-end text-ink-secondary">{t('acctPreview.totals')}</td>
               <td className="px-4 py-2 text-end font-mono text-green-800">{ccyLabel(currency)} {fmt(totalDr)}</td>
               <td className="px-4 py-2 text-end font-mono text-red-800">{ccyLabel(currency)} {fmt(totalCr)}</td>
             </tr>
             {!balanced && (
               <tr className="bg-red-50">
                 <td colSpan={4} className="px-4 py-2 text-center text-red-700 text-xs">
-                  Preview is not balanced (DR {fmt(totalDr)} ≠ CR {fmt(totalCr)}). Save would fail the
-                  GL balance check.
+                  {t('acctPreview.unbalanced', { debit: fmt(totalDr), credit: fmt(totalCr) })}
                 </td>
               </tr>
             )}

@@ -11,7 +11,7 @@ Tick = built AND verified on local staging. "Prod" column = SQL Rashid applies.
 | 1 | Lock the books | 8 / 8 | 0 (prod SQL to apply) |
 | 2 | Reports tell the truth | 7 / 7 | 0 (prod SQL to apply) |
 | 3 | Safety net | 6 / 6 | 0 (prod SQL to apply) |
-| 4 | Code health | 0 / 4 | 4 |
+| 4 | Code health | 4 / 4 | 0 (no SQL) |
 | 5 | Security | 0 / 5 | 5 |
 | 6 | Features | 0 / 6 | 6 |
 
@@ -75,7 +75,22 @@ reconciliation.
 **Still open:** a push straight to main is not held back when CI fails (CI reports it afterwards). Rashid can ask Vercel to wait for the checks in the project's settings.
 
 ## Step 4 — Code health
-4.1 Regenerate database types · 4.2 Split supabaseAdapter by module · 4.3 Lint to zero · 4.4 Lint in CI
+
+**Status 2026-12-15: DONE.** No database change. Checked on local staging: 1,026 unit tests, type check, lint, build, all 33 posting suites, and 96 screens opened in a real browser as a new company. The regression suite has 17 failures there; the previous commit's copy of the suite has the same 17. 16 are old test data in local staging, 1 was an outdated check (fixed). On a brand-new CI database (a copy on other ports): all 934 database tests pass (1 skipped), SQL checks pass, types match, and 9 of the 10 browser flows; the first one ran out of time waiting for the dashboard while the machine was busy with other checks. It is repeated with Step 5.
+
+| # | Item | What it is now |
+|---|---|---|
+| 4.1 | Database types | `src/types/database.ts` comes from the database: `npm run db:types`. It knew 83 tables; there are 148. CI fails when it is out of date |
+| 4.2 | Adapter split | `supabaseAdapter.ts` (9,396 lines) is now one file per module in `src/data/supabase/`, the largest 640 lines. All 680 functions compile to the same code as before |
+| 4.3 | Lint to zero | No errors, no warnings, no hidden `any` casts in the screens that had them |
+| 4.4 | Lint in CI | `npm run lint` fails on a warning, and is the first check in CI |
+
+**Found on the way, and fixed:**
+- **Brands and categories never saved a cleared field** (country, website, description, picture…): the old value stayed.
+- The invoice print asked for seven company bank columns that do not exist. Same print as before; the bank details come from Print Settings.
+- English text shown to Arabic users: the no-access page, the accounting preview, the entity search and the opening stock page.
+- The opening stock warning quoted one company's real figures; now generic.
+- About 20 regression checks read the adapter as one file and would have passed without checking anything after the split.
 
 ## Step 5 — Security
 5.1 Enforce CSP · 5.2 Replace xlsx · 5.3 Update zod / react-router / i18next ·

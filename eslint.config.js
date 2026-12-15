@@ -8,7 +8,8 @@ import prettier from 'eslint-config-prettier';
 import globals from 'globals';
 
 export default [
-  { ignores: ['dist', 'node_modules', 'src/types/database.ts'] },
+  // Build output, other branches' checkouts and the generated types are not ours to lint.
+  { ignores: ['dist', 'node_modules', '.claude', 'android', 'review-landing', 'src/types/database.ts'] },
   {
     files: ['**/*.{ts,tsx}'],
     languageOptions: {
@@ -38,7 +39,9 @@ export default [
       'react/prop-types': 'off',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/no-explicit-any': 'error',
-      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+      // Off: it only says how hot reload behaves while developing, and several
+      // files deliberately keep a component next to its small helpers.
+      'react-refresh/only-export-components': 'off',
       // TypeScript handles undefined references via the type checker; ESLint's
       // no-undef can't see ambient declarations in .d.ts files. Disable here
       // and rely on `npm run typecheck` for that class of error.

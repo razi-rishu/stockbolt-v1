@@ -11,6 +11,7 @@
  * Static: reads the migration and adapter files, no database.
  */
 import { describe, it, expect } from 'vitest';
+import { adapterSource } from './_adapter-source';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -44,7 +45,7 @@ describe('phase178 — payment settlement guards', () => {
   });
 
   it('the customer adapter sends discount_amount on a draft update', () => {
-    const adapter = readFileSync(join(ROOT, 'src', 'data', 'supabaseAdapter.ts'), 'utf8');
+    const adapter = adapterSource();
     const start = adapter.indexOf("'payments.update'");
     const block = adapter.slice(Math.max(0, start - 1500), start);
     expect(block).toContain('update_payment_draft');

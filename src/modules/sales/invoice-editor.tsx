@@ -335,12 +335,12 @@ export default function InvoiceEditorPage() {
     if (!header.warehouse_id && warehouses.length > 0) {
       setHeader(h => ({ ...h, warehouse_id: warehouses[0].id }));
     }
-  }, [warehouses, header.warehouse_id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [warehouses, header.warehouse_id]);
 
   // Recalculate all line totals when inclusive toggle changes
   useEffect(() => {
     setLines(prev => prev.map(l => ({ ...l, ...calcLine(l, pricesInclusive) })));
-  }, [pricesInclusive]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pricesInclusive]);
 
   useEffect(() => {
     if (existingItems.length > 0) {
@@ -360,6 +360,7 @@ export default function InvoiceEditorPage() {
         return { ...base, ...calcLine(base, pricesInclusive) };
       }));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loads the saved lines once; the effect above re-works them when the toggle changes
   }, [existingItems]);
 
   // ── Derived totals ───────────────────────────────────────────────────────

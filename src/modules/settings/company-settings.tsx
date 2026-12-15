@@ -198,7 +198,7 @@ export default function CompanySettingsPage() {
           address_postal: values.address_postal.trim() || null,
           registration_number: values.registration_number.trim() || null,
         } : {}),
-      } as any),
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['company', company_id] });
       setSaveSuccess(true);

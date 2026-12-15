@@ -66,24 +66,23 @@ export default function BrandsPage() {
 
   function openEdit(row: BrandRow) {
     setEditing(row);
-    const r = row as any;
     reset({
       name: row.name, name_ar: row.name_ar ?? '',
-      country: r.country ?? '', manufacturer: r.manufacturer ?? '',
-      website: r.website ?? '', description: r.description ?? '',
+      country: row.country ?? '', manufacturer: row.manufacturer ?? '',
+      website: row.website ?? '', description: row.description ?? '',
     });
     setOpen(true);
   }
 
   const saveMutation = useMutation({
     mutationFn: async (values: FormValues) => {
-      // New enrichment fields are only sent when filled, so saving still works
-      // before the Phase 32 (C1) brand columns exist (migration-tolerant).
-      const row: any = { company_id: company_id!, name: values.name, name_ar: values.name_ar || null };
-      if (values.country) row.country = values.country;
-      if (values.manufacturer) row.manufacturer = values.manufacturer;
-      if (values.website) row.website = values.website;
-      if (values.description) row.description = values.description;
+      // Every field is sent, filled or not: leaving the empty ones out meant a
+      // cleared country or website was never removed.
+      const row = {
+        company_id: company_id!, name: values.name, name_ar: values.name_ar || null,
+        country: values.country || null, manufacturer: values.manufacturer || null,
+        website: values.website || null, description: values.description || null,
+      };
       if (editing) {
         await getAdapter().brands.update(editing.id, row);
       } else {
@@ -125,8 +124,7 @@ export default function BrandsPage() {
   const q = search.trim().toLowerCase();
   const filtered = q
     ? brands.filter((b) => {
-        const r = b as any;
-        return [b.name, r.manufacturer, r.country].filter(Boolean).some((s: string) => s.toLowerCase().includes(q));
+        return [b.name, b.manufacturer, b.country].some((s) => s?.toLowerCase().includes(q));
       })
     : brands;
 
@@ -150,8 +148,8 @@ export default function BrandsPage() {
         </div>
       ),
     },
-    { key: 'manufacturer', sortValue: (r) => (r as { manufacturer?: string | null }).manufacturer, header: t('catalog.brands.manufacturer'), render: (r) => (r as any).manufacturer ?? '—' },
-    { key: 'country', sortValue: (r) => (r as { country?: string | null }).country, header: t('catalog.brands.country'), render: (r) => (r as any).country ?? '—' },
+    { key: 'manufacturer', sortValue: (r) => r.manufacturer, header: t('catalog.brands.manufacturer'), render: (r) => r.manufacturer ?? '—' },
+    { key: 'country', sortValue: (r) => r.country, header: t('catalog.brands.country'), render: (r) => r.country ?? '—' },
     {
       key: 'actions', header: '', width: '170px', align: 'end',
       render: (r) => (

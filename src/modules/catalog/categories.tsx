@@ -57,8 +57,8 @@ export default function CategoriesPage() {
   });
 
   const { onInvalid, bannerMessage, clearBanner } = useFormInvalidBanner('categories');
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<FormValues>({
-    resolver: zodResolver(schema) as any,
+  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<z.input<typeof schema>, unknown, FormValues>({
+    resolver: zodResolver(schema),
     defaultValues: EMPTY,
   });
 
@@ -92,10 +92,9 @@ export default function CategoriesPage() {
   }
   function openEdit(row: CategoryRow) {
     setEditing(row);
-    const r = row as any;
     reset({
       name: row.name, name_ar: row.name_ar ?? '', parent_id: row.parent_id ?? null,
-      icon: r.icon ?? '', image_url: r.image_url ?? '', description: r.description ?? '', description_ar: r.description_ar ?? '',
+      icon: row.icon ?? '', image_url: row.image_url ?? '', description: row.description ?? '', description_ar: row.description_ar ?? '',
       is_active: row.is_active ?? true,
     });
     setOpen(true);
@@ -103,15 +102,14 @@ export default function CategoriesPage() {
 
   const saveMutation = useMutation({
     mutationFn: async (values: FormValues) => {
-      const row: any = {
+      // Every field is sent, filled or not: leaving the empty ones out meant a
+      // cleared icon, picture or description was never removed.
+      const row = {
         company_id: company_id!, name: values.name, name_ar: values.name_ar || null,
         parent_id: values.parent_id || null, is_active: values.is_active,
+        icon: values.icon || null, image_url: values.image_url || null,
+        description: values.description || null, description_ar: values.description_ar || null,
       };
-      // C1 enrichment columns — send only when filled (migration-tolerant).
-      if (values.icon) row.icon = values.icon;
-      if (values.image_url) row.image_url = values.image_url;
-      if (values.description) row.description = values.description;
-      if (values.description_ar) row.description_ar = values.description_ar;
       if (editing) {
         await getAdapter().categories.update(editing.id, row);
       } else {
@@ -189,7 +187,7 @@ export default function CategoriesPage() {
         <div className="sb-card sb-tree" style={{ padding: 0 }}>
           <ul>
             {flat.map((fn) => {
-              const r = fn.node as any;
+              const r = fn.node;
               const inactive = fn.node.is_active === false;
               return (
                 <li key={fn.node.id} className={`sb-tree-row ${inactive ? 'is-muted' : ''}`} style={{ paddingInlineStart: 8 + fn.depth * 24 }}>

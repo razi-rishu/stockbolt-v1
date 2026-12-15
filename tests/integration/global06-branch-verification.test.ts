@@ -42,7 +42,7 @@ const noSession = { auth: { autoRefreshToken: false, persistSession: false } };
 const admin = createClient<Database>(env.VITE_SUPABASE_URL, env.SUPABASE_SECRET_KEY, noSession);
 const PREFIX = 'TAX Scratch global06 ';
 const DATE = '2026-06-01';
-const db = (c: SupabaseClient<Database>) => c as any;
+const db = (c: SupabaseClient<Database>) => c;
 
 interface U { client: SupabaseClient<Database>; userId: string; email: string }
 const cleanup: { companyId: string; userIds: string[] }[] = [];
@@ -93,30 +93,30 @@ async function draft(c: SupabaseClient<Database>, warehouse: string | null, amou
   const number = `G6-${seq++}`;
   return ad.invoices.create({ company_id: A.companyId, contact_id: customerId, invoice_number: number, date: DATE,
     due_date: DATE, currency: 'AED', exchange_rate: 1, subtotal: amount, tax_amount: 0, discount_amount: 0,
-    total_amount: amount, status: 'draft', warehouse_id: warehouse } as any,
+    total_amount: amount, status: 'draft', warehouse_id: warehouse },
   [{ invoice_id: '', product_id: productId, quantity: 1, unit_price: amount, line_subtotal: amount, line_total: amount,
-     tax_amount: 0, tax_rate: 0, discount_amount: 0, discount_percent: 0, sort_order: 0 } as any]);
+     tax_amount: 0, tax_rate: 0, discount_amount: 0, discount_percent: 0, sort_order: 0 }]);
 }
-const ids = async (c: SupabaseClient<Database>, table: string) =>
-  ((await db(c).from(table).select('id').eq('company_id', A.companyId)).data ?? []).map((r: { id: string }) => r.id);
+const ids = async (c: SupabaseClient<Database>, table: 'invoices' | 'warehouses' | 'vendor_bills' | 'purchase_orders' | 'stock_transfers') =>
+  ((await db(c).from(table).select('id').eq('company_id', A.companyId)).data ?? []).map((r) => r.id);
 const setEnforcement = (on: boolean) => db(admin).from('companies').update({ branch_restriction_enabled: on }).eq('id', A.companyId);
 
 beforeAll(async () => {
   A = await company('A');
   B = await company('B');
   const ownerAd = createSupabaseAdapter(A.owner.client);
-  hqBranch = ((await db(admin).from('branches').select('id').eq('company_id', A.companyId).eq('is_default', true).single()).data).id;
-  whHQ = ((await db(admin).from('warehouses').select('id').eq('company_id', A.companyId).single()).data).id;
-  northBranch = ((await db(admin).from('branches').insert({ company_id: A.companyId, code: 'NORTH', name: 'North' }).select('id').single()).data).id;
-  whN = ((await db(admin).from('warehouses').insert({ company_id: A.companyId, code: 'N', name: 'North Store', branch_id: northBranch }).select('id').single()).data).id;
+  hqBranch = ((await db(admin).from('branches').select('id').eq('company_id', A.companyId).eq('is_default', true).single()).data)!.id;
+  whHQ = ((await db(admin).from('warehouses').select('id').eq('company_id', A.companyId).single()).data)!.id;
+  northBranch = ((await db(admin).from('branches').insert({ company_id: A.companyId, code: 'NORTH', name: 'North' }).select('id').single()).data)!.id;
+  whN = ((await db(admin).from('warehouses').insert({ company_id: A.companyId, code: 'N', name: 'North Store', branch_id: northBranch }).select('id').single()).data)!.id;
   customerId = (await ownerAd.contacts.create({ company_id: A.companyId, type: 'customer', name: 'G6 Customer', name_ar: null,
     email: null, phone: null, mobile: null, tax_id: null, address_city: null, address_country: 'AE', currency: 'AED',
     contact_person_name: null, contact_person_phone: null, contact_person_email: null, credit_limit: 0,
-    payment_terms_days: 30, notes: null, is_active: true, default_price_level_id: null } as any)).id;
+    payment_terms_days: 30, notes: null, is_active: true, default_price_level_id: null })).id;
   productId = (await ownerAd.products.create({ company_id: A.companyId, sku: `G6-${Date.now()}`, barcode: null, name: 'G6 Part',
     name_ar: null, description: null, description_ar: null, oe_number: null, replacement_numbers: null, brand_id: null,
     category_id: null, unit_id: null, quality_tier: null, selling_price: 100, tax_category: 'standard', min_stock_level: 0,
-    requires_serial: false, is_active: true, image_urls: null } as any)).id;
+    requires_serial: false, is_active: true, image_urls: null })).id;
 
   // Owner documents in both branches, plus a warehouse-less (Head Office) one.
   for (const [k, wh] of [['hq', whHQ], ['north', whN]] as const) {
@@ -126,7 +126,7 @@ beforeAll(async () => {
   inv.noWarehouse = (await draft(A.owner.client, null)).id;
   inv.bill = (await ownerAd.vendorBills.create({ company_id: A.companyId, supplier_id: customerId, bill_number: `G6B-${seq++}`,
     date: DATE, due_date: DATE, currency: 'AED', exchange_rate: 1, subtotal: 50, tax_amount: 0, discount_amount: 0,
-    total_amount: 50, status: 'draft' } as any, [])).id;
+    total_amount: 50, status: 'draft' }, [])).id;
 
   R = await member(A.companyId, 'sales', 'restricted', [northBranch]);
   M = await member(A.companyId, 'sales', 'restricted', [northBranch, hqBranch]);
@@ -176,7 +176,7 @@ describe('global06 branch access', () => {
     expect(gl.length).toBeGreaterThan(0);
     const r = await db(R.client).rpc('confirm_invoice', { p_invoice_id: inv.hqDraft });
     expect(r.error).not.toBeNull();
-    expect(((await db(admin).from('invoices').select('status').eq('id', inv.hqDraft).single()).data).status).toBe('draft');
+    expect(((await db(admin).from('invoices').select('status').eq('id', inv.hqDraft).single()).data)!.status).toBe('draft');
   });
 
   it('X4 R cannot read the company-wide GL or journal entries (B2)', async () => {
@@ -227,13 +227,13 @@ describe('global06 branch access', () => {
     const off = await db(R.client).from('companies').update({ branch_restriction_enabled: false }).eq('id', A.companyId);
     expect(off.error?.message ?? '').toMatch(/only an admin/);
     const still = (await db(admin).from('companies').select('branch_restriction_enabled').eq('id', A.companyId).single()).data;
-    expect(still.branch_restriction_enabled).toBe(true);
+    expect(still!.branch_restriction_enabled).toBe(true);
     await db(admin).from('user_permission_overrides').delete().eq('user_id', R.userId);
   });
 
   it('X12 purchases and transfers follow the branch too', async () => {
     const po = async (wh: string) => ((await db(admin).from('purchase_orders').insert({ company_id: A.companyId,
-      po_number: `G6PO-${seq++}`, supplier_id: customerId, warehouse_id: wh, date: DATE, currency: 'AED' }).select('id').single()).data).id;
+      po_number: `G6PO-${seq++}`, supplier_id: customerId, warehouse_id: wh, date: DATE, currency: 'AED' }).select('id').single()).data)!.id;
     const poHQ = await po(whHQ), poN = await po(whN);
     const seen = await ids(R.client, 'purchase_orders');
     expect(seen).toContain(poN);
@@ -242,10 +242,10 @@ describe('global06 branch access', () => {
       supplier_id: customerId, warehouse_id: whHQ, date: DATE, currency: 'AED' });
     expect(ins.error).not.toBeNull();
     const tr = async (from: string, to: string) => ((await db(admin).from('stock_transfers').insert({ company_id: A.companyId,
-      transfer_number: `G6T-${seq++}`, from_warehouse_id: from, to_warehouse_id: to, date: DATE }).select('id').single()).data).id;
+      transfer_number: `G6T-${seq++}`, from_warehouse_id: from, to_warehouse_id: to, date: DATE }).select('id').single()).data)!.id;
     const toNorth = await tr(whHQ, whN);
     const whHQ2 = ((await db(admin).from('warehouses').insert({ company_id: A.companyId, code: 'HQ2', name: 'HQ Annex',
-      branch_id: hqBranch }).select('id').single()).data).id;
+      branch_id: hqBranch }).select('id').single()).data)!.id;
     const hqOnly = await tr(whHQ, whHQ2);
     const tSeen = await ids(R.client, 'stock_transfers');
     expect(tSeen).toContain(toNorth);

@@ -88,7 +88,7 @@ async function invoice(t: T, customer: string, amount: number): Promise<string> 
     company_id: t.companyId, contact_id: customer, invoice_number: number, date: DATE, due_date: DATE,
     currency: 'AED', exchange_rate: 1, subtotal: amount, tax_amount: 0, discount_amount: 0, total_amount: amount, status: 'draft',
   } as any, [{ invoice_id: '', product_id: t.productId, quantity: 1, unit_price: amount, line_subtotal: amount,
-    line_total: amount, tax_amount: 0, tax_rate: 0, discount_amount: 0, discount_percent: 0, sort_order: 0 } as any]);
+    line_total: amount, tax_amount: 0, tax_rate: 0, discount_amount: 0, discount_percent: 0, sort_order: 0 }]);
   await t.adapter.invoices.confirm(inv.id);
   return inv.id;
 }
@@ -99,7 +99,7 @@ async function receipt(t: T, customer: string, invoiceId: string, amount: number
     contact_id: customer, date: DATE, amount, currency: 'AED', exchange_rate: 1, bank_account_id: bank,
     reference, classification: 'against_invoice', status: 'draft', notes: null, payment_method_id: method,
     void_reason: null, voided_at: null, voided_by: null,
-  } as any, [{ company_id: t.companyId, payment_id: '', doc_type: 'invoice', doc_id: invoiceId, amount_applied: amount, discount_amount: 0 } as any]);
+  } as any, [{ company_id: t.companyId, payment_id: '', doc_type: 'invoice', doc_id: invoiceId, amount_applied: amount, discount_amount: 0 }]);
   await t.adapter.payments.confirm(p.id);
   return p.id;
 }
@@ -173,7 +173,7 @@ describe('documentPayments shows what really settled a document', () => {
       date: DATE, currency: 'AED', exchange_rate: 1, subtotal: 100, tax_amount: 0, discount_amount: 0, total_amount: 100,
       status: 'draft', restock: false,
     } as any, [{ credit_note_id: '', product_id: a.productId, invoice_item_id: items[0].id, quantity: 1, unit_price: 100,
-      tax_rate: 0, tax_amount: 0, line_subtotal: 100, line_total: 100, discount_amount: 0, discount_percent: 0, sort_order: 0 } as any]);
+      tax_rate: 0, tax_amount: 0, line_subtotal: 100, line_total: 100, discount_amount: 0, discount_percent: 0, sort_order: 0 }]);
     await a.adapter.creditNotes.confirm(cn.id);
     ids.cn = cn.id;
     await a.adapter.payments.refundCustomerCredit({

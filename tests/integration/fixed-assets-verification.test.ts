@@ -136,24 +136,23 @@ function slAsset(over: Partial<FixedAssetInsert> = {}): FixedAssetInsert {
 }
 
 async function getAsset(id: string) {
-  const { data } = await (admin.from('fixed_assets' as any) as any).select('*').eq('id', id).single();
-  return data as any;
+  const { data } = await (admin.from('fixed_assets')).select('*').eq('id', id).single();
+  return data;
 }
 async function getCompany(companyId: string) {
   const { data } = await admin.from('companies').select('*').eq('id', companyId).single();
-  return data as any;
+  return data;
 }
 async function glForJE(jeId: string): Promise<Array<{ account_code: string; debit: number; credit: number }>> {
   const { data } = await admin.from('general_ledger')
     .select('account_code, debit, credit').eq('journal_entry_id', jeId);
-  return (data ?? []).map((r: any) => ({ account_code: r.account_code, debit: Number(r.debit), credit: Number(r.credit) }));
+  return (data ?? []).map((r) => ({ account_code: r.account_code, debit: Number(r.debit), credit: Number(r.credit) }));
 }
 /** Net (debit − credit) on an account_code — natural sign for assets/expenses. */
 async function glDebitNet(companyId: string, code: string): Promise<number> {
-  // `as any` — a projected + reassigned PostgREST builder collapses its generics.
-  const { data } = await (admin.from('general_ledger') as any)
+  const { data } = await (admin.from('general_ledger'))
     .select('debit, credit').eq('company_id', companyId).eq('account_code', code);
-  return (data ?? []).reduce((sum: number, r: any) => sum + (Number(r.debit) - Number(r.credit)), 0);
+  return (data ?? []).reduce((sum: number, r) => sum + (Number(r.debit) - Number(r.credit)), 0);
 }
 /** Assert every verify_invariants identity passes (incl. the Trial Balance). */
 async function assertInvariants(companyId: string, asOf: string): Promise<void> {
@@ -193,9 +192,9 @@ describe('AC-5A.2/G1 — straight-line depreciation posts and accumulates', () =
     expect(sum(legs, 'debit')).toBeCloseTo(sum(legs, 'credit'), 2); // balanced
 
     const row = await getAsset(asset.id);
-    expect(Number(row.accumulated_depreciation)).toBeCloseTo(1000, 2);
-    expect(row.last_depreciated_period).toBe('2025-01-31');
-    expect(row.status).toBe('active');
+    expect(Number(row!.accumulated_depreciation)).toBeCloseTo(1000, 2);
+    expect(row!.last_depreciated_period).toBe('2025-01-31');
+    expect(row!.status).toBe('active');
 
     await assertInvariants(s!.companyId, '2025-01-31'); // Trial Balance still nets 0
   }, 60_000);
@@ -237,7 +236,7 @@ describe('AC-5A.2/G2 — pro-rata acquisition month and the salvage floor', () =
       // the following full month is the undiscounted charge
       const res2 = await s.adapter.fixedAssets.runDepreciation('2025-02-28');
       expect(res2.total_charge).toBeCloseTo(1000, 2);
-      expect(Number((await getAsset(asset.id)).accumulated_depreciation)).toBeCloseTo(1516.13, 2);
+      expect(Number((await getAsset(asset.id))!.accumulated_depreciation)).toBeCloseTo(1516.13, 2);
       await assertInvariants(s.companyId, '2025-02-28');
     } finally { await destroyScratch(s); }
   }, 90_000);
@@ -254,9 +253,9 @@ describe('AC-5A.2/G2 — pro-rata acquisition month and the salvage floor', () =
       expect(res.total_charge).toBeCloseTo(900, 2);
 
       const row = await getAsset(asset.id);
-      expect(Number(row.accumulated_depreciation)).toBeCloseTo(900, 2);
-      expect(Number(row.cost) - Number(row.accumulated_depreciation)).toBeCloseTo(100, 2); // book == salvage
-      expect(row.status).toBe('fully_depreciated');
+      expect(Number(row!.accumulated_depreciation)).toBeCloseTo(900, 2);
+      expect(Number(row!.cost) - Number(row!.accumulated_depreciation)).toBeCloseTo(100, 2); // book == salvage
+      expect(row!.status).toBe('fully_depreciated');
 
       // total expense booked never exceeds the depreciable base
       expect(await glDebitNet(s.companyId, '6750')).toBeCloseTo(900, 2);
@@ -284,7 +283,7 @@ describe('AC-5A.2/G3 — reducing-balance (WDV)', () => {
 
       const entries = await s.adapter.fixedAssets.listEntries(asset.id);
       expect(entries.map((e) => Number(e.charge))).toEqual([100, 99]);
-      expect(Number((await getAsset(asset.id)).accumulated_depreciation)).toBeCloseTo(199, 2);
+      expect(Number((await getAsset(asset.id))!.accumulated_depreciation)).toBeCloseTo(199, 2);
       await assertInvariants(s.companyId, '2025-02-28');
     } finally { await destroyScratch(s); }
   }, 90_000);
@@ -300,7 +299,7 @@ describe('AC-5A.2/G4 — disposal books cost, accumulated depreciation and gain/
       const asset = await s.adapter.fixedAssets.create(s.companyId, slAsset());
       await s.adapter.fixedAssets.runDepreciation('2025-03-31');      // 3 × 1000 = 3000
       const before = await getAsset(asset.id);
-      const book = Number(before.cost) - Number(before.accumulated_depreciation); // 9000
+      const book = Number(before!.cost) - Number(before!.accumulated_depreciation); // 9000
 
       const res = await s.adapter.fixedAssets.dispose({
         asset_id: asset.id, disposal_date: '2025-04-15',
@@ -319,8 +318,8 @@ describe('AC-5A.2/G4 — disposal books cost, accumulated depreciation and gain/
       // the asset and its accumulated depreciation are fully removed from the books
       expect(await glDebitNet(s.companyId, '1790')).toBeCloseTo(0, 2);
       const row = await getAsset(asset.id);
-      expect(row.status).toBe('disposed');
-      expect(row.disposal_date).toBe('2025-04-15');
+      expect(row!.status).toBe('disposed');
+      expect(row!.disposal_date).toBe('2025-04-15');
       await assertInvariants(s.companyId, '2025-04-30');
     } finally { await destroyScratch(s); }
   }, 90_000);
@@ -380,13 +379,13 @@ describe('AC-5A.2/G5 — reversing the last depreciation', () => {
       // net position is back to two months
       expect(await glDebitNet(s.companyId, '6750')).toBeCloseTo(2000, 2);
       const row = await getAsset(asset.id);
-      expect(Number(row.accumulated_depreciation)).toBeCloseTo(2000, 2);
-      expect(row.last_depreciated_period).toBe('2025-02-28');
+      expect(Number(row!.accumulated_depreciation)).toBeCloseTo(2000, 2);
+      expect(row!.last_depreciated_period).toBe('2025-02-28');
 
       // re-running the period re-posts the reversed month exactly once
       const again = await s.adapter.fixedAssets.runDepreciation('2025-03-31');
       expect(again.entries_posted).toBe(1);
-      expect(Number((await getAsset(asset.id)).accumulated_depreciation)).toBeCloseTo(3000, 2);
+      expect(Number((await getAsset(asset.id))!.accumulated_depreciation)).toBeCloseTo(3000, 2);
       await assertInvariants(s.companyId, '2025-03-31');
     } finally { await destroyScratch(s); }
   }, 90_000);
@@ -401,17 +400,17 @@ describe('AC-5A.2/G6 — period lock', () => {
     try {
       await s.adapter.fixedAssets.create(s.companyId, slAsset());
       // lock through March — a January..March charge must be refused
-      await admin.from('companies').update({ period_lock_date: '2025-03-31' } as any).eq('id', s.companyId);
+      await admin.from('companies').update({ period_lock_date: '2025-03-31' }).eq('id', s.companyId);
       await expect(s.adapter.fixedAssets.runDepreciation('2025-03-31')).rejects.toThrow(/lock|period/i);
 
       // nothing was posted
       expect(await glDebitNet(s.companyId, '6750')).toBeCloseTo(0, 2);
 
       // after clearing the lock the same run succeeds
-      await admin.from('companies').update({ period_lock_date: null } as any).eq('id', s.companyId);
+      await admin.from('companies').update({ period_lock_date: null }).eq('id', s.companyId);
       const res = await s.adapter.fixedAssets.runDepreciation('2025-03-31');
       expect(res.entries_posted).toBe(3);
-      expect((await getCompany(s.companyId)).period_lock_date ?? null).toBeNull();
+      expect((await getCompany(s.companyId))!.period_lock_date ?? null).toBeNull();
       await assertInvariants(s.companyId, '2025-03-31');
     } finally { await destroyScratch(s); }
   }, 90_000);

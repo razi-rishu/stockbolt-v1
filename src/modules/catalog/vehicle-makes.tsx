@@ -18,6 +18,7 @@ import type {
   VehicleGenerationRow,
   VehicleVariantRow,
   VehicleEngineRow,
+  VehicleImportRow, VehicleImportResult,
 } from '@/data/adapter';
 
 type TabKey = 'models' | 'generations' | 'variants' | 'engines';
@@ -121,8 +122,7 @@ export default function VehicleMakesPage() {
 
   const saveModelMut = useMutation({
     mutationFn: async () => {
-      // `body_type` isn't in the generated insert type yet (Phase 32) → cast.
-      const payload: any = {
+      const payload = {
         name: modelForm.name.trim(),
         chassis_code: modelForm.chassis_code.trim() || null,
         body_type: modelForm.body_type || null,
@@ -142,7 +142,7 @@ export default function VehicleMakesPage() {
   function openAddModel() { setEditingModel(null); setModelForm({ name: '', chassis_code: '', body_type: '' }); setModelModal(true); }
   function openEditModel(m: VehicleModelRow) {
     setEditingModel(m);
-    setModelForm({ name: m.name, chassis_code: m.chassis_code ?? '', body_type: (m as any).body_type ?? '' });
+    setModelForm({ name: m.name, chassis_code: m.chassis_code ?? '', body_type: m.body_type ?? '' });
     setModelModal(true);
   }
 
@@ -255,9 +255,9 @@ export default function VehicleMakesPage() {
 
   // ── vehicle import (C8) ──────────────────────────────────
   const [importOpen, setImportOpen] = useState(false);
-  const [importRows, setImportRows] = useState<any[]>([]);
+  const [importRows, setImportRows] = useState<VehicleImportRow[]>([]);
   const [importErr, setImportErr] = useState('');
-  const [importResult, setImportResult] = useState<any>(null);
+  const [importResult, setImportResult] = useState<VehicleImportResult | null>(null);
 
   const importMut = useMutation({
     mutationFn: () => getAdapter().vehicleMakes.importVehicles(importRows),
@@ -289,7 +289,7 @@ export default function VehicleMakesPage() {
         if (k && v != null) out[k] = String(v).trim();
       }
       return out;
-    }).filter((row) => row.make && row.model);
+    }).filter((row): row is Record<string, string> & VehicleImportRow => !!row.make && !!row.model);
     if (rows.length === 0) { setImportErr(t('catalog.vehicles.import_none')); setImportRows([]); return; }
     setImportRows(rows);
   }
@@ -323,7 +323,7 @@ export default function VehicleMakesPage() {
 
   const modelColumns: Column<VehicleModelRow>[] = [
     { key: 'name', sortValue: (r) => r.name, header: t('catalog.vehicles.model'), render: (r) => <span className="font-medium">{r.name}</span> },
-    { key: 'body', sortValue: (r) => (r as { body_type?: string | null }).body_type, header: t('catalog.vehicles.body_type'), render: (r) => (r as any).body_type ?? '—' },
+    { key: 'body', sortValue: (r) => (r as { body_type?: string | null }).body_type, header: t('catalog.vehicles.body_type'), render: (r) => r.body_type ?? '—' },
     { key: 'chassis', sortValue: (r) => r.chassis_code, header: t('catalog.vehicles.chassis'), render: (r) => r.chassis_code ?? '—' },
     { key: 'actions', header: '', width: '110px', align: 'end', render: (r) => actionCell(() => openEditModel(r), () => deleteModel.mutate(r.id), !canEdit) },
   ];

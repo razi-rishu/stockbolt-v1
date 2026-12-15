@@ -131,27 +131,26 @@ async function seedExpense(s: Scratch, dateISO: string, amount: number, code = '
 
 async function getCompany(companyId: string) {
   const { data } = await admin.from('companies').select('*').eq('id', companyId).single();
-  return data as any;
+  return data;
 }
 async function getCloseRow(companyId: string, fy: number) {
-  const { data } = await admin.from('fiscal_year_closes' as any)
+  const { data } = await admin.from('fiscal_year_closes')
     .select('*').eq('company_id', companyId).eq('fiscal_year', fy).maybeSingle();
-  return data as any;
+  return data;
 }
 async function glForJE(jeId: string): Promise<Array<{ account_code: string; debit: number; credit: number }>> {
   const { data } = await admin.from('general_ledger')
     .select('account_code, debit, credit').eq('journal_entry_id', jeId);
-  return (data ?? []).map((r: any) => ({ account_code: r.account_code, debit: Number(r.debit), credit: Number(r.credit) }));
+  return (data ?? []).map((r) => ({ account_code: r.account_code, debit: Number(r.debit), credit: Number(r.credit) }));
 }
 /** Net (credit − debit) on an account_code within an optional [from,to] window. */
 async function glNet(companyId: string, code: string, from?: string, to?: string): Promise<number> {
-  // `as any` — a projected + reassigned PostgREST builder collapses its generics.
-  let q = (admin.from('general_ledger') as any)
+  let q = (admin.from('general_ledger'))
     .select('debit, credit').eq('company_id', companyId).eq('account_code', code);
   if (from) q = q.gte('date', from);
   if (to)   q = q.lte('date', to);
   const { data } = await q;
-  return (data ?? []).reduce((sum: number, r: any) => sum + (Number(r.credit) - Number(r.debit)), 0);
+  return (data ?? []).reduce((sum: number, r) => sum + (Number(r.credit) - Number(r.debit)), 0);
 }
 /** Assert every verify_invariants identity passes for the company as-of a date. */
 async function assertInvariants(companyId: string, asOf: string): Promise<void> {
@@ -187,11 +186,11 @@ describe('AC-1.3B/G1 — profit, loss and zero-activity closes', () => {
     expect(res.fiscal_year_end).toBe('2021-12-31');
 
     const row = await getCloseRow(s!.companyId, 2021);
-    expect(row.status).toBe('closed');
-    expect(row.je_id).toBeTruthy();
-    expect(Number(row.net_income)).toBeCloseTo(60000, 2);
+    expect(row!.status).toBe('closed');
+    expect(row!.je_id).toBeTruthy();
+    expect(Number(row!.net_income)).toBeCloseTo(60000, 2);
 
-    const legs = await glForJE(row.je_id);
+    const legs = await glForJE(row!.je_id!);
     // income 4100 zeroed by a debit; expense 6500 zeroed by a credit; RE credited.
     expect(legs.find((l) => l.account_code === '4100')!.debit).toBeCloseTo(100000, 2);
     expect(legs.find((l) => l.account_code === '6500')!.credit).toBeCloseTo(40000, 2);
@@ -199,7 +198,7 @@ describe('AC-1.3B/G1 — profit, loss and zero-activity closes', () => {
     expect(sum(legs, 'debit')).toBeCloseTo(sum(legs, 'credit'), 2); // T12 balanced
 
     // period lock advanced to fiscal_year_end
-    expect((await getCompany(s!.companyId)).period_lock_date).toBe('2021-12-31');
+    expect((await getCompany(s!.companyId))!.period_lock_date).toBe('2021-12-31');
 
     // T9 — P&L for the closed year still shows 60000 (year_end_close excluded),
     //      while the same window INCLUDING the close JE nets to ~0.
@@ -218,13 +217,13 @@ describe('AC-1.3B/G1 — profit, loss and zero-activity closes', () => {
     expect(res.net_income).toBeCloseTo(-20000, 2);
 
     const row = await getCloseRow(s!.companyId, 2022);
-    const legs = await glForJE(row.je_id);
+    const legs = await glForJE(row!.je_id!);
     expect(legs.find((l) => l.account_code === '4100')!.debit).toBeCloseTo(30000, 2);
     expect(legs.find((l) => l.account_code === '6500')!.credit).toBeCloseTo(50000, 2);
     expect(legs.find((l) => l.account_code === '3100')!.debit).toBeCloseTo(20000, 2); // loss ← RE
     expect(sum(legs, 'debit')).toBeCloseTo(sum(legs, 'credit'), 2);
 
-    expect((await getCompany(s!.companyId)).period_lock_date).toBe('2022-12-31');
+    expect((await getCompany(s!.companyId))!.period_lock_date).toBe('2022-12-31');
     await assertInvariants(s!.companyId, '2022-12-31');
   });
 
@@ -235,11 +234,11 @@ describe('AC-1.3B/G1 — profit, loss and zero-activity closes', () => {
     expect(res.journal_entry_id ?? null).toBeNull();
 
     const row = await getCloseRow(s!.companyId, 2023);
-    expect(row.status).toBe('closed');
-    expect(row.je_id ?? null).toBeNull(); // no JE for a break-even/empty year
+    expect(row!.status).toBe('closed');
+    expect(row!.je_id ?? null).toBeNull(); // no JE for a break-even/empty year
 
     // lock still advances even with no JE
-    expect((await getCompany(s!.companyId)).period_lock_date).toBe('2023-12-31');
+    expect((await getCompany(s!.companyId))!.period_lock_date).toBe('2023-12-31');
     await assertInvariants(s!.companyId, '2023-12-31');
   });
 });
@@ -295,13 +294,13 @@ describe('AC-1.3B/G3 — LIFO reopen and re-close', () => {
     expect(res.status).toBe('reopened');
 
     const row = await getCloseRow(s!.companyId, 2022);
-    expect(row.status).toBe('reopened');
+    expect(row!.status).toBe('reopened');
     // the original close JE is now reversed
-    const { data: je } = await admin.from('journal_entries').select('reversed_by_id').eq('id', before.je_id).single();
-    expect((je as any).reversed_by_id).toBeTruthy();
+    const { data: je } = await admin.from('journal_entries').select('reversed_by_id').eq('id', before!.je_id!).single();
+    expect(je!.reversed_by_id).toBeTruthy();
     // lock rolled back to prior_lock_date (the 2021 close left it at 2021-12-31)
-    expect((await getCompany(s!.companyId)).period_lock_date).toBe(before.prior_lock_date);
-    expect((await getCompany(s!.companyId)).period_lock_date).toBe('2021-12-31');
+    expect((await getCompany(s!.companyId))!.period_lock_date).toBe(before!.prior_lock_date);
+    expect((await getCompany(s!.companyId))!.period_lock_date).toBe('2021-12-31');
     await assertInvariants(s!.companyId, '2022-12-31');
   });
 
@@ -312,10 +311,10 @@ describe('AC-1.3B/G3 — LIFO reopen and re-close', () => {
     expect(res.net_income).toBeCloseTo(50000, 2);
 
     const row = await getCloseRow(s!.companyId, 2022);
-    expect(row.status).toBe('closed');
-    expect(row.je_id).toBeTruthy();
-    expect(row.je_id).not.toBe(prev.je_id); // a fresh JE, not the reversed one
-    expect((await getCompany(s!.companyId)).period_lock_date).toBe('2022-12-31');
+    expect(row!.status).toBe('closed');
+    expect(row!.je_id).toBeTruthy();
+    expect(row!.je_id).not.toBe(prev!.je_id); // a fresh JE, not the reversed one
+    expect((await getCompany(s!.companyId))!.period_lock_date).toBe('2022-12-31');
     await assertInvariants(s!.companyId, '2022-12-31');
   });
 
@@ -411,7 +410,7 @@ describe('AC-1.3B/G6 — edge cases', () => {
     try {
       await seedIncome(s, '2021-06-15', 40000);
       // rename 3100 out of the way so the lookup fails (avoids system-account delete guards)
-      await admin.from('chart_of_accounts').update({ code: '3199' } as any)
+      await admin.from('chart_of_accounts').update({ code: '3199' })
         .eq('company_id', s.companyId).eq('code', '3100');
       await expect(s.adapter.accounting.closeFiscalYear(2021)).rejects.toThrow(/Retained Earnings account 3100 not found/i);
     } finally { await destroyScratch(s); }
@@ -438,9 +437,9 @@ describe('AC-1.3B/G6 — edge cases', () => {
       expect(res.fiscal_year_end).toBe('2022-03-31');
       expect(res.net_income).toBeCloseTo(50000, 2);
       const row = await getCloseRow(s.companyId, 2021);
-      expect(row.fiscal_year_start).toBe('2021-04-01');
-      expect(row.fiscal_year_end).toBe('2022-03-31');
-      const legs = await glForJE(row.je_id);
+      expect(row!.fiscal_year_start).toBe('2021-04-01');
+      expect(row!.fiscal_year_end).toBe('2022-03-31');
+      const legs = await glForJE(row!.je_id!);
       expect(sum(legs, 'debit')).toBeCloseTo(sum(legs, 'credit'), 2);
       await assertInvariants(s.companyId, '2022-03-31');
     } finally { await destroyScratch(s); }
@@ -452,11 +451,11 @@ describe('AC-1.3B/G6 — edge cases', () => {
     try {
       await seedIncome(s, '2021-06-15', 25000, '4200'); // Other Income
       // archive 4200 after it has activity
-      await admin.from('chart_of_accounts').update({ is_active: false } as any)
+      await admin.from('chart_of_accounts').update({ is_active: false })
         .eq('company_id', s.companyId).eq('code', '4200');
       const res = await s.adapter.accounting.closeFiscalYear(2021);
       expect(res.status).toBe('closed');
-      const legs = await glForJE((await getCloseRow(s.companyId, 2021)).je_id);
+      const legs = await glForJE((await getCloseRow(s.companyId, 2021))!.je_id!);
       // the close builds legs by account_id, so the archived account is zeroed
       expect(legs.find((l) => l.account_code === '4200')?.debit).toBeCloseTo(25000, 2);
       expect(sum(legs, 'debit')).toBeCloseTo(sum(legs, 'credit'), 2);
@@ -523,7 +522,7 @@ describe('AC-1.3B/G7 — reopen fully reverses (rollback)', () => {
     expect(await glNet(s!.companyId, '4100', '2021-01-01', '2021-12-31')).toBeCloseTo(income2021, 2);
     expect(await glNet(s!.companyId, '6500', '2021-01-01', '2021-12-31')).toBeCloseTo(expense2021, 2);
     // lock unwound; books still internally consistent
-    expect((await getCompany(s!.companyId)).period_lock_date ?? null).toBeNull();
+    expect((await getCompany(s!.companyId))!.period_lock_date ?? null).toBeNull();
     await assertInvariants(s!.companyId, '2021-12-31');
   });
 });

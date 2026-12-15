@@ -32,6 +32,7 @@ const STACK = join(ROOT, 'tests/stack');
 const SCHEMA = join(STACK, 'schema.sql');
 const DEMO = join(STACK, 'demo-company.sql');
 const ENV_FILE = join(ROOT, '.env.teststack.local');
+const TYPES = join(ROOT, 'src/types/database.ts');
 const MIGRATIONS = join(ROOT, 'supabase/migrations');
 // Pinned: a new CLI release must not change what CI runs.
 const CLI = 'supabase@3.6.0';
@@ -212,7 +213,39 @@ function stop() {
   console.log('[test-stack] removed.');
 }
 
-const commands = { start, sql, stop, snapshot };
+/**
+ * src/types/database.ts as the running test stack (or local staging) has it.
+ * Two corrections to what the CLI prints: the PostgREST version the app's
+ * client reads, and NULL for optional function arguments, which Postgres
+ * always accepts and the CLI leaves out.
+ */
+async function generatedTypes() {
+  const up = [CI, STAGING].find((p) => run('docker', ['inspect', '--format', '{{.State.Running}}', `supabase_db_${p}`]).stdout.trim() === 'true');
+  if (!up) fail('start the test stack or local staging first.');
+  container(up);
+  const raw = supabase('gen', 'types', 'typescript', '--remote=postgresql://postgres:postgres@127.0.0.1:54322/postgres', '--schema', 'public');
+  const at = raw.indexOf('export type Json');
+  if (at < 0) fail('the CLI gave no types.');
+  const text = raw.slice(at)
+    .replace('export type Database = {', `export type Database = {
+  // Lets createClient pick the right options by itself.
+  __InternalSupabase: { PostgrestVersion: '14.5' };`)
+    .replace(/\{ Args: \{[^}]*\}/g, (args) => args.replace(/("\w+"\?: )([^,}]+?)(?=,|\s*\})/g, '$1$2 | null'));
+  const { format } = await import('prettier');
+  const options = JSON.parse(readFileSync(join(ROOT, '.prettierrc.json'), 'utf8'));
+  return format(`// Generated from the database by: npm run db:types. Do not edit by hand.\n${text}`, { ...options, parser: 'typescript' });
+}
+async function types() {
+  writeFileSync(TYPES, await generatedTypes());
+  console.log('[test-stack] wrote src/types/database.ts');
+}
+/** CI: a migration that changes a table must bring the new types with it. */
+async function typesCheck() {
+  if ((await generatedTypes()) !== readFileSync(TYPES, 'utf8').replace(/\r\n/g, '\n')) fail('src/types/database.ts does not match the database. Run: npm run db:types');
+  console.log('[test-stack] src/types/database.ts matches the database.');
+}
+
+const commands = { start, sql, stop, snapshot, types, 'types-check': typesCheck };
 const cmd = commands[process.argv[2]];
 if (!cmd || process.argv.length !== 3) fail(`usage: node scripts/test-stack.mjs ${Object.keys(commands).join('|')}`);
-cmd();
+await cmd();

@@ -208,7 +208,6 @@ export default function SetupWizardPage() {
 
   // Phase 14.13i — surface zod failures instead of silent no-op.
   function onInvalid(formErrors: Record<string, unknown>) {
-    // eslint-disable-next-line no-console
     console.warn('[setup-wizard] submit blocked by validation:', formErrors);
     const first = Object.values(formErrors).find(Boolean) as { message?: string } | undefined;
     setError(first?.message ? fieldError(first.message) ?? first.message : t('wizOcean.err_invalid'));

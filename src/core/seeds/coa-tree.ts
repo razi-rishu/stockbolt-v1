@@ -62,7 +62,7 @@ export function buildCoaTreeOptions(rows: CoaRow[]): CoaTreeEntry[] {
 }
 
 /** Pre-formatted "indent + code + name" label used by most pickers.
- *  Uses NBSP ( ) so the indent survives in `<option>` (which
+ *  Uses NBSP (U+00A0) so the indent survives in `<option>` (which
  *  collapses regular whitespace) and in any `<select>` rendering. */
 export function coaOptionLabel(row: CoaRow, depth: number): string {
   const prefix = depth === 0 ? '' : '  '.repeat(depth) + '↳ ';

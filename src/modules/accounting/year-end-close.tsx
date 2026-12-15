@@ -45,7 +45,7 @@ export default function YearEndClosePage() {
     queryFn: () => getAdapter().companies.getById(company_id!),
     enabled: !!company_id,
   });
-  const currency = (company as any)?.currency ?? '';
+  const currency = company?.currency ?? '';
 
   const { data: nextYear, isLoading: loadingNext } = useQuery<number | null>({
     queryKey: ['yec-next', company_id],
@@ -121,7 +121,7 @@ export default function YearEndClosePage() {
           <div className="sb-card sb-doc-card sb-doc-lines">
             {/* Print-only document header */}
             <div data-print-only className="hidden mb-4">
-              <p className="text-base font-semibold text-ink-primary">{(company as any)?.name ?? ''}</p>
+              <p className="text-base font-semibold text-ink-primary">{company?.name ?? ''}</p>
               <p className="text-sm text-ink-secondary">
                 {t('accounting.yec_title')} — {t('accounting.yec_print_preview_tag')}
               </p>

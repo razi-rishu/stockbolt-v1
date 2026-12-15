@@ -1537,22 +1537,13 @@ export default function OpeningBalancesPage() {
         {/* Accounting warning — only show when no items posted yet */}
         {postedStock.length === 0 && (
           <div className="mx-5 mt-4 rounded-card border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-            <p className="font-semibold mb-1">⚠️ Important — void your lump-sum entry first</p>
-            <p>
-              If you already posted a 300,000 lump-sum GL entry for inventory (e.g. JE-1003),{' '}
-              <strong>void it first</strong> from the Already posted panel on the GL &amp; Bank Balances tab.
-              Then post item-level entries here. Failing to void first will double-count
-              the inventory value on your Balance Sheet.
-            </p>
+            <p className="font-semibold mb-1">{t('openingStock.warn_title')}</p>
+            <p>{t('openingStock.warn_body')}</p>
           </div>
         )}
 
         <div className="px-5 py-3 text-xs text-ink-tertiary border-b border-border-subtle bg-surface-muted">
-          Enter each inventory item with its opening quantity and unit cost. Each row posts a
-          {' '}<strong className="text-ink-secondary">stock_ledger entry</strong> (sets qty + MAC cost) and
-          a <strong className="text-ink-secondary">GL journal entry</strong> (Dr 1300 Inventory / Cr 3200 Owner's Equity).
-          One-shot per product — if a product already has stock history, use Inventory Adjustment instead.
-          {' '}For many items, use <strong className="text-ink-secondary">Upload CSV</strong>.
+          {t('openingStock.hint')}
         </div>
 
         {invError && (

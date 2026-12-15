@@ -7087,5 +7087,29 @@
     "period_lock": "This date is in a locked period. Move the lock date back first.",
     "edit_conflict": "Someone else saved this document after you opened it. Reload it to see their changes, then make yours again.",
     "tax_return": "The tax figures don't match the books for this period. Refresh the return and file again."
+  },
+  "noAccess": {
+    "title": "You don't have access",
+    "body": "Your role doesn't include permission for this page. If you need it, ask an administrator to update your role under Settings → Users & Roles.",
+    "back": "Back to dashboard"
+  },
+  "acctPreview": {
+    "title": "Accounting preview",
+    "hint": "What this document will post to the general ledger when confirmed. Account names here are the standard ones; if you renamed an account, the posting uses your name. The codes and amounts are the same.",
+    "account": "Account",
+    "description": "Description",
+    "debit": "Debit",
+    "credit": "Credit",
+    "totals": "Totals",
+    "unbalanced": "The preview does not balance (debit {{debit}}, credit {{credit}}). The document could not be confirmed like this."
+  },
+  "entitySearch": {
+    "none": "No results for “{{query}}”",
+    "empty": "Nothing here yet. Use the button below to add one."
+  },
+  "openingStock": {
+    "warn_title": "Void any lump-sum stock entry first",
+    "warn_body": "If you already entered your opening stock as one total amount, void that entry first in the Already posted panel on the GL & Bank Balances tab. Then enter the items here. Otherwise the stock value is counted twice on your balance sheet.",
+    "hint": "Enter each item with its opening quantity and unit cost. Each row sets the item's stock and cost, and posts a journal entry (Dr 1300 Inventory / Cr 3200 Owner's Equity). An item can be entered once; if it already has stock movements, use an inventory adjustment. For many items, use Upload CSV."
   }
 }

@@ -135,6 +135,7 @@ export default function BankAccountsPage() {
       setObError('');
       setObSuccess(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when another bank is opened, so a refetch cannot wipe what is being typed
   }, [editing?.id]);
 
   // Targeted fetch — only this bank's non-voided opening JE.
@@ -190,8 +191,8 @@ export default function BankAccountsPage() {
   // ── /Opening-balance inline editor ─────────────────────────────────────
 
   const { onInvalid, bannerMessage, clearBanner } = useFormInvalidBanner('bank-accounts');
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<FormValues>({
-    resolver: zodResolver(schema) as any,
+  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<z.input<typeof schema>, unknown, FormValues>({
+    resolver: zodResolver(schema),
     defaultValues: defaults,
   });
 

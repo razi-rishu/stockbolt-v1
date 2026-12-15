@@ -48,8 +48,8 @@ export default function TaxReturnPage() {
     queryFn: () => getAdapter().companies.getById(company_id!),
     enabled: !!company_id,
   });
-  const currency = (company as any)?.currency ?? '';
-  const frequency = (((company as any)?.tax_filing_frequency as FilingFrequency) ?? 'quarterly');
+  const currency = company?.currency ?? '';
+  const frequency = ((company?.tax_filing_frequency as FilingFrequency) ?? 'quarterly');
   const countryCode = company?.country_code ?? undefined;
   const jurisdiction = jurisdictionForCountry(countryCode);
 
@@ -149,7 +149,7 @@ export default function TaxReturnPage() {
           <div className="sb-card sb-doc-card sb-doc-lines">
             {/* Print-only header */}
             <div data-print-only className="hidden mb-4">
-              <p className="text-base font-semibold text-ink-primary">{(company as any)?.name ?? ''}</p>
+              <p className="text-base font-semibold text-ink-primary">{company?.name ?? ''}</p>
               <p className="text-sm text-ink-secondary">{jurLabel} — {t('accounting.tr_title')}</p>
               <p className="text-xs text-ink-tertiary">{periodLabel}</p>
             </div>

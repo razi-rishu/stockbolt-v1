@@ -48,7 +48,6 @@ export function useFormInvalidBanner(componentName: string): UseFormInvalidBanne
 
   const onInvalid = useCallback((errors: FieldErrors<FieldValues>) => {
     // Always log — dev wants the structured errors object, not a string.
-    // eslint-disable-next-line no-console
     console.warn(`[${componentName}] submit blocked by validation`, errors);
     setBannerMessage(firstFormError(errors));
   }, [componentName]);

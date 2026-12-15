@@ -11,6 +11,7 @@
  * don't land on pages or buttons they can't use.
  */
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Outlet, Link } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth';
 import { hasPerm, type Permission } from '@/lib/permissions';
@@ -23,15 +24,15 @@ function check(role: string | null, perms: string[], perm?: Permission, anyOf?: 
 }
 
 export function NoAccess() {
+  const { t } = useTranslation();
   return (
     <div style={{ maxWidth: '480px', margin: '48px auto', textAlign: 'center', padding: '0 16px' }}>
       <div style={{ fontSize: '34px', marginBottom: '8px' }}>🔒</div>
-      <h1 style={{ fontSize: '18px', fontWeight: 600, color: theme.ink, margin: '0 0 6px' }}>You don't have access</h1>
+      <h1 style={{ fontSize: '18px', fontWeight: 600, color: theme.ink, margin: '0 0 6px' }}>{t('noAccess.title')}</h1>
       <p style={{ fontSize: '13.5px', color: theme.inkMuted, lineHeight: 1.6, margin: '0 0 16px' }}>
-        Your role doesn't include permission for this page. If you need it, ask an
-        administrator to update your role under Settings → Users &amp; Roles.
+        {t('noAccess.body')}
       </p>
-      <Link to="/dashboard" style={{ fontSize: '13px', color: theme.brand, fontWeight: 600, textDecoration: 'none' }}>← Back to dashboard</Link>
+      <Link to="/dashboard" style={{ fontSize: '13px', color: theme.brand, fontWeight: 600, textDecoration: 'none' }}>{t('noAccess.back')}</Link>
     </div>
   );
 }
