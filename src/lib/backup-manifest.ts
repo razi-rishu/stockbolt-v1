@@ -112,6 +112,9 @@ export const BACKUP_TABLES: readonly string[] = [
   'tds_sections',
   'tds_deductions',
   'e_invoice_documents',
+  'einvoice_send_attempts',
+  'einvoice_inbound_documents',
+  'eway_bills',
 
   // ── Payroll ───────────────────────────────────────────────────────────
   'employees',
@@ -122,6 +125,23 @@ export const BACKUP_TABLES: readonly string[] = [
   'social_schemes',                // phase182
   'payroll_social_contributions',
   'social_insurance_payments',
+  'payroll_gratuity_accruals',
+  // Records added by phase163-183. The HR rows reach only a user who may
+  // read HR or payroll; for anyone else they come back empty.
+  'employee_salary',
+  'employee_events',
+  'employee_documents',            // the list; the files stay in storage
+  'employee_exits',
+  'employee_loan_recoveries',
+  'salary_components',
+  'payroll_line_components',
+  'hr_settings',
+  'holidays',
+  'leave_types',
+  'leave_policies',
+  'leave_requests',
+  'leave_request_steps',
+  'leave_ledger',
 
   // ── Subscription & records ────────────────────────────────────────────
   'subscriptions',
@@ -227,6 +247,12 @@ export const BACKUP_EXCLUSIONS: Readonly<Record<string, string>> = {
   // material in a file that will be emailed around.
   api_keys:                'contains key hashes; useless to restore, unwise to circulate',
 
+  // Provider and tax-authority connections: they point at stored secrets and
+  // must be set up again anyway. The e-invoices themselves are backed up.
+  einvoice_provider_accounts: 'provider connection, must be connected again',
+  einvoice_provider_events: 'raw provider messages, not business records',
+  zatca_devices:           'ZATCA device keys and certificate, must be onboarded again',
+
   // A request log, not a business record; can dwarf the real data.
   api_request_log:         'API access log, not business data',
 
@@ -236,6 +262,7 @@ export const BACKUP_EXCLUSIONS: Readonly<Record<string, string>> = {
 
   // Platform-owned (phase35 billing, company deletion tool).
   billing_settings:        'our payment settings, no company column',
+  applied_migrations:      'our record of database updates (phase214), not tenant data',
   platform_deletion_log:   'our record of deleted companies, not business records',
   legal_settings:          'platform enforcement switch, not tenant data',
 

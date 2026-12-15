@@ -180,6 +180,17 @@ export default function VendorPaymentEditorPage() {
     setApplyAmounts(next);
   }
 
+  // The amount can be typed before the open bills arrive, or before the party
+  // is picked. Fill then too, or the payment would quietly be saved as an
+  // advance. Never over amounts already entered.
+  useEffect(() => {
+    if (isNew && header.classification === 'against_invoice' && header.amount
+        && openBillsForPanel.length > 0 && Object.keys(applyAmounts).length === 0) {
+      autoFillFIFO(header.amount, openBillsForPanel);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the list arrives
+  }, [openBillsForPanel]);
+
   useEffect(() => {
     if (existing) {
       setHeader({

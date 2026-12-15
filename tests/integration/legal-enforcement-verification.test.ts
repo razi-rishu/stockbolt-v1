@@ -24,7 +24,7 @@
  *   X2  support_operators and unpublished legal documents are invisible
  *
  * Needs phase133, phase134 and phase135 on the local staging database.
- * Creates and deletes users and companies, so it is not in pre-commit or CI.
+ * Creates and deletes users and companies, so it is not in pre-commit; CI runs it on the throwaway test stack.
  *
  *     npx vitest run tests/integration/legal-enforcement-verification.test.ts --no-file-parallelism
  */
@@ -36,7 +36,7 @@ import { createSupabaseAdapter } from '../../src/data/supabaseAdapter';
 import { runOnboarding, type WizardData } from '../../src/core/onboarding';
 import { legalFingerprints } from '../../src/legal/texts';
 import { BACKUP_TABLES, BACKUP_UNSCOPED } from '../../src/lib/backup-manifest';
-import { assertNotProductionTarget, loadStagingEnv } from './_env-guard';
+import { assertNotProductionTarget, loadStagingEnv, stagingDbContainer } from './_env-guard';
 import { destroyTenant } from './_tenant-cleanup';
 
 const env = loadStagingEnv(); // refuses anything that is not the local stack
@@ -46,7 +46,7 @@ const SECRET = env.SUPABASE_SECRET_KEY;
 if (!URL_ || !ANON || !SECRET) throw new Error('[legal] .env.staging.local is incomplete');
 assertNotProductionTarget(URL_);
 
-const DB_CONTAINER = 'supabase_db_stockbolt_local';
+const DB_CONTAINER = stagingDbContainer(env);
 /** Runs SQL as postgres inside the LOCAL staging container. */
 function psql(sql: string): string {
   return execFileSync('docker', ['exec', '-i', DB_CONTAINER, 'psql', '-U', 'postgres', '-d', 'postgres',

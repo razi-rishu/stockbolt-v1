@@ -37,6 +37,7 @@ import type { Database } from '../../src/types/database';
 import { createSupabaseAdapter } from '../../src/data/supabaseAdapter';
 import { runOnboarding, type WizardData } from '../../src/core/onboarding';
 import { assertNotProductionTarget, loadStagingEnv } from './_env-guard';
+import { destroyTenant } from './_tenant-cleanup';
 
 // Reads .env.staging.local only, never .env.local, and refuses it unless every
 // target is the local Supabase stack on this machine. The values stay in this
@@ -119,30 +120,9 @@ async function addMember(t: Tenant, role: 'accountant' | 'sales' | 'viewer'): Pr
 
 const members: User[] = [];
 
-// Rows that hold the company with ON DELETE RESTRICT, children before parents:
-// what this suite adds, then what onboarding seeds. tax_rates point at
-// chart_of_accounts, so they go first.
-const TENANT_TABLES = [
-  'bank_reconciliations', 'bank_accounts', 'payment_methods', 'units_of_measure',
-  'warehouses', 'tax_rates', 'chart_of_accounts',
-] as const;
-
 /** Deletes `t` and everything it owns. Returns what failed instead of hiding it. */
-async function destroy(t: Tenant | null): Promise<string[]> {
-  if (!t) return [];
-  const failed: string[] = [];
-  // Users first: deleting an auth user cascades to its profile, and profiles
-  // hold the company with ON DELETE RESTRICT.
-  const { error: uErr } = await admin.auth.admin.deleteUser(t.userId);
-  if (uErr) failed.push(`auth user ${t.userId}: ${uErr.message}`);
-  for (const table of TENANT_TABLES) {
-    const { error } = await admin.from(table as never).delete().eq('company_id', t.companyId);
-    if (error) failed.push(`${table}: ${error.message}`);
-  }
-  const { error } = await admin.from('companies').delete().eq('id', t.companyId);
-  if (error) failed.push(`companies ${t.companyId}: ${error.message}`);
-  return failed;
-}
+const destroy = async (t: Tenant | null): Promise<string[]> =>
+  (t ? destroyTenant(admin, { companyId: t.companyId, userIds: [t.userId], namePrefix: 'Finding E ' }) : []);
 
 // ── The calls under test, each aimed at one company ─────────────────────────
 const today = new Date().toISOString().slice(0, 10);

@@ -276,7 +276,7 @@ export default function LeaveSalaryPage() {
     { key: 'status', header: '', cell: r => <StatusBadge status={r.status} /> },
     { key: 'void', header: '', cell: r => r.status === 'paid' ? (
       <Button size="sm" variant="ghost" onClick={() => { setVoidRow(r); setVoidReason(''); setVoidError(null); }}>
-        {t('payH3.ls_void')}
+        {t('payH3.ls_void_action')}
       </Button>
     ) : null },
   ];

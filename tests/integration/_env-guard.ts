@@ -62,6 +62,16 @@ export const LOCAL_API_PORT = '54321';
 export const LOCAL_DB_PORT = '54322';
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
+/** The database containers a suite may open psql in: local staging, or the
+ *  throwaway stack of scripts/test-stack.mjs. Both answer on the same ports,
+ *  so the env file has to say which one it means. */
+const DB_CONTAINERS = ['supabase_db_stockbolt_local', 'supabase_db_stockbolt_ci'];
+export function stagingDbContainer(env: Record<string, string>): string {
+  const name = env.STAGING_DB_CONTAINER || DB_CONTAINERS[0];
+  if (!DB_CONTAINERS.includes(name)) throw new StagingTargetError(`STAGING_DB_CONTAINER "${name}" is not a local test database.`);
+  return name;
+}
+
 /** Thrown when a staging target is not the local stack. */
 export class StagingTargetError extends Error {
   constructor(message: string) {

@@ -90,7 +90,7 @@ beforeAll(async () => {
     address:              'Dubai, UAE',
     country_code:         'AE',
     is_tax_registered:    true,
-    tax_id:               'TRN100000000',
+    tax_id:               '100000000000003',
     currency:             'AED',
     fiscal_year_start:    '2026-01-01',
     warehouse_name:       'Main Warehouse',
@@ -130,7 +130,7 @@ describe('Phase 1 — Onboarding Verification', () => {
     expect(data!.country_code).toBe('AE');
     expect(data!.currency).toBe('AED');
     expect(data!.is_tax_registered).toBe(true);
-    expect(data!.tax_id).toBe('TRN100000000');
+    expect(data!.tax_id).toBe('100000000000003');
   });
 
   it('profiles row: admin role, linked to correct company', async () => {
@@ -144,17 +144,17 @@ describe('Phase 1 — Onboarding Verification', () => {
     expect(data!.company_id).toBe(testCompanyId);
   });
 
-  // seedCOA.ts: 58 accounts, 7 of them India-only (GST 1510-1530/2210-2230, TDS 2320),
-  // so a UAE company gets 51. The 32 of Phase 1 grew with approved later phases
+  // seedCOA.ts: 60 accounts, 7 of them India-only (GST 1510-1530/2210-2230, TDS 2320),
+  // so a UAE company gets 53. The 32 of Phase 1 grew with approved later phases
   // (fixed assets, amortization, opening balances, payroll).
-  it('chart_of_accounts: 51 system accounts for UAE', async () => {
+  it('chart_of_accounts: 53 system accounts for UAE', async () => {
     const { data } = await adminClient
       .from('chart_of_accounts')
       .select('code')
       .eq('company_id', testCompanyId!)
       .eq('is_system', true);
     expect(data).toBeTruthy();
-    expect(data!.length).toBe(51);
+    expect(data!.length).toBe(53);
     const codes = data!.map((r) => r.code);
     // Key accounts present
     expect(codes).toContain('1100'); // Cash in Hand

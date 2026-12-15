@@ -59,3 +59,8 @@ supabase/migrations/*&&*
 # Design reference files (user-provided PDFs)
 files.zip
 _template_refs/
+
+# Browser smoke tests (Playwright)
+test-results/
+tests/stack/supabase/.temp/
+tests/stack/supabase/.branches/

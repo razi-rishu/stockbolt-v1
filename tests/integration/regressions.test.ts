@@ -38,16 +38,23 @@ import { createClient } from '@supabase/supabase-js';
 import * as dotenv from 'dotenv';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { loadStagingEnv } from './_env-guard';
 
+// Default target: the local test database (loadStagingEnv refuses anything
+// else). Production is a separate, deliberate command, which only reads:
+//   npm run test:regressions:production
+const PRODUCTION = import.meta.env.MODE === 'production-monitor';
 // Parsed into a local object, not process.env: vitest.config.ts puts a dead
 // sentinel URL there on purpose, and dotenv.config() would not override it.
-const prodEnv = dotenv.parse(readFileSync(resolve(process.cwd(), '.env.local'), 'utf8'));
+const targetEnv = PRODUCTION
+  ? dotenv.parse(readFileSync(resolve(process.cwd(), '.env.local'), 'utf8'))
+  : loadStagingEnv();
 
-const SUPABASE_URL = prodEnv.VITE_SUPABASE_URL;
-const SECRET_KEY   = prodEnv.SUPABASE_SECRET_KEY;
+const SUPABASE_URL = targetEnv.VITE_SUPABASE_URL;
+const SECRET_KEY   = targetEnv.SUPABASE_SECRET_KEY;
 
 if (!SUPABASE_URL || !SECRET_KEY) {
-  throw new Error('Missing VITE_SUPABASE_URL or SUPABASE_SECRET_KEY in .env.local');
+  throw new Error('Missing VITE_SUPABASE_URL or SUPABASE_SECRET_KEY in the target env file');
 }
 
 // Service-role client — bypasses RLS for inspection queries.
@@ -2181,7 +2188,7 @@ describe('AC-5A — fixed assets + depreciation (soft until applied)', () => {
     const idx = await sql<{ n: number }>(`
       SELECT count(*)::int AS n FROM pg_indexes
        WHERE schemaname='public' AND tablename='depreciation_entries'
-         AND indexname='depreciation_entries_asset_period_key'`);
+         AND indexname IN ('depreciation_entries_asset_period_key', 'depreciation_entries_asset_period_active_key')`);
     expect(idx[0]?.n ?? 0, 'unique (asset, period) index').toBe(1);
 
     // The seeded accounts exist for every company.
@@ -2257,7 +2264,7 @@ describe('AC-6A — amortization schedules (soft until applied)', () => {
     const idx = await sql<{ n: number }>(`
       SELECT count(*)::int AS n FROM pg_indexes
        WHERE schemaname='public' AND tablename='amortization_entries'
-         AND indexname='amortization_entries_schedule_period_key'`);
+         AND indexname IN ('amortization_entries_schedule_period_key', 'amortization_entries_schedule_period_active_key')`);
     expect(idx[0]?.n ?? 0, 'unique (schedule, period_index) index').toBe(1);
 
     // 1410 Prepaid Expenses + 2500 Deferred Revenue seeded for every company.
@@ -3441,6 +3448,9 @@ describe('Phase 71 — view RLS (soft until applied)', () => {
       WHERE n.nspname = 'public' AND c.relkind = 'v'
         AND COALESCE((SELECT option_value FROM pg_options_to_table(c.reloptions)
                        WHERE option_name = 'security_invoker'), 'false') <> 'true'
+        -- A view no app role may read cannot leak (phase141's _admin_accounts,
+        -- used only inside platform-admin functions).
+        AND (has_table_privilege('anon', c.oid, 'SELECT') OR has_table_privilege('authenticated', c.oid, 'SELECT'))
       ORDER BY 1`);
     expect(bad,
       `views bypassing RLS (add "WITH (security_invoker = true)"): ${JSON.stringify(bad)}`,
@@ -3661,7 +3671,7 @@ describe('R2b — return posting integrity (soft until applied)', () => {
     // standing canary. Change either number deliberately, never to go green.
     const expected: Record<string, number> = {
       confirm_sales_return: 0,
-      confirm_credit_note: 6,
+      confirm_credit_note: 7,   // phase122 added the CGST/SGST/IGST split for India
     };
     for (const [fn, want] of Object.entries(expected)) {
       const n = await sql<{ n: number }>(`
@@ -5281,37 +5291,22 @@ describe('Phase 85/86 — guard scope and engine-account protection (soft until 
 // hard delete of a confirmed return would strand its note and its journal.
 // ─────────────────────────────────────────────────────────────────────────────
 describe('Returns — delete is draft-only', () => {
-  it('no LIVE note is left behind by a deleted return', async () => {
-    // A hard delete that got past the status guard would show up here as a
-    // note whose parent return no longer exists.
+  it('a voided note is inert — no GL left standing', async () => {
+    // Since phase89 a credit note with reason 'return' is a document of its
+    // own, so a live one without a sales_returns row is normal. What must
+    // never happen is a VOID note that still moves money.
     //
     // A VOID one is expected, not a fault: reopening a confirmed return voids
     // its credit note and hands the return back as a draft, which may then be
     // deleted outright. The voided note stays as the audit trail of a credit
     // that was issued and withdrawn — deleting it would be the real bug.
-    // Asserting zero orphans full stop pinned that implementation detail
-    // instead of the rule, and fired the first time the path was used.
-    const orphanCn = await sql<{ credit_note_number: string; status: string }>(`
-      SELECT cn.credit_note_number, cn.status FROM public.credit_notes cn
-      WHERE cn.reason = 'return' AND cn.status <> 'void'
-        AND NOT EXISTS (SELECT 1 FROM public.sales_returns sr WHERE sr.credit_note_id = cn.id)`);
-    expect(orphanCn, `LIVE credit notes from a return with no return document: ${JSON.stringify(orphanCn)}`)
-      .toHaveLength(0);
-  });
-
-  it('an orphaned note is inert — no GL and no stock left standing', async () => {
-    // The half the status check cannot prove. 'void' is a flag; what matters
-    // is that the ledger agrees, so a stranded note that still moves money
-    // would be caught here even though its status says otherwise.
     const live = await sql<{ credit_note_number: string; account_code: string; net: number }>(`
       WITH orphan AS (
-        SELECT cn.id, cn.credit_note_number FROM public.credit_notes cn
-        WHERE cn.reason = 'return'
-          AND NOT EXISTS (SELECT 1 FROM public.sales_returns sr WHERE sr.credit_note_id = cn.id))
+        SELECT cn.id, cn.credit_note_number FROM public.credit_notes cn WHERE cn.status = 'void')
       SELECT o.credit_note_number, gl.account_code, ROUND(SUM(gl.debit - gl.credit), 2) AS net
       FROM orphan o JOIN public.general_ledger gl ON gl.related_doc_id = o.id
       GROUP BY 1, 2 HAVING ABS(SUM(gl.debit - gl.credit)) > 0.005`);
-    expect(live, `orphaned notes still holding a GL position: ${JSON.stringify(live)}`)
+    expect(live, `void notes still holding a GL position: ${JSON.stringify(live)}`)
       .toHaveLength(0);
   });
 
@@ -5326,8 +5321,11 @@ describe('Returns — delete is draft-only', () => {
     // Both must refuse a non-draft, and both must scope the delete itself.
     expect((src.match(/Only draft returns can be deleted/g) ?? []).length,
       'both sides refuse a non-draft').toBe(2);
-    expect((src.match(/\.delete\(\)\.eq\('id', id\)\.eq\('status', 'draft'\)/g) ?? []).length,
-      'both scope the delete to status=draft as a second lock').toBe(2);
+    for (const tbl of ['salesReturns', 'purchaseReturns']) {
+      const end = src.indexOf(`'${tbl}.deleteDraft')`);
+      expect(src.slice(end - 260, end), `${tbl} scopes the delete to status=draft as a second lock`)
+        .toMatch(/\.delete\(\)\.eq\('id', id\)\.eq\('status', 'draft'\)/);
+    }
   });
 });
 
@@ -5362,10 +5360,8 @@ describe('Reports — the statements page the ledger', () => {
       'reports.getCashFlow/periodRows',
       'getVATReturn output',
       'getVATReturn input',
-      'getVATReturn sales',
-      'getVATReturn expenses',
+      'vatFacts:fees',
       'getTaxReturn:gl',
-      'getTaxReturn:base',
       // Not a statement, but it is the CEILING on a refund: a short read
       // understates what a party is owed and hides the offer to pay it back.
       'contacts.getAdvanceBalance',
@@ -5468,8 +5464,8 @@ describe('Refunds — offered where the debt is created', () => {
       'src/modules/sales/credit-note-editor.tsx',
       'src/modules/purchasing/purchase-return-editor.tsx',
       'src/modules/purchasing/debit-note-editor.tsx',
-      'src/modules/contacts/customer-detail.tsx',
-      'src/modules/contacts/supplier-detail.tsx',
+      'src/modules/contacts/customer-overview-ocean.tsx',
+      'src/modules/contacts/supplier-detail-ocean.tsx',
     ]) {
       const src = readFileSync(resolve(process.cwd(), file), 'utf8');
       expect(src, `${file} mounts the refund banner`).toMatch(/<RefundDueBanner/);
@@ -5792,7 +5788,7 @@ describe('Phase 88 — credit note absorbs the return (soft until applied)', () 
     expect(src, 'persists the restock warehouse')
       .toMatch(/restock_warehouse_id: l\.restock_warehouse_id/);
     expect(src, 'imports at the returnable quantity, not the full one')
-      .toMatch(/qty_returnable \?\? it\.quantity/);
+      .toMatch(/qty_returnable \?\? it\.base_quantity \?\? it\.quantity/);
     // The lesson from the return editor: the last column becomes unreachable
     // inside a card with overflow-hidden, so remove sits first.
     const head = src.slice(src.indexOf('<thead'), src.indexOf('</thead>'));
@@ -5872,7 +5868,9 @@ describe('Phase 89 — credit note write-off and fee (soft until applied)', () =
     expect(wo, 'Cr 5100 COGS').toContain("'5100'");
     expect(wo, 'only damaged lines').toMatch(/condition\s*=\s*'damaged'/);
     // cost_at_sale, not unit_cost: this is the credit note's own cost column.
-    expect(wo, 'uses the note cost column').toContain('cost_at_sale');
+    // phase154: the cost comes through one helper (pack-aware), which reads it.
+    expect(wo, 'uses the note cost helper').toContain('_credit_note_line_cost');
+    expect(await fnSrc('_credit_note_line_cost'), 'uses the note cost column').toContain('cost_at_sale');
     expect(wo, 'its own source type').toContain("'credit_note_writeoff'");
 
     const fee = await fnSrc('post_credit_note_fee');
@@ -6674,12 +6672,12 @@ describe('Contacts — search covers what the list displays', () => {
   };
 
   it('every field the Phone column can show is also searched', async () => {
-    const list = await read('src/modules/contacts/contact-list.tsx');
+    const list = await read('src/modules/contacts/customer-list-ocean.tsx');
     const matcher = await read('src/lib/contact-search.ts');
 
     // Pull the fallback chain straight out of the column renderer, so this
     // keeps working if someone adds a third fallback.
-    const col = list.match(/key: 'phone'[^\n]*render: \(r\) => ([^,]+),/);
+    const col = list.match(/key: 'phone'[^\n]*sortValue: \(r\) => ([^,}]+)/);
     expect(col, 'the Phone column renderer was found').not.toBeNull();
     const shown = [...col![1].matchAll(/r\.(\w+)/g)].map(m => m[1]!);
     expect(shown.length, 'the renderer names at least one field')
@@ -6720,8 +6718,8 @@ describe('Contacts — new documents keep the contact', () => {
 
   it('every action button on a contact page passes the contact', async () => {
     for (const f of [
-      'src/modules/contacts/customer-detail.tsx',
-      'src/modules/contacts/supplier-detail.tsx',
+      'src/modules/contacts/customer-overview-ocean.tsx',
+      'src/modules/contacts/supplier-detail-ocean.tsx',
     ]) {
       const src = await read(f);
       // Every navigate to a /new form must carry the id. A bare one is the
@@ -6729,7 +6727,7 @@ describe('Contacts — new documents keep the contact', () => {
       const bare = [...src.matchAll(/navigate\('\/[^']*\/new'\)/g)].map(m => m[0]);
       expect(bare, `${f} has buttons that drop the contact: ${JSON.stringify(bare)}`)
         .toHaveLength(0);
-      expect(src, `${f} passes it`).toMatch(/new\?contact=\$\{id\}/);
+      expect(src, `${f} passes it`).toMatch(/new\?contact=\$\{(p\.)?id\}/);
     }
   });
 
@@ -6760,8 +6758,8 @@ describe('Contacts — new documents keep the contact', () => {
     // for Banking when that section moved; it belongs here too.
     const app = await read('src/App.tsx');
     for (const f of [
-      'src/modules/contacts/customer-detail.tsx',
-      'src/modules/contacts/supplier-detail.tsx',
+      'src/modules/contacts/customer-overview-ocean.tsx',
+      'src/modules/contacts/supplier-detail-ocean.tsx',
     ]) {
       const src = await read(f);
       const targets = [...src.matchAll(/navigate\(`([^`?]+)\?contact=/g)]
@@ -6783,8 +6781,8 @@ describe('Contacts — new documents keep the contact', () => {
     // ?customer= and ?supplier= alongside it would mean three names for one
     // idea and a link that silently does nothing when they disagree.
     for (const f of [
-      'src/modules/contacts/customer-detail.tsx',
-      'src/modules/contacts/supplier-detail.tsx',
+      'src/modules/contacts/customer-overview-ocean.tsx',
+      'src/modules/contacts/supplier-detail-ocean.tsx',
     ]) {
       const src = await read(f);
       expect(src, `${f} uses no rival param name`)
@@ -6847,7 +6845,7 @@ describe('Advances — applying one from the document', () => {
     });
     const { readFileSync } = require('node:fs') as typeof import('node:fs');
     const button  = readFileSync(resolve(process.cwd(), 'src/components/apply-advance-button.tsx'), 'utf8');
-    const contact = readFileSync(resolve(process.cwd(), 'src/modules/contacts/customer-detail.tsx'), 'utf8');
+    const contact = readFileSync(resolve(process.cwd(), 'src/modules/contacts/customer-overview-ocean.tsx'), 'utf8');
     expect(rule(button), 'the shared button and the contact page agree')
       .toEqual(rule(contact));
   });
@@ -6927,6 +6925,14 @@ describe('phase94 — aging nets off a note that has already been settled', () =
                               WHERE pa.doc_type = 'debit_note' AND pa.doc_id = d.id), 0)
                ) AS v
         FROM debit_notes d WHERE d.status = 'confirmed' GROUP BY d.company_id),
+      -- phase213: a cheque recorded on its own is money paid on account.
+      chq AS (
+        SELECT g.company_id,
+               SUM(CASE WHEN g.account_code = '1200' THEN g.credit - g.debit ELSE 0 END) AS ar,
+               SUM(CASE WHEN g.account_code = '2100' THEN g.debit - g.credit ELSE 0 END) AS ap
+        FROM gl_active g JOIN journal_entries je ON je.id = g.journal_entry_id
+        JOIN pdc_cheques c ON c.id = je.source_id
+        WHERE je.source_type LIKE 'pdc\\_%' AND c.linked_payment_id IS NULL GROUP BY g.company_id),
       ctl AS (
         SELECT g.company_id,
                SUM(CASE WHEN coa.code = '1200' THEN g.debit - g.credit ELSE 0 END) AS ar,
@@ -6934,17 +6940,18 @@ describe('phase94 — aging nets off a note that has already been settled', () =
         FROM gl_active g JOIN chart_of_accounts coa ON coa.id = g.account_id
         WHERE coa.code IN ('1200','2100') GROUP BY g.company_id)
       SELECT co.name AS company,
-             ROUND((COALESCE(inv.v,0) - COALESCE(cn.v,0))::numeric, 2)  AS ar_aging,
+             ROUND((COALESCE(inv.v,0) - COALESCE(cn.v,0) - COALESCE(chq.ar,0))::numeric, 2)  AS ar_aging,
              ROUND(COALESCE(ctl.ar,0)::numeric, 2)                      AS ar_control,
-             ROUND((COALESCE(inv.v,0) - COALESCE(cn.v,0) - COALESCE(ctl.ar,0))::numeric, 2) AS ar_diff,
-             ROUND((COALESCE(bill.v,0) - COALESCE(dn.v,0))::numeric, 2) AS ap_aging,
+             ROUND((COALESCE(inv.v,0) - COALESCE(cn.v,0) - COALESCE(chq.ar,0) - COALESCE(ctl.ar,0))::numeric, 2) AS ar_diff,
+             ROUND((COALESCE(bill.v,0) - COALESCE(dn.v,0) - COALESCE(chq.ap,0))::numeric, 2) AS ap_aging,
              ROUND(COALESCE(ctl.ap,0)::numeric, 2)                      AS ap_control,
-             ROUND((COALESCE(bill.v,0) - COALESCE(dn.v,0) - COALESCE(ctl.ap,0))::numeric, 2) AS ap_diff
+             ROUND((COALESCE(bill.v,0) - COALESCE(dn.v,0) - COALESCE(chq.ap,0) - COALESCE(ctl.ap,0))::numeric, 2) AS ap_diff
       FROM co
       LEFT JOIN inv  ON inv.company_id  = co.id
       LEFT JOIN cn   ON cn.company_id   = co.id
       LEFT JOIN bill ON bill.company_id = co.id
       LEFT JOIN dn   ON dn.company_id   = co.id
+      LEFT JOIN chq  ON chq.company_id  = co.id
       LEFT JOIN ctl  ON ctl.company_id  = co.id`);
 
     for (const r of rows) {
@@ -7353,9 +7360,11 @@ describe('phase99 — All time is unbounded at both ends; the dashboard fits a p
     // six full-width tiles, and the trend chart pushed off the screen.
     const src = await read('src/modules/dashboard/index.tsx');
     expect(src, 'no 230px floor any more').not.toMatch(/minmax\(230px/);
-    expect(src, 'two up on a phone').toMatch(/grid-cols-2/);
-    expect(src, 'three on a tablet').toMatch(/sm:grid-cols-3/);
-    expect(src, 'six across when there is room').toMatch(/xl:grid-cols-6/);
+    expect(src, 'uses the shared KPI row').toContain('sb-dash-kpis');
+    const css = await read('src/styles/stockbolt-ocean-teal.css');
+    expect(css, 'two up on a phone').toMatch(/\.sb-dash-kpis \{[^}]*repeat\(2,/);
+    expect(css, 'three on a tablet').toMatch(/min-width: 640px\) \{ \.sb-ocean \.sb-dash-kpis \{[^}]*repeat\(3,/);
+    expect(css, 'six across when there is room').toMatch(/min-width: 1440px\) \{ \.sb-ocean \.sb-dash-kpis \{[^}]*repeat\(6,/);
   });
 
   it('the breakpoints survive into the built CSS', async () => {
@@ -7487,7 +7496,7 @@ describe('phase100 — the summary cards follow the period filter', () => {
   it('the window is part of the query key', async () => {
     // Otherwise switching period re-renders the PREVIOUS period's cached
     // cards, which looks exactly like a filter that does nothing.
-    const src = await read('src/modules/dashboard/_summary-cards.tsx');
+    const src = await read('src/modules/dashboard/_use-dashboard-cards.ts');
     expect(src, 'from/to are in the key').toMatch(/queryKey: \['dashboard_cards', company_id, from/);
   });
 });
@@ -8623,6 +8632,8 @@ describe('Phase 133 — Help & Support (soft until applied)', () => {
 
   it('phase133: the attachment bucket is private and limited', async () => {
     if (!(await applied())) return;
+    const [st] = await sql<{ ok: boolean }>(`SELECT to_regclass('storage.buckets') IS NOT NULL AS ok`);
+    if (!st?.ok) { console.warn('⚠ this database has no storage service — the bucket is only checked where it exists.'); return; }
     const b = await sql<{ public: boolean; file_size_limit: number; allowed_mime_types: string[] }>(`
       SELECT public, file_size_limit, allowed_mime_types FROM storage.buckets WHERE id = 'support-attachments'`);
     expect(b).toHaveLength(1);
@@ -8673,7 +8684,7 @@ describe('Phase 134 — write-permission gaps (soft until applied)', () => {
                       AND coalesce(p.qual,'') || coalesce(p.with_check,'') !~ 'has_perm|has_any_write|auth_require|is_platform_admin|is_support_operator|auth\.uid\(\)')
          AND NOT EXISTS (SELECT 1 FROM pg_policies r WHERE r.schemaname = 'public' AND r.tablename = c.relname
                           AND r.permissive = 'RESTRICTIVE' AND r.cmd IN ('INSERT','UPDATE','DELETE','ALL')
-                          AND coalesce(r.qual,'') || coalesce(r.with_check,'') ~ 'has_perm|has_any_write')
+                          AND coalesce(r.qual,'') || coalesce(r.with_check,'') ~ 'has_perm|has_any_write|_hr_write')
          AND c.relname NOT IN ('audit_logs')   -- insert-only, as yourself (checked below)
        ORDER BY 1`);
     expect(open.map(r => r.relname), 'tables writable by any company user').toEqual([]);

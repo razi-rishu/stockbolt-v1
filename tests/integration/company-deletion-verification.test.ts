@@ -19,7 +19,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../../src/types/database';
 import { createSupabaseAdapter } from '../../src/data/supabaseAdapter';
 import { runOnboarding, type WizardData } from '../../src/core/onboarding';
-import { assertNotProductionTarget, loadStagingEnv } from './_env-guard';
+import { assertNotProductionTarget, loadStagingEnv, stagingDbContainer } from './_env-guard';
 import { destroyTenant } from './_tenant-cleanup';
 
 const env = loadStagingEnv();
@@ -28,9 +28,10 @@ const ANON = env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const SECRET = env.SUPABASE_SECRET_KEY;
 if (!URL_ || !ANON || !SECRET) throw new Error('[deletion] .env.staging.local is incomplete');
 assertNotProductionTarget(URL_);
+const DB_CONTAINER = stagingDbContainer(env);
 
 function psql(sql: string): string {
-  return execFileSync('docker', ['exec', '-i', 'supabase_db_stockbolt_local', 'psql', '-U', 'postgres', '-d', 'postgres',
+  return execFileSync('docker', ['exec', '-i', DB_CONTAINER, 'psql', '-U', 'postgres', '-d', 'postgres',
     '-X', '-q', '-t', '-A', '-v', 'ON_ERROR_STOP=1'], { input: sql, encoding: 'utf8' }).trim();
 }
 const psqlErr = (sql: string): string => { try { psql(sql); return ''; } catch (e) { return (e as Error).message; } };

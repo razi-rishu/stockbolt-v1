@@ -1,6 +1,7 @@
 -- LOCAL STAGING ONLY — phase209 manual journal rules. App user of the Lumen
 -- demo company; rolled back.
 -- docker exec -i supabase_db_stockbolt_local psql -U postgres -d postgres -At < scripts/staging-test-phase209.sql | grep -E 'PASS|FAIL'
+-- expect-error: journal: only manual journals can be posted here
 \set QUIET on
 \pset tuples_only on
 create or replace function pg_temp.t(label text, sql text, expect_ok boolean) returns text language plpgsql as $f$

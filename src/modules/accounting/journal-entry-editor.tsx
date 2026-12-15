@@ -488,7 +488,7 @@ export default function JournalEntryEditorPage() {
                         onChange={(v) => updateLine(line._key, 'contact_id', v)}
                         placeholder={
                           CONTROL_ACCOUNTS[line.account_code]
-                            ? (t('accounting.party_required') || 'Choose a party…')
+                            ? t('accounting.party_choose')
                             : (t('accounting.optional') || 'Optional')
                         }
                         panelWidth={300}

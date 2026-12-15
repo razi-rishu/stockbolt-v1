@@ -2,9 +2,10 @@
  * INFRA-1 Plan A — integration suites must never pick up production credentials.
  *
  * Static: reads repo files only. Every integration suite that talks to Supabase
- * must load its target through loadStagingEnv() (local stack only). The one
- * exception is the read-only regression monitor, which is listed by name and
- * must stay out of the pre-commit hook and CI.
+ * must load its target through loadStagingEnv() (local stack only). The
+ * regression suite does too; it reads production only under the separate,
+ * deliberate test:regressions:production command, which neither the pre-commit
+ * hook nor CI may call.
  */
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -12,7 +13,7 @@ import { join, resolve } from 'node:path';
 
 const ROOT = resolve(__dirname, '../..');
 const DIR = join(ROOT, 'tests/integration');
-/** Reads production on purpose (read-only, service-role). On demand only. */
+/** Can be pointed at production on purpose (read-only). On demand only. */
 const PRODUCTION_READERS = new Set(['regressions.test.ts']);
 
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
@@ -61,6 +62,15 @@ describe('integration suites resolve to local staging only', () => {
 });
 
 describe('the production reader stays on demand', () => {
+  it('the regression suite uses the test database unless the production command is used', () => {
+    const { code } = suites.find((s) => s.name === 'regressions.test.ts')!;
+    expect(code).toMatch(/const PRODUCTION = import\.meta\.env\.MODE === 'production-monitor';/);
+    expect(code).toMatch(/PRODUCTION\s*\?[^:]*\.env\.local[^:]*:\s*loadStagingEnv\(\)/);
+    const scripts = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts as Record<string, string>;
+    const users = Object.entries(scripts).filter(([, c]) => c.includes('production-monitor')).map(([n]) => n);
+    expect(users).toEqual(['test:regressions:production']);
+  });
+
   const hook = readFileSync(join(ROOT, '.husky/pre-commit'), 'utf8');
   const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
   // Commands only: comments and echo'd notes may name the suite without running it.
@@ -73,8 +83,13 @@ describe('the production reader stays on demand', () => {
     expect(cmd).not.toMatch(/test:regressions|regressions\.test|npm (run )?test(\s|$)|vitest run\s*$/m);
   });
 
-  it('CI runs only the static suite', () => {
+  it('CI tests only against the stack it builds itself', () => {
     const cmd = commands(ci);
-    expect(cmd).not.toMatch(/test:regressions|regressions\.test|npm (run )?test(\s|$)/m);
+    expect(cmd).not.toMatch(/production-monitor|:production|\.env\.local|secrets\./);
+    // Anything that needs a database names the throwaway stack's env file.
+    for (const job of cmd.split(/^ {2}(?=[a-z][\w-]*:\s*$)/m).filter((j) => /test:db|test:smoke/.test(j))) {
+      expect(job).toMatch(/stack:start/);
+      expect(job).toMatch(/STAGING_ENV_FILE: \.env\.teststack\.local/);
+    }
   });
 });

@@ -10,7 +10,7 @@ Tick = built AND verified on local staging. "Prod" column = SQL Rashid applies.
 |---|---|---|---|
 | 1 | Lock the books | 8 / 8 | 0 (prod SQL to apply) |
 | 2 | Reports tell the truth | 7 / 7 | 0 (prod SQL to apply) |
-| 3 | Safety net | 0 / 6 | 6 |
+| 3 | Safety net | 6 / 6 | 0 (prod SQL to apply) |
 | 4 | Code health | 0 / 4 | 4 |
 | 5 | Security | 0 / 5 | 5 |
 | 6 | Features | 0 / 6 | 6 |
@@ -51,9 +51,28 @@ reconciliation.
 2.7 Health check shows uncleared cheques apart (RPT-06)
 
 ## Step 3 — Safety net
-3.1 Posting suites run in CI on Docker staging · 3.2 Regression suite off production ·
-3.3 Applied-migrations record · 3.4 Browser smoke tests (10 flows) · 3.5 Fix the red rupee test ·
-3.6 CURRENT_PHASE.md brought up to date
+
+**Status 2026-12-15: DONE** on a brand-new throwaway database, the way CI builds it: 88 SQL checks, 934 database tests (1 skipped) and 10 of 10 browser flows pass, plus 1,024 unit tests. Run on this Windows machine; the GitHub run itself happens on the first push.
+
+| # | Item | What it is now |
+|---|---|---|
+| 3.1 | Posting suites in CI | `scripts/test-stack.mjs` builds an empty Supabase stack from `tests/stack/` (structure + the invented demo company), runs the SQL checks and all suites, then removes it. No secrets |
+| 3.2 | Regression suite off production | `npm run test:regressions` uses the test database; production only through `test:regressions:production`, never in CI or the commit hook |
+| 3.3 | Applied-migrations record | phase214 + `npm run db:status` |
+| 3.4 | Browser smoke tests | `tests/e2e/smoke.spec.ts`, ten jobs on a real build; every request outside this computer is blocked |
+| 3.5 | Red rupee test | It expected ₹; since phase143 the code is the default and ₹ is the company's choice. Both are tested |
+| 3.6 | CURRENT_PHASE.md | Rewritten |
+
+**Found by the net, and fixed:**
+- **Backup missed 18 tables** (salaries, leave, employee documents, exits, received e-invoices, e-way bills…). They are in the backup now.
+- **Recording or ignoring a received e-invoice never worked**: the screen's server call was detached from its client and failed before sending. Fixed.
+- **A receipt or supplier payment typed quickly became an advance**: when the amount was entered before the open invoices had loaded, nothing was applied and the invoice stayed unpaid. Now it fills when they arrive.
+- Arabic: a voided loan's status read "cancel", and the journal's party field showed a long error text as its hint (both languages). Fixed.
+- Signed-out grant on two ledger views (no rows came back) and a missing change rule on employee documents → phase215.
+- 18 posting tests and about 25 regression checks described old screens or old rules; brought up to date.
+
+**Prod apply order:** after phase213, phase214 → phase215. phase214 stops and names any of phase205–213 that is missing.
+**Still open:** a push straight to main is not held back when CI fails (CI reports it afterwards). Rashid can ask Vercel to wait for the checks in the project's settings.
 
 ## Step 4 — Code health
 4.1 Regenerate database types · 4.2 Split supabaseAdapter by module · 4.3 Lint to zero · 4.4 Lint in CI

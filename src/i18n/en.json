@@ -982,7 +982,7 @@
   "accounting": {
     "search_account": "Search account",
     "party": "Party",
-    "party_required": "Choose a party…",
+    "party_choose": "Choose a party…",
     "party_warning": "Lines on {{accounts}} have no customer or supplier. Choose one for each of these lines: the account and the customer's or supplier's balance must move together.",
     "party_required": "Choose a customer or supplier for every line on a receivable, payable or advance account.",
     "inventory_not_in_journal": "Inventory (1300) moves with stock. Use a stock adjustment instead of a journal.",
@@ -6187,7 +6187,7 @@
     "ls_ledger_pay": "Days come from the annual leave balance. Paying them records them as paid out, so the balance goes down by the same days.",
     "settle_loan_owed": "This employee still owes {{amount}} on loans or advances. This settlement does not recover it.",
     "settle_loan_ack": "I have dealt with the amount owed (recovered it another way, or decided to leave it).",
-    "ls_void": "Void",
+    "ls_void_action": "Void",
     "ls_void_title": "Void leave salary for {{name}}",
     "ls_void_body": "This reverses the payment entry on its own date ({{date}}) and gives {{days}} days back to the leave balance.",
     "ls_void_reason": "Reason",

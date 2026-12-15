@@ -90,7 +90,10 @@ export async function destroyTenant(admin: Pick<SupabaseClient, 'auth'>, t: Tena
   const { count } = await db.from('companies').select('id', { count: 'exact', head: true }).eq('id', t.companyId);
   if (count) failed.push(`company ${t.companyId} still exists`);
   for (const table of TENANT_DELETE_ORDER) {
-    const { count: left, error } = await db.from(table).select('company_id', { count: 'exact', head: true }).eq('company_id', t.companyId);
+    const recheck = () => db.from(table).select('company_id', { count: 'exact', head: true }).eq('company_id', t.companyId);
+    let { count: left, error } = await recheck();
+    // A dropped local connection says nothing about the rows: ask once more.
+    if (error && /fetch failed/i.test(error.message)) ({ count: left, error } = await recheck());
     if (error) failed.push(`${table} (re-check): ${error.message}`);
     else if (left) failed.push(`${table}: ${left} row(s) left`);
   }

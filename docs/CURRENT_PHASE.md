@@ -1,12 +1,39 @@
 # Current Phase
 
-**Active Phase:** Phase 12 — Polish, Multi-currency, Beta
+**Active phase:** After launch — the improvement plan of December 2026.
+The 12 build phases of Document 5 finished on 2026-05-06 and the product is live
+at stockbolt.online and on Google Play. Work now follows
+[IMPROVEMENT_PLAN_2026-12.md](IMPROVEMENT_PLAN_2026-12.md), one step at a time,
+in order. That file is the live progress record.
 
-**Status:** Phase 12 COMPLETE 2026-05-06 (19/19 tests pass). All phases complete — ready for beta.
+**Status (2026-12-15):** Steps 1 (lock the books), 2 (reports tell the truth) and
+3 (safety net) done. **Next: Step 4 — code health.**
 
-**Last completed:** Phase 12 — Polish, Multi-currency, Beta. 2 SQL migrations (FX gain/loss on confirm_payment; 10 composite DB indexes). UI pagination (Pagination component + paginate() helper on 5 list pages). Mobile responsive app layout (hamburger overlay closes on nav, md:p-6 padding, shadow on mobile sidebar). React ErrorBoundary wraps entire app. Sample data seeder (seedSampleData.ts: 5 categories, 3 brands, 3 makes, 6 models, 2 customers, 2 suppliers, 10 products with OE + compat). 19/19 tests. Git committed [Phase12].
+**Database:** newest migration in the repo is phase215. Production has everything
+up to phase204; phase205–215 are written and tested and wait for Rashid to apply
+them by hand. From phase214 the database keeps its own record:
+`npm run db:status` prints a read-only query that lists what is missing.
 
-**Next milestone:** Beta deployment — run final E2E smoke test, configure custom domain, invite beta users.
+**"Phase" means two things here.** Phases 0–12 are the build phases of Document 5.
+`phaseNNN` in a migration name is only a running number.
+
+**What Rule 5 (phase discipline) means now:** build what the current step of the
+improvement plan lists, nothing from later steps, and nothing new without
+Rashid's approval. Docs 2 and 3 still rule the schema and the postings.
+
+**Tests**
+
+| Command | What it checks | Needs |
+|---|---|---|
+| `npm run test:unit` | rules and source checks | nothing |
+| `npm run stack:start` / `stack:stop` | makes / removes a throwaway database (not while local staging runs) | Docker |
+| `npm run stack:sql` | the SQL checks of phase205 onwards | the stack |
+| `npm run test:db` | posting suites + regression suite | the stack, `STAGING_ENV_FILE=.env.teststack.local` |
+| `npm run test:smoke` | ten everyday jobs in a real browser | the stack |
+| `npm run test:regressions:production` | regression suite reading PRODUCTION, on purpose only | `.env.local` |
+
+CI runs all but the last on every push to main. After adding migrations, refresh
+the stack's starting point now and then with `npm run stack:snapshot`.
 
 **Notes:**
 - Building from clean slate after rebuild decision

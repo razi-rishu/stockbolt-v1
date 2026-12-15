@@ -1,17 +1,26 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
+import { useCurrencyDisplayStore } from '../../src/lib/currency-display';
 import { formatCurrency, getTaxLabels, defaultTaxRate } from '../../src/lib/locale';
 
 // Production-readiness audit — Issue 6 test checklist for the localization layer.
 // Pure functions, no DB: verifies UAE vs India currency + tax terminology.
 
 describe('formatCurrency', () => {
+  afterEach(() => useCurrencyDisplayStore.setState({ mode: 'code' }));
+
   it('formats AED with the code', () => {
     const s = formatCurrency(0, 'AED');
     expect(s).toContain('AED');
     expect(s).toContain('0.00');
   });
 
-  it('formats INR with the rupee symbol, not AED', () => {
+  // phase143: the code by default, the symbol when the company chooses it.
+  it('formats INR with its code by default', () => {
+    expect(formatCurrency(1234.5, 'INR')).toBe('INR 1,234.50');
+  });
+
+  it('formats INR with the rupee symbol when the company shows symbols', () => {
+    useCurrencyDisplayStore.setState({ mode: 'symbol' });
     const s = formatCurrency(1234.5, 'INR');
     expect(s).toContain('₹');
     expect(s).toContain('1,234.50');

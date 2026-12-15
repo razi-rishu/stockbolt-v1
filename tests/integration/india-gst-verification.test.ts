@@ -213,11 +213,10 @@ describe('India GST posting follows Doc 3 Part K', () => {
   it('G10 editing an inter-state invoice re-posts its tax as IGST', async () => {
     const id = await invoice(india, india.otherStateCustomer, 18);
     const inv = (await india.adapter.invoices.getById(id))!;
-    await india.adapter.invoices.update(id, { ...inv, subtotal: 2000, tax_amount: 360, total_amount: 2360 } as any, [{
+    await india.adapter.invoices.saveEdit(id, { ...inv, subtotal: 2000, tax_amount: 360, total_amount: 2360 } as any, [{
       invoice_id: '', product_id: india.productId, quantity: 2, unit_price: 1000, line_subtotal: 2000,
       line_total: 2360, tax_amount: 360, tax_rate: 18, discount_amount: 0, discount_percent: 0, sort_order: 0,
     } as any]);
-    await india.adapter.invoices.edit(id);
     // The old 180 is reversed and 360 re-posted, all on IGST: net 360.
     expect(await taxLines(india.companyId, id, '22')).toEqual({ '2230@2230': 360 });
   });

@@ -9,16 +9,10 @@
 #   work offline. CI runs the same command (.github/workflows/ci.yml).
 #
 # What does NOT run here, and why:
-#   `npm run test:regressions` (tests/integration/regressions.test.ts) is NOT
-#   run by this hook. That suite loads .env.local and queries the database it
-#   points at with the service-role key - which is production. Until
-#   2026-11-02 this hook ran it on every commit, so each commit read
-#   production with a secret key from the developer machine. Its assertions
-#   are unchanged and it still runs on demand:
-#       npm run test:regressions
-#   Point it at an isolated staging project before running it; it is meant to
-#   move to staging (security backlog INFRA-1). A commit passing this hook
-#   says nothing about that suite - it was not executed.
+#   The database suites (npm run test:db, which includes the regression suite)
+#   and the browser tests need a throwaway database, so CI runs them
+#   (.github/workflows/ci.yml). Locally: npm run stack:start first. None of
+#   them reads production. A commit passing this hook says nothing about them.
 #
 # Escape hatch (rare): git commit --no-verify -m "..."
 # ─────────────────────────────────────────────────────────────────────────
@@ -32,5 +26,5 @@ npm run test:security-static --silent
 
 echo ""
 echo "✓ Static security checks passed."
-echo "  Note: the database regression suite (npm run test:regressions) was NOT run."
+echo "  Note: the database and browser tests were NOT run here; CI runs them on push."
 echo "  Proceeding with commit."

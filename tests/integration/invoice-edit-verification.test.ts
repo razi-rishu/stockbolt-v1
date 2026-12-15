@@ -110,9 +110,8 @@ describe('Invoice edits after Finding C (phase121)', () => {
     confirmedId = inv.id;
     expect((await queued(inv.id)).map((r) => Number(r.quantity))).toEqual([3]);
 
-    // What the editor's edit-save does: replace the lines, then reverse and repost.
-    await a.adapter.invoices.update(inv.id, header(a, number, 5, 'confirmed'), line(a, 5));
-    await a.adapter.invoices.edit(inv.id);
+    // What the editor does: one server call that replaces the lines, then reverses and reposts.
+    await a.adapter.invoices.saveEdit(inv.id, header(a, number, 5, 'confirmed'), line(a, 5));
 
     const rows = await queued(inv.id);
     expect(rows.map((r) => Number(r.quantity))).toEqual([5]);

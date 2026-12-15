@@ -9244,7 +9244,7 @@ export function createSupabaseAdapter(
           order: (c: string, o: { ascending: boolean }) => { limit: (n: number) => Promise<{ data: unknown; error: { message: string } | null }> };
         };
       };
-      const rpc = client.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }>;
+      const rpc = client.rpc.bind(client) as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }>;
       const toDoc = (r: Record<string, unknown>) => ({
         ...r,
         tax_amount: r.tax_amount == null ? null : Number(r.tax_amount),

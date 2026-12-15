@@ -529,12 +529,11 @@ describe('AC-7A.2/G5 — phase114: a TDS deduction settles the bill everywhere',
     const { data: usd, error } = await (admin.from('vendor_bills') as Untyped).insert({
       company_id: s!.companyId, supplier_id: vendor, currency: 'USD', exchange_rate: 83,
       bill_number: `BILL-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
-      date: '2025-06-15', status: 'draft', subtotal: 1000, tax_amount: 0, total_amount: 1000,
+      date: '2025-06-15', status: 'confirmed', subtotal: 1000, tax_amount: 0, total_amount: 1000,
     }).select('id').single();
     expect(error).toBeFalsy();
     const usdId = (usd as { id: string }).id;
     // confirmed only for the guard check; it has no AP leg, so it is removed before the invariants
-    await (admin.from('vendor_bills') as Untyped).update({ status: 'confirmed' }).eq('id', usdId);
     try {
       await expect(s!.adapter.tds.record({
         vendor_bill_id: usdId, section_code: '194C', base_amount: 1000, rate: 2, deduction_date: '2025-06-20',
