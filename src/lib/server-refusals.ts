@@ -8,7 +8,7 @@
 import i18next from 'i18next';
 
 export const REFUSAL_CODES = [
-  'posted_doc', 'settle', 'bill_dup', 'total_lines', 'journal', 'period_lock', 'edit_conflict',
+  'posted_doc', 'settle', 'bill_dup', 'total_lines', 'journal', 'period_lock', 'edit_conflict', 'tax_return',
 ] as const;
 export type RefusalCode = (typeof REFUSAL_CODES)[number];
 

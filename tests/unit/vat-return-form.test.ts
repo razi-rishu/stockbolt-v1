@@ -33,6 +33,27 @@ describe('vat return form', () => {
     expect(a.zero_rated).toBeCloseTo(450, 6);
   });
 
+  it('a standard line with no VAT is not standard-rated: it follows its product, else no box', () => {
+    const l = line(10, 0);
+    expect(classifyLine(l, false)).toBe('untaxed');
+    expect(classifyLine({ ...l, products: { tax_category: 'standard' } }, false)).toBe('untaxed');
+    expect(classifyLine({ ...l, products: { tax_category: 'zero_rated' } }, false)).toBe('zero_rated');
+    expect(classifyLine({ ...l, products: { tax_category: 'standard', default_tax_treatment: 'exempt' } }, false)).toBe('exempt');
+    // VAT rounded away on a tiny line, or a product changed later: the line's own VAT wins.
+    expect(classifyLine({ ...l, tax_rate: 5 }, false)).toBe('standard');
+    expect(classifyLine({ ...line(10, 0.5), products: { tax_category: 'exempt' } }, false)).toBe('standard');
+  });
+
+  it('untaxed sales are in no box and not in the total; VAT only on the header stays standard', () => {
+    const f = sumFacts([
+      { sign: 1, total_amount: 1150, tax_amount: 150, lines: [line(1000, 150)] },
+      { sign: 1, total_amount: 6000, tax_amount: 0, lines: [line(6000, 0)] },
+    ], [], 150, 0);
+    expect(f.sales).toMatchObject({ standard: 1000, untaxed: 6000 });
+    expect(buildVatForm('SA', f).find((x) => x.box === '6')!.amount).toBe(1000);
+    expect(allocateDoc({ sign: 1, total_amount: 105, tax_amount: 5, lines: [line(100, 0)] }).standard).toBe(100);
+  });
+
   it('credit and debit notes reduce their boxes; round-off is not a supply', () => {
     const inv: TaxDoc = { sign: 1, total_amount: 1150.5, tax_amount: 150, round_off_amount: 0.5, lines: [line(1000, 150)] };
     const cn: TaxDoc = { sign: -1, total_amount: 115, tax_amount: 15, lines: [line(100, 15)] };

@@ -6,6 +6,7 @@ import { usePeriodPicker } from '@/hooks/use-period-picker';
 import { PeriodPicker } from '@/ui/period-picker';
 import { ReportActions } from '@/ui/report-actions';
 import { OceanReport, ReportCard, ReportTableWrap, ReportMessage, Num, ltr } from '@/components/ocean-report';
+import { UntaxedNote } from '@/components/untaxed-note';
 import type { VATReturn, VATReturnRegionRow } from '@/data/adapter';
 
 import { moneyDp, moneyFractionDigits } from '@/lib/money';
@@ -134,6 +135,7 @@ export default function VATReturnPage() {
               },
             ]}
           />
+          <UntaxedNote sales={data.untaxed_sales} purchases={data.untaxed_purchases} />
           <div className="sb-rpt-grid">
             <Section title={t('reports.vat_on_sales')}    boxes={data.output_boxes} total={data.total_output_vat} totalLabel={t('reports.total_output_vat')} />
             <Section title={t('reports.vat_on_expenses')} boxes={data.input_boxes}  total={data.total_input_vat}  totalLabel={t('reports.total_input_vat')} />

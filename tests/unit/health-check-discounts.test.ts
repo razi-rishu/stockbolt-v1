@@ -25,7 +25,8 @@ function lastTouching(pattern: RegExp): { file: string; sql: string } {
 
 describe('phase177 — health checks count discounts', () => {
   it('the latest change to verify_invariants patches B1 and B2 to add discount_amount', () => {
-    const { file, sql } = lastTouching(/verify_invariants/);
+    // The latest migration that patches the B1/B2 settled sub-query (phase213 touches other lines).
+    const { file, sql } = lastTouching(/doc_id = b\\\.id AND pa\\\.doc_type = 'vendor_bill'/);
     expect(file).toMatch(/phase177|_phase1[7-9]\d|_phase[2-9]\d\d/);
     expect(sql).toMatch(/doc_id = i\\\.id AND pa\\\.doc_type = 'invoice'/);
     expect(sql).toMatch(/doc_id = b\\\.id AND pa\\\.doc_type = 'vendor_bill'/);

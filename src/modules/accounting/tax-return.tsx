@@ -1,3 +1,4 @@
+import { UntaxedNote } from '@/components/untaxed-note';
 import { useMemo, useState } from 'react';
 import { ccy as ccyLabel } from '@/lib/currency-display';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -197,6 +198,8 @@ export default function TaxReturnPage() {
                 <span className="sb-fx-name" style={{ fontSize: 12, color: ret.net_payable < 0 ? 'var(--sb-success)' : 'var(--sb-warning)' }}>{netLabel(ret.net_payable)}</span>
               </div>
             </div>
+
+            <UntaxedNote sales={ret.untaxed_sales} purchases={ret.untaxed_purchases} />
 
             {ret.form && <VatReturnFormTable country={ret.form.country} lines={ret.form.lines} fmt={fmt} />}
 

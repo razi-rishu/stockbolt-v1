@@ -65,7 +65,7 @@ export default function SupplierStatementPage() {
         <ReportCard
           title={data.contact_name}
           meta={t('rptOcean.range', { from: ltr(data.from_date), to: ltr(data.to_date) })}
-          figures={[{ label: t('reports.closing_balance'), value: <Num>{fmt(data.closing_balance)}</Num>, tone: 'brand' }]}
+          figures={[{ label: t('reports.opening_balance'), value: <Num>{fmt(data.opening_balance)}</Num> }, { label: t('reports.closing_balance'), value: <Num>{fmt(data.closing_balance)}</Num>, tone: 'brand' }]}
         >
           {lines.length === 0
             ? <ReportMessage>{t('reports.no_data')}</ReportMessage>

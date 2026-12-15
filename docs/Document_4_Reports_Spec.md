@@ -440,6 +440,8 @@ For each customer, for each unpaid (or partially paid) invoice, calculate:
 
 **Purpose:** Same as AR Aging, but for vendor bills owed.
 
+**2026-12 (RPT-05/06):** aged per bill by its due date. Advances (1400, plus anything paid above a bill), open debit notes and cheques recorded on their own are shown beside the buckets and taken off in Net due. Net due = the supplier's statement balance. AR Aging has the same Cheques column.
+
 Identical structure to B1, but reads from `vendor_bills` and uses 2100 (Accounts Payable) for verification.
 
 **Verification:**
@@ -745,6 +747,8 @@ Verification: Sum of all "value impact" entries in the period = Inventory Loss (
 # PART F — TAX REPORTS
 
 ## F1. UAE VAT Return Summary
+
+**2026-12 (ACC-03/04):** VAT is the posted ledger movement; amounts before VAT come from the confirmed documents, split by supply type. A line with no VAT follows its product's tax category; if that is also "standard" it is in no box and its amount is shown in a note. Opening balances are never included. `file_tax_return` refuses figures that differ from the books (phase212).
 
 **Purpose:** The numbers needed to file the FTA's VAT201 form.
 

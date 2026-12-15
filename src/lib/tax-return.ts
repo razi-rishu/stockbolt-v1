@@ -56,6 +56,9 @@ export interface TaxReturn {
   output_boxes: TaxReturnBox[];
   input_boxes: TaxReturnBox[];
   reconciliation: TaxReconciliation;
+  /** Before tax: no tax charged and not marked zero-rated or exempt, so in no box. */
+  untaxed_sales?: number;
+  untaxed_purchases?: number;
   /** B4 — the authority's own box layout (Saudi Arabia, Bahrain, Oman); null elsewhere. */
   form?: { country: VatFormCountry; lines: VatFormLine[] } | null;
 }

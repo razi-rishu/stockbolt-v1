@@ -1257,7 +1257,13 @@ export interface ARAgingBucket {
    * belongs in the net position instead.
    */
   credit_note_credit: number;
-  /** total - advance_credit - credit_note_credit. Negative means we owe them. */
+  /**
+   * phase213 (RPT-06) — cheques received from this customer that were
+   * recorded on their own (not through a receipt): paid on account, like an
+   * advance, until applied. Kept out of the aging buckets.
+   */
+  cheque_credit: number;
+  /** total - advance_credit - credit_note_credit - cheque_credit. Negative means we owe them. */
   net_due: number;
 }
 
@@ -2500,6 +2506,9 @@ export interface VATReturn {
   input_boxes: VATReturnBox[];
   total_input_vat: number;
   net_vat_payable: number;
+  /** Before VAT: no VAT charged and not marked zero-rated or exempt, so in no box. */
+  untaxed_sales?: number;
+  untaxed_purchases?: number;
   /** Box 1 split by the customer's region (VAT201 boxes 1a–1g for AE emirates). */
   output_by_region?: VATReturnRegionRow[];
   /** Input VAT split by the supplier's region — analysis, not an FTA box. */
@@ -2838,11 +2847,20 @@ export interface ApplyVendorAdvanceResult {
 export interface APAgingBucket {
   contact_id: string;
   contact_name: string;
+  /** RPT-05 — open bills by how far past their due date, per bill. */
   current: number;
   days_31_60: number;
   days_61_90: number;
   over_90: number;
   total: number;
+  /** Money we paid this supplier in advance (1400), not yet applied. */
+  advance_credit: number;
+  /** Confirmed debit notes not yet refunded or applied. */
+  debit_note_credit: number;
+  /** Cheques issued on their own (not through a payment): paid on account. */
+  cheque_credit: number;
+  /** total - advance_credit - debit_note_credit - cheque_credit. Negative means they owe us. */
+  net_due: number;
 }
 
 // phase201 — India MSME payments report (msme_payment_report).

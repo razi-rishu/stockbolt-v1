@@ -38,6 +38,7 @@ export default function ARAgingPage() {
 
   const totAdvance = buckets.reduce((s, b) => s + b.advance_credit, 0);
   const totCN      = buckets.reduce((s, b) => s + b.credit_note_credit, 0);
+  const totChq     = buckets.reduce((s, b) => s + (b.cheque_credit ?? 0), 0);
   const totNet     = buckets.reduce((s, b) => s + b.net_due, 0);
   const dash = (n: number, min = 0) => (n > min ? fmt(n) : '—');
 
@@ -53,6 +54,8 @@ export default function ARAgingPage() {
     // Phase 94 — a credit note still owed to the customer. Not aged,
     // because a credit note is not an overdue receivable.
     { key: 'cn', header: t('reports.credit_note_credit'), title: t('reports.credit_note_credit_hint'), num: true, cls: b => (b.credit_note_credit > moneyEpsilon() ? 'is-up' : 'muted'), cell: b => dash(b.credit_note_credit, moneyEpsilon()), foot: fmt(totCN), exp: b => b.credit_note_credit.toFixed(moneyDp()) },
+    // phase213 — cheques recorded on their own: paid on account, not aged.
+    { key: 'chq', header: t('rptOcean.aging_cheques'), title: t('rptOcean.aging_cheques_hint'), num: true, cls: b => ((b.cheque_credit ?? 0) > moneyEpsilon() ? 'is-up' : 'muted'), cell: b => dash(b.cheque_credit ?? 0, moneyEpsilon()), foot: fmt(totChq), exp: b => (b.cheque_credit ?? 0).toFixed(moneyDp()) },
     { key: 'net', header: t('rptOcean.ar_net_due'), title: t('rptOcean.ar_net_due_hint'), num: true, cls: b => (b.net_due < -moneyEpsilon() ? 'is-up strong' : 'strong'), cell: b => fmtSigned(b.net_due), foot: fmtSigned(totNet), exp: b => b.net_due.toFixed(moneyDp()) },
   ];
   const xl = exportFromColumns(columns, buckets);
@@ -81,7 +84,7 @@ export default function ARAgingPage() {
             { label: t('rptOcean.ar_net_due'), value: <Num>{fmtSigned(totNet)}</Num>, tone: 'brand' },
           ]}
         >
-          <ReportTable columns={columns} rows={buckets} rowKey={b => b.contact_id} footLabel={t('reports.total')} minWidth={940} />
+          <ReportTable columns={columns} rows={buckets} rowKey={b => b.contact_id} footLabel={t('reports.total')} minWidth={1040} />
         </ReportCard>
       )}
     </OceanReport>

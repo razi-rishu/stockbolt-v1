@@ -60,6 +60,21 @@ SELECT 'supplier bill numbers used twice (left as they are)', 'OK, ' || count(*)
          GROUP BY 1, 2 HAVING count(*) > 1) d
 UNION ALL
 SELECT 'companies with a lock date (openings before it will be refused)', 'OK, ' || count(*) || ' found'
-  FROM public.companies WHERE period_lock_date IS NOT NULL;
+  FROM public.companies WHERE period_lock_date IS NOT NULL
+UNION ALL
+-- phase212 adds its check just before the idempotency lock in file_tax_return.
+SELECT 'function file_tax_return (phase212)',
+       CASE WHEN to_regproc('public.file_tax_return') IS NULL THEN 'MISSING'
+            WHEN pg_get_functiondef(to_regproc('public.file_tax_return')) LIKE '%tax_return: the figures sent%' THEN 'OK (already patched)'
+            WHEN pg_get_functiondef(to_regproc('public.file_tax_return')) LIKE '%-- Idempotency: lock the register row; reject a re-file of a filed period.%' THEN 'OK'
+            ELSE 'STOP: idempotency line not found' END
+UNION ALL
+-- phase213 adds its block before the two control-account totals in verify_invariants.
+SELECT 'function verify_invariants (phase213)',
+       CASE WHEN to_regproc('public.verify_invariants') IS NULL THEN 'MISSING'
+            WHEN pg_get_functiondef(to_regproc('public.verify_invariants')) LIKE '%phase213%' THEN 'OK (already patched)'
+            WHEN pg_get_functiondef(to_regproc('public.verify_invariants')) ~ 'SELECT COALESCE\(SUM\(debit - credit\), 0\)\r?\n  INTO v_ar_tb'
+             AND pg_get_functiondef(to_regproc('public.verify_invariants')) ~ 'SELECT COALESCE\(SUM\(credit - debit\), 0\)\r?\n  INTO v_ap_tb' THEN 'OK'
+            ELSE 'STOP: control-account lines not found' END;
 
 ROLLBACK;

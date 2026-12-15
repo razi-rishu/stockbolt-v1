@@ -27,13 +27,18 @@ export function vatFormCountry(country_code: string | null | undefined): VatForm
   return c === 'SA' || c === 'BH' || c === 'OM' ? c : null;
 }
 
-export type SupplyClass = 'standard' | 'zero_rated' | 'exempt' | 'export' | 'excluded';
+/** 'untaxed': no VAT charged and nothing says zero-rated or exempt. Such a line
+ *  belongs in no box; the screens show the amount so the user can check it. */
+export type SupplyClass = 'standard' | 'zero_rated' | 'exempt' | 'export' | 'excluded' | 'untaxed';
 
 export interface TaxDocLine {
   line_total: number | null;
   tax_amount: number | null;
   tax_category?: string | null;
   tax_treatment?: string | null;
+  tax_rate?: number | null;
+  /** The product's own tax settings, used when the line says nothing. */
+  products?: { tax_category?: string | null; default_tax_treatment?: string | null } | null;
 }
 
 /** A confirmed document: invoice / credit note (sales) or bill / debit note /
@@ -52,18 +57,25 @@ const num = (n: unknown) => Number(n ?? 0) || 0;
 
 /** A line's supply type. The line's own treatment (e-invoicing, phase58) wins
  *  over its category; an export invoice makes every line an export.
- *  Reverse-charge and out-of-scope lines are left out of these boxes. */
+ *  Reverse-charge and out-of-scope lines are left out of these boxes.
+ *  The editors save every line as 'standard', so a 'standard' line with no VAT
+ *  follows its product's tax setting, and is 'untaxed' when that says nothing. */
 export function classifyLine(l: TaxDocLine, isExport: boolean): SupplyClass {
   const tr = l.tax_treatment ?? null;
   if (tr === 'reverse_charge' || tr === 'out_of_scope') return 'excluded';
   if (isExport || tr === 'export') return 'export';
   if (tr === 'zero_rated' || tr === 'exempt') return tr;
   const cat = l.tax_category ?? 'standard';
-  return cat === 'zero_rated' || cat === 'exempt' ? cat : 'standard';
+  if (cat === 'zero_rated' || cat === 'exempt') return cat;
+  if (num(l.tax_amount) !== 0 || num(l.tax_rate) !== 0) return 'standard';
+  const p = l.products?.default_tax_treatment || l.products?.tax_category;
+  if (p === 'zero_rated' || p === 'exempt' || p === 'export') return p;
+  if (p === 'reverse_charge' || p === 'out_of_scope') return 'excluded';
+  return 'untaxed';
 }
 
 type Split = Record<SupplyClass, number>;
-const emptySplit = (): Split => ({ standard: 0, zero_rated: 0, exempt: 0, export: 0, excluded: 0 });
+const emptySplit = (): Split => ({ standard: 0, zero_rated: 0, exempt: 0, export: 0, excluded: 0, untaxed: 0 });
 
 /**
  * The document's amount before VAT (total − VAT − round-off, the same base the
@@ -75,11 +87,17 @@ export function allocateDoc(doc: TaxDoc): Split {
   const out = emptySplit();
   const base = num(doc.total_amount) - num(doc.tax_amount) - num(doc.round_off_amount);
   const w = emptySplit();
-  for (const l of doc.lines) w[classifyLine(l, !!doc.is_export)] += num(l.line_total) - num(l.tax_amount);
+  // VAT on the document but on none of its lines: the lines are standard-rated.
+  const headerTaxOnly = num(doc.tax_amount) !== 0 && doc.lines.every((l) => num(l.tax_amount) === 0);
+  const classOf = (l: TaxDocLine): SupplyClass => {
+    const k = classifyLine(l, !!doc.is_export);
+    return k === 'untaxed' && headerTaxOnly ? 'standard' : k;
+  };
+  for (const l of doc.lines) w[classOf(l)] += num(l.line_total) - num(l.tax_amount);
   const wSum = Object.values(w).reduce((s, v) => s + v, 0);
   if (Math.abs(wSum) < moneyEpsilon()) {
     // No usable lines: the whole document follows its first line (or standard).
-    const k = doc.lines[0] ? classifyLine(doc.lines[0], !!doc.is_export) : (doc.is_export ? 'export' : 'standard');
+    const k = doc.lines[0] ? classOf(doc.lines[0]) : (doc.is_export ? 'export' : 'standard');
     out[k] = doc.sign * base;
     return out;
   }

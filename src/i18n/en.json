@@ -4691,9 +4691,19 @@
     "fig_products": "Products",
     "fig_brands": "Brands",
     "ar_advance": "Advance",
-    "ar_advance_hint": "Unallocated customer advance held in 2400 Customer Advances",
+    "ar_advance_hint": "Unallocated customer advance held in 2400 Customer Advances, plus anything paid above an invoice",
     "ar_net_due": "Net due",
-    "ar_net_due_hint": "Outstanding minus advance and credit notes: what the customer actually owes (negative = we owe them)",
+    "ar_net_due_hint": "Outstanding minus advance, credit notes and cheques: what the customer actually owes (negative = we owe them)",
+    "untaxed_sales": "Sales of {{amount}} carry no tax and are not marked zero-rated or exempt, so they are not in any box. If they should be, set the tax category on the product.",
+    "untaxed_purchases": "Purchases of {{amount}} had no tax on them, so there is nothing to claim and they are not in any box.",
+    "aging_cheques": "Cheques",
+    "aging_cheques_hint": "Post-dated cheques recorded on their own (not through a receipt or payment): paid on account until applied",
+    "ap_advance": "Advance",
+    "ap_advance_hint": "Paid to this supplier in advance (1400), not yet applied to a bill, plus anything paid above a bill",
+    "ap_debit_notes": "Debit notes",
+    "ap_debit_notes_hint": "Debit notes not yet refunded or applied to a bill",
+    "ap_net_due": "Net due",
+    "ap_net_due_hint": "Open bills minus advance, debit notes and cheques: what we actually owe (in brackets = they owe us)",
     "ar_31_90": "31–90 days",
     "ar_over_90": "Over 90 days",
     "ap_total_payable": "Total payable",
@@ -7075,6 +7085,7 @@
     "total_lines": "The document total doesn't match its lines. Open it and save it again.",
     "journal": "This journal can't be posted: lines on receivable, payable or advance accounts need a customer or supplier, and Inventory (1300) moves only through stock documents.",
     "period_lock": "This date is in a locked period. Move the lock date back first.",
-    "edit_conflict": "Someone else saved this document after you opened it. Reload it to see their changes, then make yours again."
+    "edit_conflict": "Someone else saved this document after you opened it. Reload it to see their changes, then make yours again.",
+    "tax_return": "The tax figures don't match the books for this period. Refresh the return and file again."
   }
 }

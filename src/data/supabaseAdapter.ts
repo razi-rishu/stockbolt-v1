@@ -107,7 +107,7 @@ import {
   jurisdictionForCountry, taxAccountsFor, netPayable, reconciliation as buildReconciliation,
   type TaxReturn, type TaxFiling, type TaxFileResult, type TaxReopenResult,
 } from '@/lib/tax-return';
-import { vatFormCountry, sumFacts, buildVatForm, type TaxDoc, type TaxDocLine } from '@/lib/vat-return-form';
+import { vatFormCountry, sumFacts, buildVatForm, allocateDoc, type TaxDoc, type TaxDocLine, type VatFacts } from '@/lib/vat-return-form';
 import { apAgingBucket } from '@/core/purchasing/purchase-calc';
 import { stockAgingDays, stockAgingBucket } from '@/core/inventory/inventory-calc';
 import { getSupabaseClient } from './supabase-client';
@@ -129,6 +129,102 @@ interface PagedQuery<T> {
   order(column: string, opts?: { ascending?: boolean }): PagedQuery<T>;
   range(from: number, to: number): PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
 }
+/**
+ * ACC-03 — the amounts before VAT on a return, split by supply type from the
+ * confirmed documents of the period (standard / zero-rated / exempt / export),
+ * the same way for every country. VAT itself stays the posted GL movement.
+ * Before this, the UAE and India returns showed all of account 4100 as
+ * standard-rated sales and cost of goods sold (5100) as purchases.
+ * Also returns each customer's standard-rated sales, for the emirate split.
+ */
+async function loadVatFacts(
+  client: SupabaseClient<Database>, company_id: string, from: string, to: string,
+  output_tax: number, input_tax: number,
+): Promise<{ facts: VatFacts; standardSalesByContact: Map<string, number> }> {
+  interface Row {
+    id?: string; contact_id?: string | null; total_amount: number | null; tax_amount: number | null; round_off_amount?: number | null;
+    is_export?: boolean | null; is_opening?: boolean | null; linked_invoice_id?: string | null;
+    invoice_items?: TaxDocLine[]; credit_note_items?: TaxDocLine[]; vendor_bill_items?: TaxDocLine[];
+    debit_note_items?: TaxDocLine[]; expense_items?: TaxDocLine[];
+  }
+  const docs = (ctx: string, table: string, cols: string) => fetchAllPages<Row>(
+    `vatFacts:${ctx}`,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- five tables, one shape; Row above types the result
+    (f, t) => (client.from(table as any) as any)
+      .select(cols).eq('company_id', company_id).eq('status', 'confirmed')
+      .gte('date', from).lte('date', to).order('id').range(f, t),
+    assertNoError,
+  );
+  const LINE = 'line_total, tax_amount, tax_rate, tax_category, products(tax_category, default_tax_treatment)';
+  const [inv, cns, bills, dns, exps] = await Promise.all([
+    docs('invoices', 'invoices', `contact_id, total_amount, tax_amount, round_off_amount, is_export, is_opening, invoice_items(${LINE}, tax_treatment)`),
+    docs('credit_notes', 'credit_notes', `contact_id, total_amount, tax_amount, round_off_amount, linked_invoice_id, credit_note_items(${LINE})`),
+    docs('vendor_bills', 'vendor_bills', `total_amount, tax_amount, round_off_amount, is_opening, vendor_bill_items(${LINE})`),
+    docs('debit_notes', 'debit_notes', `total_amount, tax_amount, round_off_amount, debit_note_items(${LINE})`),
+    docs('expenses', 'expenses', 'total_amount, tax_amount, expense_items(line_total, tax_amount)'),
+  ]);
+  // A credit note against an export invoice is an export correction.
+  const linked = [...new Set(cns.map((c) => c.linked_invoice_id).filter(Boolean))] as string[];
+  const exportInv = new Set<string>();
+  for (let i = 0; i < linked.length; i += 200) {
+    const { data, error } = await client.from('invoices').select('id, is_export').in('id', linked.slice(i, i + 200));
+    assertNoError(error, 'vatFacts:linked');
+    // is_export (phase58) is live but not yet in the generated types.
+    for (const r of (data ?? []) as unknown as { id: string; is_export: boolean | null }[]) if (r.is_export) exportInv.add(r.id);
+  }
+  const doc = (r: Row, sign: 1 | -1, lines: TaxDocLine[] | null | undefined, is_export = false): TaxDoc => ({
+    sign, total_amount: r.total_amount, tax_amount: r.tax_amount, round_off_amount: r.round_off_amount ?? 0, is_export, lines: lines ?? [],
+  });
+  // Expenses: only lines that carry VAT are purchases on the return;
+  // rent, salaries and other untaxed costs are not.
+  const expenseDocs: TaxDoc[] = [];
+  for (const e of exps) {
+    const items = (e.expense_items ?? []).filter((l) => Number(l.tax_amount ?? 0) !== 0);
+    if (items.length) {
+      const total = items.reduce((s, l) => s + Number(l.line_total ?? 0), 0);
+      const tax = items.reduce((s, l) => s + Number(l.tax_amount ?? 0), 0);
+      expenseDocs.push({ sign: 1, total_amount: total, tax_amount: tax, lines: items });
+    } else if (!(e.expense_items ?? []).length && Number(e.tax_amount ?? 0) !== 0) {
+      expenseDocs.push({ sign: 1, total_amount: e.total_amount, tax_amount: e.tax_amount, lines: [] });
+    }
+  }
+  // Opening balances are not supplies of the period (RPT-02).
+  const salesRows: { row: Row; d: TaxDoc }[] = [
+    ...inv.filter((r) => !r.is_opening).map((r) => ({ row: r, d: doc(r, 1, r.invoice_items, !!r.is_export) })),
+    ...cns.map((r) => ({ row: r, d: doc(r, -1, r.credit_note_items, !!r.linked_invoice_id && exportInv.has(r.linked_invoice_id)) })),
+  ];
+  // A restocking fee kept on a credit note is a standard-rated supply: its
+  // amount before VAT is what the fee posted to 4200 (credit_note_fee).
+  const fees = await fetchAllPages<{ debit: number; credit: number; contact_id: string | null }>(
+    'vatFacts:fees',
+    (f, t) => client.from('general_ledger').select('debit, credit, contact_id, journal_entries!inner(source_type)')
+      .eq('company_id', company_id).eq('account_code', '4200')
+      .eq('journal_entries.source_type', 'credit_note_fee')
+      .gte('date', from).lte('date', to).order('id').range(f, t) as never,
+    assertNoError,
+  );
+  const feeDocs: { row: Row; d: TaxDoc }[] = fees.map((g) => {
+    const base = Number(g.credit) - Number(g.debit);
+    return { row: { contact_id: g.contact_id, total_amount: base, tax_amount: 0 }, d: { sign: 1, total_amount: base, tax_amount: 0, lines: [] } };
+  });
+  const allSales = [...salesRows, ...feeDocs];
+  const facts = sumFacts(
+    allSales.map((x) => x.d),
+    [
+      ...bills.filter((r) => !r.is_opening).map((r) => doc(r, 1, r.vendor_bill_items)),
+      ...dns.map((r) => doc(r, -1, r.debit_note_items)),
+      ...expenseDocs,
+    ],
+    output_tax, input_tax,
+  );
+  const standardSalesByContact = new Map<string, number>();
+  for (const x of allSales) {
+    const key = x.row.contact_id ?? '';
+    standardSalesByContact.set(key, (standardSalesByContact.get(key) ?? 0) + allocateDoc(x.d).standard);
+  }
+  return { facts, standardSalesByContact };
+}
+
 function listAllRows<T>(context: string, build: () => unknown): Promise<T[]> {
   return fetchAllPages<T>(context, (f, t) => (build() as PagedQuery<T>).order('id').range(f, t), assertNoError);
 }
@@ -393,6 +489,43 @@ export function createSupabaseAdapter(
   /** An invoice line as the sales reports read it. */
   type SalesLine = { product_id: string | null; quantity: number; unit_price: number; discount_percent: number | null;
     cost_at_sale: number | null; cost_total?: number | null; base_quantity?: number | null; products?: unknown };
+  /** A line's amount before VAT, line price less its discount. */
+  const lineNet = (l: SalesLine) => Number(l.quantity) * Number(l.unit_price) * (1 - Number(l.discount_percent ?? 0) / 100);
+  /** A confirmed invoice or credit note as the sales reports read it. */
+  type SalesDoc = {
+    id: string; date: string; contact_id: string | null; salesperson_id?: string | null;
+    total_amount: number | null; tax_amount: number | null; round_off_amount?: number | null;
+    contacts?: { name: string } | null; salespeople?: unknown;
+    invoice_items?: SalesLine[]; credit_note_items?: SalesLine[];
+  };
+  /** Amount before VAT, as posted to revenue: total − VAT − round-off (phase38). */
+  const docNet = (d: { total_amount: number | null; tax_amount: number | null; round_off_amount?: number | null }) =>
+    Number(d.total_amount ?? 0) - Number(d.tax_amount ?? 0) - Number(d.round_off_amount ?? 0);
+  /** RPT-02 — confirmed invoices of the period, opening balances left out. */
+  const salesDocs = async (company_id: string, from: string, to: string): Promise<SalesDoc[]> => {
+    const costCol = await getCostCol();
+    return fetchAllPages<SalesDoc>('sales report invoices', (f, t) => rest('invoices')
+      .select(`id, date, contact_id, salesperson_id, total_amount, tax_amount, round_off_amount, contacts(name), salespeople(name, commission_pct), invoice_items(quantity, cost_at_sale${costCol})`)
+      .eq('company_id', company_id).eq('status', 'confirmed').eq('is_opening', false)
+      .gte('date', from).lte('date', to).order('id').range(f, t), assertNoError);
+  };
+  /** RPT-03 — confirmed credit notes of the period, with the cost they took back. */
+  const returnDocs = async (company_id: string, from: string, to: string): Promise<SalesDoc[]> => {
+    const baseCol = await getBaseCol();
+    return fetchAllPages<SalesDoc>('sales report credit notes', (f, t) => rest('credit_notes')
+      .select(`id, date, contact_id, salesperson_id, total_amount, tax_amount, round_off_amount, contacts!credit_notes_contact_id_fkey(name), salespeople(name, commission_pct), credit_note_items(quantity, cost_at_sale${baseCol})`)
+      .eq('company_id', company_id).eq('status', 'confirmed')
+      .gte('date', from).lte('date', to).order('id').range(f, t), assertNoError);
+  };
+  /** RPT-03 — credit note lines of the period, for the product / brand / vehicle reports. */
+  const returnLines = async (company_id: string, from: string, to: string, productCols: string): Promise<SalesLine[]> => {
+    const baseCol = await getBaseCol();
+    return fetchAllPages<SalesLine>('sales report credit note lines', (f, t) => rest('credit_note_items')
+      .select(`product_id, quantity, unit_price, discount_percent, cost_at_sale${baseCol}${productCols}, credit_notes!inner(company_id, status, date)`)
+      .eq('credit_notes.company_id', company_id).eq('credit_notes.status', 'confirmed')
+      .gte('credit_notes.date', from).lte('credit_notes.date', to)
+      .order('id').range(f, t), assertNoError);
+  };
   // phase114 — TDS withheld per bill. A posted deduction settles part of the
   // bill (Dr 2100) exactly like a payment; a reversed one never counts. The
   // same rule as verify_invariants B2 and record_tds_deduction's ceiling.
@@ -413,6 +546,32 @@ export function createSupabaseAdapter(
       map[r.vendor_bill_id] = (map[r.vendor_bill_id] ?? 0) + Number(r.amount);
     }
     return map;
+  };
+  /**
+   * phase213 (RPT-06) — per customer / supplier, what cheques recorded on
+   * their own (not through a receipt or payment) took off 1200 or 2100: money
+   * paid on account, like an advance. The net of the cheque journals' own
+   * lines, so a cancelled cheque comes to nothing. Same rule as B1 / B2.
+   */
+  const chequesOnAccount = async (company_id: string, as_of_date: string, side: 'customer' | 'supplier'): Promise<Record<string, number>> => {
+    const cheques = await fetchAllPages<{ id: string }>('chequesOnAccount cheques', (f, t) => rest('pdc_cheques')
+      .select('id').eq('company_id', company_id).eq('type', side === 'customer' ? 'received' : 'issued')
+      .is('linked_payment_id', null).order('id').range(f, t), assertNoError);
+    if (cheques.length === 0) return {};
+    const ids = new Set(cheques.map((c) => c.id));
+    type Line = { contact_id: string | null; debit: number; credit: number; journal_entries: { source_id: string | null } | null };
+    const lines = await fetchAllPages<Line>('chequesOnAccount lines', (f, t) => rest('general_ledger')
+      .select('contact_id, debit, credit, journal_entries!inner(source_type, source_id)')
+      .eq('company_id', company_id).eq('account_code', side === 'customer' ? '1200' : '2100')
+      .like('journal_entries.source_type', 'pdc_%').lte('date', as_of_date)
+      .order('id').range(f, t), assertNoError);
+    const out: Record<string, number> = {};
+    for (const l of lines) {
+      if (!l.contact_id || !l.journal_entries?.source_id || !ids.has(l.journal_entries.source_id)) continue;
+      const amt = side === 'customer' ? Number(l.credit) - Number(l.debit) : Number(l.debit) - Number(l.credit);
+      out[l.contact_id] = (out[l.contact_id] ?? 0) + amt;
+    }
+    return out;
   };
   /** phase163 — upload a photo or document to the private employee bucket. */
   const uploadEmployeeFile = async (company_id: string, employee_id: string, file: File, kind: 'photo' | 'doc' | 'leave'): Promise<string> => {
@@ -3898,20 +4057,16 @@ export function createSupabaseAdapter(
       },
 
       async getARAgingReport(company_id, as_of_date): Promise<ARAgingReport> {
-        const { data: invs, error: invErr } = await client
-          .from('invoices')
+        // Paged: PostgREST stops at 1,000 rows without saying so.
+        type InvRow = { id: string; invoice_number: string; contact_id: string; due_date: string | null; total_amount: number; contacts: { name: string } | null };
+        const invs = await fetchAllPages<InvRow>('reports.getARAgingReport invoices', (f, t) => rest('invoices')
           .select('id, invoice_number, contact_id, due_date, total_amount, contacts(name)')
-          .eq('company_id', company_id)
-          .eq('status', 'confirmed')
-          .lte('date', as_of_date);
-        assertNoError(invErr, 'reports.getARAgingReport invoices');
-
-        const { data: allocs, error: allocErr } = await client
-          .from('payment_allocations')
-          .select('doc_id, amount_applied, discount_amount')
-          .eq('company_id', company_id)
-          .eq('doc_type', 'invoice');
-        assertNoError(allocErr, 'reports.getARAgingReport allocs');
+          .eq('company_id', company_id).eq('status', 'confirmed').lte('date', as_of_date)
+          .order('id').range(f, t), assertNoError);
+        const allocs = await fetchAllPages<{ doc_id: string; amount_applied: number; discount_amount: number | null }>(
+          'reports.getARAgingReport allocs', (f, t) => rest('payment_allocations')
+            .select('doc_id, amount_applied, discount_amount')
+            .eq('company_id', company_id).eq('doc_type', 'invoice').order('id').range(f, t), assertNoError);
 
         const allocByInv: Record<string, number> = {};
         for (const a of allocs ?? []) {
@@ -3920,10 +4075,14 @@ export function createSupabaseAdapter(
 
         const asOf = new Date(as_of_date);
         const bucketMap: Record<string, ARAgingBucket> = {};
+        // Paid above the invoice total (possible before phase178): the
+        // customer's money on account, so it counts with their advances.
+        const advanceByContact: Record<string, number> = {};
 
         for (const inv of invs ?? []) {
           const contact = inv.contacts as unknown as { name: string };
           const outstanding = Number(inv.total_amount) - (allocByInv[inv.id] ?? 0);
+          if (outstanding < -moneyEpsilon()) advanceByContact[inv.contact_id] = (advanceByContact[inv.contact_id] ?? 0) - outstanding;
           if (outstanding <= 0) continue;
 
           const dueDate = inv.due_date ? new Date(inv.due_date) : asOf;
@@ -3936,7 +4095,7 @@ export function createSupabaseAdapter(
               current: 0, days_31_60: 0, days_61_90: 0, over_90: 0, total: 0,
               // Phase 12.24 — populated after the loop from 2400 GL.
               // Phase 94 — credit_note_credit likewise, from credit_notes.
-              advance_credit: 0, credit_note_credit: 0, net_due: 0,
+              advance_credit: 0, credit_note_credit: 0, cheque_credit: 0, net_due: 0,
             };
           }
           const b = bucketMap[inv.contact_id];
@@ -3951,16 +4110,12 @@ export function createSupabaseAdapter(
         // 2400, so the aging report shows the FULL position for each
         // customer (open invoices minus advance credit on file). A
         // customer with 1,000 outstanding and 200 advance owes 800 net.
-        const { data: advRows, error: advErr } = await client
-          .from('general_ledger')
-          .select('contact_id, debit, credit')
-          .eq('company_id', company_id)
-          .eq('account_code', '2400')
-          .lte('date', as_of_date);
-        assertNoError(advErr, 'reports.getARAgingReport advances');
+        const advRows = await fetchAllPages<{ contact_id: string | null; debit: number; credit: number }>(
+          'reports.getARAgingReport advances', (f, t) => rest('general_ledger')
+            .select('contact_id, debit, credit').eq('company_id', company_id).eq('account_code', '2400')
+            .lte('date', as_of_date).order('id').range(f, t), assertNoError);
 
-        const advanceByContact: Record<string, number> = {};
-        for (const r of (advRows ?? []) as { contact_id: string | null; debit: number; credit: number }[]) {
+        for (const r of advRows) {
           if (!r.contact_id) continue;
           // Liability account — credit > debit means customer credit.
           advanceByContact[r.contact_id] =
@@ -3978,7 +4133,7 @@ export function createSupabaseAdapter(
               contact_id: contactId,
               contact_name: contactId, // backfill below if we have it from another query
               current: 0, days_31_60: 0, days_61_90: 0, over_90: 0, total: 0,
-              advance_credit: 0, credit_note_credit: 0, net_due: 0,
+              advance_credit: 0, credit_note_credit: 0, cheque_credit: 0, net_due: 0,
             };
           }
         }
@@ -4056,18 +4211,31 @@ export function createSupabaseAdapter(
               contact_id: contactId,
               contact_name: contactId, // backfilled below
               current: 0, days_31_60: 0, days_61_90: 0, over_90: 0, total: 0,
-              advance_credit: 0, credit_note_credit: 0, net_due: 0,
+              advance_credit: 0, credit_note_credit: 0, cheque_credit: 0, net_due: 0,
             };
           }
         }
 
-        // Finish populating advance_credit + credit_note_credit + net_due.
+        // phase213 (RPT-06) — cheques recorded on their own: paid on account.
+        const chequeByContact = await chequesOnAccount(company_id, as_of_date, 'customer');
+        for (const [contactId, chq] of Object.entries(chequeByContact)) {
+          if (Math.abs(chq) < moneyEpsilon() || bucketMap[contactId]) continue;
+          bucketMap[contactId] = {
+            contact_id: contactId, contact_name: contactId, // backfilled below
+            current: 0, days_31_60: 0, days_61_90: 0, over_90: 0, total: 0,
+            advance_credit: 0, credit_note_credit: 0, cheque_credit: 0, net_due: 0,
+          };
+        }
+
+        // Finish populating advance_credit + credit_note_credit + cheque_credit + net_due.
         for (const b of Object.values(bucketMap)) {
           const adv = advanceByContact[b.contact_id] ?? 0;
           const cnc = creditNoteByContact[b.contact_id] ?? 0;
+          const chq = chequeByContact[b.contact_id] ?? 0;
           (b as ARAgingBucket).advance_credit     = +adv.toFixed(moneyDp());
           (b as ARAgingBucket).credit_note_credit = +cnc.toFixed(moneyDp());
-          (b as ARAgingBucket).net_due            = +(b.total - adv - cnc).toFixed(moneyDp());
+          (b as ARAgingBucket).cheque_credit      = +chq.toFixed(moneyDp());
+          (b as ARAgingBucket).net_due            = +(b.total - adv - cnc - chq).toFixed(moneyDp());
         }
 
         // For any new buckets created above without a contact_name, fetch
@@ -4120,19 +4288,37 @@ export function createSupabaseAdapter(
         //                              a NEGATIVE contribution from
         //                              advance-side credits, exactly
         //                              what we want.
-        const { data: glRows, error: glErr } = await client
-          .from('general_ledger')
-          .select('id, date, debit, credit, description, account_code, related_doc_type, related_doc_id, journal_entries(entry_number, source_type, reversed_by_id, reversal_of_id)')
-          .eq('company_id', company_id)
-          .eq('contact_id', contact_id)
-          .in('account_code', ['1200', '2400'])
-          .gte('date', from)
-          .lte('date', to)
-          .order('date')
-          .order('created_at');
-        assertNoError(glErr, 'reports.getCustomerStatement gl');
+        // RPT-01 — everything before `from` is the opening balance, so the
+        // closing balance is what the customer really owes / is owed, not
+        // just this period's movement. Both reads are paged: PostgREST stops at
+        // 1,000 rows without saying so.
+        const before = await fetchAllPages<{ debit: number; credit: number }>(
+          'reports.getCustomerStatement opening',
+          (f, t) => client.from('general_ledger').select('debit, credit')
+            .eq('company_id', company_id).eq('contact_id', contact_id)
+            .in('account_code', ['1200', '2400'])
+            .lt('date', from).order('id').range(f, t),
+          assertNoError,
+        );
+        const opening = roundMoneyPlain(before.reduce((sum, r) => sum + Number(r.debit) - Number(r.credit), 0));
+        const glRows = await fetchAllPages(
+          'reports.getCustomerStatement gl',
+          (f, t) => client
+            .from('general_ledger')
+            .select('id, date, debit, credit, description, account_code, related_doc_type, related_doc_id, journal_entries(entry_number, source_type, reversed_by_id, reversal_of_id)')
+            .eq('company_id', company_id)
+            .eq('contact_id', contact_id)
+            .in('account_code', ['1200', '2400'])
+            .gte('date', from)
+            .lte('date', to)
+            .order('date')
+            .order('created_at')
+            .order('id')
+            .range(f, t),
+          assertNoError,
+        );
 
-        let balance = 0;
+        let balance = opening;
         // Reference and note of each source document (doc-details).
         const stmtDocs = await loadDocInfo(client as unknown as SupabaseClient, (glRows ?? [])
           .map(r => ({ type: (r as any).related_doc_type ?? '', id: (r as any).related_doc_id ?? '' })));
@@ -4167,9 +4353,9 @@ export function createSupabaseAdapter(
           contact_name: (contact as { name: string })?.name ?? contact_id,
           from_date: from,
           to_date: to,
-          opening_balance: 0,
+          opening_balance: opening,
           lines,
-          closing_balance: balance,
+          closing_balance: roundMoneyPlain(balance),
         };
       },
 
@@ -4181,43 +4367,101 @@ export function createSupabaseAdapter(
       },
 
       async getAPAgingReport(company_id, as_of_date): Promise<APAgingReport> {
-        const { data: glRows, error } = await client
-          .from('general_ledger')
-          .select('contact_id, debit, credit, date, related_doc_type, related_doc_id, contacts(name)')
-          .eq('company_id', company_id)
-          // Trade AP + category payables (rent 2110, utilities 2120) so the
-          // aging covers everything we owe a supplier, wherever it posts.
-          .in('account_code', ['2100', '2110', '2120'])
-          .lte('date', as_of_date);
-        assertNoError(error, 'reports.getAPAgingReport');
+        // RPT-05 — aged per bill, like AR aging: each open bill (total less
+        // payments, discounts and posted TDS) sits in the bucket of its own
+        // due date. Supplier credits — advances (1400), open debit notes and
+        // cheques issued on their own — are shown beside it and taken off in
+        // net_due, so a supplier we are in credit with still appears.
+        // Before, ledger lines were aged one by one: a new payment landed in
+        // "current" against an old bill, and suppliers in credit were dropped.
+        type BillRow = { id: string; supplier_id: string; date: string; due_date: string | null; total_amount: number; contacts: { name: string } | null };
+        const bills = await fetchAllPages<BillRow>('reports.getAPAgingReport bills', (f, t) => rest('vendor_bills')
+          .select('id, supplier_id, date, due_date, total_amount, contacts!vendor_bills_supplier_id_fkey(name)')
+          .eq('company_id', company_id).eq('status', 'confirmed').lte('date', as_of_date)
+          .order('id').range(f, t), assertNoError);
+        const allocs = await fetchAllPages<{ doc_id: string; amount_applied: number; discount_amount: number | null }>(
+          'reports.getAPAgingReport allocs', (f, t) => rest('payment_allocations')
+            .select('doc_id, amount_applied, discount_amount')
+            .eq('company_id', company_id).eq('doc_type', 'vendor_bill').order('id').range(f, t), assertNoError);
+        const paid: Record<string, number> = {};
+        for (const a of allocs) paid[a.doc_id] = (paid[a.doc_id] ?? 0) + Number(a.amount_applied) + Number(a.discount_amount ?? 0);
+        const tds = await tdsWithheldByBill(company_id);
 
-        const byContact: Record<string, { name: string; current: number; days_31_60: number; days_61_90: number; over_90: number }> = {};
-        for (const row of glRows ?? []) {
-          if (!row.contact_id) continue;
-          const net = Number(row.credit) - Number(row.debit);
-          if (net === 0) continue;
-          if (!byContact[row.contact_id]) {
-            const contact = row.contacts as unknown as { name: string } | null;
-            byContact[row.contact_id] = { name: contact?.name ?? '', current: 0, days_31_60: 0, days_61_90: 0, over_90: 0 };
-          }
-          const bucket = apAgingBucket(row.date as string | null, as_of_date);
-          byContact[row.contact_id][bucket === 'current' ? 'current' : bucket === '31_60' ? 'days_31_60' : bucket === '61_90' ? 'days_61_90' : 'over_90'] += net;
+        type Acc = APAgingBucketType;
+        const by: Record<string, Acc> = {};
+        const bucketFor = (id: string, name: string | null | undefined): Acc => (by[id] ??= {
+          contact_id: id, contact_name: name ?? id,
+          current: 0, days_31_60: 0, days_61_90: 0, over_90: 0, total: 0,
+          advance_credit: 0, debit_note_credit: 0, cheque_credit: 0, net_due: 0,
+        });
+        for (const b of bills) {
+          const open = Number(b.total_amount) - (paid[b.id] ?? 0) - (tds[b.id] ?? 0);
+          // Paid above the bill (possible before phase178): our money with the
+          // supplier, so it counts with the advances.
+          if (open < -moneyEpsilon()) bucketFor(b.supplier_id, b.contacts?.name).advance_credit -= open;
+          if (open <= moneyEpsilon()) continue;
+          const acc = bucketFor(b.supplier_id, b.contacts?.name);
+          const k = apAgingBucket(b.due_date ?? b.date, as_of_date);
+          acc[k === 'current' ? 'current' : k === '31_60' ? 'days_31_60' : k === '61_90' ? 'days_61_90' : 'over_90'] += open;
+          acc.total += open;
         }
 
-        const buckets: APAgingBucketType[] = Object.entries(byContact).map(([id, b]) => ({
-          contact_id: id, contact_name: b.name,
-          current: b.current, days_31_60: b.days_31_60, days_61_90: b.days_61_90, over_90: b.over_90,
-          total: b.current + b.days_31_60 + b.days_61_90 + b.over_90,
-        })).filter(b => b.total > 0);
+        // Debit notes still standing: less cash refunded and less applied.
+        type DnRow = { id: string; supplier_id: string; total_amount: number; contacts: { name: string } | null };
+        const dns = await fetchAllPages<DnRow>('reports.getAPAgingReport debit notes', (f, t) => rest('debit_notes')
+          .select('id, supplier_id, total_amount, contacts!debit_notes_supplier_id_fkey(name)')
+          .eq('company_id', company_id).eq('status', 'confirmed').lte('date', as_of_date)
+          .order('id').range(f, t), assertNoError);
+        if (dns.length) {
+          const refunds = await fetchAllPages<{ source_doc_id: string | null; amount: number }>('reports.getAPAgingReport dn refunds', (f, t) => rest('payments')
+            .select('source_doc_id, amount').eq('company_id', company_id).eq('source_doc_type', 'debit_note')
+            .eq('status', 'confirmed').lte('date', as_of_date).order('id').range(f, t), assertNoError);
+          const applied = await fetchAllPages<{ doc_id: string; amount_applied: number }>('reports.getAPAgingReport dn applied', (f, t) => rest('payment_allocations')
+            .select('doc_id, amount_applied').eq('company_id', company_id).eq('doc_type', 'debit_note').order('id').range(f, t), assertNoError);
+          const used: Record<string, number> = {};
+          for (const r of refunds) if (r.source_doc_id) used[r.source_doc_id] = (used[r.source_doc_id] ?? 0) + Number(r.amount);
+          for (const r of applied) used[r.doc_id] = (used[r.doc_id] ?? 0) + Number(r.amount_applied);
+          for (const d of dns) {
+            const open = Number(d.total_amount) - (used[d.id] ?? 0);
+            if (open > moneyEpsilon()) bucketFor(d.supplier_id, d.contacts?.name).debit_note_credit += open;
+          }
+        }
+
+        // Advances paid to suppliers (1400, debit balance = they owe us goods).
+        const adv = await fetchAllPages<{ contact_id: string | null; debit: number; credit: number }>('reports.getAPAgingReport advances', (f, t) => rest('general_ledger')
+          .select('contact_id, debit, credit').eq('company_id', company_id).eq('account_code', '1400')
+          .lte('date', as_of_date).order('id').range(f, t), assertNoError);
+        const advBy: Record<string, number> = {};
+        for (const r of adv) if (r.contact_id) advBy[r.contact_id] = (advBy[r.contact_id] ?? 0) + Number(r.debit) - Number(r.credit);
+        for (const [id, amt] of Object.entries(advBy)) if (Math.abs(amt) > moneyEpsilon()) bucketFor(id, null).advance_credit += amt;
+
+        const chq = await chequesOnAccount(company_id, as_of_date, 'supplier');
+        for (const [id, amt] of Object.entries(chq)) if (Math.abs(amt) > moneyEpsilon()) bucketFor(id, null).cheque_credit += amt;
+
+        // Names for suppliers seen only through a credit.
+        const nameless = Object.values(by).filter((b) => b.contact_name === b.contact_id).map((b) => b.contact_id);
+        if (nameless.length) {
+          const { data: names } = await client.from('contacts').select('id, name').in('id', nameless);
+          for (const r of (names ?? []) as { id: string; name: string }[]) if (by[r.id]) by[r.id].contact_name = r.name;
+        }
+
+        const r = (n: number) => roundMoneyPlain(n);
+        const buckets: APAgingBucketType[] = Object.values(by).map((b) => ({
+          ...b,
+          current: r(b.current), days_31_60: r(b.days_31_60), days_61_90: r(b.days_61_90), over_90: r(b.over_90), total: r(b.total),
+          advance_credit: r(b.advance_credit), debit_note_credit: r(b.debit_note_credit), cheque_credit: r(b.cheque_credit),
+          net_due: r(b.total - b.advance_credit - b.debit_note_credit - b.cheque_credit),
+        })).filter((b) => Math.abs(b.total) > moneyEpsilon() || Math.abs(b.net_due) > moneyEpsilon())
+          .sort((a, b) => b.total - a.total);
 
         return {
           as_of_date,
           buckets,
-          total_current: buckets.reduce((s, b) => s + b.current, 0),
-          total_31_60:   buckets.reduce((s, b) => s + b.days_31_60, 0),
-          total_61_90:   buckets.reduce((s, b) => s + b.days_61_90, 0),
-          total_over_90: buckets.reduce((s, b) => s + b.over_90, 0),
-          grand_total:   buckets.reduce((s, b) => s + b.total, 0),
+          total_current: r(buckets.reduce((s, b) => s + b.current, 0)),
+          total_31_60:   r(buckets.reduce((s, b) => s + b.days_31_60, 0)),
+          total_61_90:   r(buckets.reduce((s, b) => s + b.days_61_90, 0)),
+          total_over_90: r(buckets.reduce((s, b) => s + b.over_90, 0)),
+          grand_total:   r(buckets.reduce((s, b) => s + b.total, 0)),
         };
       },
 
@@ -4240,19 +4484,37 @@ export function createSupabaseAdapter(
         //                              negative contribution from debit
         //                              entries on 1400, which is the
         //                              right effect.
-        const { data: glRows, error: glErr } = await client
-          .from('general_ledger')
-          .select('id, date, debit, credit, description, account_code, related_doc_type, related_doc_id, journal_entries(entry_number, source_type, reversed_by_id, reversal_of_id)')
-          .eq('company_id', company_id)
-          .eq('contact_id', contact_id)
-          .in('account_code', ['2100', '2110', '2120', '1400'])
-          .gte('date', from)
-          .lte('date', to)
-          .order('date')
-          .order('created_at');
-        assertNoError(glErr, 'reports.getSupplierStatement gl');
+        // RPT-01 — everything before `from` is the opening balance, so the
+        // closing balance is what the supplier really owes / is owed, not
+        // just this period's movement. Both reads are paged: PostgREST stops at
+        // 1,000 rows without saying so.
+        const before = await fetchAllPages<{ debit: number; credit: number }>(
+          'reports.getSupplierStatement opening',
+          (f, t) => client.from('general_ledger').select('debit, credit')
+            .eq('company_id', company_id).eq('contact_id', contact_id)
+            .in('account_code', ['2100', '2110', '2120', '1400'])
+            .lt('date', from).order('id').range(f, t),
+          assertNoError,
+        );
+        const opening = roundMoneyPlain(before.reduce((sum, r) => sum + Number(r.credit) - Number(r.debit), 0));
+        const glRows = await fetchAllPages(
+          'reports.getSupplierStatement gl',
+          (f, t) => client
+            .from('general_ledger')
+            .select('id, date, debit, credit, description, account_code, related_doc_type, related_doc_id, journal_entries(entry_number, source_type, reversed_by_id, reversal_of_id)')
+            .eq('company_id', company_id)
+            .eq('contact_id', contact_id)
+            .in('account_code', ['2100', '2110', '2120', '1400'])
+            .gte('date', from)
+            .lte('date', to)
+            .order('date')
+            .order('created_at')
+            .order('id')
+            .range(f, t),
+          assertNoError,
+        );
 
-        let balance = 0;
+        let balance = opening;
         // Reference and note of each source document (doc-details).
         const stmtDocs = await loadDocInfo(client as unknown as SupabaseClient, (glRows ?? [])
           .map(r => ({ type: (r as any).related_doc_type ?? '', id: (r as any).related_doc_id ?? '' })));
@@ -4285,7 +4547,7 @@ export function createSupabaseAdapter(
         return {
           contact_id, contact_name: (contact as { name: string })?.name ?? contact_id,
           from_date: from, to_date: to,
-          opening_balance: 0, lines, closing_balance: balance,
+          opening_balance: opening, lines, closing_balance: roundMoneyPlain(balance),
         };
       },
 
@@ -4633,41 +4895,28 @@ export function createSupabaseAdapter(
 
       // Phase 10 reports ─────────────────────────────────────────────────────
       async getSalesByCustomer(company_id, from, to): Promise<SalesByCustomerLine[]> {
-        const costCol = await getCostCol();
-        const { data: invRows, error: invErr } = await client
-          .from('invoices')
-          .select(`id, contact_id, subtotal, contacts(name), invoice_items(quantity, unit_price, discount_percent, cost_at_sale${costCol})` as 'id, contact_id, subtotal, contacts(name), invoice_items(quantity, unit_price, discount_percent, cost_at_sale)')
-          .eq('company_id', company_id)
-          .eq('status', 'confirmed')
-          .gte('date', from).lte('date', to);
-        assertNoError(invErr, 'getSalesByCustomer invoices');
-
-        const { data: cnRows, error: cnErr } = await client
-          .from('credit_notes')
-          .select('contact_id, subtotal')
-          .eq('company_id', company_id)
-          .eq('status', 'confirmed')
-          .gte('date', from).lte('date', to);
-        assertNoError(cnErr, 'getSalesByCustomer credit_notes');
-
+        // RPT-02/03 — opening balances are not sales; returns take back both
+        // the sale and its cost; net sales = total − VAT − round-off, the
+        // amount posted to revenue (phase38). Paged past 1,000 documents.
+        const [invRows, cnRows] = await Promise.all([salesDocs(company_id, from, to), returnDocs(company_id, from, to)]);
         const byContact: Record<string, { name: string; count: number; gross: number; cogs: number; returns: number }> = {};
-        for (const inv of invRows ?? []) {
-          const contact = inv.contacts as unknown as { name: string } | null;
-          if (!byContact[inv.contact_id]) byContact[inv.contact_id] = { name: contact?.name ?? '', count: 0, gross: 0, cogs: 0, returns: 0 };
-          byContact[inv.contact_id].count += 1;
-          byContact[inv.contact_id].gross += Number(inv.subtotal);
-          const items = (inv.invoice_items as unknown as { quantity: number; unit_price: number; cost_at_sale: number | null }[] | null) ?? [];
-          for (const it of items) {
-            byContact[inv.contact_id].cogs += lineCogs(it);
-          }
+        const bucket = (id: string, name: string | undefined) =>
+          (byContact[id] ??= { name: name ?? '', count: 0, gross: 0, cogs: 0, returns: 0 });
+        for (const inv of invRows) {
+          const b = bucket(inv.contact_id ?? '', inv.contacts?.name);
+          b.count += 1;
+          b.gross += docNet(inv);
+          for (const it of inv.invoice_items ?? []) b.cogs += lineCogs(it);
         }
-        for (const cn of cnRows ?? []) {
-          if (byContact[cn.contact_id]) byContact[cn.contact_id].returns += Number(cn.subtotal);
+        for (const cn of cnRows) {
+          const b = bucket(cn.contact_id ?? '', cn.contacts?.name);
+          b.returns += docNet(cn);
+          for (const it of cn.credit_note_items ?? []) b.cogs -= lineCogs(it);
         }
         return Object.entries(byContact).map(([id, b]) => {
           const net = b.gross - b.returns;
           const gp = net - b.cogs;
-          return { contact_id: id, contact_name: b.name, invoice_count: b.count, gross_sales: b.gross, returns: b.returns, net_sales: net, gross_profit: gp, gp_pct: net > 0 ? Math.round(gp / net * 1000) / 10 : 0 };
+          return { contact_id: id, contact_name: b.name, invoice_count: b.count, gross_sales: roundMoneyPlain(b.gross), returns: roundMoneyPlain(b.returns), net_sales: roundMoneyPlain(net), gross_profit: roundMoneyPlain(gp), gp_pct: net > 0 ? Math.round(gp / net * 1000) / 10 : 0 };
         }).sort((a, b) => b.net_sales - a.net_sales);
       },
 
@@ -4748,20 +4997,22 @@ export function createSupabaseAdapter(
         const data = await fetchAllPages<SalesLine>('getSalesByProduct', (f, t) => rest('invoice_items')
           .select(`product_id, quantity, unit_price, discount_percent, cost_at_sale${costCol}, products(sku, name, brands(name)), invoices!inner(company_id, status, date)`)
           .eq('invoices.company_id', company_id)
-          .eq('invoices.status', 'confirmed')
+          .eq('invoices.status', 'confirmed').eq('invoices.is_opening', false)
           .gte('invoices.date', from).lte('invoices.date', to)
           .order('id').range(f, t), assertNoError);
+        // RPT-03 — returned lines come off the product's quantity, sales and cost.
+        const returned = await returnLines(company_id, from, to, ', products(sku, name, brands(name))');
         const byProduct: Record<string, { sku: string; name: string; brand: string; qty: number; sales: number; cogs: number }> = {};
-        for (const row of data ?? []) {
+        const addLine = (row: SalesLine, sign: 1 | -1) => {
           const p = row.products as unknown as { sku: string; name: string; brands: { name: string } | null } | null;
           const id = row.product_id ?? 'none';
           if (!byProduct[id]) byProduct[id] = { sku: p?.sku ?? '', name: p?.name ?? '', brand: p?.brands?.name ?? '', qty: 0, sales: 0, cogs: 0 };
-          const qty = Number(row.quantity);
-          const net = qty * Number(row.unit_price) * (1 - Number(row.discount_percent ?? 0) / 100);
-          byProduct[id].qty += lineBaseQty(row);
-          byProduct[id].sales += net;
-          byProduct[id].cogs += lineCogs(row);
-        }
+          byProduct[id].qty += sign * lineBaseQty(row);
+          byProduct[id].sales += sign * lineNet(row);
+          byProduct[id].cogs += sign * lineCogs(row);
+        };
+        for (const row of data ?? []) addLine(row, 1);
+        for (const row of returned) addLine(row, -1);
         return Object.entries(byProduct).map(([id, b]) => {
           const gp = b.sales - b.cogs;
           return { product_id: id, sku: b.sku, product_name: b.name, brand_name: b.brand, qty_sold: b.qty, net_sales: b.sales, gross_profit: gp, gp_pct: b.sales > 0 ? Math.round(gp / b.sales * 1000) / 10 : 0 };
@@ -4773,20 +5024,22 @@ export function createSupabaseAdapter(
         const data = await fetchAllPages<SalesLine>('getSalesByBrand', (f, t) => rest('invoice_items')
           .select(`quantity, unit_price, discount_percent, cost_at_sale${costCol}, products(brand_id, brands(name)), invoices!inner(company_id, status, date)`)
           .eq('invoices.company_id', company_id)
-          .eq('invoices.status', 'confirmed')
+          .eq('invoices.status', 'confirmed').eq('invoices.is_opening', false)
           .gte('invoices.date', from).lte('invoices.date', to)
           .order('id').range(f, t), assertNoError);
+        // RPT-03 — returned lines come off the brand's quantity, revenue and cost.
+        const returned = await returnLines(company_id, from, to, ', products(brand_id, brands(name))');
         const byBrand: Record<string, { name: string; qty: number; revenue: number; cogs: number }> = {};
-        for (const row of data ?? []) {
+        const addLine = (row: SalesLine, sign: 1 | -1) => {
           const p = row.products as unknown as { brand_id: string | null; brands: { name: string } | null } | null;
           const id = p?.brand_id ?? 'none';
           if (!byBrand[id]) byBrand[id] = { name: p?.brands?.name ?? 'No Brand', qty: 0, revenue: 0, cogs: 0 };
-          const qty = Number(row.quantity);
-          const net = qty * Number(row.unit_price) * (1 - Number(row.discount_percent ?? 0) / 100);
-          byBrand[id].qty += lineBaseQty(row);
-          byBrand[id].revenue += net;
-          byBrand[id].cogs += lineCogs(row);
-        }
+          byBrand[id].qty += sign * lineBaseQty(row);
+          byBrand[id].revenue += sign * lineNet(row);
+          byBrand[id].cogs += sign * lineCogs(row);
+        };
+        for (const row of data ?? []) addLine(row, 1);
+        for (const row of returned) addLine(row, -1);
         return Object.entries(byBrand).map(([id, b]) => {
           const gp = b.revenue - b.cogs;
           return { brand_id: id, brand_name: b.name, qty_sold: b.qty, revenue: b.revenue, gross_profit: gp, gp_pct: b.revenue > 0 ? Math.round(gp / b.revenue * 1000) / 10 : 0, stock_value: 0 };
@@ -4798,11 +5051,13 @@ export function createSupabaseAdapter(
         const data = await fetchAllPages<SalesLine>('getSalesByVehicle inv_items', (f, t) => rest('invoice_items')
           .select(`quantity, unit_price, discount_percent, cost_at_sale${costCol}, product_id, invoices!inner(company_id, status, date)`)
           .eq('invoices.company_id', company_id)
-          .eq('invoices.status', 'confirmed')
+          .eq('invoices.status', 'confirmed').eq('invoices.is_opening', false)
           .gte('invoices.date', from).lte('invoices.date', to)
           .order('id').range(f, t), assertNoError);
 
-        const productIds = [...new Set((data ?? []).map(r => r.product_id).filter(Boolean) as string[])];
+        // RPT-03 — returned lines come off each product before the vehicle split.
+        const returned = await returnLines(company_id, from, to, '');
+        const productIds = [...new Set([...(data ?? []), ...returned].map(r => r.product_id).filter(Boolean) as string[])];
         if (productIds.length === 0) return [];
 
         const { data: compatData, error: cErr } = await client
@@ -4812,14 +5067,15 @@ export function createSupabaseAdapter(
         assertNoError(cErr, 'getSalesByVehicle compat');
 
         const itemMap: Record<string, { qty: number; sales: number; cogs: number }> = {};
-        for (const row of data ?? []) {
-          if (!row.product_id) continue;
+        const addLine = (row: SalesLine, sign: 1 | -1) => {
+          if (!row.product_id) return;
           if (!itemMap[row.product_id]) itemMap[row.product_id] = { qty: 0, sales: 0, cogs: 0 };
-          const qty = Number(row.quantity);
-          itemMap[row.product_id].qty += lineBaseQty(row);
-          itemMap[row.product_id].sales += qty * Number(row.unit_price) * (1 - Number(row.discount_percent ?? 0) / 100);
-          itemMap[row.product_id].cogs += lineCogs(row);
-        }
+          itemMap[row.product_id].qty += sign * lineBaseQty(row);
+          itemMap[row.product_id].sales += sign * lineNet(row);
+          itemMap[row.product_id].cogs += sign * lineCogs(row);
+        };
+        for (const row of data ?? []) addLine(row, 1);
+        for (const row of returned) addLine(row, -1);
 
         const byVehicle: Record<string, SalesByVehicleLine> = {};
         for (const c of compatData ?? []) {
@@ -4838,7 +5094,6 @@ export function createSupabaseAdapter(
       },
 
       async getSalesBySalesperson(company_id, from, to): Promise<SalesBySalespersonLine[]> {
-        const costCol = await getCostCol();
         // Phase 45 — salesperson ↔ commission wiring:
         //  • Net sales use the GL-authoritative header figure total − tax
         //    (correct for tax-inclusive pricing and header discounts, per
@@ -4849,21 +5104,8 @@ export function createSupabaseAdapter(
         //    base = the commission column (floored at 0).
         // (Phase 12.16: salesperson_id FKs to salespeople, not profiles.)
         type SpJoin = { name: string; commission_pct: number | null } | null;
-        const { data, error } = await client
-          .from('invoices')
-          .select(`id, salesperson_id, total_amount, tax_amount, round_off_amount, salespeople(name, commission_pct), invoice_items(quantity, cost_at_sale${costCol})` as 'id, salesperson_id, total_amount, tax_amount, round_off_amount, salespeople(name, commission_pct), invoice_items(quantity, cost_at_sale)')
-          .eq('company_id', company_id)
-          .eq('status', 'confirmed')
-          .gte('date', from).lte('date', to);
-        assertNoError(error, 'getSalesBySalesperson');
-
-        const { data: cns, error: cnErr } = await client
-          .from('credit_notes')
-          .select('salesperson_id, total_amount, tax_amount, round_off_amount, salespeople(name, commission_pct)')
-          .eq('company_id', company_id)
-          .eq('status', 'confirmed')
-          .gte('date', from).lte('date', to);
-        assertNoError(cnErr, 'getSalesBySalesperson.creditNotes');
+        // RPT-02/03 — no opening invoices; a return takes back its cost too.
+        const [data, cns] = await Promise.all([salesDocs(company_id, from, to), returnDocs(company_id, from, to)]);
 
         type Acc = { name: string; pct: number | null; count: number; sales: number; returns: number; cogs: number };
         const by: Record<string, Acc> = {};
@@ -4879,16 +5121,16 @@ export function createSupabaseAdapter(
           return by[key];
         };
 
-        for (const inv of data ?? []) {
-          const b = bucket(inv.salesperson_id, inv.salespeople as unknown as SpJoin);
+        for (const inv of data) {
+          const b = bucket(inv.salesperson_id ?? null, inv.salespeople as SpJoin);
           b.count += 1;
-          b.sales += Number(inv.total_amount ?? 0) - Number(inv.tax_amount ?? 0) - Number((inv as { round_off_amount?: number }).round_off_amount ?? 0);
-          const items = (inv.invoice_items as unknown as { quantity: number; cost_at_sale: number | null }[] | null) ?? [];
-          for (const it of items) b.cogs += lineCogs(it);
+          b.sales += docNet(inv);
+          for (const it of inv.invoice_items ?? []) b.cogs += lineCogs(it);
         }
-        for (const cn of cns ?? []) {
-          const b = bucket(cn.salesperson_id, cn.salespeople as unknown as SpJoin);
-          b.returns += Number(cn.total_amount ?? 0) - Number(cn.tax_amount ?? 0) - Number((cn as { round_off_amount?: number }).round_off_amount ?? 0);
+        for (const cn of cns) {
+          const b = bucket(cn.salesperson_id ?? null, cn.salespeople as SpJoin);
+          b.returns += docNet(cn);
+          for (const it of cn.credit_note_items ?? []) b.cogs -= lineCogs(it);
         }
 
         return Object.entries(by).map(([id, b]) => {
@@ -4910,22 +5152,8 @@ export function createSupabaseAdapter(
       },
 
       async getSalesTrend(company_id, from, to, bucket): Promise<SalesTrendLine[]> {
-        const costCol = await getCostCol();
-        const { data, error } = await client
-          .from('invoices')
-          .select(`id, date, subtotal, invoice_items(quantity, unit_price, discount_percent, cost_at_sale${costCol})` as 'id, date, subtotal, invoice_items(quantity, unit_price, discount_percent, cost_at_sale)')
-          .eq('company_id', company_id)
-          .eq('status', 'confirmed')
-          .gte('date', from).lte('date', to)
-          .order('date');
-        assertNoError(error, 'getSalesTrend');
-
-        const { data: cnRows } = await client
-          .from('credit_notes')
-          .select('date, subtotal')
-          .eq('company_id', company_id)
-          .eq('status', 'confirmed')
-          .gte('date', from).lte('date', to);
+        // RPT-02/03 — same rules as Sales by customer.
+        const [data, cnRows] = await Promise.all([salesDocs(company_id, from, to), returnDocs(company_id, from, to)]);
 
         const bucketKey = (date: string) => {
           const d = new Date(date);
@@ -4934,20 +5162,18 @@ export function createSupabaseAdapter(
           return date.slice(0, 7);
         };
         const by: Record<string, { count: number; gross: number; cogs: number; returns: number }> = {};
-        for (const inv of data ?? []) {
-          const k = bucketKey(inv.date as string);
+        for (const inv of data) {
+          const k = bucketKey(inv.date);
           if (!by[k]) by[k] = { count: 0, gross: 0, cogs: 0, returns: 0 };
           by[k].count += 1;
-          by[k].gross += Number(inv.subtotal);
-          const items = (inv.invoice_items as unknown as { quantity: number; unit_price: number; discount_percent: number; cost_at_sale: number | null }[] | null) ?? [];
-          for (const it of items) {
-            by[k].cogs += lineCogs(it);
-          }
+          by[k].gross += docNet(inv);
+          for (const it of inv.invoice_items ?? []) by[k].cogs += lineCogs(it);
         }
-        for (const cn of cnRows ?? []) {
-          const k = bucketKey((cn as { date: string; subtotal: number }).date);
+        for (const cn of cnRows) {
+          const k = bucketKey(cn.date);
           if (!by[k]) by[k] = { count: 0, gross: 0, cogs: 0, returns: 0 };
-          by[k].returns += Number((cn as { date: string; subtotal: number }).subtotal);
+          by[k].returns += docNet(cn);
+          for (const it of cn.credit_note_items ?? []) by[k].cogs -= lineCogs(it);
         }
         return Object.entries(by).sort(([a], [b]) => a.localeCompare(b)).map(([k, b]) => {
           const net = b.gross - b.returns;
@@ -4956,26 +5182,32 @@ export function createSupabaseAdapter(
       },
 
       async getPurchasesBySupplier(company_id, from, to): Promise<PurchasesBySupplierLine[]> {
-        const { data, error } = await client
-          .from('vendor_bills')
-          .select('supplier_id, total_amount, contacts!vendor_bills_supplier_id_fkey(name)')
-          .eq('company_id', company_id)
-          .eq('status', 'confirmed')
-          .gte('date', from).lte('date', to);
-        assertNoError(error, 'getPurchasesBySupplier');
-        const by: Record<string, { name: string; count: number; total: number }> = {};
-        let grandTotal = 0;
-        for (const b of data ?? []) {
-          const contact = b.contacts as unknown as { name: string } | null;
-          if (!by[b.supplier_id]) by[b.supplier_id] = { name: contact?.name ?? '', count: 0, total: 0 };
-          by[b.supplier_id].count += 1;
-          by[b.supplier_id].total += Number(b.total_amount);
-          grandTotal += Number(b.total_amount);
-        }
-        return Object.entries(by).map(([id, s]) => ({
-          contact_id: id, contact_name: s.name, bill_count: s.count, gross_purchases: s.total, returns: 0, net_purchases: s.total,
-          pct_of_total: grandTotal > 0 ? Math.round(s.total / grandTotal * 1000) / 10 : 0,
-        })).sort((a, b) => b.net_purchases - a.net_purchases);
+        // RPT-02/04 — amounts before VAT (total − VAT − round-off), opening
+        // balances left out, debit notes taken off as returns. Paged.
+        type Doc = { supplier_id: string; total_amount: number | null; tax_amount: number | null; round_off_amount: number | null; contacts: { name: string } | null };
+        const [bills, notes] = await Promise.all([
+          fetchAllPages<Doc>('getPurchasesBySupplier bills', (f, t) => rest('vendor_bills')
+            .select('supplier_id, total_amount, tax_amount, round_off_amount, contacts!vendor_bills_supplier_id_fkey(name)')
+            .eq('company_id', company_id).eq('status', 'confirmed').eq('is_opening', false)
+            .gte('date', from).lte('date', to).order('id').range(f, t), assertNoError),
+          fetchAllPages<Doc>('getPurchasesBySupplier debit notes', (f, t) => rest('debit_notes')
+            .select('supplier_id, total_amount, tax_amount, round_off_amount, contacts!debit_notes_supplier_id_fkey(name)')
+            .eq('company_id', company_id).eq('status', 'confirmed')
+            .gte('date', from).lte('date', to).order('id').range(f, t), assertNoError),
+        ]);
+        const by: Record<string, { name: string; count: number; gross: number; returns: number }> = {};
+        const bucket = (d: Doc) => (by[d.supplier_id] ??= { name: d.contacts?.name ?? '', count: 0, gross: 0, returns: 0 });
+        for (const b of bills) { const x = bucket(b); x.count += 1; x.gross += docNet(b); }
+        for (const n of notes) bucket(n).returns += docNet(n);
+        const grandNet = Object.values(by).reduce((s, x) => s + x.gross - x.returns, 0);
+        return Object.entries(by).map(([id, x]) => {
+          const net = x.gross - x.returns;
+          return {
+            contact_id: id, contact_name: x.name, bill_count: x.count,
+            gross_purchases: roundMoneyPlain(x.gross), returns: roundMoneyPlain(x.returns), net_purchases: roundMoneyPlain(net),
+            pct_of_total: grandNet > 0 ? Math.round(net / grandNet * 1000) / 10 : 0,
+          };
+        }).sort((a, b) => b.net_purchases - a.net_purchases);
       },
 
       async getPurchasesByProduct(company_id, from, to): Promise<PurchasesByProductLine[]> {
@@ -5061,40 +5293,18 @@ export function createSupabaseAdapter(
 
         const totalInputVAT = (inRows ?? []).reduce((s, r) => s + Number(r.debit) - Number(r.credit), 0);
 
-        // Get sales subtotal for Box 1 (standard-rated)
-        const salesRows = await fetchAllPages<VatRow>(
-          'getVATReturn sales',
-          (f, t) => client
-            .from('general_ledger')
-            .select('debit, credit, contact_id')
-            .eq('company_id', company_id)
-            .eq('account_code', '4100')
-            .gte('date', from).lte('date', to)
-            .range(f, t),
-          assertNoError,
-        );
-        const totalSales = (salesRows ?? []).reduce((s, r) => s + Number(r.credit) - Number(r.debit), 0);
-
-        const expRows = await fetchAllPages<{ debit: number; credit: number }>(
-          'getVATReturn expenses',
-          (f, t) => client
-            .from('general_ledger')
-            .select('debit, credit')
-            .eq('company_id', company_id)
-            .eq('account_code', '5100')
-            .gte('date', from).lte('date', to)
-            .range(f, t),
-          assertNoError,
-        );
-        const totalExpenses = (expRows ?? []).reduce((s, r) => s + Number(r.debit) - Number(r.credit), 0);
+        // ACC-03 — amounts before VAT by supply type, from the documents.
+        const vat = await loadVatFacts(client as unknown as SupabaseClient<Database>, company_id, from, to, totalOutputVAT, totalInputVAT);
+        const sales = vat.facts.sales, purchases = vat.facts.purchases;
 
         const outputBoxes: VATReturnBox[] = [
-          { box: '1', label: 'Standard Rated Supplies', taxable_amount: Math.max(0, totalSales), vat_amount: Math.max(0, totalOutputVAT) },
-          { box: '4', label: 'Zero Rated Supplies', taxable_amount: 0, vat_amount: 0 },
-          { box: '5', label: 'Exempt Supplies', taxable_amount: 0, vat_amount: 0 },
+          { box: '1', label: 'Standard Rated Supplies', taxable_amount: Math.max(0, sales.standard), vat_amount: Math.max(0, totalOutputVAT) },
+          // VAT201 box 4 holds zero-rated supplies, exports included.
+          { box: '4', label: 'Zero Rated Supplies', taxable_amount: sales.zero_rated + sales.export, vat_amount: 0 },
+          { box: '5', label: 'Exempt Supplies', taxable_amount: sales.exempt, vat_amount: 0 },
         ];
         const inputBoxes: VATReturnBox[] = [
-          { box: '9', label: 'Standard Rated Expenses', taxable_amount: Math.max(0, totalExpenses), vat_amount: Math.max(0, totalInputVAT) },
+          { box: '9', label: 'Standard Rated Expenses', taxable_amount: Math.max(0, purchases.standard), vat_amount: Math.max(0, totalInputVAT) },
         ];
 
         // ── Place-wise breakdown (VAT201 boxes 1a–1g) ─────────────────────
@@ -5132,7 +5342,12 @@ export function createSupabaseAdapter(
           }
         };
         const outMap = new Map<string, RegionAcc>();
-        groupBy(salesRows as never, 'taxable', 'credit', outMap);
+        for (const [contactId, amount] of vat.standardSalesByContact) {
+          const key = (contactId && regionOfContact[contactId]) || '';
+          const acc = outMap.get(key) ?? { taxable: 0, vat: 0 };
+          acc.taxable += amount;
+          outMap.set(key, acc);
+        }
         groupBy(outRows as never, 'vat', 'credit', outMap);
         const inMap = new Map<string, RegionAcc>();
         groupBy(inRows as never, 'vat', 'debit', inMap);
@@ -5158,6 +5373,7 @@ export function createSupabaseAdapter(
           output_boxes: outputBoxes, total_output_vat: Math.max(0, totalOutputVAT),
           input_boxes: inputBoxes, total_input_vat: Math.max(0, totalInputVAT),
           net_vat_payable: Math.max(0, totalOutputVAT) - Math.max(0, totalInputVAT),
+          untaxed_sales: sales.untaxed, untaxed_purchases: purchases.untaxed,
           output_by_region: toRegionRows(outMap),
           input_by_region: toRegionRows(inMap),
         };
@@ -5188,40 +5404,28 @@ export function createSupabaseAdapter(
             ? Number(r.credit) - Number(r.debit)
             : Number(r.debit) - Number(r.credit)), 0);
         };
-        const sumGLBase = async (code: string, side: 'output' | 'input'): Promise<number> => {
-          const data = await fetchAllPages<{ debit: number; credit: number }>(
-            'getTaxReturn:base',
-            (f, t) => client
-              .from('general_ledger').select('debit, credit')
-              .eq('company_id', company_id).eq('account_code', code)
-              .gte('date', from).lte('date', to)
-              .range(f, t),
-            assertNoError,
-          );
-          return (data ?? []).reduce((s, r) => s + (side === 'output'
-            ? Number(r.credit) - Number(r.debit)
-            : Number(r.debit) - Number(r.credit)), 0);
-        };
         const glOutput = await sumGL(accounts.output, 'output');
         const glInput  = await sumGL(accounts.input,  'input');
-        const taxableSales    = await sumGLBase('4100', 'output');
-        const taxableExpenses = await sumGLBase('5100', 'input');
+        // ACC-03 — amounts before VAT come from the documents, by supply type.
+        const vat = await loadVatFacts(client as unknown as SupabaseClient<Database>, company_id, from, to, glOutput, glInput);
+        const taxableSales    = vat.facts.sales.standard;
+        const taxableExpenses = vat.facts.purchases.standard;
 
         // Reconciliation: GL tax vs tax carried on posted source documents.
         // Equal by construction unless a manual JE hit a tax account or a
         // document's posted tax ≠ its header. Reuses document tax; recomputes none.
         const sumDocTax = async (table: string, sign: 1 | -1): Promise<number> => {
-          const { data, error } = await (client.from(table as any) as any)
-            .select('tax_amount').eq('company_id', company_id).eq('status', 'confirmed')
-            .gte('date', from).lte('date', to);
-          if (error) {
-            if (isMissingRelation(error)) return 0;
-            throw new SupabaseDataError(`getTaxReturn:${table}: ${error.message}`);
-          }
-          return (data ?? []).reduce((s: number, r: any) => s + sign * Number(r.tax_amount ?? 0), 0);
+          const data = await fetchAllPages<{ tax_amount: number | null }>(
+            `getTaxReturn:${table}`,
+            (f, t) => rest(table).select('tax_amount').eq('company_id', company_id).eq('status', 'confirmed')
+              .gte('date', from).lte('date', to).order('id').range(f, t),
+            assertNoError,
+          );
+          return data.reduce((s, r) => s + sign * Number(r.tax_amount ?? 0), 0);
         };
         const docOutput = (await sumDocTax('invoices', 1))      + (await sumDocTax('credit_notes', -1));
-        const docInput  = (await sumDocTax('vendor_bills', 1))  + (await sumDocTax('debit_notes', -1));
+        const docInput  = (await sumDocTax('vendor_bills', 1))  + (await sumDocTax('debit_notes', -1))
+          + (await sumDocTax('expenses', 1));
 
         const outLabel = jurisdiction === 'IN_GST' ? 'Output GST (taxable outward supplies)' : 'Output VAT (standard-rated supplies)';
         const inLabel  = jurisdiction === 'IN_GST' ? 'Input Tax Credit (ITC)' : 'Input VAT (standard-rated expenses)';
@@ -5232,66 +5436,7 @@ export function createSupabaseAdapter(
         const formCountry = vatFormCountry((company as { country_code?: string | null } | null)?.country_code);
         let form: TaxReturn['form'] = null;
         if (formCountry) {
-          interface Row {
-            id?: string; total_amount: number | null; tax_amount: number | null; round_off_amount?: number | null;
-            is_export?: boolean | null; is_opening?: boolean | null; linked_invoice_id?: string | null;
-            invoice_items?: TaxDocLine[]; credit_note_items?: TaxDocLine[]; vendor_bill_items?: TaxDocLine[];
-            debit_note_items?: TaxDocLine[]; expense_items?: TaxDocLine[];
-          }
-          const docs = (ctx: string, table: string, cols: string) => fetchAllPages<Row>(
-            `getTaxReturn:form:${ctx}`,
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- five tables, one shape; Row above types the result
-            (f, t) => (client.from(table as any) as any)
-              .select(cols).eq('company_id', company_id).eq('status', 'confirmed')
-              .gte('date', from).lte('date', to).order('id').range(f, t),
-            assertNoError,
-          );
-          const LINE = 'line_total, tax_amount, tax_category';
-          const [inv, cns, bills, dns, exps] = await Promise.all([
-            docs('invoices', 'invoices', `total_amount, tax_amount, round_off_amount, is_export, invoice_items(${LINE}, tax_treatment)`),
-            docs('credit_notes', 'credit_notes', `total_amount, tax_amount, round_off_amount, linked_invoice_id, credit_note_items(${LINE})`),
-            docs('vendor_bills', 'vendor_bills', `total_amount, tax_amount, round_off_amount, is_opening, vendor_bill_items(${LINE})`),
-            docs('debit_notes', 'debit_notes', `total_amount, tax_amount, round_off_amount, debit_note_items(${LINE})`),
-            docs('expenses', 'expenses', 'total_amount, tax_amount, expense_items(line_total, tax_amount)'),
-          ]);
-          // A credit note against an export invoice is an export correction.
-          const linked = [...new Set(cns.map((c) => c.linked_invoice_id).filter(Boolean))] as string[];
-          const exportInv = new Set<string>();
-          for (let i = 0; i < linked.length; i += 200) {
-            const { data, error } = await client.from('invoices').select('id, is_export').in('id', linked.slice(i, i + 200));
-            assertNoError(error, 'getTaxReturn:form:linked');
-            // is_export (phase58) is live but not yet in the generated types.
-            for (const r of (data ?? []) as unknown as { id: string; is_export: boolean | null }[]) if (r.is_export) exportInv.add(r.id);
-          }
-          const doc = (r: Row, sign: 1 | -1, lines: TaxDocLine[] | null | undefined, is_export = false): TaxDoc => ({
-            sign, total_amount: r.total_amount, tax_amount: r.tax_amount, round_off_amount: r.round_off_amount ?? 0, is_export, lines: lines ?? [],
-          });
-          // Expenses: only lines that carry VAT are purchases on the return;
-          // rent, salaries and other untaxed costs are not.
-          const expenseDocs: TaxDoc[] = [];
-          for (const e of exps) {
-            const items = (e.expense_items ?? []).filter((l) => Number(l.tax_amount ?? 0) !== 0);
-            if (items.length) {
-              const total = items.reduce((s, l) => s + Number(l.line_total ?? 0), 0);
-              const tax = items.reduce((s, l) => s + Number(l.tax_amount ?? 0), 0);
-              expenseDocs.push({ sign: 1, total_amount: total, tax_amount: tax, lines: items });
-            } else if (!(e.expense_items ?? []).length && Number(e.tax_amount ?? 0) !== 0) {
-              expenseDocs.push({ sign: 1, total_amount: e.total_amount, tax_amount: e.tax_amount, lines: [] });
-            }
-          }
-          const facts = sumFacts(
-            [
-              ...inv.map((r) => doc(r, 1, r.invoice_items, !!r.is_export)),
-              ...cns.map((r) => doc(r, -1, r.credit_note_items, !!r.linked_invoice_id && exportInv.has(r.linked_invoice_id))),
-            ],
-            [
-              ...bills.filter((r) => !r.is_opening).map((r) => doc(r, 1, r.vendor_bill_items)),
-              ...dns.map((r) => doc(r, -1, r.debit_note_items)),
-              ...expenseDocs,
-            ],
-            glOutput, glInput,
-          );
-          form = { country: formCountry, lines: buildVatForm(formCountry, facts) };
+          form = { country: formCountry, lines: buildVatForm(formCountry, vat.facts) };
         }
 
         return {
@@ -5301,6 +5446,7 @@ export function createSupabaseAdapter(
           output_boxes: [{ code: 'OUT', label: outLabel, taxable_amount: taxableSales,    tax_amount: glOutput }],
           input_boxes:  [{ code: 'IN',  label: inLabel,  taxable_amount: taxableExpenses, tax_amount: glInput  }],
           reconciliation: buildReconciliation(glOutput, docOutput, glInput, docInput),
+          untaxed_sales: vat.facts.sales.untaxed, untaxed_purchases: vat.facts.purchases.untaxed,
           form,
         };
       },

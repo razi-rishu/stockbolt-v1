@@ -9,7 +9,7 @@ Tick = built AND verified on local staging. "Prod" column = SQL Rashid applies.
 | Step | Section | Done | Left |
 |---|---|---|---|
 | 1 | Lock the books | 8 / 8 | 0 (prod SQL to apply) |
-| 2 | Reports tell the truth | 0 / 7 | 7 |
+| 2 | Reports tell the truth | 7 / 7 | 0 (prod SQL to apply) |
 | 3 | Safety net | 0 / 6 | 6 |
 | 4 | Code health | 0 / 4 | 4 |
 | 5 | Security | 0 / 5 | 5 |
@@ -33,6 +33,18 @@ Tick = built AND verified on local staging. "Prod" column = SQL Rashid applies.
 **Prod apply order:** run `scripts/check-before-phase205.sql` (read-only), then phase205 → 206 → 207 → 208 → 209 → 210 → 211, each with its CHECK query. Then deploy the web app (the screens expect the new messages, but old screens still work with the new SQL).
 
 ## Step 2 — Reports tell the truth
+
+**Status 2026-12-15: DONE.** Checked on local staging against the ledger for two companies, English and Arabic:
+sales reports = account 4100 and cost of sales, VAT boxes x rate = posted VAT, supplier aging net due = supplier statement.
+
+Found and fixed while checking: sales with no VAT were counted as standard-rated (the invoice editor saves every line
+as "standard"), now they follow the product's tax category or are shown in a note outside the boxes; documents paid
+above their total vanished from aging, now shown under Advance; VAT on expenses was missing from the tax return's
+reconciliation.
+
+**Prod apply order:** after phase211, phase212 → phase213 (same read-only pre-check script covers them).
+**Open question (Doc 3):** a credit note for damaged goods credits 5100 twice and leaves the goods in 1300.
+
 2.1 Statements start from the opening balance (RPT-01) · 2.2 VAT return taxable amounts (ACC-03/04) ·
 2.3 Openings not counted as sales/purchases (RPT-02) · 2.4 Sales reports net of returns (RPT-03) ·
 2.5 Purchases by supplier without VAT, with debit notes (RPT-04) · 2.6 Aging by document (RPT-05) ·
