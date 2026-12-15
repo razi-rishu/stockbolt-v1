@@ -2673,6 +2673,10 @@
       "data_system": "Data and system"
     },
     "items": {
+      "security": {
+        "title": "Sign-in security",
+        "desc": "Two-step sign-in for your own login, with an authenticator app."
+      },
       "einvoicing": {"title": "E-invoicing", "desc": "UAE e-invoicing: deadlines, readiness, service provider and what still needs sending."},
       "zatca": {"title": "ZATCA e-invoicing", "desc": "Connect to ZATCA (Fatoora) for Saudi phase 2 e-invoicing."},
       "company": {
@@ -7078,7 +7082,48 @@
     "col_to_charge": "To charge",
     "total": "Total"
   },
+  "secondStep": {
+    "title": "Enter your code",
+    "body": "Open your authenticator app and type the 6-digit code for StockBolt.",
+    "code": "6-digit code",
+    "continue": "Continue",
+    "sign_out": "Sign out",
+    "lost": "Lost your phone? Use your second authenticator if you added one. Otherwise contact StockBolt support to get back in.",
+    "errors": {
+      "wrong_code": "That code is not right, or it has expired. Try the newest one, and check that your phone sets its time automatically.",
+      "not_available": "Two-step sign-in is not available yet. Please try again later.",
+      "name_used": "You already have an authenticator with this name. Remove it first.",
+      "too_many": "You have reached the limit for authenticators. Remove one first.",
+      "wait": "Too many tries. Wait a minute and try again.",
+      "sign_in_again": "Sign out and sign in again, then try once more.",
+      "other": "Something went wrong. Please try again."
+    }
+  },
+  "signInSecurity": {
+    "subtitle": "For your own login. Your team members each choose for themselves.",
+    "heading": "Two-step sign-in",
+    "hint": "After your password, StockBolt asks for a 6-digit code from an app on your phone, such as Google Authenticator or Microsoft Authenticator. A stolen password alone then opens nothing.",
+    "on": "Two-step sign-in is on.",
+    "off": "Two-step sign-in is off.",
+    "app": "Authenticator app",
+    "default_name": "Authenticator {{n}}",
+    "added": "Added {{date}}",
+    "second_hint": "Add a second authenticator on another device. If you lose your phone, it is how you get back in.",
+    "turn_on": "Turn on",
+    "add_another": "Add another",
+    "setup_title": "Add an authenticator",
+    "scan": "Scan this picture with your authenticator app.",
+    "qr_alt": "QR code for your authenticator app",
+    "or_type": "On the same phone? Add an account in the app by hand and type this key:",
+    "enter_code": "Then type the 6-digit code the app shows",
+    "others_out": "Your other devices will be signed out.",
+    "remove": "Remove",
+    "remove_title": "Remove this authenticator?",
+    "remove_one": "Its codes will stop working. Your other authenticator stays.",
+    "remove_last": "This turns two-step sign-in off. Your password alone will open StockBolt again."
+  },
   "serverRefusal": {
+    "second_step": "Enter the code from your authenticator app to continue. Sign out and in again if you are not asked for it.",
     "posted_doc": "This document is posted and can't be changed here. Reopen or void it instead.",
     "settle": "Payments applied to this document don't allow this. Check the amounts, or void or reopen the payments first.",
     "bill_dup": "This bill repeats one that is already entered: the same goods receipt, or the same supplier bill number for this supplier.",

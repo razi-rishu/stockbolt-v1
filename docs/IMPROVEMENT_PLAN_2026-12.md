@@ -12,7 +12,7 @@ Tick = built AND verified on local staging. "Prod" column = SQL Rashid applies.
 | 2 | Reports tell the truth | 7 / 7 | 0 (prod SQL to apply) |
 | 3 | Safety net | 6 / 6 | 0 (prod SQL to apply) |
 | 4 | Code health | 4 / 4 | 0 (no SQL) |
-| 5 | Security | 0 / 5 | 5 |
+| 5 | Security | 4 / 5 | 1 (the restore drill: Rashid) + prod SQL to apply |
 | 6 | Features | 0 / 6 | 6 |
 
 ## Step 1 — Lock the books
@@ -93,8 +93,23 @@ reconciliation.
 - About 20 regression checks read the adapter as one file and would have passed without checking anything after the split.
 
 ## Step 5 — Security
-5.1 Enforce CSP · 5.2 Replace xlsx · 5.3 Update zod / react-router / i18next ·
-5.4 Admin two-step login · 5.5 Backup restore drill (Rashid)
+
+**Status 2026-12-15: built and verified; 5.5 waits for Rashid.** On a brand-new database: 942 database tests (1 skipped), the SQL checks and 11 of 11 browser flows pass (the one that ran out of time in Step 4 included), and 106 screens, the print pages and the Excel export work with nothing blocked. A practice dump and restore of the test database came back equal.
+
+| # | Item | What it is now |
+|---|---|---|
+| 5.1 | Content policy enforced | The browser refuses any script, frame or connection the site does not name, so a script slipped into the page cannot run. The browser tests run under the same policy as the live site |
+| 5.2 | Spreadsheet library | SheetJS 0.20.3 from its maker (npm's copy stopped at 0.18.5 with two known holes). Old and new read the same test files identically, `.xls` included |
+| 5.3 | Package updates | zod 4.6, react-router 7, i18next 26. `npm audit --omit=dev`: 0 known holes in what customers receive |
+| 5.4 | Two-step sign-in | Settings → Sign-in security, for any user, by choice. phase216 makes the database refuse a password-only session of a user who switched it on |
+| 5.5 | Restore drill | Steps in `docs/DISASTER_RECOVERY.md`, comparison query in `scripts/restore-check.sql`. **Not done yet** |
+
+**The policy would have broken the live site as it was written in report-only:** it blocked the small fonts built into the page (the currency sign among them), brand and category pictures given as a link, and part of Razorpay's payment window. All three are allowed now.
+
+**Prod:** apply phase216 after phase215. Supabase → Authentication → Multi-Factor must have the authenticator app (TOTP) on.
+**Lost phone:** Supabase → Authentication → Users → the user → remove the factor. Check who is asking first.
+**Not verified:** a real Razorpay payment under the policy (no way to do it locally), and file storage on a real Supabase project (its rule was tested on a stand-in table).
+**Still open:** build tools on the developer's machine (vite, vitest, Capacitor's CLI) have known holes that need major upgrades; nothing of them reaches customers. The content policy covers the website, not the Android app. Android versions before 1.0.39 have no code screen: a user who switches two-step on cannot use them.
 
 ## Step 6 — Features
 6.1 Sales orders + delivery notes + reservation · 6.2 Bank statement import + matching ·

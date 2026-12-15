@@ -114,7 +114,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Start a throwaway database
         run: npm run stack:start
-      - name: Ten everyday jobs
+      - name: Eleven everyday jobs
         run: npm run test:smoke
       - name: Keep the screenshots of a failure
         if: failure()

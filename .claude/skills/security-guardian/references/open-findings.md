@@ -93,7 +93,7 @@ does not add a query to every request.
 
 ---
 
-## 🟡 SEC-4 — Missing security headers (**OPEN**)
+## 🟢 SEC-4 — Missing security headers (**CLOSED 2026-12-15**)
 
 `vercel.json` sets `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`
 and `Referrer-Policy`. Missing: **Content-Security-Policy**,
@@ -111,7 +111,7 @@ header values are in the audit, §M-1.
 
 ---
 
-## 🟡 SEC-5 — Dependency vulnerabilities (**OPEN**)
+## 🟢 SEC-5 — Dependency vulnerabilities (**CLOSED 2026-12-15**)
 
 `xlsx` (SheetJS) carries a HIGH prototype-pollution + ReDoS advisory with **no
 fix on npm**, and the Import feature parses attacker-supplied `.xlsx` files.
@@ -127,7 +127,7 @@ SheetJS distribution or `exceljs`, size-cap uploads, and parse in a Web Worker.
 
 ---
 
-## 🟡 SEC-6 — Tests run against the production database (**OPEN**, process)
+## 🟢 SEC-6 — Tests run against the production database (**CLOSED 2026-12-15**, process)
 
 `.env.local` and the pre-commit suite point at the live project. This is the
 root cause behind SEC-1 reaching production, and it is why posting drift went

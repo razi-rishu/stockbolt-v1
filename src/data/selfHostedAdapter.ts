@@ -66,6 +66,12 @@ export function createSelfHostedAdapter(): DataAdapter {
       onAuthStateChange: () => notImplemented('auth.onAuthStateChange'),
       sendPasswordResetEmail: () => notImplemented('auth.sendPasswordResetEmail'),
       updatePassword: () => notImplemented('auth.updatePassword'),
+      secondStepDue: () => notImplemented('auth.secondStepDue'),
+      passSecondStep: () => notImplemented('auth.passSecondStep'),
+      listAuthenticators: () => notImplemented('auth.listAuthenticators'),
+      startAuthenticator: () => notImplemented('auth.startAuthenticator'),
+      confirmAuthenticator: () => notImplemented('auth.confirmAuthenticator'),
+      removeAuthenticator: () => notImplemented('auth.removeAuthenticator'),
     },
     companies: {
       list: () => notImplemented('companies.list'),

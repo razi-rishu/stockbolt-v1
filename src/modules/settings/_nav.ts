@@ -62,6 +62,7 @@ export const SETTINGS_SECTIONS: SettingsNavSection[] = [
     items: [
       { to: '/settings/users', icon: '👥', title: 'Users & Roles', desc: 'Invite teammates, assign Admin / Accountant / Sales / Counter / Viewer roles.', perm: 'users.manage' },
       { to: '/settings/team',  icon: '🧭', title: 'Team',          desc: 'Employee codes, who reports to whom, and which login each person uses.' },
+      { to: '/settings/security', icon: '🔐', title: 'Sign-in security', desc: 'Two-step sign-in for your own login, with an authenticator app.' },
       { to: '/settings/approvals', icon: '✅', title: 'Approvals',  desc: 'Which documents need approval, from what amount, and who may approve them.', perm: 'users.manage' },
     ],
   },

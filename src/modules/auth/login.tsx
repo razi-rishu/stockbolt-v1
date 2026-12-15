@@ -40,7 +40,7 @@ export default function LoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { set_session, set_profile, set_onboarded } = useAuthStore();
+  const { set_second_step_due, set_session, set_profile, set_onboarded } = useAuthStore();
   const [serverError, setServerError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
@@ -68,7 +68,11 @@ export default function LoginPage() {
       else localStorage.removeItem(REMEMBER_KEY);
 
       const session = await adapter.auth.getSession();
+      // phase216 — RequireAuth asks for the authenticator code on the way in.
+      const due = await adapter.auth.secondStepDue();
+      set_second_step_due(due);
       if (session) set_session({ user_id, email: session.email });
+      if (due) { navigate(from, { replace: true }); return; }
 
       const profile = await adapter.profiles.getCurrent();
       if (profile) {

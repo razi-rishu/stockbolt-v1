@@ -20,6 +20,8 @@ export const test = base.extend<{ app: Page; problems: string[] }>({
   problems: [async ({ page }, run) => {
     const problems: string[] = [];
     page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+    // Anything the live site's Content-Security-Policy would block.
+    page.on('console', (m) => { if (m.text().includes('Content Security Policy')) problems.push(m.text()); });
     page.on('response', (r) => {
       if (r.status() >= 500 || (r.status() === 404 && r.url().includes('/rest/'))) problems.push(`${r.status()} ${r.url()}`);
     });

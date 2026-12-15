@@ -11352,6 +11352,7 @@ export type Database = {
       _regression_test_query: { Args: { p_sql: string }; Returns: Json };
       _require_post: { Args: { p_rights: string[] }; Returns: undefined };
       _require_post_payment: { Args: { p_payment_id: string }; Returns: undefined };
+      _second_step_missing: { Args: Record<PropertyKey, never>; Returns: boolean };
       _si_item_contributions: { Args: { p_item: string }; Returns: undefined };
       _staff_role_allowed: { Args: { p_role: string }; Returns: boolean };
       _stock_issue_cost: {
@@ -11502,6 +11503,7 @@ export type Database = {
       cancel_exit: { Args: { p_exit: string; p_reason: string }; Returns: undefined };
       cancel_leave: { Args: { p_note?: string | null; p_request: string }; Returns: undefined };
       cancel_pdc: { Args: { p_pdc_id: string }; Returns: Json };
+      check_request: { Args: Record<PropertyKey, never>; Returns: undefined };
       clear_invoice_deferred_cogs: { Args: { p_invoice_id: string }; Returns: number };
       clear_pdc: {
         Args: { p_deposit_account_id?: string | null; p_pdc_id: string };

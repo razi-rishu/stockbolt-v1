@@ -8,7 +8,7 @@
 import i18next from 'i18next';
 
 export const REFUSAL_CODES = [
-  'posted_doc', 'settle', 'bill_dup', 'total_lines', 'journal', 'period_lock', 'edit_conflict', 'tax_return',
+  'posted_doc', 'settle', 'bill_dup', 'total_lines', 'journal', 'period_lock', 'edit_conflict', 'tax_return', 'second_step',
 ] as const;
 export type RefusalCode = (typeof REFUSAL_CODES)[number];
 
@@ -20,6 +20,9 @@ export function parseRefusal(raw: string): { code: RefusalCode; sentence: string
   if (!m) return null;
   return { code: m[1] as RefusalCode, sentence: m[2]!.trim() };
 }
+
+/** The database wants the authenticator code first (phase216). */
+export const isSecondStepError = (e: unknown): boolean => e instanceof Error && parseRefusal(e.message)?.code === 'second_step';
 
 /** The message to show instead of `raw`, or null to keep `raw`. */
 export function serverRefusalMessage(raw: string): string | null {

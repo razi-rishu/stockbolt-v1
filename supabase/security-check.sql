@@ -35,6 +35,13 @@ WITH checks AS (
               AND privilege_type IN ('INSERT','UPDATE','DELETE'))::text,
          '0'
   UNION ALL
+  -- phase216: the API runs the two-step sign-in check before every request.
+  SELECT 'Two-step sign-in check runs before every request',
+         (SELECT count(*) FROM pg_db_role_setting d JOIN pg_roles r ON r.oid = d.setrole
+            WHERE r.rolname = 'authenticator'
+              AND 'pgrst.db_pre_request=public.check_request' = ANY (d.setconfig))::text,
+         '1'
+  UNION ALL
   -- PROD-ONLY (see note above): anon holds no direct write on any table.
   SELECT 'PROD-ONLY anon has no direct table write',
          (SELECT count(DISTINCT table_name) FROM information_schema.role_table_grants

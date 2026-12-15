@@ -210,7 +210,19 @@ export interface AuthAPI {
   ): () => void;
   sendPasswordResetEmail(email: string): Promise<void>;
   updatePassword(password: string): Promise<void>;
+  // phase216 — two-step sign-in. The database refuses a password-only session
+  // of a user who has an authenticator; these are the screens' side of it.
+  /** This user has an authenticator and this session has not given its code. */
+  secondStepDue(): Promise<boolean>;
+  /** Give the code from any of the user's authenticators. */
+  passSecondStep(code: string): Promise<void>;
+  listAuthenticators(): Promise<Authenticator[]>;
+  /** Begins adding one; nothing changes until confirmAuthenticator. */
+  startAuthenticator(name: string): Promise<{ id: string; qr_code: string; secret: string }>;
+  confirmAuthenticator(id: string, code: string): Promise<void>;
+  removeAuthenticator(id: string): Promise<void>;
 }
+export interface Authenticator { id: string; name: string; created_at: string }
 
 // ── Companies API ─────────────────────────────────────────────────────────────
 export interface CompaniesAPI {

@@ -13,6 +13,9 @@ class SupabaseAuthError extends Error {
   constructor(message: string) { super(message); this.name = 'SupabaseAuthError'; }
 }
 
+/** Supabase's error code, which the screens translate; its text if it has none. */
+const authCode = (e: { code?: string; message: string }) => e.code ?? e.message;
+
 // ── Auth ───────────────────────────────────────────────────────────────
 export function authApi(ctx: AdapterContext): DataAdapter['auth'] {
   const { client } = ctx;
@@ -94,6 +97,45 @@ export function authApi(ctx: AdapterContext): DataAdapter['auth'] {
     async updatePassword(password) {
       const { error } = await client.auth.updateUser({ password });
       if (error) throw new SupabaseAuthError(error.message);
+    },
+    async secondStepDue() {
+      const { data, error } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (error) throw new SupabaseAuthError(error.message);
+      return data.currentLevel === 'aal1' && data.nextLevel === 'aal2';
+    },
+    async passSecondStep(code) {
+      const { data, error } = await client.auth.mfa.listFactors();
+      if (error) throw new SupabaseAuthError(error.message);
+      // The user need not say which authenticator the code came from.
+      let refused: string | null = null;
+      for (const f of data.totp) {
+        const { error: vErr } = await client.auth.mfa.challengeAndVerify({ factorId: f.id, code });
+        if (!vErr) return;
+        refused = authCode(vErr);
+      }
+      throw new SupabaseAuthError(refused ?? 'no_authenticator');
+    },
+    async listAuthenticators() {
+      const { data, error } = await client.auth.mfa.listFactors();
+      if (error) throw new SupabaseAuthError(error.message);
+      return data.totp.map((f) => ({ id: f.id, name: f.friendly_name ?? '', created_at: f.created_at }));
+    },
+    async startAuthenticator(name) {
+      // A setup that was left halfway would keep its name and block a new one.
+      const { data: list, error: lErr } = await client.auth.mfa.listFactors();
+      if (lErr) throw new SupabaseAuthError(lErr.message);
+      for (const f of list.all) if (f.status === 'unverified') await client.auth.mfa.unenroll({ factorId: f.id });
+      const { data, error } = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: name, issuer: 'StockBolt' });
+      if (error) throw new SupabaseAuthError(authCode(error));
+      return { id: data.id, qr_code: data.totp.qr_code, secret: data.totp.secret };
+    },
+    async confirmAuthenticator(id, code) {
+      const { error } = await client.auth.mfa.challengeAndVerify({ factorId: id, code });
+      if (error) throw new SupabaseAuthError(authCode(error));
+    },
+    async removeAuthenticator(id) {
+      const { error } = await client.auth.mfa.unenroll({ factorId: id });
+      if (error) throw new SupabaseAuthError(authCode(error));
     },
   };
 }

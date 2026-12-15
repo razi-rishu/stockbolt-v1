@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -10,6 +10,7 @@ import { Input } from '@/ui/input';
 import { Card } from '@/ui/card';
 import { useFormInvalidBanner } from '@/hooks/use-form-invalid-banner';
 import { FormErrorBanner } from '@/ui/form-error-banner';
+import { SecondStep } from './second-step';
 
 const schema = z
   .object({
@@ -26,6 +27,13 @@ export default function ResetPasswordPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [serverError, setServerError] = useState('');
+  const [secondStep, setSecondStep] = useState(false);
+
+  // phase216 — the link in the email is one step; with an authenticator the
+  // server also wants its code before it changes the password.
+  useEffect(() => {
+    getAdapter().auth.secondStepDue().then(setSecondStep).catch(() => setSecondStep(false));
+  }, []);
 
   const {
     register,
@@ -43,6 +51,8 @@ export default function ResetPasswordPage() {
       setServerError(err instanceof Error ? err.message : t('auth.error.generic'));
     }
   }
+
+  if (secondStep) return <SecondStep onPassed={() => setSecondStep(false)} />;
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-surface-page p-4">

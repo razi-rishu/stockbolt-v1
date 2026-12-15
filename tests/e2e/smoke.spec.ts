@@ -1,5 +1,5 @@
 /**
- * Ten everyday jobs, done the way a person does them, in a real browser on a
+ * Eleven everyday jobs, done the way a person does them, in a real browser on a
  * real build, against a throwaway copy of the database (INF-05). The numbers
  * are checked by the posting suites; here the question is "does it still work".
  *
@@ -7,6 +7,7 @@
  * health check at the end proves the whole run left the books straight.
  */
 import type { Page } from '@playwright/test';
+import { totp } from '../integration/_totp';
 import { expect, signIn, test } from './fixtures';
 
 const PRODUCT = 'Wireless';   // Wireless Keyboard & Mouse
@@ -157,4 +158,38 @@ test('10. after all of that, every health check passes', async ({ app }) => {
   await expect(main(app).getByRole('cell', { name: 'Pass' }).first()).toBeVisible();
   expect(await main(app).getByRole('cell', { name: 'Pass' }).count()).toBeGreaterThanOrEqual(9);
   await expect(main(app).getByRole('cell', { name: 'Fail' })).toHaveCount(0);
+});
+
+test('11. two-step sign-in: on, asked for at the next sign-in, and off again', async ({ app }) => {
+  test.setTimeout(120_000);
+  await app.goto('/settings/security');
+  await expect(app.getByTestId('two-step-state')).toHaveText('Two-step sign-in is off.');
+  await app.getByRole('button', { name: 'Turn on' }).click();
+  const secret = await app.getByTestId('authenticator-secret').innerText();
+  const form = app.locator('form').filter({ has: app.getByTestId('authenticator-secret') });
+  await form.locator('input[name=code]').fill('000000');
+  await form.getByRole('button', { name: 'Turn on' }).click();
+  await expect(form.getByRole('alert')).toContainText('not right');
+  await form.locator('input[name=code]').fill(totp(secret));
+  await form.getByRole('button', { name: 'Turn on' }).click();
+  await expect(app.getByTestId('two-step-state')).toHaveText('Two-step sign-in is on.');
+
+  // A new visitor with the right password: no screen opens without the code.
+  await app.evaluate(() => localStorage.clear());
+  await app.goto('/sales/invoices');
+  await signIn(app);
+  await expect(app.getByRole('heading', { name: 'Enter your code' })).toBeVisible();
+  await app.reload();
+  await expect(app.getByRole('heading', { name: 'Enter your code' })).toBeVisible();
+  // The same code is refused twice, so wait for the next one if need be.
+  await expect(async () => {
+    await app.locator('input[name=code]').fill(totp(secret));
+    await app.getByRole('button', { name: 'Continue' }).click();
+    await expect(app.getByRole('navigation', { name: 'Main menu' })).toBeVisible({ timeout: 12_000 });
+  }).toPass({ timeout: 50_000 });
+
+  await app.goto('/settings/security');
+  await app.getByRole('button', { name: /^Remove / }).click();
+  await app.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(app.getByTestId('two-step-state')).toHaveText('Two-step sign-in is off.');
 });

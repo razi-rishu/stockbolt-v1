@@ -67,3 +67,9 @@ enable_confirmations = false
 enabled = false
 [analytics]
 enabled = false
+# phase216: the two-step sign-in test enrols a real authenticator.
+[auth.mfa]
+max_enrolled_factors = 10
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true

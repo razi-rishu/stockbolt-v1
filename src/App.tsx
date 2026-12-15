@@ -235,6 +235,7 @@ const SystemHealthPage                = lazy(() => import('@/modules/settings/sy
 const MaintenancePage                 = lazy(() => import('@/modules/settings/maintenance'));
 const ResetDataPage                   = lazy(() => import('@/modules/settings/reset-data'));
 const SalespeoplePage                 = lazy(() => import('@/modules/settings/salespeople'));
+const SignInSecurityPage              = lazy(() => import('@/modules/settings/sign-in-security'));
 const TeamPage                        = lazy(() => import('@/modules/settings/team/index'));
 const ApprovalsSettingsPage           = lazy(() => import('@/modules/settings/approvals/index'));
 const ApprovalsInboxPage              = lazy(() => import('@/modules/approvals/inbox'));
@@ -383,6 +384,7 @@ function AppRoutes() {
                 <Route path="vehicles"      element={<VehicleMakesPage />} />
                 <Route path="salespeople"   element={<SalespeoplePage />} />
                 <Route path="team"          element={<TeamPage />} />
+                <Route path="security"      element={<SignInSecurityPage />} />
                 <Route path="print"         element={<PrintSettingsPage />} />
                 <Route path="hardware"      element={<HardwareSettingsPage />} />
                 <Route path="system-health" element={<SystemHealthPage />} />
@@ -655,7 +657,7 @@ export default function App() {
         Suspense for code-splitting, and our routes are all absolute,
         so the relative-splat-path change is a no-op for us.
       */}
-      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <BrowserRouter>
         <AppRoutes />
         <UpdateBanner />
       </BrowserRouter>

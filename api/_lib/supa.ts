@@ -26,6 +26,13 @@ export async function getCaller(authorization: string | undefined): Promise<{ us
   const supa = getAdminClient();
   const { data, error } = await supa.auth.getUser(token);
   if (error || !data?.user) throw new Error('Invalid or expired session');
+  // phase216 — this client bypasses the database's own check, so it is made
+  // here: with an authenticator, the password alone is not enough. getUser has
+  // just proven the token, so its claims can be read without verifying again.
+  const { aal } = JSON.parse(Buffer.from(token.split('.')[1]!, 'base64url').toString()) as { aal?: string };
+  if (aal !== 'aal2' && data.user.factors?.some((f) => f.status === 'verified')) {
+    throw new Error('second_step: Enter the code from your authenticator app to continue.');
+  }
   const { data: profile, error: pErr } = await supa
     .from('profiles').select('company_id').eq('id', data.user.id).single();
   if (pErr || !profile?.company_id) throw new Error('No company for user');

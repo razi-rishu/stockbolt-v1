@@ -17,8 +17,12 @@ interface AuthState {
   // Transient (not persisted); set during bootstrap to route them to
   // /accept-invite instead of the create-company wizard.
   pending_invite: PendingInvite | null;
+  // phase216 — signed in with the password, the authenticator code still to
+  // come. Transient; RequireAuth asks for the code while it is true.
+  second_step_due: boolean;
   language: Language;
 
+  set_second_step_due(value: boolean): void;
   set_session(params: { user_id: string; email: string }): void;
   set_profile(params: { company_id: string; role: string }): void;
   set_onboarded(value: boolean): void;
@@ -38,8 +42,10 @@ export const useAuthStore = create<AuthState>()(
       is_onboarded: false,
       permissions: [],
       pending_invite: null,
+      second_step_due: false,
       language: 'en',
 
+      set_second_step_due: (second_step_due) => set({ second_step_due }),
       set_session: ({ user_id, email }) => set({ user_id, email }),
       set_profile: ({ company_id, role }) => set({ company_id, role, pending_invite: null }),
       set_onboarded: (is_onboarded) => set({ is_onboarded }),
@@ -56,6 +62,7 @@ export const useAuthStore = create<AuthState>()(
           is_onboarded: false,
           permissions: [],
           pending_invite: null,
+          second_step_due: false,
         }),
     }),
     {

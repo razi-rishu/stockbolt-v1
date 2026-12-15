@@ -3,6 +3,7 @@ import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import i18next from 'i18next';
 import { applyDirection } from '@/i18n/config';
+import { isSecondStepError } from '@/lib/server-refusals';
 
 /**
  * Initialises auth state on app mount:
@@ -14,7 +15,7 @@ import { applyDirection } from '@/i18n/config';
  */
 export function useAuthInit(): { loading: boolean } {
   const [loading, setLoading] = useState(true);
-  const { set_session, set_profile, set_onboarded, set_permissions, set_pending_invite, set_language, clear, language } =
+  const { set_second_step_due, set_session, set_profile, set_onboarded, set_permissions, set_pending_invite, set_language, clear, language } =
     useAuthStore.getState();
 
   // Apply stored language preference immediately (before async work)
@@ -46,6 +47,14 @@ export function useAuthInit(): { loading: boolean } {
           return;
         }
 
+        // phase216 — nothing can be read until the code is given.
+        if (await adapter.auth.secondStepDue()) {
+          if (cancelled) return;
+          set_second_step_due(true);
+          set_session({ user_id: session.user_id, email: session.email });
+          setLoading(false);
+          return;
+        }
         set_session({ user_id: session.user_id, email: session.email });
 
         let profile: Awaited<ReturnType<typeof adapter.profiles.getCurrent>> = null;
@@ -56,6 +65,11 @@ export function useAuthInit(): { loading: boolean } {
           // bugs are diagnosable. Previously the outer catch swallowed
           // this silently and left is_onboarded=false.
           console.error('[useAuthInit] profiles.getCurrent threw:', e);
+          // The authenticator was added on another device after this sign-in.
+          if (isSecondStepError(e)) {
+            if (!cancelled) { set_second_step_due(true); setLoading(false); }
+            return;
+          }
         }
 
         if (cancelled) return;
@@ -110,7 +124,10 @@ export function useAuthInit(): { loading: boolean } {
       }
       if (event === 'SIGNED_IN' && user_id) {
         const session = await adapter.auth.getSession();
+        const due = await adapter.auth.secondStepDue();
+        set_second_step_due(due);
         if (session) set_session({ user_id: session.user_id, email: session.email });
+        if (due) { setLoading(false); return; }
 
         const profile = await adapter.profiles.getCurrent();
         if (profile) {

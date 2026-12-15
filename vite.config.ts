@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 
 // Each production build gets an id, baked into the app and also written to
 // /version.json. An open website tab polls that file: a different id means a
@@ -15,6 +16,18 @@ function versionFile(): Plugin {
       this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ build_id: BUILD_ID }) });
     },
   };
+}
+
+/** `vite preview` answers with the live site's headers (vercel.json), so the
+ *  browser tests run under the real Content-Security-Policy. The one addition
+ *  is this computer's own test database. */
+function liveHeaders(): Record<string, string> {
+  const { headers } = JSON.parse(readFileSync(path.resolve(__dirname, 'vercel.json'), 'utf8')) as
+    { headers: { source: string; headers: { key: string; value: string }[] }[] };
+  const site = headers.find((h) => h.source === '/(.*)')?.headers ?? [];
+  return Object.fromEntries(site
+    .filter((h) => h.key !== 'Strict-Transport-Security')   // localhost has no https
+    .map((h) => [h.key, h.value.replace("connect-src 'self'", "connect-src 'self' http://127.0.0.1:* http://localhost:*")]));
 }
 
 export default defineConfig({
@@ -40,6 +53,7 @@ export default defineConfig({
     port: 5173,
     open: false,
   },
+  preview: { headers: liveHeaders() },
   build: {
     rollupOptions: {
       output: {
