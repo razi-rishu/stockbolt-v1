@@ -234,37 +234,54 @@ function rejected(message: string): { format: 'csv'; result: ParseResult } {
   return { format: 'csv', result: { rows: [], headers: [], errors: [message] } };
 }
 
-/** Read a File picked from <input type="file"> as text (for CSV) or
- *  ArrayBuffer (for XLSX), chosen by extension. Audit H8-P1: validate the
- *  extension, size, and MIME type and reject invalid files BEFORE any read or
- *  parse (i.e. before parseXLSX -> XLSX.read). */
-export async function readPickedFile(file: File): Promise<{ format: 'csv' | 'xlsx'; result: ParseResult }> {
-  const ext = file.name.toLowerCase().split('.').pop() ?? '';
-
-  // Guard 1 — supported extension (as before, now an explicit up-front reject).
-  if (!SUPPORTED_EXT.has(ext)) {
-    return rejected(`Unsupported file type: .${ext}. Use .csv or .xlsx.`);
-  }
-
-  // Guard 2 — reject empty and oversized files BEFORE reading them into memory.
-  if (file.size === 0) {
-    return rejected('File is empty.');
-  }
+/** Why a picked file is refused, or null. Audit H8-P1: extension, size and MIME
+ *  type are checked BEFORE any read or parse (i.e. before XLSX.read). */
+function fileProblem(file: File): string | null {
+  const ext = extOf(file);
+  if (!SUPPORTED_EXT.has(ext)) return `Unsupported file type: .${ext}. Use .csv or .xlsx.`;
+  if (file.size === 0) return 'File is empty.';
   if (file.size > MAX_IMPORT_BYTES) {
     const maxMb = (MAX_IMPORT_BYTES / (1024 * 1024)).toFixed(0);
     const gotMb = (file.size / (1024 * 1024)).toFixed(1);
-    return rejected(`File is too large (${gotMb} MB). Maximum import size is ${maxMb} MB.`);
+    return `File is too large (${gotMb} MB). Maximum import size is ${maxMb} MB.`;
   }
-
-  // Guard 3 — MIME check IN ADDITION to the extension: reject only a concrete
-  // reported type that contradicts the extension; tolerate '' / generic types.
+  // MIME check IN ADDITION to the extension: reject only a concrete reported
+  // type that contradicts the extension; tolerate '' / generic types.
   const type = (file.type || '').toLowerCase();
-  if (type && !GENERIC_MIME.has(type) && !ALLOWED_MIME[ext]?.has(type)) {
-    return rejected(`File content type "${file.type}" does not match a .${ext} file.`);
+  if (type && !GENERIC_MIME.has(type) && !ALLOWED_MIME[ext]?.has(type)) return `File content type "${file.type}" does not match a .${ext} file.`;
+  return null;
+}
+
+const extOf = (file: File) => file.name.toLowerCase().split('.').pop() ?? '';
+const isText = (file: File) => ['csv', 'txt'].includes(extOf(file));
+
+/** The whole sheet as rows of cells, no headings assumed — for files laid out
+ *  by someone else, such as bank statements. Numbers (and Excel dates, which
+ *  are numbers) stay numbers. Same guards as readPickedFile. */
+export async function readPickedCells(file: File): Promise<(string | number | null)[][]> {
+  const problem = fileProblem(file);
+  if (problem) throw new Error(problem);
+  const buffer = await file.arrayBuffer();
+  if (isText(file)) {
+    let text = new TextDecoder('utf-8').decode(buffer);
+    // Older bank systems write Arabic in the Windows code page.
+    if (text.includes('\uFFFD')) text = new TextDecoder('windows-1256').decode(buffer);
+    return Papa.parse<string[]>(text, { skipEmptyLines: 'greedy' }).data;
   }
+  const XLSX = await getXlsx();
+  const wb = XLSX.read(buffer, { type: 'array' });
+  const sheet = wb.Sheets[wb.SheetNames[0] ?? ''];
+  return sheet ? XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, blankrows: false, defval: null }) : [];
+}
+
+/** Read a File picked from <input type="file"> as text (for CSV) or
+ *  ArrayBuffer (for XLSX), chosen by extension, after the guards above. */
+export async function readPickedFile(file: File): Promise<{ format: 'csv' | 'xlsx'; result: ParseResult }> {
+  const problem = fileProblem(file);
+  if (problem) return rejected(problem);
 
   // Guards passed — now, and only now, read + parse.
-  if (ext === 'csv' || ext === 'txt') {
+  if (isText(file)) {
     const text = await file.text();
     return { format: 'csv', result: parseCSV(text) };
   }

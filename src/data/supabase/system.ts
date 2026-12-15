@@ -20,6 +20,8 @@ interface GlobalDocSpec {
 const GLOBAL_DOC_SPECS: GlobalDocSpec[] = [
   { table: 'invoices',        kinds: ['invoice'],        number: 'invoice_number',     text: ['reference'], party: 'contact_id',  amount: 'total_amount', currency: true },
   { table: 'sales_quotes',    kinds: ['quote'],          number: 'quote_number',       text: ['reference'], party: 'contact_id',  amount: 'total_amount', currency: true },
+  { table: 'sales_orders',    kinds: ['sales_order'],    number: 'order_number',       text: ['reference'], party: 'contact_id',  amount: 'total_amount', currency: true },
+  { table: 'delivery_notes',  kinds: ['delivery_note'],  number: 'delivery_number',    text: ['received_by'], party: 'contact_id', amount: null,          currency: false },
   { table: 'credit_notes',    kinds: ['credit_note'],    number: 'credit_note_number', text: [],            party: 'contact_id',  amount: 'total_amount', currency: true },
   { table: 'payments',        kinds: ['customer_payment', 'vendor_payment'], number: 'payment_number', text: ['reference'], party: 'contact_id', amount: 'amount', currency: true },
   { table: 'vendor_bills',    kinds: ['vendor_bill'],    number: 'bill_number',        text: ['supplier_bill_number', 'reference'], party: 'supplier_id', amount: 'total_amount', currency: true },

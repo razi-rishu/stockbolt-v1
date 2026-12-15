@@ -149,10 +149,11 @@ export default function PaymentEditorPage() {
 
   const [header, setHeader] = useState<PmtHeader>({
     contact_id: '',
-    date: todayIso(),
-    amount: '',
+    // A bank statement line (bank reconciliation) opens this with its figures.
+    date: (isNew && searchParams.get('date')) || todayIso(),
+    amount: (isNew && searchParams.get('amount')) || '',
     currency: companyCurrency ?? 'AED',
-    bank_account_id: '',
+    bank_account_id: (isNew && searchParams.get('bank')) || '',
     payment_method_id: '',
     classification: 'against_invoice',
     reference: '',

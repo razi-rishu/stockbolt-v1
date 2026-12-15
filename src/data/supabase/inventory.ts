@@ -311,6 +311,10 @@ export function stockTransfersApi(ctx: AdapterContext): DataAdapter['stockTransf
       assertNoError(error, 'stockTransfers.confirm');
       return data as unknown as TransferConfirmResult;
     },
+    async void(id, reason) {
+      const { error } = await client.rpc('void_stock_transfer', { p_transfer_id: id, p_reason: reason });
+      assertNoError(error, 'stockTransfers.void');
+    },
     async getNextNumber(company_id) {
       const { data, error } = await client.rpc('get_next_document_number', { p_company_id: company_id, p_prefix: 'TRF' });
       assertNoError(error, 'stockTransfers.getNextNumber');
@@ -367,6 +371,10 @@ export function inventoryAdjustmentsApi(ctx: AdapterContext): DataAdapter['inven
       const { data, error } = await client.rpc('confirm_inventory_adjustment', { p_adjustment_id: adjustment_id });
       assertNoError(error, 'inventoryAdjustments.confirm');
       return data as unknown as AdjustmentConfirmResult;
+    },
+    async void(id, reason) {
+      const { error } = await client.rpc('void_inventory_adjustment', { p_adjustment_id: id, p_reason: reason });
+      assertNoError(error, 'inventoryAdjustments.void');
     },
     async getNextNumber(company_id) {
       const { data, error } = await client.rpc('get_next_document_number', { p_company_id: company_id, p_prefix: 'ADJ' });

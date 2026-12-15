@@ -203,6 +203,10 @@ export function goodsReceiptsApi(ctx: AdapterContext): DataAdapter['goodsReceipt
       assertNoError(error, 'goodsReceipts.confirm');
       return data as unknown as GRNConfirmResult;
     },
+    async void(id, reason) {
+      const { error } = await client.rpc('void_goods_receipt', { p_grn_id: id, p_reason: reason });
+      assertNoError(error, 'goodsReceipts.void');
+    },
     async getNextNumber(company_id) {
       const { data, error } = await client.rpc('get_next_document_number', { p_company_id: company_id, p_prefix: 'GRN' });
       assertNoError(error, 'goodsReceipts.getNextNumber');
@@ -277,6 +281,10 @@ export function vendorBillsApi(ctx: AdapterContext): DataAdapter['vendorBills'] 
       const { data, error } = await client.rpc('confirm_vendor_bill', { p_bill_id: bill_id });
       assertNoError(error, 'vendorBills.confirm');
       return data as unknown as BillConfirmResult;
+    },
+    async void(id, reason) {
+      const { error } = await client.rpc('void_vendor_bill', { p_bill_id: id, p_reason: reason });
+      assertNoError(error, 'vendorBills.void');
     },
     async edit(bill_id) {
       const { error } = await client.rpc('edit_vendor_bill' as never, { p_bill_id: bill_id } as never);

@@ -99,11 +99,12 @@ export function ElegantDocTemplate({ data, template, settings: s }: Props) {
   // B3 — Saudi companies print Arabic beside the English labels.
   const L = printLabels(data.company.country);
   const isPayment = !!data.allocations;
+  const prices = !data.hide_amounts;
   const isPurchase = data.type === 'purchase_order' || /bill|goods receipt|voucher|debit/i.test(title);
   const isQuote = data.type === 'quotation';
   const { details: noteDetails, rest: noteText } = splitNoteDetails(data.notes);
   const terms = lines(data.terms || s.termsEn);
-  const payTerms = s.showPaymentTerms ? lines(s.paymentTermsEn) : [];
+  const payTerms = prices && s.showPaymentTerms ? lines(s.paymentTermsEn) : [];
   const banking = data.banking ?? (
     (s.bankAccountName || s.bankName || s.bankAccountNumber || s.bankIban) ? {
       account_name: s.bankAccountName || data.company.name, bank_name: s.bankName || null,
@@ -225,10 +226,10 @@ export function ElegantDocTemplate({ data, template, settings: s }: Props) {
       );
     } },
     { head: L('Qty'), align: 'center', width: '17mm', cell: i => `${qty(data.items[i].quantity)}${data.items[i].unit_code ? ' ' + data.items[i].unit_code : ''}` },
-    ...(s.showUnitPrice ? [{ head: `${L('Unit price')} (${cur})`, align: 'end' as const, width: '33mm', cell: (i: number) => num(data.items[i].unit_price) }] : []),
-    ...(s.showDiscount && data.items.some(it => it.discount_amount) ? [{ head: L('Disc'), align: 'end' as const, width: '18mm', cell: (i: number) => data.items[i].discount_amount ? num(data.items[i].discount_amount!) : '—' }] : []),
-    ...(s.showTaxBreakdown && data.tax_total ? [{ head: L(tax.taxName), align: 'end' as const, width: '20mm', cell: (i: number) => num(data.items[i].tax_amount ?? 0) }] : []),
-    { head: `${L('Amount')} (${cur})`, align: 'end', width: '33mm', cell: i => num(data.items[i].line_total) },
+    ...(prices && s.showUnitPrice ? [{ head: `${L('Unit price')} (${cur})`, align: 'end' as const, width: '33mm', cell: (i: number) => num(data.items[i].unit_price) }] : []),
+    ...(prices && s.showDiscount && data.items.some(it => it.discount_amount) ? [{ head: L('Disc'), align: 'end' as const, width: '18mm', cell: (i: number) => data.items[i].discount_amount ? num(data.items[i].discount_amount!) : '—' }] : []),
+    ...(prices && s.showTaxBreakdown && data.tax_total ? [{ head: L(tax.taxName), align: 'end' as const, width: '20mm', cell: (i: number) => num(data.items[i].tax_amount ?? 0) }] : []),
+    ...(prices ? [{ head: `${L('Amount')} (${cur})`, align: 'end' as const, width: '33mm', cell: (i: number) => num(data.items[i].line_total) }] : []),
   ];
   const rowCount = isPayment ? data.allocations!.length : data.items.length;
   const sep = `1px solid ${mix(stripe, C.muted, 0.18)}`;
@@ -277,7 +278,7 @@ export function ElegantDocTemplate({ data, template, settings: s }: Props) {
       <span style={{ fontWeight: 800, fontSize: base * 1.2, fontVariantNumeric: 'tabular-nums' }}>{money(value)}</span>
     </div>
   );
-  const Totals = isPayment ? (
+  const Totals = !prices ? null : isPayment ? (
     <div style={{ width: '88mm' }}><Pill label="Total Paid" value={data.grand_total} /></div>
   ) : (
     <div style={{ width: '88mm' }}>
@@ -297,7 +298,7 @@ export function ElegantDocTemplate({ data, template, settings: s }: Props) {
   );
 
   // Payment terms + bank details share the soft panel beside the totals.
-  const hasSide = payTerms.length > 0 || (s.showBankDetails && !!banking) || isPayment;
+  const hasSide = payTerms.length > 0 || (prices && s.showBankDetails && !!banking) || isPayment;
   const SidePanel = hasSide && (
     <div style={{ flex: 1, minWidth: 0, background: panel, borderRadius: '4mm', padding: '5mm 6mm 5mm 5mm', display: 'flex', gap: '4mm' }}>
       {iconCircle(isPayment ? Receipt : CreditCard, '11mm')}

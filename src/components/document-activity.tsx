@@ -73,6 +73,8 @@ const ACTION_KEY: Record<string, { key: string; tone: Tone; icon: ReactNode }> =
 
 const FOLLOW_KEY: Record<ActivityFollowOn['kind'], string> = {
   invoice:       'actOcean.f_invoice',
+  sales_order:   'actOcean.f_sales_order',
+  delivery_note: 'actOcean.f_delivery_note',
   payment:       'actOcean.f_payment',
   credit_note:   'actOcean.f_credit_note',
   goods_receipt: 'actOcean.f_goods_receipt',
@@ -95,6 +97,10 @@ function auditEvent(r: AuditLogLine): Omit<ActivityEvent, 'what'> & { whatKey: s
   const packs = r.new_values?.packs_accepted;
   if (r.action === 'update' && Array.isArray(packs)) {
     return { ...base, tone: 'brand', icon: <Package {...ICON} />, whatKey: 'packs.accepted', note: packs.map(String).join(' · ') };
+  }
+  // phase217 — an admin confirmed it over the customer's credit limit.
+  if (r.action === 'update' && r.new_values?.credit_limit_override === true) {
+    return { ...base, tone: 'warn', icon: <CircleCheck {...ICON} />, whatKey: 'actOcean.a_over_limit' };
   }
   // reopen_expense logs itself as an 'update' on 'expenses'.
   if (r.action === 'update' && r.entity_type === 'expenses') {

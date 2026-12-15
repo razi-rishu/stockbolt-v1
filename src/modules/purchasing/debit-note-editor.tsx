@@ -13,6 +13,7 @@ import { defaultTaxRate } from '@/lib/locale';
 import { Button } from '@/ui/button';
 import { DocumentActivity } from '@/components/document-activity';
 import { BackButton } from '@/ui/back-button';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { SearchableSelect } from '@/ui/searchable-select';
 import { StatusBadge } from '@/ui/status-badge';
 import { Modal } from '@/ui/modal';
@@ -101,6 +102,11 @@ export default function DebitNoteEditorPage() {
   // phase123 — no tax column for a no-VAT company (Kuwait / Qatar), unless a
   // line already carries tax (existing records are never hidden).
   const showTax = useVatApplies() || lines.some(l => Number(l.tax_rate) > 0);
+  // Plan 6.6 — warn before leaving with typed changes that were not saved.
+  const [dirty, setDirty] = useState(false);
+  const confirmLeave = useUnsavedChangesGuard(dirty);
+  const edited = <T,>(set: (v: T) => void) => (v: T) => { set(v); setDirty(true); };
+  const editLines = edited(setLines);
   const [voidReason,   setVoidReason]   = useState('');
   const [showVoidDlg,  setShowVoidDlg]  = useState(false);
 
@@ -209,7 +215,7 @@ export default function DebitNoteEditorPage() {
   // the full billed quantity, and skipping lines already fully returned.
   function importFromBill() {
     if (billItems.length === 0) return;
-    setLines(billItems.map(it => {
+    editLines(billItems.map(it => {
       const left = Number(billReturnableById.get(it.id)?.qty_returnable ?? it.base_quantity ?? it.quantity);
       // phase155 — bought in a pack: returned in it while what is left fills
       // whole packs, else in single units at the cost of one.
@@ -235,13 +241,13 @@ export default function DebitNoteEditorPage() {
   // Unlike the sales side, a hand-added line is still valid here — it just
   // carries no bill link, so no returnable cap applies to it.
   function addLine() {
-    setLines(prev => [...prev, { ...NO_PACK, bought_pack: NO_PACK, vendor_bill_item_id: null, qty_returnable: null, product_id: null, description: '', quantity: 1, unit_cost: 0, discount_percent: 0, tax_rate: defaultTaxRate(companyCountry), restock_warehouse_id: null }]);
+    editLines(prev => [...prev, { ...NO_PACK, bought_pack: NO_PACK, vendor_bill_item_id: null, qty_returnable: null, product_id: null, description: '', quantity: 1, unit_cost: 0, discount_percent: 0, tax_rate: defaultTaxRate(companyCountry), restock_warehouse_id: null }]);
   }
   function removeLine(i: number) {
-    setLines(prev => prev.filter((_, idx) => idx !== i));
+    editLines(prev => prev.filter((_, idx) => idx !== i));
   }
   function updateLine<K extends keyof LineItem>(i: number, key: K, val: LineItem[K]) {
-    setLines(prev => prev.map((l, idx) => idx === i ? { ...l, [key]: val } : l));
+    editLines(prev => prev.map((l, idx) => idx === i ? { ...l, [key]: val } : l));
   }
 
   // phase155 — packs. Nothing here runs while the company has them off.
@@ -255,7 +261,7 @@ export default function DebitNoteEditorPage() {
   const unitOf = (pid: string | null) => packs.unitCode(products.find(p => p.id === pid)?.unit_id) || t('packs.piece');
   /** Same goods, other unit: quantity and cost are converted together. */
   function switchPack(i: number, toPack: boolean) {
-    setLines(prev => prev.map((l, idx) => {
+    editLines(prev => prev.map((l, idx) => {
       if (idx !== i) return l;
       const next = toPack ? l.bought_pack : NO_PACK;
       const k = lineFactor(l) / lineFactor(next);
@@ -330,6 +336,7 @@ export default function DebitNoteEditorPage() {
         await getAdapter().debitNotes.update(id!, { ...header, updated_at: existing?.updated_at } as typeof header, buildItems());
         noteId = id!;
       }
+      setDirty(false);   // the draft is saved, even if confirming is refused
       await recordPackAcceptance('debit_note', noteId, packLines);
       // phase145 — needs approval: keep it a draft and send it to an approver.
       if (gate.needs(roundedTotal)) return { noteId, submit: true };
@@ -407,7 +414,7 @@ export default function DebitNoteEditorPage() {
       <div className="signature-print-scope sb-ocean sb-docx" data-testid="debit-note-view-ocean">
         <div data-print-hide className="sb-card sb-doc-bar">
           <div className="sb-doc-bar-id">
-          <BackButton to="/purchasing/debit-notes" label={t('returns.debit_notes_title') || 'Debit Notes'} />
+          <BackButton to="/purchasing/debit-notes" label={t('returns.debit_notes_title') || 'Debit Notes'} confirm={confirmLeave} />
           <bdi dir="ltr" className="sb-doc-bar-no">{existing.debit_note_number}</bdi>
           <StatusBadge status={existing.status} />
           {/* Z5b — confirmed AND refunded are two different facts. The green
@@ -459,7 +466,7 @@ export default function DebitNoteEditorPage() {
     <div className="sb-ocean sb-docx sb-docx-edit max-w-6xl" data-testid="debit-note-edit-ocean">
       <div className="sb-card sb-doc-bar">
         <div className="sb-doc-bar-id">
-          <BackButton to="/purchasing/debit-notes" label={t('returns.debit_notes_title') || 'Debit Notes'} />
+          <BackButton to="/purchasing/debit-notes" label={t('returns.debit_notes_title') || 'Debit Notes'} confirm={confirmLeave} />
           {isNew
             ? <h1 className="sb-doc-bar-no">{t('returns.new_debit_note')}</h1>
             : <bdi dir="ltr" className="sb-doc-bar-no">{existing?.debit_note_number ?? '…'}</bdi>}
@@ -480,7 +487,7 @@ export default function DebitNoteEditorPage() {
             <Button variant="secondary" onClick={() => setShowVoidDlg(true)}>{t('common.void')}</Button>
           )}
           {isDraft && (
-            <Button variant="primary" onClick={askSave} disabled={saveMutation.isPending || appr.pending}>
+            <Button variant="primary" onClick={askSave} disabled={packGate.loading || saveMutation.isPending || appr.pending}>
               {saveMutation.isPending ? t('common.saving') : gate.needs(roundedTotal) ? t('apprOcean.save_submit') : t('common.save')}
             </Button>
           )}
@@ -497,7 +504,7 @@ export default function DebitNoteEditorPage() {
             options={suppliers.map((s) => ({ value: s.id, label: s.name }))}
             value={supplierId}
             disabled={!isDraft}
-            onChange={(v) => setSupplierId(v)}
+            onChange={(v) => edited(setSupplierId)(v)}
             placeholder={`— ${t('common.select')} —`}
             panelWidth={320}
           />
@@ -508,7 +515,7 @@ export default function DebitNoteEditorPage() {
           <div className="flex flex-wrap gap-2">
             <select
               value={linkedBillId}
-              onChange={e => setLinkedBillId(e.target.value)}
+              onChange={e => edited(setLinkedBillId)(e.target.value)}
               disabled={!isDraft}
               className="min-w-0 flex-1 border border-border-strong rounded px-3 py-2 text-sm"
             >
@@ -528,13 +535,13 @@ export default function DebitNoteEditorPage() {
 
         <div>
           <label className="block text-sm font-medium text-ink-secondary mb-1">{t('common.date')} <span className="text-danger-500">*</span></label>
-          <input type="date" value={date} onChange={e => setDate(e.target.value)} disabled={!isDraft}
+          <input type="date" value={date} onChange={e => edited(setDate)(e.target.value)} disabled={!isDraft}
             className="w-full border border-border-strong rounded px-3 py-2 text-sm" />
         </div>
 
         <div>
           <label className="block text-sm font-medium text-ink-secondary mb-1">{t('returns.reason')}</label>
-          <select value={reason} onChange={e => setReason(e.target.value)} disabled={!isDraft}
+          <select value={reason} onChange={e => edited(setReason)(e.target.value)} disabled={!isDraft}
             className="w-full border border-border-strong rounded px-3 py-2 text-sm">
             <option value="return">{t('returns.reason_return')}</option>
             <option value="rebate">{t('returns.reason_rebate')}</option>
@@ -544,8 +551,8 @@ export default function DebitNoteEditorPage() {
         </div>
 
         <div className="sm:col-span-2">
-          <label className="block text-sm font-medium text-ink-secondary mb-1">{t('common.notes')}</label>
-          <input type="text" value={notes} onChange={e => setNotes(e.target.value)} disabled={!isDraft}
+          <label htmlFor="dn-notes" className="block text-sm font-medium text-ink-secondary mb-1">{t('common.notes')}</label>
+          <input id="dn-notes" type="text" value={notes} onChange={e => edited(setNotes)(e.target.value)} disabled={!isDraft}
             className="w-full border border-border-strong rounded px-3 py-2 text-sm" />
         </div>
       </div>
@@ -652,7 +659,7 @@ export default function DebitNoteEditorPage() {
               type="number" step={moneyStep()} min="-1" max="1"
               value={roundOffInput}
               disabled={!isDraft}
-              onChange={e => setRoundOffInput(e.target.value)}
+              onChange={e => edited(setRoundOffInput)(e.target.value)}
               dir="ltr" className="h-7 w-24 rounded border border-border-subtle px-2 text-end font-mono text-sm"
             />
           </span>

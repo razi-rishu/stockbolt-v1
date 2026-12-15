@@ -5,6 +5,8 @@ import { staffLabel, useStaffCodes } from '@/hooks/use-staff-codes';
 import { ccy as ccyLabel } from '@/lib/currency-display';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { formatDate } from '@/lib/locale';
+import { EmailDocument } from '@/components/email-document';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
@@ -14,7 +16,9 @@ import { Button } from '@/ui/button';
 import { DocumentActivity } from '@/components/document-activity';
 import { BackButton } from '@/ui/back-button';
 import { StatusBadge } from '@/ui/status-badge';
-import { Pencil, Printer, Eye, AlertTriangle, Plus, X, ArrowRightLeft } from 'lucide-react';
+import { DocLink } from '@/ui/doc-link';
+import { CreditLimitBanner, useCreditCheck } from '@/components/credit-limit-banner';
+import { ClipboardList, Pencil, Printer, Eye, Plus, X, ArrowRightLeft } from 'lucide-react';
 import '@/styles/stockbolt-ocean-teal.css';
 import { Input } from '@/ui/input';
 import { SearchableSelect } from '@/ui/searchable-select';
@@ -36,7 +40,7 @@ import { recordPackAcceptance, usePackGate } from '@/components/packs/use-pack-g
 import { packError } from '@/lib/pack-errors';
 import { linePackFrom, linePackOf, NO_PACK, packColumn, packInput, packPrice, type LinePack, type ProductUnitRow } from '@/lib/packs';
 
-import { moneyDp, moneyEpsilon, moneyFractionDigits, moneyStep } from '@/lib/money';
+import { moneyDp, moneyFractionDigits, moneyStep } from '@/lib/money';
 interface LineRow extends LinePack {
   _key: string;
   product_id: string | null;
@@ -193,12 +197,9 @@ export default function QuoteEditorPage() {
     enabled:  !!company_id && !!header.contact_id,
   });
   const selectedCustomer = contacts.find(c => c.id === header.contact_id);
-  const creditLimit      = Number(selectedCustomer?.credit_limit ?? 0);
   const currentOutstanding = openCustomerInvoices
     .reduce((s, inv) => s + Number(inv.outstanding ?? 0), 0);
-  const projectedOutstanding = currentOutstanding + roundedTotal;
-  const creditOverage        = projectedOutstanding - creditLimit;
-  const overCreditLimit      = creditLimit > 0 && creditOverage > moneyEpsilon();
+  const creditCheck = useCreditCheck({ customer: selectedCustomer, adding: roundedTotal, fallback_owed: currentOutstanding });
 
   // Phase 21 — pre-fill the pristine opening line on a NEW quote with the company
   // standard rate once tax rates + country resolve (runs once, untouched line only).
@@ -319,6 +320,20 @@ export default function QuoteEditorPage() {
   // quote can't be silently reset to draft and re-converted.
   // phase146 — approvals: an approved quote is "sent"; until then it can't be
   // invoiced, and once approved only an admin changes its content.
+  // phase219 — a quote with a sales order is invoiced from that order.
+  const { data: orders = [] } = useQuery({
+    queryKey: ['sales_orders', company_id],
+    queryFn: () => getAdapter().salesOrders.list(company_id!),
+    enabled: !!company_id && !isNew,
+  });
+  const order = orders.find(o => o.source_quote_id === id && o.status !== 'void');
+  const orderButton = order
+    ? <DocLink type="sales_order" id={order.id} label={order.order_number} />
+    : (
+      <Button variant="secondary" size="sm" data-testid="quote-to-order" onClick={() => { if (confirmLeave()) navigate(`/sales/orders/new?quote=${id}`); }}>
+        <ClipboardList size={15} aria-hidden="true" /> {t('orders.from_this_quote')}
+      </Button>
+    );
   const gate = useApprovalGate('sales_quote');
   const appr = useDocApproval('sales_quote', isNew ? null : id);
   const awaitingApproval = !!existing && existing.status === 'draft' && gate.needs(Number(existing.total_amount ?? 0));
@@ -360,7 +375,8 @@ export default function QuoteEditorPage() {
                 <Pencil size={15} aria-hidden="true" /> {t('common.edit') || 'Edit'}
               </Button>
             )}
-            {existing?.id && ['draft', 'sent', 'accepted'].includes(existing.status) && !awaitingApproval && !appr.pending && (
+            {['draft', 'sent', 'accepted'].includes(existing.status) && !awaitingApproval && !appr.pending && orderButton}
+            {!order && existing?.id && ['draft', 'sent', 'accepted'].includes(existing.status) && !awaitingApproval && !appr.pending && (
               <Button
                 size="sm"
                 onClick={() => { setError(null); convertMutation.mutate(); }}
@@ -374,6 +390,12 @@ export default function QuoteEditorPage() {
               <Button variant="ghost" size="sm" onClick={() => window.print()}>
                 <Printer size={15} aria-hidden="true" /> {t('print.print') || 'Print'}
               </Button>
+            )}
+            {['draft', 'sent', 'accepted'].includes(existing.status) && !awaitingApproval && !appr.pending && (
+              <EmailDocument
+                kind="quote" contact_id={existing.contact_id} pdf_url={`/print/quote/${existing.id}`}
+                values={{ number: existing.quote_number, total: `${existing.currency} ${fmt(Number(existing.total_amount))}`, date: formatDate(existing.date) }}
+              />
             )}
           </div>
         </div>
@@ -411,8 +433,9 @@ export default function QuoteEditorPage() {
             </Button>
           )}
           <Button variant="ghost" size="sm" onClick={() => { if (confirmLeave()) navigate('/sales/quotes'); }}>{t('common.cancel')}</Button>
-          {canEdit && <Button size="sm" onClick={askSave} disabled={saveMutation.isPending}>{saveMutation.isPending ? t('common.saving') : t('common.save')}</Button>}
-          {!isNew && existing && ['draft', 'sent', 'accepted'].includes(existing.status) && !awaitingApproval && !appr.pending && (
+          {canEdit && <Button size="sm" onClick={askSave} disabled={packGate.loading || saveMutation.isPending}>{saveMutation.isPending ? t('common.saving') : t('common.save')}</Button>}
+          {!isNew && existing && ['draft', 'sent', 'accepted'].includes(existing.status) && !awaitingApproval && !appr.pending && orderButton}
+          {!order && !isNew && existing && ['draft', 'sent', 'accepted'].includes(existing.status) && !awaitingApproval && !appr.pending && (
             <Button
               size="sm"
               onClick={() => { setError(null); convertMutation.mutate(); }}
@@ -430,23 +453,8 @@ export default function QuoteEditorPage() {
 
       {/* Credit-limit warning — non-blocking. Quotes don't post AR, but
            it's better to surface this NOW than after conversion to invoice. */}
-      {overCreditLimit && selectedCustomer && (
-        <div className="sb-alert sb-alert-warn" style={{ fontWeight: 400 }} role="status">
-          <p style={{ margin: 0, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <AlertTriangle size={16} aria-hidden="true" /> {t('invOcean.over_limit')}
-          </p>
-          <p style={{ margin: '4px 0 0' }}>
-            {t('quoteOcean.over_limit_body', {
-              name: selectedCustomer.name,
-              limit: `${ccyLabel(header.currency)} ${fmt(creditLimit)}`,
-              current: fmt(currentOutstanding),
-              total: fmt(roundedTotal),
-              projected: fmt(projectedOutstanding),
-              over: fmt(creditOverage),
-            })}
-          </p>
-          <p style={{ margin: '4px 0 0', fontSize: 13 }}>{t('quoteOcean.over_limit_hint')}</p>
-        </div>
+      {selectedCustomer && (
+        <CreditLimitBanner check={creditCheck} name={selectedCustomer.name} currency={header.currency} adding={roundedTotal} document="quote" />
       )}
       <div className="sb-card sb-form sb-doc-card">
         <h2 className="sb-doc-card-title">{t('sales.quote_details')}</h2>

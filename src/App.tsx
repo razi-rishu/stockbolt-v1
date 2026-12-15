@@ -126,6 +126,10 @@ function KeyedInvoiceEditor() {
 }
 const QuotesPage         = lazy(() => import('@/modules/sales/quotes'));
 const QuoteEditorPage    = lazy(() => import('@/modules/sales/quote-editor'));
+const SalesOrdersPage    = lazy(() => import('@/modules/sales/sales-orders'));
+const SalesOrderPage     = lazy(() => import('@/modules/sales/sales-order-editor'));
+const DeliveryNotesPage  = lazy(() => import('@/modules/sales/delivery-notes'));
+const DeliveryNotePage   = lazy(() => import('@/modules/sales/delivery-note-editor'));
 const PaymentsPage       = lazy(() => import('@/modules/sales/payments'));
 const PaymentEditorPage  = lazy(() => import('@/modules/sales/payment-editor'));
 
@@ -456,6 +460,10 @@ function AppRoutes() {
               </Route>
               <Route path="/sales/quotes/:id"                   element={<QuoteEditorPage />} />
               <Route path="/sales/quotes"                       element={<QuotesPage />} />
+              <Route path="/sales/orders/:id"                   element={<SalesOrderPage />} />
+              <Route path="/sales/orders"                       element={<SalesOrdersPage />} />
+              <Route path="/sales/deliveries/:id"               element={<DeliveryNotePage />} />
+              <Route path="/sales/deliveries"                   element={<DeliveryNotesPage />} />
               <Route path="/sales/payments/:id"                 element={<PaymentEditorPage />} />
               <Route path="/sales/payments"                     element={<PaymentsPage />} />
 

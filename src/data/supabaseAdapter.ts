@@ -20,6 +20,7 @@ import { eInvoicesApi, eInvoiceProvidersApi, ewayBillsApi, zatcaApi, eInvoiceInb
 import { fixedAssetsApi, amortizationApi } from './supabase/fixed-assets';
 import { warehousesApi, stockLedgerApi, stockRepacksApi, stockTransfersApi, inventoryAdjustmentsApi, productSerialsApi } from './supabase/inventory';
 import { salesQuotesApi, invoicesApi, paymentsApi } from './supabase/sales';
+import { salesOrdersApi, deliveryNotesApi } from './supabase/sales-orders';
 import { posApi } from './supabase/pos';
 import { purchaseOrdersApi, goodsReceiptsApi, vendorBillsApi, vendorPaymentsApi } from './supabase/purchasing';
 import { creditNotesApi, debitNotesApi, salesReturnsApi, purchaseReturnsApi } from './supabase/notes-and-returns';
@@ -79,6 +80,8 @@ export function createSupabaseAdapter(
     amortization: amortizationApi(ctx),
     tds: tdsApi(ctx),
     salesQuotes: salesQuotesApi(ctx),
+    salesOrders: salesOrdersApi(ctx),
+    deliveryNotes: deliveryNotesApi(ctx),
     payments: paymentsApi(ctx),
     reports: {
       ...financialReports(ctx),

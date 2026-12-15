@@ -53,6 +53,13 @@ export default function QuotesPage() {
   });
   const customerMap = Object.fromEntries(customers.map(c => [c.id, c.name]));
 
+  // phase219 — a quote with a sales order is invoiced from that order.
+  const { data: orders = [] } = useQuery({
+    queryKey: ['sales_orders', company_id],
+    queryFn: () => getAdapter().salesOrders.list(company_id!),
+    enabled: !!company_id,
+  });
+  const ordered = new Set(orders.filter(o => o.status !== 'void').map(o => o.source_quote_id));
   const quoteGate = useApprovalGate('sales_quote');
   const convertMutation = useMutation({
     mutationFn: (quote_id: string) => getAdapter().salesQuotes.convertToInvoice(quote_id),
@@ -73,7 +80,7 @@ export default function QuotesPage() {
     {
       key: 'convert', header: '', align: 'end',
       // phase146 — a quote that needs approval is invoiced only once approved.
-      render: (q) => ['draft', 'sent', 'accepted'].includes(q.status)
+      render: (q) => ['draft', 'sent', 'accepted'].includes(q.status) && !ordered.has(q.id)
         && !(q.status === 'draft' && quoteGate.needs(Number(q.total_amount))) && (
         <button type="button" className="sb-row-link text-brand-600" disabled={convertMutation.isPending}
           onClick={(e) => { e.stopPropagation(); convertMutation.mutate(q.id); }}>

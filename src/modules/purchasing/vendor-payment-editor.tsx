@@ -105,8 +105,9 @@ export default function VendorPaymentEditorPage() {
   const isReconciled = !!id && reconciledIds.includes(id);
 
   const [header, setHeader] = useState({
-    contact_id: '', bank_account_id: '', payment_method_id: '',
-    date: todayIso(), amount: '', currency: companyCurrency,
+    // A bank statement line (bank reconciliation) opens this with its figures.
+    contact_id: '', bank_account_id: (isNew && searchParams.get('bank')) || '', payment_method_id: '',
+    date: (isNew && searchParams.get('date')) || todayIso(), amount: (isNew && searchParams.get('amount')) || '', currency: companyCurrency,
     classification: 'against_invoice' as 'against_invoice' | 'advance' | 'on_account',
     reference: '', notes: '',
   });

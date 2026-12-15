@@ -13,7 +13,7 @@ Tick = built AND verified on local staging. "Prod" column = SQL Rashid applies.
 | 3 | Safety net | 6 / 6 | 0 (prod SQL to apply) |
 | 4 | Code health | 4 / 4 | 0 (no SQL) |
 | 5 | Security | 4 / 5 | 1 (the restore drill: Rashid) + prod SQL to apply |
-| 6 | Features | 0 / 6 | 6 |
+| 6 | Features | 6 / 6 | 0 (prod SQL to apply) |
 
 ## Step 1 — Lock the books
 
@@ -115,3 +115,36 @@ reconciliation.
 6.1 Sales orders + delivery notes + reservation · 6.2 Bank statement import + matching ·
 6.3 Void for goods receipts, transfers, adjustments, bills · 6.4 Email invoices / statements ·
 6.5 Credit-limit block option · 6.6 Unsaved-changes guard on credit / debit notes
+
+**Status 2026-12-16: built and verified.** On a brand-new database: 57 new SQL checks, 942 database tests (1 skipped), 16 of 16 browser flows (5 new: order to invoice, void a bill, leave a credit note, email, bank statement) and 1,182 unit tests pass. Arabic and phone layouts were looked at for the sales orders.
+
+| # | Item | What it is now | Prod SQL |
+|---|---|---|---|
+| 6.1 | Sales orders, delivery notes, reservation | Quote → order → deliveries → invoices, each in parts. A confirmed order holds its goods; the invoice screen and the product's stock tab show what is held. Delivering more than was ordered is refused. Nothing is posted until the invoice | phase219 |
+| 6.2 | Bank statement | Reconciliation reads an Excel or CSV file from the bank, finds the matching entries and lists what is missing from the books, with a button that opens a filled-in expense or receipt. The person ticks; the file is not stored | phase220 |
+| 6.3 | Void | Goods receipts, transfers, adjustments and supplier bills: reason asked, posting and stock taken back on the document's date. Refused when goods have left, a bill is paid, or the period is locked | phase218 |
+| 6.4 | Email | Invoice, quote, purchase order and customer statement: save the PDF, then the user's own email app opens with address, subject and text filled in. The user attaches the PDF | — |
+| 6.5 | Credit limit | Settings → Company: "warn" (as today) or "block". Blocked for all but company admins, whose override is in the activity log | phase217 |
+| 6.6 | Unsaved changes | Leaving a half-written credit or debit note asks first | — |
+
+**Faults found on the way, already in the live product, fixed here:**
+
+| Fault | Effect | Past data |
+|---|---|---|
+| Bank reconciliation ignored earlier reconciliations | From the second month on the difference could never reach zero | Saved ones are untouched |
+| Reconciliation list stopped at 1,000 ledger lines | Older entries were missing on busy accounts | Nothing stored wrongly |
+| Reopened bill with a corrected price | Goods sold before they were bought took the average of the old and the new price as cost | Not repaired; look at it if a customer reports it |
+| Reopened bill then deleted | Its goods receipt stayed "billed" and could not be billed again | Not repaired |
+| Draft invoice made from a quote | Saving the draft lost the link to the quote | Links already lost stay lost |
+| Save pressed in the first moment after a form opens | Nothing happened and no message came. Save now waits until pack sizes are loaded | — |
+
+**Prod:** apply phase217, 218, 219, 220 in that order, after phase216. Web goes live after them: the new screens need them.
+**Not verified:** a real bank's own statement file (made-up files in several layouts were read), and opening a real email app.
+
+**Decided by Rashid, 2026-12-15**
+
+| Question | Decision |
+|---|---|
+| When do stock and cost leave for goods delivered before the invoice? | At the invoice, as today. A delivery note posts nothing; the goods stay reserved until invoiced. Doc 3 gets no new posting |
+| How are documents emailed? | StockBolt saves the PDF and opens the user's own email app. No sending service, so no proof of sending |
+| Who may go over a blocked credit limit? | Company admins only, recorded in the activity log. Starts as "warn only" |

@@ -62,14 +62,14 @@ export function auditReports(ctx: AdapterContext): Pick<DataAdapter['reports'],
       const db = client as any;
       type Row = Record<string, unknown>;
       const TABLE: Record<ActivityDocKind, string> = {
-        quote: 'sales_quotes', invoice: 'invoices', customer_payment: 'payments', credit_note: 'credit_notes',
+        quote: 'sales_quotes', sales_order: 'sales_orders', delivery_note: 'delivery_notes', invoice: 'invoices', customer_payment: 'payments', credit_note: 'credit_notes',
         purchase_order: 'purchase_orders', goods_receipt: 'goods_receipts', vendor_bill: 'vendor_bills',
         vendor_payment: 'payments', debit_note: 'debit_notes', expense: 'expenses', journal_entry: 'journal_entries', stock_repack: 'stock_repacks',
       };
       // The posting functions log a few documents under more than one name
       // (expense / expenses, payment / vendor_payment, refunds).
       const AUDIT: Record<ActivityDocKind, string[]> = {
-        quote: ['sales_quote'], invoice: ['invoice'],
+        quote: ['sales_quote'], sales_order: ['sales_order'], delivery_note: ['delivery_note'], invoice: ['invoice'],
         customer_payment: ['payment', 'customer_refund', 'customer_credit_refund'],
         credit_note: ['credit_note'], purchase_order: ['purchase_order'], goods_receipt: ['goods_receipt'],
         vendor_bill: ['vendor_bill'],
@@ -127,7 +127,11 @@ export function auditReports(ctx: AdapterContext): Pick<DataAdapter['reports'],
       };
 
       switch (kind) {
+        case 'sales_order':
+          await docs('delivery_note', 'delivery_note', 'delivery_notes', 'delivery_number', null, [['sales_order_id', id]]);
+          await docs('invoice', 'invoice', 'invoices', 'invoice_number', 'total_amount', [['source_order_id', id]]); break;
         case 'quote':
+          await docs('sales_order', 'sales_order', 'sales_orders', 'order_number', 'total_amount', [['source_quote_id', id]]);
           await docs('invoice', 'invoice', 'invoices', 'invoice_number', 'total_amount', [['source_quote_id', id]]); break;
         case 'invoice':
           await applied('invoice', 'customer_payment');

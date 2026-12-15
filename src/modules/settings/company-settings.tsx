@@ -10,7 +10,7 @@ import { useAuthStore } from '@/store/auth';
 import { Input } from '@/ui/input';
 import { useFormInvalidBanner } from '@/hooks/use-form-invalid-banner';
 import { FormErrorBanner } from '@/ui/form-error-banner';
-import { ImageIcon, Building2, Percent, Package, Coins, Landmark, Upload, Loader2, FileCode2 } from 'lucide-react';
+import { ImageIcon, Building2, Percent, Package, Coins, Landmark, Scale, Upload, Loader2, FileCode2 } from 'lucide-react';
 import { EMIRATE_CODES, REGISTRATION_TYPES, cleanPeppolEndpointId, isPeppolEndpointId } from '@/lib/uae-einvoice';
 import { OM_ZONE_CODES } from '@/lib/einvoice/pint-om';
 import '@/styles/stockbolt-ocean-teal.css';
@@ -48,6 +48,8 @@ const schema = z.object({
   tax_id:            z.string(),
   prices_inclusive_of_tax: z.boolean(),
   allow_negative_stock: z.boolean(),
+  // phase217 — what happens when an invoice passes the customer's credit limit.
+  credit_limit_mode: z.enum(['warn', 'block']),
   rounding_step: z.enum(['0', '0.25', '0.5', '1']),
   // phase172 — UAE e-invoicing (shown for UAE companies only).
   peppol_endpoint_id: z.string().refine((v) => v.trim() === '' || isPeppolEndpointId(cleanPeppolEndpointId(v)), 'uaeEinv.peppol_invalid'),
@@ -88,7 +90,8 @@ function withTaxRule(rule: TaxRule) {
 export default function CompanySettingsPage() {
   const { t } = useTranslation();
   const arabicOn = useArabicEnabled();   // India companies: English only
-  const { company_id } = useAuthStore();
+  const { company_id, role } = useAuthStore();
+  const isAdmin = role === 'admin';
   const queryClient = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
@@ -143,6 +146,7 @@ export default function CompanySettingsPage() {
         tax_id: company.tax_id ?? '',
         prices_inclusive_of_tax: company.prices_inclusive_of_tax,
         allow_negative_stock: (company as { allow_negative_stock?: boolean }).allow_negative_stock ?? false,
+        credit_limit_mode: company.credit_limit_mode === 'block' ? 'block' : 'warn',
         rounding_step: String(Number((company as { rounding_step?: number }).rounding_step ?? 0)) as FormValues['rounding_step'],
         peppol_endpoint_id: company.peppol_endpoint_id ?? '',
         emirate_code: company.emirate_code ?? '',
@@ -176,6 +180,7 @@ export default function CompanySettingsPage() {
         prices_inclusive_of_tax: values.prices_inclusive_of_tax,
         // Phase 30 — not yet in generated DB types; cast like setPeriodLock.
         allow_negative_stock: values.allow_negative_stock,
+        ...(isAdmin ? { credit_limit_mode: values.credit_limit_mode } : {}),
         // Phase 46 — cash rounding step for document grand totals.
         rounding_step: parseFloat(values.rounding_step),
         // phase172 — only a UAE company edits these; others keep what they had.
@@ -435,6 +440,23 @@ export default function CompanySettingsPage() {
                 {t('settings.company.allow_backorders')}
                 <span className="sb-form-hint">{t('settings.company.allow_backorders_hint')}</span>
               </span>
+            </label>
+          </section>
+
+          {/* phase217 — credit limits: warn or block */}
+          <section className="sb-card">
+            <SectionHead icon={<Scale size={20} />} title={t('settings.company.credit_section')} hint={t('settings.company.credit_hint')} />
+            <label className="sb-select-field">
+              <span className="sb-select-label">{t('settings.company.credit_mode')}</span>
+              {isAdmin ? (
+                <select {...register('credit_limit_mode')} className="sb-field">
+                  <option value="warn">{t('settings.company.credit_warn')}</option>
+                  <option value="block">{t('settings.company.credit_block')}</option>
+                </select>
+              ) : (
+                <span>{company?.credit_limit_mode === 'block' ? t('settings.company.credit_block') : t('settings.company.credit_warn')}</span>
+              )}
+              {!isAdmin && <span className="sb-form-hint">{t('settings.company.credit_admin_only')}</span>}
             </label>
           </section>
 

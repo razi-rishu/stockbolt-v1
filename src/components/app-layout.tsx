@@ -175,6 +175,8 @@ function useNavSections(t: (k: string) => string): NavSection[] {
         items: [
           { to: '/sales/invoices', label: t('nav.invoices') },
           { to: '/sales/quotes', label: t('nav.quotes') },
+          { to: '/sales/orders', label: t('nav.sales_orders') },
+          { to: '/sales/deliveries', label: t('nav.delivery_notes') },
           { to: '/sales/payments', label: t('nav.payments') },
           // Z3 — Sales Returns is gone from the menu: the credit note is the
           // document now, and two entries for one event was the confusion

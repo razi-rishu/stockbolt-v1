@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchAllPages } from '@/lib/paging';
 import type { Database } from '@/types/database';
 import type {
-  ContactInsert, ContactRow, ContactUpdate, DataAdapter, ProjectDocumentRow, ProjectInsert,
+  ContactInsert, ContactRow, ContactUpdate, CustomerCreditStatus, DataAdapter, ProjectDocumentRow, ProjectInsert,
   ProjectRow, ProjectUpdate,
 } from '../adapter';
 import type { AdapterContext } from './context';
@@ -77,6 +77,14 @@ export function contactsApi(ctx: AdapterContext): DataAdapter['contacts'] {
       return [...own, ...both]
         .sort((x, y) => (y.match_rank - x.match_rank) || x.name.localeCompare(y.name))
         .slice(0, limit);
+    },
+    async getCreditStatus(contact_id, except_invoice_id) {
+      const { data, error } = await client.rpc('customer_credit_status', {
+        p_contact_id: contact_id, ...(except_invoice_id ? { p_except_invoice_id: except_invoice_id } : {}),
+      });
+      assertNoError(error, 'contacts.getCreditStatus');
+      const row = data as unknown as CustomerCreditStatus | null;
+      return row && { ...row, credit_limit: Number(row.credit_limit), owed: Number(row.owed) };
     },
     async getAdvanceBalance(company_id, contact_id, account_code = '2400'): Promise<number> {
       // Phase 12.24 — sum of (credit - debit) on the contact-advance

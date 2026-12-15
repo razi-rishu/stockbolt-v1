@@ -6,12 +6,13 @@ at stockbolt.online and on Google Play. Work now follows
 [IMPROVEMENT_PLAN_2026-12.md](IMPROVEMENT_PLAN_2026-12.md), one step at a time,
 in order. That file is the live progress record.
 
-**Status (2026-12-15):** Steps 1 (lock the books), 2 (reports tell the truth),
-3 (safety net) and 4 (code health) done. Step 5 (security) built; its restore
-drill waits for Rashid ([DISASTER_RECOVERY.md](DISASTER_RECOVERY.md)). **Next: Step 6 — features.**
+**Status (2026-12-16):** Steps 1 (lock the books), 2 (reports tell the truth),
+3 (safety net), 4 (code health) and 6 (features) done. Step 5 (security) built;
+its restore drill waits for Rashid ([DISASTER_RECOVERY.md](DISASTER_RECOVERY.md)).
+**Next: put it all live (phase205–220 on production, then the web), then a new plan.**
 
-**Database:** newest migration in the repo is phase216. Production has everything
-up to phase204; phase205–216 are written and tested and wait for Rashid to apply
+**Database:** newest migration in the repo is phase220. Production has everything
+up to phase204; phase205–220 are written and tested and wait for Rashid to apply
 them by hand. From phase214 the database keeps its own record:
 `npm run db:status` prints a read-only query that lists what is missing.
 
@@ -30,7 +31,7 @@ Rashid's approval. Docs 2 and 3 still rule the schema and the postings.
 | `npm run stack:start` / `stack:stop` | makes / removes a throwaway database (not while local staging runs) | Docker |
 | `npm run stack:sql` | the SQL checks of phase205 onwards | the stack |
 | `npm run test:db` | posting suites + regression suite | the stack, `STAGING_ENV_FILE=.env.teststack.local` |
-| `npm run test:smoke` | eleven everyday jobs in a real browser | the stack |
+| `npm run test:smoke` | sixteen everyday jobs in a real browser | the stack |
 | `npm run test:regressions:production` | regression suite reading PRODUCTION, on purpose only | `.env.local` |
 
 CI runs all but the last on every push to main. After adding migrations, refresh

@@ -5,6 +5,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getAdapter } from '@/data/index';
+import { VoidDocument, VoidedNote } from '@/components/void-document';
+import { useHasPermission } from '@/hooks/use-permissions';
 import { useAuthStore } from '@/store/auth';
 import { useInvalidateBooks } from '@/hooks/use-invalidate-books';
 import { Input } from '@/ui/input';
@@ -46,6 +48,7 @@ const newLine = (): LineRow => ({
 
 export default function AdjustmentEditorPage() {
   const { t } = useTranslation();
+  const canVoid = useHasPermission('inventory.write');
   const { id } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -220,8 +223,12 @@ export default function AdjustmentEditorPage() {
           {!isNew && existing && <StatusBadge status={existing.status} />}
         </div>
         <div className="sb-doc-bar-actions">
+          {!isNew && existing?.status === 'confirmed' && canVoid && (
+            <VoidDocument number={existing.adjustment_number} hint={t('voidDoc.adjustment')} onVoid={(r) => getAdapter().inventoryAdjustments.void(existing.id, r)}
+              refresh={[['inventory_adjustments'], ['inventory_adjustment', id]]} />
+          )}
           {canEdit && (
-            <Button size="sm" onClick={askSave} disabled={saveMutation.isPending}>
+            <Button size="sm" onClick={askSave} disabled={packGate.loading || saveMutation.isPending}>
               {t('common.save')}
             </Button>
           )}
@@ -235,6 +242,7 @@ export default function AdjustmentEditorPage() {
 
       {packGate.modal}
       {error && <p className="sb-alert sb-alert-danger" role="alert">{error}</p>}
+      <VoidedNote doc={existing} />
       {!isNew && id && (
         <ApprovalPanel docType="inventory_adjustment" docId={id} isDraft={existing?.status === 'draft'} amountBase={adjAmount}
           onChanged={() => { qc.invalidateQueries({ queryKey: ['inventory_adjustment', id] }); qc.invalidateQueries({ queryKey: ['inventory_adjustments'] }); }} />

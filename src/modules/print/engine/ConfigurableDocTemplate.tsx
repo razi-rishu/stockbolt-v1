@@ -238,10 +238,11 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
     ),
   });
   cols.push({ key: 'qty', head: L('Qty'), align: 'end', render: (it) => `${it.unit_code ? fmtQty(it.quantity) : fmtQty2(it.quantity)}${it.unit_code ? ' ' + it.unit_code : ''}` });
-  if (s.showUnitPrice) cols.push({ key: 'price', head: L('Unit price'), align: 'end', render: (it) => num(it.unit_price) });
-  if (s.showDiscount) cols.push({ key: 'disc', head: L('Disc'), align: 'end', render: (it) => it.discount_amount ? num(it.discount_amount) : '—' });
-  if (s.showTaxBreakdown && showTax) cols.push({ key: 'tax', head: tax.taxName, align: 'end', render: (it) => it.tax_amount != null ? num(it.tax_amount) : '—' });
-  cols.push({ key: 'amt', head: L('Amount'), align: 'end', render: (it) => num(it.line_total) });
+  const prices = !data.hide_amounts;
+  if (prices && s.showUnitPrice) cols.push({ key: 'price', head: L('Unit price'), align: 'end', render: (it) => num(it.unit_price) });
+  if (prices && s.showDiscount) cols.push({ key: 'disc', head: L('Disc'), align: 'end', render: (it) => it.discount_amount ? num(it.discount_amount) : '—' });
+  if (prices && s.showTaxBreakdown && showTax) cols.push({ key: 'tax', head: tax.taxName, align: 'end', render: (it) => it.tax_amount != null ? num(it.tax_amount) : '—' });
+  if (prices) cols.push({ key: 'amt', head: L('Amount'), align: 'end', render: (it) => num(it.line_total) });
 
   const thStyle: CSSProperties = {
     padding: '7px 8px', fontSize: baseFont * 0.78, fontWeight: 700, color: '#fff',
@@ -282,6 +283,7 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
 
   // ── Totals ladder ───────────────────────────────────────────────────────
   function Totals() {
+    if (!prices) return null;
     const row = (l: string, v: string, bold = false) => (
       <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', fontSize: baseFont * (bold ? 1 : 0.9), fontWeight: bold ? 700 : 500 }}>
         <span style={{ color: bold ? C.text : C.secondary }}>{l}</span>
@@ -452,7 +454,7 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
         baseFont={baseFont} money={money} labelStyle={labelStyle} />
 
       {/* Per-rate tax breakdown */}
-      {s.showTaxBreakdown && data.vat_breakdown && data.vat_breakdown.length > 0 && (
+      {prices && s.showTaxBreakdown && data.vat_breakdown && data.vat_breakdown.length > 0 && (
         <div style={{ marginTop: 18, maxWidth: '90mm' }}>
           <div style={labelStyle}>{L(`${tax.taxName} Summary`)}</div>
           <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 6, fontSize: baseFont * 0.85 }}>
@@ -471,7 +473,7 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
       )}
 
       {/* Payment terms (shown when the toggle is on and terms text is set) */}
-      {s.showPaymentTerms && (s.paymentTermsEn || s.paymentTermsAr) && (
+      {prices && s.showPaymentTerms && (s.paymentTermsEn || s.paymentTermsAr) && (
         <div style={{ marginTop: 18, maxWidth: '120mm' }}>
           <div style={labelStyle}>{L('Payment Terms')}</div>
           {s.paymentTermsEn && <div style={{ fontSize: baseFont * 0.85, color: C.text, marginTop: 4, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{s.paymentTermsEn}</div>}
@@ -484,7 +486,7 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
           on-screen preview and the printed/exported PDF. paddingTop keeps a
           minimum gap when the items already fill most of the page. */}
       <div style={{ display: 'flex', gap: 24, marginTop: 'auto', paddingTop: 22, flexWrap: 'wrap' }}>
-        {s.showBankDetails && banking && (
+        {prices && s.showBankDetails && banking && (
           <div style={{ flex: 1, minWidth: '70mm' }}>
             <div style={labelStyle}>{L('Payment Details')}</div>
             <div style={{ fontSize: baseFont * 0.85, color: C.text, lineHeight: 1.6, marginTop: 4 }}>

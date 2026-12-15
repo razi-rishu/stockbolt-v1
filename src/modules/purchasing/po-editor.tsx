@@ -5,6 +5,8 @@ import { staffLabel } from '@/hooks/use-staff-codes';
 import { ccy as ccyLabel } from '@/lib/currency-display';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { formatDate } from '@/lib/locale';
+import { EmailDocument } from '@/components/email-document';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
@@ -399,6 +401,12 @@ export default function POEditorPage() {
                 <Printer size={15} aria-hidden="true" /> {t('print.print') || 'Print'}
               </Button>
             )}
+            {existing.status !== 'void' && !appr.pending && (
+              <EmailDocument
+                kind="purchase_order" contact_id={existing.supplier_id} pdf_url={`/print/po/${existing.id}`}
+                values={{ number: existing.po_number, total: `${existing.currency} ${fmt(Number(existing.total_amount))}`, date: formatDate(existing.date) }}
+              />
+            )}
           </div>
         </div>
         <ApprovalPanel docType="purchase_order" docId={existing.id} isDraft={existing.status === 'draft'} onChanged={refreshPo} packLines={packLines} />
@@ -435,7 +443,7 @@ export default function POEditorPage() {
           )}
           <Button variant="ghost" size="sm" onClick={() => { if (confirmLeave()) navigate('/purchasing/orders'); }}>{t('common.cancel')}</Button>
           {canEdit && (
-            <Button size="sm" onClick={askSave} disabled={saveMutation.isPending}>
+            <Button size="sm" onClick={askSave} disabled={packGate.loading || saveMutation.isPending}>
               {saveMutation.isPending ? t('common.saving') : t('common.save')}
             </Button>
           )}

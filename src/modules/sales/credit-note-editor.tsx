@@ -16,6 +16,7 @@ import { Button } from '@/ui/button';
 import { DocumentActivity } from '@/components/document-activity';
 import { CreditNoteEInvoicePanel, useEInvoiceSent } from './einvoice-panel';
 import { BackButton } from '@/ui/back-button';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { SearchableSelect } from '@/ui/searchable-select';
 import { StatusBadge } from '@/ui/status-badge';
 import { Modal } from '@/ui/modal';
@@ -122,6 +123,11 @@ export default function CreditNoteEditorPage() {
   // phase123 — no tax column for a no-VAT company (Kuwait / Qatar), unless a
   // line already carries tax (existing records are never hidden).
   const showTax = useVatApplies() || lines.some(l => Number(l.tax_rate) > 0);
+  // Plan 6.6 — warn before leaving with typed changes that were not saved.
+  const [dirty, setDirty] = useState(false);
+  const confirmLeave = useUnsavedChangesGuard(dirty);
+  const edited = <T,>(set: (v: T) => void) => (v: T) => { set(v); setDirty(true); };
+  const editLines = edited(setLines);
   const [voidReason,   setVoidReason]   = useState('');
   const [showVoidDlg,  setShowVoidDlg]  = useState(false);
 
@@ -252,7 +258,7 @@ export default function CreditNoteEditorPage() {
   // only after the operator had filled the whole form in.
   function importFromInvoice() {
     if (invItems.length === 0) return;
-    setLines(invItems.map(it => {
+    editLines(invItems.map(it => {
       const left = Number(returnableById.get(it.id)?.qty_returnable ?? it.base_quantity ?? it.quantity);
       // phase155 — sold in a pack: credited in it while what is left fills whole
       // packs, else in single units at the price of one (3 pieces of a box of 12).
@@ -280,13 +286,13 @@ export default function CreditNoteEditorPage() {
     // A hand-typed line names no invoice line, so it is uncapped and cannot
     // be counted against what was sold — which is correct for a rebate or a
     // goodwill credit, the cases that have no goods behind them at all.
-    setLines(prev => [...prev, { product_id: null, description: '', quantity: 1, unit_price: 0, discount_percent: 0, tax_rate: defaultTaxRate(companyCountry), cost_at_sale: null, ...BLANK_RETURN_FIELDS }]);
+    editLines(prev => [...prev, { product_id: null, description: '', quantity: 1, unit_price: 0, discount_percent: 0, tax_rate: defaultTaxRate(companyCountry), cost_at_sale: null, ...BLANK_RETURN_FIELDS }]);
   }
   function removeLine(i: number) {
-    setLines(prev => prev.filter((_, idx) => idx !== i));
+    editLines(prev => prev.filter((_, idx) => idx !== i));
   }
   function updateLine<K extends keyof LineItem>(i: number, key: K, val: LineItem[K]) {
-    setLines(prev => prev.map((l, idx) => idx === i ? { ...l, [key]: val } : l));
+    editLines(prev => prev.map((l, idx) => idx === i ? { ...l, [key]: val } : l));
   }
 
   // phase155 — packs. Nothing here runs while the company has them off.
@@ -295,7 +301,7 @@ export default function CreditNoteEditorPage() {
   const unitOf = (pid: string | null) => packs.unitCode(products.find(p => p.id === pid)?.unit_id) || t('packs.piece');
   /** Same goods, other unit: quantity and price are converted together. */
   function switchPack(i: number, toPack: boolean) {
-    setLines(prev => prev.map((l, idx) => {
+    editLines(prev => prev.map((l, idx) => {
       if (idx !== i) return l;
       const next = toPack ? l.sold_pack : NO_PACK;
       const k = lineFactor(l) / lineFactor(next);
@@ -381,6 +387,7 @@ export default function CreditNoteEditorPage() {
         await getAdapter().creditNotes.update(id!, { ...header, updated_at: existing?.updated_at } as typeof header, buildItems());
         noteId = id!;
       }
+      setDirty(false);   // the draft is saved, even if confirming is refused
       await recordPackAcceptance('credit_note', noteId, packLines);
       // phase146 — needs approval: keep it a draft and send it to an approver.
       if (gate.needs(roundedTotal)) return { noteId, submit: true };
@@ -462,7 +469,7 @@ export default function CreditNoteEditorPage() {
       <div className="signature-print-scope sb-ocean sb-docx" data-testid="credit-note-view-ocean">
         <div data-print-hide className="sb-card sb-doc-bar">
           <div className="sb-doc-bar-id">
-          <BackButton to="/sales/credit-notes" label={t('returns.credit_notes_title') || 'Credit Notes'} />
+          <BackButton to="/sales/credit-notes" label={t('returns.credit_notes_title') || 'Credit Notes'} confirm={confirmLeave} />
           <bdi dir="ltr" className="sb-doc-bar-no">{existing.credit_note_number}</bdi>
           <StatusBadge status={existing.status} />
           {/* Z5b — confirmed AND refunded are two different facts. The green
@@ -531,7 +538,7 @@ export default function CreditNoteEditorPage() {
     <div className="sb-ocean sb-docx sb-docx-edit max-w-6xl" data-testid="credit-note-edit-ocean">
       <div className="sb-card sb-doc-bar">
         <div className="sb-doc-bar-id">
-          <BackButton to="/sales/credit-notes" label={t('returns.credit_notes_title') || 'Credit Notes'} />
+          <BackButton to="/sales/credit-notes" label={t('returns.credit_notes_title') || 'Credit Notes'} confirm={confirmLeave} />
           {isNew
             ? <h1 className="sb-doc-bar-no">{t('returns.new_credit_note')}</h1>
             : <bdi dir="ltr" className="sb-doc-bar-no">{existing?.credit_note_number ?? '…'}</bdi>}
@@ -552,7 +559,7 @@ export default function CreditNoteEditorPage() {
             <Button variant="secondary" onClick={() => setShowVoidDlg(true)}>{t('common.void')}</Button>
           )}
           {isDraft && (
-            <Button variant="primary" onClick={askSave} disabled={saveMutation.isPending || appr.pending}>
+            <Button variant="primary" onClick={askSave} disabled={packGate.loading || saveMutation.isPending || appr.pending}>
               {saveMutation.isPending ? t('common.saving') : gate.needs(roundedTotal) ? t('apprOcean.save_submit') : t('common.save')}
             </Button>
           )}
@@ -570,7 +577,7 @@ export default function CreditNoteEditorPage() {
             options={contacts.map((c) => ({ value: c.id, label: c.name }))}
             value={contactId}
             disabled={!isDraft}
-            onChange={(v) => setContactId(v)}
+            onChange={(v) => edited(setContactId)(v)}
             placeholder={`— ${t('common.select')} —`}
             panelWidth={320}
           />
@@ -581,7 +588,7 @@ export default function CreditNoteEditorPage() {
           <div className="flex flex-wrap gap-2">
             <select
               value={linkedInvId}
-              onChange={e => setLinkedInvId(e.target.value)}
+              onChange={e => edited(setLinkedInvId)(e.target.value)}
               disabled={!isDraft}
               className="min-w-0 flex-1 border border-border-strong rounded px-3 py-2 text-sm"
             >
@@ -598,13 +605,13 @@ export default function CreditNoteEditorPage() {
 
         <div>
           <label className="block text-sm font-medium text-ink-secondary mb-1">{t('common.date')} <span className="text-danger-500">*</span></label>
-          <input type="date" value={date} onChange={e => setDate(e.target.value)} disabled={!isDraft}
+          <input type="date" value={date} onChange={e => edited(setDate)(e.target.value)} disabled={!isDraft}
             className="w-full border border-border-strong rounded px-3 py-2 text-sm" />
         </div>
 
         <div>
           <label className="block text-sm font-medium text-ink-secondary mb-1">{t('returns.reason')}</label>
-          <select value={reason} onChange={e => setReason(e.target.value)} disabled={!isDraft}
+          <select value={reason} onChange={e => edited(setReason)(e.target.value)} disabled={!isDraft}
             className="w-full border border-border-strong rounded px-3 py-2 text-sm">
             <option value="return">{t('returns.reason_return')}</option>
             <option value="rebate">{t('returns.reason_rebate')}</option>
@@ -614,7 +621,7 @@ export default function CreditNoteEditorPage() {
         </div>
 
         <div className="flex items-center gap-3">
-          <input type="checkbox" id="restock" checked={restock} onChange={e => setRestock(e.target.checked)} disabled={!isDraft}
+          <input type="checkbox" id="restock" checked={restock} onChange={e => edited(setRestock)(e.target.checked)} disabled={!isDraft}
             className="h-4 w-4 rounded border-border-strong text-brand-600" />
           <label htmlFor="restock" className="text-sm font-medium text-ink-secondary">
             {t('returns.restock_inventory')}
@@ -622,8 +629,8 @@ export default function CreditNoteEditorPage() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-ink-secondary mb-1">{t('common.notes')}</label>
-          <input type="text" value={notes} onChange={e => setNotes(e.target.value)} disabled={!isDraft}
+          <label htmlFor="cn-notes" className="block text-sm font-medium text-ink-secondary mb-1">{t('common.notes')}</label>
+          <input id="cn-notes" type="text" value={notes} onChange={e => edited(setNotes)(e.target.value)} disabled={!isDraft}
             className="w-full border border-border-strong rounded px-3 py-2 text-sm" />
         </div>
 
@@ -636,7 +643,7 @@ export default function CreditNoteEditorPage() {
           </label>
           <input type="number" min="0" step={moneyStep()} value={restockingFee || ''}
             placeholder="0.00"
-            onChange={e => setRestockingFee(Number(e.target.value) || 0)}
+            onChange={e => edited(setRestockingFee)(Number(e.target.value) || 0)}
             disabled={!isDraft}
             dir="ltr" className="w-full border border-border-strong rounded px-3 py-2 text-sm text-end" />
           {restockingFee > 0 && (
@@ -789,12 +796,12 @@ export default function CreditNoteEditorPage() {
             <input
               type="number" step={moneyStep()} min="-1" max="1"
               value={roundOffOverride !== null ? roundOffOverride : String(roundOff)}
-              onChange={e => setRoundOffOverride(e.target.value)}
+              onChange={e => edited(setRoundOffOverride)(e.target.value)}
               title={t('invOcean.round_manual_title')}
               className="h-7 w-24 rounded border border-border-subtle px-2 text-end font-mono text-sm"
             />
             {roundOffOverride !== null && (
-              <button type="button" onClick={() => setRoundOffOverride(null)}
+              <button type="button" onClick={() => edited(setRoundOffOverride)(null)}
                 title={t('invOcean.round_auto_title')}
                 className="rounded-full border border-border-subtle px-2 py-0.5 text-[10px] font-semibold text-brand-600 hover:bg-brand-50">
                 {t('sales.round_off_auto')}

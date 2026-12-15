@@ -28,7 +28,7 @@
     "test:regressions": "vitest run tests/integration/regressions.test.ts",
     "test:regressions:production": "vitest run --mode production-monitor tests/integration/regressions.test.ts",
     "test:db": "vitest run tests/integration --no-file-parallelism",
-    "test:unit": "vitest run tests/unit tests/core",
+    "test:unit": "vitest run tests/unit tests/core src",
     "test:smoke": "playwright test -c tests/e2e/playwright.config.ts",
     "stack:start": "node scripts/test-stack.mjs start",
     "stack:sql": "node scripts/test-stack.mjs sql",

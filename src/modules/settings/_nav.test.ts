@@ -44,8 +44,8 @@ describe('Settings groups and rights', () => {
   it('keeps every entry once, in six groups', () => {
     const all = SETTINGS_SECTIONS.flatMap((s) => s.items.map((i) => i.to));
     expect(SETTINGS_SECTIONS).toHaveLength(6);
-    expect(all).toHaveLength(30);
-    expect(new Set(all).size).toBe(30);
+    expect(all).toHaveLength(31);
+    expect(new Set(all).size).toBe(31);
   });
 
   it('every group has its name in both languages', () => {

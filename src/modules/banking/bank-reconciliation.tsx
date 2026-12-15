@@ -10,6 +10,7 @@ import { SearchableSelect } from '@/ui/searchable-select';
 import { StatusBadge } from '@/ui/status-badge';
 import { useTranslation } from 'react-i18next';
 import { OceanPage } from '@/components/ocean-list';
+import { StatementImport } from './statement-import';
 import { History, Lock, Plus, Scale, Trash2 } from 'lucide-react';
 import type { BankAccountRow, BankReconciliationRow, ReconGlLine } from '@/data/adapter';
 
@@ -70,7 +71,15 @@ export default function BankReconciliationPage() {
     enabled:  !!company_id && !!bankAccountId,
   });
 
-  const { data: glLines = [], isFetching: linesLoading } = useQuery<ReconGlLine[]>({
+  // phase220 — a statement's balance covers everything since the account was
+  // opened, so what earlier reconciliations already settled counts too.
+  const { data: broughtForward = 0 } = useQuery({
+    queryKey: ['bank_recon_gl_lines', company_id, bankAccountId, 'before', statementDate],
+    queryFn:  () => getAdapter().bankReconciliations.reconciledBefore(bankAccountId, statementDate),
+    enabled:  !!company_id && !!bankAccountId && !!statementDate,
+  });
+
+  const { data: glLines = [], isLoading: linesLoading } = useQuery<ReconGlLine[]>({
     queryKey: ['bank_recon_gl_lines', company_id, bankAccountId, statementDate, editingReconId],
     queryFn:  () => getAdapter().bankReconciliations.listGlLines(
       company_id!, bankAccountId, statementDate,
@@ -100,16 +109,17 @@ export default function BankReconciliationPage() {
         count  += 1;
       }
     }
-    const bookBal = debit - credit;
+    const bookBal = broughtForward + debit - credit;
     return { debit, credit, bookBal, diff: +(stmtBalNum - bookBal).toFixed(moneyDp()), count };
-  }, [glLines, checked, stmtBalNum]);
+  }, [glLines, checked, stmtBalNum, broughtForward]);
 
   const saveMutation = useMutation({
     mutationFn: async (lock: boolean) => {
       if (!bankAccountId) throw new Error(t('brOcean.err_pick'));
       if (!statementDate) throw new Error(t('brOcean.err_date'));
       if (!statementBal || isNaN(stmtBalNum)) throw new Error(t('brOcean.err_balance'));
-      const gl_line_ids = Object.entries(checked).filter(([, v]) => v).map(([k]) => k);
+      // Only what is on the list: a tick left from a later date would be refused.
+      const gl_line_ids = glLines.filter(l => checked[l.id]).map(l => l.id);
       return getAdapter().bankReconciliations.save({
         company_id:                company_id!,
         bank_account_id:           bankAccountId,
@@ -168,6 +178,7 @@ export default function BankReconciliationPage() {
   const isLocked = editingReconId
     ? pastRecons.find(r => r.id === editingReconId)?.status === 'locked'
     : false;
+  const lockedUntil = pastRecons.filter(r => r.status === 'locked').map(r => r.statement_end_date).sort().pop() ?? null;
   const balanced = Math.abs(checkedSummary.diff) < moneyEpsilon();
 
   return (
@@ -213,7 +224,8 @@ export default function BankReconciliationPage() {
           <div className="sb-card sb-doc-card sb-doc-lines">
             <div className="sb-recon-sum">
               <div><span className="sb-info-label">{t('brOcean.sum_checked')}</span><span className="sb-dash-num">{checkedSummary.count}</span></div>
-              <div><span className="sb-info-label">{t('brOcean.sum_book')}</span><bdi dir="ltr" className="sb-dash-num">{fmt(checkedSummary.bookBal)}</bdi></div>
+              <div><span className="sb-info-label">{t('brOcean.sum_book')}</span><bdi dir="ltr" className="sb-dash-num">{fmt(checkedSummary.bookBal)}</bdi>
+                {broughtForward !== 0 && <span className="sb-form-hint" style={{ margin: 0 }} data-testid="brought-forward">{t('brOcean.brought_forward', { amount: fmt(broughtForward) })}</span>}</div>
               <div><span className="sb-info-label">{t('brOcean.sum_stmt')}</span><bdi dir="ltr" className="sb-dash-num">{fmt(stmtBalNum)}</bdi></div>
               <div className={balanced ? 'is-good' : 'is-warn'}>
                 <span className="sb-info-label">{t('brOcean.sum_diff')}</span>
@@ -230,11 +242,11 @@ export default function BankReconciliationPage() {
                 </span>
               ) : (
                 <>
-                  <Button size="sm" disabled={saveMutation.isPending}
+                  <Button size="sm" disabled={saveMutation.isPending || linesLoading}
                     onClick={() => { setError(null); saveMutation.mutate(false); }}>
                     {saveMutation.isPending ? t('brOcean.saving') : (editingReconId ? t('brOcean.save_changes') : t('brOcean.save_open'))}
                   </Button>
-                  <Button size="sm" variant="primary" disabled={saveMutation.isPending}
+                  <Button size="sm" variant="primary" disabled={saveMutation.isPending || linesLoading}
                     onClick={() => {
                       if (Math.abs(checkedSummary.diff) > moneyEpsilon()) {
                         if (!window.confirm(t('brOcean.confirm_lock', { amount: fmt(checkedSummary.diff) }))) return;
@@ -254,6 +266,25 @@ export default function BankReconciliationPage() {
               )}
             </div>
           </div>
+        )}
+
+        {bankAccountId && !isLocked && (
+          <StatementImport
+            key={bankAccountId}
+            bank_account_id={bankAccountId}
+            ledger={glLines}
+            checked={checked}
+            statement_date={statementDate}
+            locked_until={lockedUntil}
+            onRead={(end) => {
+              // A saved reconciliation keeps its own date and balance.
+              if (editingReconId) return;
+              setStatementDate(end.date);
+              if (end.balance !== null) setStatementBal(String(end.balance));
+            }}
+            onTick={(ids) => setChecked(prev => ({ ...prev, ...Object.fromEntries(ids.map(id => [id, true])) }))}
+            onRefresh={() => { void qc.invalidateQueries({ queryKey: ['bank_recon_gl_lines', company_id, bankAccountId] }); }}
+          />
         )}
 
         {/* GL lines table */}

@@ -13,6 +13,8 @@
  *   9. Credit Notes (last 20)
  *  10. Account Statement (date range, debit/credit/running balance)
  */
+import { EmailDocument } from '@/components/email-document';
+import { formatDate } from '@/lib/locale';
 import { useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
@@ -381,6 +383,12 @@ export default function CustomerDetailPage() {
             creditOnFile={Number(advanceCredit ?? 0)}
             onPrint={() => window.print()}
             pdfUrl={`/print/statement/${id}?from=${stmtFrom}&to=${stmtTo}`}
+            email={(
+              <EmailDocument
+                kind="statement" contact_id={id} pdf_url={`/print/statement/${id}?from=${stmtFrom}&to=${stmtTo}`}
+                values={{ from: formatDate(stmtFrom), to: formatDate(stmtTo), due: `${contact?.currency ?? companyCurrency} ${fmt(closing)}` }}
+              />
+            )}
             fmt={fmt}
           />
         );

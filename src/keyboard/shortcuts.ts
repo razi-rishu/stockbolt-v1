@@ -27,6 +27,7 @@ export const NAV_MAP: Record<string, string> = {
 const NEW_DOC_MAP: Array<[string, string]> = [
   ['/sales/invoices',     '/sales/invoices/new'],
   ['/sales/quotes',       '/sales/quotes/new'],
+  ['/sales/orders',       '/sales/orders/new'],
   ['/sales/credit-notes', '/sales/credit-notes/new'],
   ['/sales/returns',      '/sales/returns/new'],
   ['/sales/payments',     '/sales/payments/new'],

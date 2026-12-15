@@ -16,7 +16,7 @@
  * every running balance stay true. Totals are sums of those same lines:
  * opening + amount − payments = balance due, always.
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ccy as ccyLabel } from '@/lib/currency-display';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -61,6 +61,8 @@ export interface StatementOceanProps {
   creditOnFile: number;
   onPrint: () => void;
   pdfUrl: string;
+  /** The Email button, where the statement can be emailed. */
+  email?: ReactNode;
   fmt: (n: number) => string;
 }
 
@@ -125,6 +127,7 @@ export function StatementOcean(p: StatementOceanProps) {
           <button type="button" className="sb-primary-btn" onClick={() => window.open(p.pdfUrl, '_blank')}>
             <Download size={17} aria-hidden="true" />{t('statementView.pdf')}
           </button>
+          {p.email}
         </div>
       </div>
 

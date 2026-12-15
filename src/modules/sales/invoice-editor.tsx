@@ -1,4 +1,4 @@
-import { fmtQty2 } from '@/lib/packs';
+import { fmtQty, fmtQty2 } from '@/lib/packs';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ApprovalPanel } from '@/components/approvals/approval-panel';
 import { useApprovalGate, useDocApproval } from '@/components/approvals/use-approval';
@@ -8,6 +8,8 @@ import { useDocumentPayments } from '@/hooks/use-document-payments';
 import { useZatcaRecord } from '@/hooks/use-zatca-record';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { formatDate } from '@/lib/locale';
+import { EmailDocument } from '@/components/email-document';
 import { useNavigate, useParams, useLocation, useSearchParams } from 'react-router-dom';
 import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
@@ -25,7 +27,8 @@ import { Button } from '@/ui/button';
 import { DocumentActivity } from '@/components/document-activity';
 import { BackButton } from '@/ui/back-button';
 import { StatusBadge } from '@/ui/status-badge';
-import { Pencil, Copy, Banknote, Printer, Eye, AlertTriangle, Plus, X } from 'lucide-react';
+import { CreditLimitBanner, useCreditCheck } from '@/components/credit-limit-banner';
+import { Pencil, Copy, Banknote, Printer, Eye, Plus, X } from 'lucide-react';
 import '@/styles/stockbolt-ocean-teal.css';
 import { Input } from '@/ui/input';
 import { Select } from '@/ui/select';
@@ -46,6 +49,7 @@ import '@/modules/print/_signature/print.css';
 import type { InvoiceRow, InvoiceItemInsert, ContactRow, ProductRow, WarehouseRow, TaxRateRow, ProductSearchRow } from '@/data/adapter';
 import { calcLine as _calcLine } from '@/core/sales/invoice-calc';
 import { usePacks } from '@/hooks/use-packs';
+import { useReservedStock } from '@/hooks/use-reserved-stock';
 import { PackSelect } from '@/components/packs/pack-select';
 import { recordPackAcceptance, usePackGate } from '@/components/packs/use-pack-gate';
 import { packError } from '@/lib/pack-errors';
@@ -284,11 +288,13 @@ export default function InvoiceEditorPage() {
   // resetting dates to today and dropping into the editor (not view mode). The
   // new invoice saves as a fresh draft with its own number.
   const clonedKey = useRef<string | null>(null);
+  const [fromOrder, setFromOrder] = useState<string | null>(null);   // phase219
   useEffect(() => {
-    const seed = (location.state as { cloneFrom?: { header: Partial<InvHeader>; prices_inclusive?: boolean; lines: Omit<LineRow, '_key' | 'line_subtotal' | 'discount_amount' | 'tax_amount' | 'line_total'>[] } } | null)?.cloneFrom;
+    const seed = (location.state as { cloneFrom?: { source_order_id?: string; header: Partial<InvHeader>; prices_inclusive?: boolean; lines: Omit<LineRow, '_key' | 'line_subtotal' | 'discount_amount' | 'tax_amount' | 'line_total'>[] } } | null)?.cloneFrom;
     if (!seed || !isNew || clonedKey.current === location.key) return;
     clonedKey.current = location.key;
     setHeader(h => ({ ...h, ...seed.header, date: todayIso(), due_date: '' }));
+    setFromOrder(seed.source_order_id ?? null);
     setPricesInclusive(seed.prices_inclusive ?? false);
     setLines(
       seed.lines.length
@@ -383,9 +389,8 @@ export default function InvoiceEditorPage() {
   // Fetch the customer's open invoices to compute current outstanding.
   // Adds this invoice's grand total to get projected outstanding. If
   // projected exceeds credit_limit (and credit_limit > 0 — 0 means "no
-  // limit"), surface a warning banner. We DON'T block save — admin
-  // override is implicit. We exclude this invoice from the calc when
-  // editing an existing draft.
+  // limit"), surface a warning banner. Saving is never stopped here;
+  // confirming is refused by the database when the company blocks (phase217).
   const { data: openCustomerInvoices = [] } = useQuery({
     queryKey: ['open_invoices_for_credit_check', company_id, header.contact_id],
     queryFn:  () => getAdapter().invoices.listOpenForContact(company_id!, header.contact_id),
@@ -419,13 +424,16 @@ export default function InvoiceEditorPage() {
         }),
       })
     : null;
-  const creditLimit      = Number(selectedCustomer?.credit_limit ?? 0);
   const currentOutstanding = openCustomerInvoices
     .filter(inv => inv.id !== id)  // exclude this draft if it's already in the list
     .reduce((s, inv) => s + Number(inv.outstanding ?? 0), 0);
-  const projectedOutstanding = currentOutstanding + roundedTotal;
-  const creditOverage        = projectedOutstanding - creditLimit;
-  const overCreditLimit      = creditLimit > 0 && creditOverage > moneyEpsilon();
+  // phase217 — measured by the server from the ledger, the same figure the
+  // database uses when the company blocks over-limit invoices.
+  const creditCheck = useCreditCheck({
+    customer: selectedCustomer, adding: roundedTotal, fallback_owed: currentOutstanding,
+    except_invoice_id: isNew ? undefined : id,
+  });
+  const creditLimit = creditCheck.limit;
 
   // ── Customer insight panel data ──────────────────────────────────────────
   // Overdue: open invoices past due_date.
@@ -451,6 +459,9 @@ export default function InvoiceEditorPage() {
     queryFn:  () => getAdapter().stockLedger.getCurrentStockMap(company_id!),
     enabled:  !!company_id,
   });
+
+  // phase219 — stock promised on sales orders, this invoice's own order left out.
+  const { reserved } = useReservedStock(existing?.source_order_id ?? fromOrder);
 
   // ── Line helpers ─────────────────────────────────────────────────────────
   const updateLine = useCallback((key: string, patch: Partial<LineRow>) => {
@@ -622,8 +633,9 @@ export default function InvoiceEditorPage() {
         ...(roundOff !== 0 ? { round_off_amount: +roundOff.toFixed(moneyDp()) } : {}),
         total_amount:    +roundedTotal.toFixed(moneyDp()),
         status:          'draft' as const,
-        source_quote_id: null,
-        source_order_id: null,
+        // A draft saved again keeps the quote or order it came from.
+        source_quote_id: existing?.source_quote_id ?? null,
+        source_order_id: existing?.source_order_id ?? fromOrder,
         sale_channel:    'standard' as const,
         terms:           null,
         terms_ar:        null,
@@ -790,7 +802,7 @@ export default function InvoiceEditorPage() {
   const askRepost = () => { setError(null); packGate.ask(packLines, () => editRepostMutation.mutate()); };
 
   // Global keyboard actions (Phase 1) — Ctrl+S / Ctrl+Enter save, Ctrl+P print.
-  useShortcutAction('save', () => { if (editMode && isConfirmed) askRepost(); else askSave(); }, canEdit && !saveMutation.isPending && !editRepostMutation.isPending);
+  useShortcutAction('save', () => { if (editMode && isConfirmed) askRepost(); else askSave(); }, canEdit && !packGate.loading && !saveMutation.isPending && !editRepostMutation.isPending);
   useShortcutAction('print', () => window.print(), !!existing?.id);
 
   // ── Contact / warehouse options ──────────────────────────────────────────
@@ -940,6 +952,17 @@ export default function InvoiceEditorPage() {
                 <Printer size={15} aria-hidden="true" /> {t('print.print') || 'Print'}
               </Button>
             )}
+            {isConfirmed && (
+              <EmailDocument
+                kind="invoice" contact_id={existing.contact_id} pdf_url={`/print/invoice/${existing.id}`}
+                values={{
+                  number: existing.invoice_number,
+                  total: `${existing.currency} ${fmt(Number(existing.total_amount))}`,
+                  due: `${existing.currency} ${fmt(Math.max(0, Number(existing.total_amount) - (appliedMap[existing.id] ?? 0)))}`,
+                  date: formatDate(existing.due_date ?? existing.date),
+                }}
+              />
+            )}
             {/* Remove a wrong invoice straight from the view page:
                  draft → Delete (hard), confirmed → Void (reverses GL). */}
             {status === 'draft' && (
@@ -1013,7 +1036,7 @@ export default function InvoiceEditorPage() {
               <Button variant="ghost" size="sm" onClick={() => { if (confirmLeave()) navigate('/sales/invoices'); }}>
                 {t('common.cancel')}
               </Button>
-              <Button size="sm" onClick={askSave} disabled={saveMutation.isPending || appr.pending}>
+              <Button size="sm" onClick={askSave} disabled={packGate.loading || saveMutation.isPending || appr.pending}>
                 {saveMutation.isPending ? t('common.saving') : gate.needs(roundedTotal) ? t('apprOcean.save_submit') : t('common.save')}
               </Button>
             </>
@@ -1024,7 +1047,7 @@ export default function InvoiceEditorPage() {
               <Button variant="ghost" size="sm" onClick={() => { if (editMode) { setEditMode(false); setError(null); } else if (confirmLeave()) navigate('/sales/invoices'); }}>
                 {t('common.cancel')}
               </Button>
-              <Button size="sm" onClick={askSave} disabled={saveMutation.isPending || appr.pending}>
+              <Button size="sm" onClick={askSave} disabled={packGate.loading || saveMutation.isPending || appr.pending}>
                 {saveMutation.isPending ? t('common.saving') : gate.needs(roundedTotal) ? t('apprOcean.save_submit') : t('common.save')}
               </Button>
               {!editMode && (
@@ -1060,7 +1083,7 @@ export default function InvoiceEditorPage() {
               <Button variant="ghost" size="sm" onClick={() => { if (confirmLeave()) navigate(`/sales/invoices/${id}`); }}>
                 {t('common.cancel')}
               </Button>
-              <Button size="sm" onClick={askRepost} disabled={editRepostMutation.isPending}>
+              <Button size="sm" onClick={askRepost} disabled={packGate.loading || editRepostMutation.isPending}>
                 {editRepostMutation.isPending ? t('common.saving') : t('common.save')}
               </Button>
             </>
@@ -1106,7 +1129,7 @@ export default function InvoiceEditorPage() {
                 {creditLimit > 0 ? `${ccyLabel(header.currency)} ${fmt(creditLimit)}` : '—'}
               </p>
               <p className="text-xs text-ink-tertiary mt-0.5">
-                {creditLimit > 0 ? t('invOcean.available', { amount: fmt(Math.max(0, creditLimit - currentOutstanding)) }) : t('invOcean.no_limit')}
+                {creditLimit > 0 ? t('invOcean.available', { amount: fmt(Math.max(0, creditLimit - creditCheck.owed)) }) : t('invOcean.no_limit')}
               </p>
             </div>
             <div>
@@ -1133,23 +1156,8 @@ export default function InvoiceEditorPage() {
            outstanding (existing open invoices + this invoice's total)
            exceeds the customer's credit_limit. credit_limit = 0 means
            "no limit set" and is intentionally not enforced. */}
-      {overCreditLimit && selectedCustomer && (
-        <div className="sb-alert sb-alert-warn" style={{ fontWeight: 400 }} role="status">
-          <p style={{ margin: 0, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <AlertTriangle size={16} aria-hidden="true" /> {t('invOcean.over_limit')}
-          </p>
-          <p style={{ margin: '4px 0 0' }}>
-            {t('invOcean.over_limit_body', {
-              name: selectedCustomer.name,
-              limit: `${ccyLabel(header.currency)} ${fmt(creditLimit)}`,
-              current: fmt(currentOutstanding),
-              total: fmt(roundedTotal),
-              projected: fmt(projectedOutstanding),
-              over: fmt(creditOverage),
-            })}
-          </p>
-          <p style={{ margin: '4px 0 0', fontSize: 13 }}>{t('invOcean.over_limit_hint')}</p>
-        </div>
+      {selectedCustomer && (
+        <CreditLimitBanner check={creditCheck} name={selectedCustomer.name} currency={header.currency} adding={roundedTotal} document="invoice" />
       )}
 
       {/* Invoice Header */}
@@ -1502,6 +1510,7 @@ export default function InvoiceEditorPage() {
                     const netPrice = price * (1 - disc / 100);
                     const margin   = netPrice > 0 && mac > 0 ? ((netPrice - mac) / netPrice) * 100 : 0;
                     const projectedStock = stock - qty;
+                    const held = reserved(pid);   // promised on other sales orders
                     const stockCls = !pid
                       ? 'text-ink-tertiary'
                       : projectedStock < 0
@@ -1520,6 +1529,7 @@ export default function InvoiceEditorPage() {
                       <>
                         <td className={`px-3 py-1.5 align-top text-end font-mono ${stockCls}`} title={pid ? t('invOcean.stock_tip', { onhand: fmt(stock), after: fmt(projectedStock) }) : ''}>
                           {!pid ? '—' : projectedStock < 0 ? `${fmt(projectedStock)} ⚠` : fmt(stock)}
+                          {held > 0 && <span className={`block font-sans text-[11px] font-normal ${projectedStock < held ? 'text-amber-700' : 'text-ink-tertiary'}`} data-testid="line-held">{t('orders.held_short', { qty: fmtQty(held) })}</span>}
                         </td>
                         <td className={`px-3 py-1.5 align-top text-end font-mono ${marginCls}`} title={pid && mac > 0 ? t('invOcean.margin_tip', { mac: fmt(mac), net: fmt(netPrice) }) : t('invOcean.no_cost')}>
                           {!pid || mac <= 0 ? '—' : `${margin.toFixed(1)}%`}

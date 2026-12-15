@@ -298,8 +298,12 @@ export default function PrintPage() {
   const autoPrint = searchParams.get('autoprint') === '1';
   useEffect(() => {
     if (!autoPrint || state.loading || state.error) return;
+    // The browser offers the page title as the file name of a saved PDF.
+    const title = document.title;
+    document.title = pdfFileName(docType, id, state).replace(/\.pdf$/, '');
     const t = setTimeout(() => window.print(), 700);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); document.title = title; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoPrint, state.loading, state.error]);
 
   if (state.loading) {

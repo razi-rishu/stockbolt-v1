@@ -93,6 +93,9 @@ const BOOKS_DOWNSTREAM_KEYS = [
   'report_stock_aging',
   'report_inv_adjustment',
 
+  // ── Sales orders (phase219): invoiced quantities free reserved stock ──
+  'reserved_stock', 'sales_orders_state', 'sales_order_progress',
+
   // ── Opening balances (3010 plug + posted list) ───────────────────────
   'opening_balances_posted',
   'ob_3010_balance',

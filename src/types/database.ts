@@ -1255,6 +1255,7 @@ export type Database = {
           costing_method: string;
           country_code: string;
           created_at: string;
+          credit_limit_mode: string;
           currency: string;
           currency_display: string | null;
           email: string | null;
@@ -1306,6 +1307,7 @@ export type Database = {
           costing_method?: string;
           country_code: string;
           created_at?: string;
+          credit_limit_mode?: string;
           currency: string;
           currency_display?: string | null;
           email?: string | null;
@@ -1356,6 +1358,7 @@ export type Database = {
           costing_method?: string;
           country_code?: string;
           created_at?: string;
+          credit_limit_mode?: string;
           currency?: string;
           currency_display?: string | null;
           email?: string | null;
@@ -2240,6 +2243,175 @@ export type Database = {
           },
           {
             foreignKeyName: 'deferred_cogs_queue_warehouse_id_fkey';
+            columns: ['warehouse_id'];
+            isOneToOne: false;
+            referencedRelation: 'warehouses';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      delivery_note_items: {
+        Row: {
+          base_quantity: number | null;
+          created_at: string;
+          delivery_note_id: string;
+          description: string | null;
+          id: string;
+          product_id: string;
+          product_unit_id: string | null;
+          quantity: number;
+          sort_order: number;
+          unit_factor: number | null;
+          unit_label: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          base_quantity?: number | null;
+          created_at?: string;
+          delivery_note_id: string;
+          description?: string | null;
+          id?: string;
+          product_id: string;
+          product_unit_id?: string | null;
+          quantity: number;
+          sort_order?: number;
+          unit_factor?: number | null;
+          unit_label?: string | null;
+        };
+        Update: {
+          base_quantity?: number | null;
+          created_at?: string;
+          delivery_note_id?: string;
+          description?: string | null;
+          id?: string;
+          product_id?: string;
+          product_unit_id?: string | null;
+          quantity?: number;
+          sort_order?: number;
+          unit_factor?: number | null;
+          unit_label?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'delivery_note_items_delivery_note_id_fkey';
+            columns: ['delivery_note_id'];
+            isOneToOne: false;
+            referencedRelation: 'delivery_notes';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'delivery_note_items_product_id_fkey';
+            columns: ['product_id'];
+            isOneToOne: false;
+            referencedRelation: 'products';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'delivery_note_items_product_unit_id_fkey';
+            columns: ['product_unit_id'];
+            isOneToOne: false;
+            referencedRelation: 'product_units';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      delivery_notes: {
+        Row: {
+          company_id: string;
+          contact_id: string;
+          created_at: string;
+          created_by: string | null;
+          date: string;
+          delivered_by: string | null;
+          delivery_number: string;
+          id: string;
+          notes: string | null;
+          received_by: string | null;
+          sales_order_id: string;
+          status: string;
+          updated_at: string;
+          void_reason: string | null;
+          voided_at: string | null;
+          voided_by: string | null;
+          warehouse_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          contact_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          date: string;
+          delivered_by?: string | null;
+          delivery_number: string;
+          id?: string;
+          notes?: string | null;
+          received_by?: string | null;
+          sales_order_id: string;
+          status?: string;
+          updated_at?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+          warehouse_id?: string | null;
+        };
+        Update: {
+          company_id?: string;
+          contact_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          date?: string;
+          delivered_by?: string | null;
+          delivery_number?: string;
+          id?: string;
+          notes?: string | null;
+          received_by?: string | null;
+          sales_order_id?: string;
+          status?: string;
+          updated_at?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+          warehouse_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'delivery_notes_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'delivery_notes_contact_id_fkey';
+            columns: ['contact_id'];
+            isOneToOne: false;
+            referencedRelation: 'contacts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'delivery_notes_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'delivery_notes_sales_order_id_fkey';
+            columns: ['sales_order_id'];
+            isOneToOne: false;
+            referencedRelation: 'sales_orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'delivery_notes_voided_by_fkey';
+            columns: ['voided_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'delivery_notes_warehouse_id_fkey';
             columns: ['warehouse_id'];
             isOneToOne: false;
             referencedRelation: 'warehouses';
@@ -4235,6 +4407,9 @@ export type Database = {
           status: string;
           supplier_id: string;
           updated_at: string;
+          void_reason: string | null;
+          voided_at: string | null;
+          voided_by: string | null;
           warehouse_id: string | null;
         };
         ComputedFields: never;
@@ -4250,6 +4425,9 @@ export type Database = {
           status?: string;
           supplier_id: string;
           updated_at?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
           warehouse_id?: string | null;
         };
         Update: {
@@ -4264,6 +4442,9 @@ export type Database = {
           status?: string;
           supplier_id?: string;
           updated_at?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
           warehouse_id?: string | null;
         };
         Relationships: [
@@ -4286,6 +4467,13 @@ export type Database = {
             columns: ['supplier_id'];
             isOneToOne: false;
             referencedRelation: 'contacts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'goods_receipts_voided_by_fkey';
+            columns: ['voided_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
           {
@@ -4457,6 +4645,9 @@ export type Database = {
           reason: string;
           status: string;
           updated_at: string;
+          void_reason: string | null;
+          voided_at: string | null;
+          voided_by: string | null;
           warehouse_id: string;
         };
         ComputedFields: never;
@@ -4470,6 +4661,9 @@ export type Database = {
           reason: string;
           status?: string;
           updated_at?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
           warehouse_id: string;
         };
         Update: {
@@ -4482,6 +4676,9 @@ export type Database = {
           reason?: string;
           status?: string;
           updated_at?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
           warehouse_id?: string;
         };
         Relationships: [
@@ -4490,6 +4687,13 @@ export type Database = {
             columns: ['company_id'];
             isOneToOne: false;
             referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'inventory_adjustments_voided_by_fkey';
+            columns: ['voided_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
           {
@@ -7802,6 +8006,7 @@ export type Database = {
       };
       sales_order_items: {
         Row: {
+          base_quantity: number | null;
           created_at: string;
           description: string | null;
           description_ar: string | null;
@@ -7812,16 +8017,20 @@ export type Database = {
           line_total: number;
           order_id: string;
           product_id: string | null;
+          product_unit_id: string | null;
           quantity: number;
           sort_order: number;
           tax_amount: number;
           tax_category: string;
           tax_rate: number | null;
+          unit_factor: number | null;
           unit_id: string | null;
+          unit_label: string | null;
           unit_price: number;
         };
         ComputedFields: never;
         Insert: {
+          base_quantity?: number | null;
           created_at?: string;
           description?: string | null;
           description_ar?: string | null;
@@ -7832,15 +8041,19 @@ export type Database = {
           line_total?: number;
           order_id: string;
           product_id?: string | null;
+          product_unit_id?: string | null;
           quantity: number;
           sort_order?: number;
           tax_amount?: number;
           tax_category?: string;
           tax_rate?: number | null;
+          unit_factor?: number | null;
           unit_id?: string | null;
+          unit_label?: string | null;
           unit_price: number;
         };
         Update: {
+          base_quantity?: number | null;
           created_at?: string;
           description?: string | null;
           description_ar?: string | null;
@@ -7851,12 +8064,15 @@ export type Database = {
           line_total?: number;
           order_id?: string;
           product_id?: string | null;
+          product_unit_id?: string | null;
           quantity?: number;
           sort_order?: number;
           tax_amount?: number;
           tax_category?: string;
           tax_rate?: number | null;
+          unit_factor?: number | null;
           unit_id?: string | null;
+          unit_label?: string | null;
           unit_price?: number;
         };
         Relationships: [
@@ -7875,6 +8091,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'sales_order_items_product_unit_id_fkey';
+            columns: ['product_unit_id'];
+            isOneToOne: false;
+            referencedRelation: 'product_units';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'sales_order_items_unit_id_fkey';
             columns: ['unit_id'];
             isOneToOne: false;
@@ -7888,6 +8111,7 @@ export type Database = {
           company_id: string;
           contact_id: string;
           created_at: string;
+          created_by: string | null;
           currency: string;
           date: string;
           discount_amount: number;
@@ -7898,7 +8122,9 @@ export type Database = {
           order_number: string;
           price_level_id: string | null;
           prices_inclusive: boolean;
+          project_id: string | null;
           reference: string | null;
+          round_off_amount: number;
           salesperson_id: string | null;
           source_quote_id: string | null;
           status: string;
@@ -7908,6 +8134,9 @@ export type Database = {
           terms_ar: string | null;
           total_amount: number;
           updated_at: string;
+          void_reason: string | null;
+          voided_at: string | null;
+          voided_by: string | null;
           warehouse_id: string | null;
         };
         ComputedFields: never;
@@ -7915,6 +8144,7 @@ export type Database = {
           company_id: string;
           contact_id: string;
           created_at?: string;
+          created_by?: string | null;
           currency: string;
           date: string;
           discount_amount?: number;
@@ -7925,7 +8155,9 @@ export type Database = {
           order_number: string;
           price_level_id?: string | null;
           prices_inclusive?: boolean;
+          project_id?: string | null;
           reference?: string | null;
+          round_off_amount?: number;
           salesperson_id?: string | null;
           source_quote_id?: string | null;
           status?: string;
@@ -7935,12 +8167,16 @@ export type Database = {
           terms_ar?: string | null;
           total_amount?: number;
           updated_at?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
           warehouse_id?: string | null;
         };
         Update: {
           company_id?: string;
           contact_id?: string;
           created_at?: string;
+          created_by?: string | null;
           currency?: string;
           date?: string;
           discount_amount?: number;
@@ -7951,7 +8187,9 @@ export type Database = {
           order_number?: string;
           price_level_id?: string | null;
           prices_inclusive?: boolean;
+          project_id?: string | null;
           reference?: string | null;
+          round_off_amount?: number;
           salesperson_id?: string | null;
           source_quote_id?: string | null;
           status?: string;
@@ -7961,6 +8199,9 @@ export type Database = {
           terms_ar?: string | null;
           total_amount?: number;
           updated_at?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
           warehouse_id?: string | null;
         };
         Relationships: [
@@ -7979,10 +8220,24 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'sales_orders_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'sales_orders_price_level_id_fkey';
             columns: ['price_level_id'];
             isOneToOne: false;
             referencedRelation: 'price_levels';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'sales_orders_project_id_fkey';
+            columns: ['project_id'];
+            isOneToOne: false;
+            referencedRelation: 'projects';
             referencedColumns: ['id'];
           },
           {
@@ -7997,6 +8252,13 @@ export type Database = {
             columns: ['source_quote_id'];
             isOneToOne: false;
             referencedRelation: 'sales_quotes';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'sales_orders_voided_by_fkey';
+            columns: ['voided_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
           {
@@ -8932,6 +9194,9 @@ export type Database = {
           to_warehouse_id: string;
           transfer_number: string;
           updated_at: string;
+          void_reason: string | null;
+          voided_at: string | null;
+          voided_by: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -8945,6 +9210,9 @@ export type Database = {
           to_warehouse_id: string;
           transfer_number: string;
           updated_at?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
         };
         Update: {
           company_id?: string;
@@ -8957,6 +9225,9 @@ export type Database = {
           to_warehouse_id?: string;
           transfer_number?: string;
           updated_at?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
         };
         Relationships: [
           {
@@ -8978,6 +9249,13 @@ export type Database = {
             columns: ['to_warehouse_id'];
             isOneToOne: false;
             referencedRelation: 'warehouses';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'stock_transfers_voided_by_fkey';
+            columns: ['voided_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
         ];
@@ -11098,6 +11376,10 @@ export type Database = {
       _branch_restricted: { Args: Record<PropertyKey, never>; Returns: boolean };
       _company_read_only: { Args: { p_company: string }; Returns: boolean };
       _credit_note_line_cost: { Args: { p_item: string }; Returns: number };
+      _customer_owes: {
+        Args: { p_company: string; p_contact: string; p_except_invoice: string };
+        Returns: number;
+      };
       _doc_settled: { Args: { p_doc_id: string; p_doc_type: string }; Returns: number };
       _doc_settled_by: { Args: { p_doc_id: string; p_doc_type: string }; Returns: string };
       _dp3_patch: {
@@ -11352,6 +11634,17 @@ export type Database = {
       _regression_test_query: { Args: { p_sql: string }; Returns: Json };
       _require_post: { Args: { p_rights: string[] }; Returns: undefined };
       _require_post_payment: { Args: { p_payment_id: string }; Returns: undefined };
+      _sales_order_qty: {
+        Args: { p_order: string };
+        Returns: {
+          delivered: number;
+          invoiced: number;
+          is_service: boolean;
+          on_draft_invoice: number;
+          ordered: number;
+          product_id: string;
+        }[];
+      };
       _second_step_missing: { Args: Record<PropertyKey, never>; Returns: boolean };
       _si_item_contributions: { Args: { p_item: string }; Returns: undefined };
       _staff_role_allowed: { Args: { p_role: string }; Returns: boolean };
@@ -11381,6 +11674,17 @@ export type Database = {
       _unit_allows_decimals: { Args: { p_unit: string }; Returns: boolean };
       _units_aware: { Args: Record<PropertyKey, never>; Returns: boolean };
       _user_has_perm: { Args: { p_permission: string; p_user: string }; Returns: boolean };
+      _void_check: { Args: { p_date: string }; Returns: undefined };
+      _void_postings: {
+        Args: {
+          p_company: string;
+          p_doc_id: string;
+          p_doc_type: string;
+          p_sources: string[];
+          p_text: string;
+        };
+        Returns: undefined;
+      };
       accept_invite: { Args: Record<PropertyKey, never>; Returns: Json };
       accept_legal: {
         Args: {
@@ -11489,6 +11793,10 @@ export type Database = {
         Returns: Json;
       };
       auth_require: { Args: { p_permission: string }; Returns: undefined };
+      bank_reconciled_before: {
+        Args: { p_bank_account_id: string; p_date: string };
+        Returns: number;
+      };
       bounce_pdc: { Args: { p_pdc_id: string }; Returns: Json };
       build_payroll_run: { Args: { p_run_id: string }; Returns: Json };
       cancel_amortization_schedule: {
@@ -11654,6 +11962,10 @@ export type Database = {
       };
       current_user_company_id: { Args: Record<PropertyKey, never>; Returns: string };
       current_user_role: { Args: Record<PropertyKey, never>; Returns: string };
+      customer_credit_status: {
+        Args: { p_contact_id: string; p_except_invoice_id?: string | null };
+        Returns: Json;
+      };
       decline_legal: {
         Args: { p_app_version?: string | null; p_platform?: string | null };
         Returns: Json;
@@ -11990,6 +12302,7 @@ export type Database = {
       install_leave_template: { Args: { p_pack: string }; Returns: Json };
       install_social_schemes: { Args: Record<PropertyKey, never>; Returns: Json };
       invite_user: { Args: { p_email: string; p_role: string }; Returns: string };
+      is_company_admin_caller: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_support_operator: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_valid_role: { Args: { p_company: string; p_role: string }; Returns: boolean };
@@ -12299,6 +12612,7 @@ export type Database = {
       repair_flushed_cogs_subledger__dp3: { Args: { p_dry_run?: boolean | null }; Returns: Json };
       repair_vendor_bill_je: { Args: { p_je_id: string }; Returns: Json };
       repair_vendor_bill_je__dp3: { Args: { p_je_id: string }; Returns: Json };
+      reserved_stock: { Args: Record<PropertyKey, never>; Returns: Json };
       reset_company_data: { Args: { p_company_id: string; p_confirmation: string }; Returns: Json };
       restore_inbound_einvoice: { Args: { p_inbound_id: string }; Returns: Json };
       resubmit_leave: {
@@ -12338,6 +12652,18 @@ export type Database = {
       revoke_invite: { Args: { p_invite_id: string }; Returns: undefined };
       run_amortization: { Args: { p_period_end: string }; Returns: Json };
       run_depreciation: { Args: { p_period_end: string }; Returns: Json };
+      sales_order_progress: {
+        Args: { p_order_id: string };
+        Returns: {
+          delivered: number;
+          invoiced: number;
+          is_service: boolean;
+          on_draft_invoice: number;
+          ordered: number;
+          product_id: string;
+        }[];
+      };
+      sales_orders_state: { Args: Record<PropertyKey, never>; Returns: Json };
       save_approval_rule: {
         Args: { p_doc_type: string; p_enabled: boolean; p_min_amount: number };
         Returns: undefined;
@@ -12384,6 +12710,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      save_delivery_note: {
+        Args: { p_header: Json; p_id: string; p_items: Json };
+        Returns: string;
+      };
       save_expense_with_items: {
         Args: { p_header: Json; p_id: string; p_items: Json };
         Returns: string;
@@ -12392,6 +12722,7 @@ export type Database = {
         Args: { p_header: Json; p_invoice_id: string; p_lines: Json };
         Returns: Json;
       };
+      save_sales_order: { Args: { p_header: Json; p_id: string; p_items: Json }; Returns: string };
       search_contacts: {
         Args: {
           p_company_id: string;
@@ -12772,6 +13103,11 @@ export type Database = {
         Returns: Json;
       };
       void_fixed_asset: { Args: { p_asset_id: string; p_reason: string }; Returns: Json };
+      void_goods_receipt: { Args: { p_grn_id: string; p_reason?: string | null }; Returns: Json };
+      void_inventory_adjustment: {
+        Args: { p_adjustment_id: string; p_reason?: string | null };
+        Returns: Json;
+      };
       void_invoice: { Args: { p_invoice_id: string; p_reason?: string | null }; Returns: Json };
       void_leave_salary: { Args: { p_id: string; p_reason: string }; Returns: Json };
       void_opening_balance: {
@@ -12791,6 +13127,11 @@ export type Database = {
       };
       void_social_insurance_payment: { Args: { p_id: string; p_reason: string }; Returns: Json };
       void_stock_repack: { Args: { p_reason?: string | null; p_repack_id: string }; Returns: Json };
+      void_stock_transfer: {
+        Args: { p_reason?: string | null; p_transfer_id: string };
+        Returns: Json;
+      };
+      void_vendor_bill: { Args: { p_bill_id: string; p_reason?: string | null }; Returns: Json };
       void_vendor_credit_refund: {
         Args: { p_payment_id: string; p_reason?: string | null };
         Returns: Json;

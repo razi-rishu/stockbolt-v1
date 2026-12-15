@@ -41,7 +41,7 @@ export const MODULES: readonly ModuleDefinition[] = [
   { key: 'inventory', name: 'Inventory & Warehouses', name_ar: 'المخزون والمستودعات', essential: false, depends_on: ['items'],
     areas: ['/inventory/transfers', '/inventory/repack', '/inventory/adjustments', '/inventory/stock-ledger', '/settings/inventory', '/settings/brands', '/settings/maintenance'] },
   { key: 'sales', name: 'Sales & Invoicing', name_ar: 'المبيعات والفوترة', essential: false, depends_on: ['contacts', 'items', 'banking'],
-    areas: ['/sales/invoices', '/sales/quotes', '/sales/payments', '/sales/credit-notes'] },
+    areas: ['/sales/invoices', '/sales/quotes', '/sales/orders', '/sales/deliveries', '/sales/payments', '/sales/credit-notes'] },
   { key: 'purchasing', name: 'Purchasing & Payables', name_ar: 'المشتريات والذمم الدائنة', essential: false, depends_on: ['contacts', 'items', 'banking'],
     areas: ['/purchasing/orders', '/purchasing/grns', '/purchasing/bills', '/purchasing/payments', '/purchasing/debit-notes', '/purchasing/einvoice-inbox'] },
   { key: 'expenses', name: 'Expenses', name_ar: 'المصروفات', essential: false, depends_on: ['banking'],

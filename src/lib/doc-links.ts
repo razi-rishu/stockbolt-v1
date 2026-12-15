@@ -10,7 +10,7 @@
 import type { Permission } from '@/lib/permissions';
 
 export type DocType =
-  | 'journal_entry' | 'invoice' | 'quote' | 'customer_payment' | 'credit_note' | 'sales_return'
+  | 'journal_entry' | 'invoice' | 'quote' | 'sales_order' | 'delivery_note' | 'customer_payment' | 'credit_note' | 'sales_return'
   | 'purchase_return'
   | 'vendor_bill' | 'vendor_payment' | 'purchase_order' | 'goods_receipt' | 'expense' | 'debit_note'
   | 'stock_transfer' | 'stock_repack' | 'inventory_adjustment' | 'bank_transfer' | 'payroll_run'
@@ -26,6 +26,8 @@ export const DOC_REGISTRY: Record<DocType, DocMeta> = {
   journal_entry:        { route: (id) => `/accounting/journal-entries/${id}`, label: 'Journal Entry',  perm: 'accounting.read' },
   invoice:              { route: (id) => `/sales/invoices/${id}`,             label: 'Invoice',        perm: 'sales.read' },
   quote:                { route: (id) => `/sales/quotes/${id}`,               label: 'Quote',          perm: 'sales.read' },
+  sales_order:          { route: (id) => `/sales/orders/${id}`,               label: 'Sales Order',    perm: 'sales.read' },
+  delivery_note:        { route: (id) => `/sales/deliveries/${id}`,           label: 'Delivery Note',  perm: 'sales.read' },
   customer_payment:     { route: (id) => `/sales/payments/${id}`,             label: 'Receipt',        perm: 'sales.read' },
   credit_note:          { route: (id) => `/sales/credit-notes/${id}`,         label: 'Credit Note',    perm: 'sales.read' },
   sales_return:         { route: (id) => `/sales/returns/${id}`,              label: 'Sales Return',   perm: 'sales.read' },

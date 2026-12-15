@@ -5,6 +5,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { getAdapter } from '@/data/index';
+import { VoidDocument, VoidedNote } from '@/components/void-document';
+import { useHasPermission } from '@/hooks/use-permissions';
 import { useAuthStore } from '@/store/auth';
 import { useInvalidateBooks } from '@/hooks/use-invalidate-books';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
@@ -49,6 +51,9 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 
 export default function GRNEditorPage() {
   const { t } = useTranslation();
+  const canBuy = useHasPermission('purchasing.write');
+  const canStock = useHasPermission('inventory.write');
+  const canVoid = canBuy || canStock;
   const { company_id } = useAuthStore();
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
@@ -327,6 +332,10 @@ export default function GRNEditorPage() {
                 <Pencil size={15} aria-hidden="true" /> {t('common.edit') || 'Edit'}
               </Button>
             )}
+            {canVoid && existing.status === 'received' && (
+              <VoidDocument number={existing.grn_number} hint={t('voidDoc.grn')} onVoid={(r) => getAdapter().goodsReceipts.void(existing.id, r)}
+                refresh={[['goods_receipts'], ['goods_receipt', id], ['purchase_orders'], ['purchase_order']]} />
+            )}
             {existing?.id && (
               <Button variant="ghost" size="sm" onClick={() => window.print()}>
                 <Printer size={15} aria-hidden="true" /> {t('print.print') || 'Print'}
@@ -334,6 +343,7 @@ export default function GRNEditorPage() {
             )}
           </div>
         </div>
+        <VoidedNote doc={existing} />
         <div className="signature-canvas sb-doc-canvas">
           <ConfigurableDocTemplate data={doc} template={printTemplate} />
         </div>
@@ -364,7 +374,7 @@ export default function GRNEditorPage() {
           <Button variant="ghost" size="sm" onClick={() => { if (confirmLeave()) navigate('/purchasing/grns'); }}>{t('common.cancel')}</Button>
           {canEdit && (
             <>
-              <Button size="sm" onClick={askSave} disabled={saveMutation.isPending}>
+              <Button size="sm" onClick={askSave} disabled={packGate.loading || saveMutation.isPending}>
                 {saveMutation.isPending ? t('common.saving') : gate.needs(grnTotal) ? t('apprOcean.save_submit') : t('common.save')}
               </Button>
             </>

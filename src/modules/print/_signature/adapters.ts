@@ -16,6 +16,7 @@ import { packLabel } from '@/lib/packs';
 import type {
   InvoiceRow, InvoiceItemRow, VendorBillRow, VendorBillItemRow,
   ContactRow, ProductRow, Company,
+  DeliveryNoteRow, DeliveryNoteItemRow, SalesOrderRow, SalesOrderItemRow,
   SalesQuoteRow, SalesQuoteItemRow,
   PurchaseOrderRow, PurchaseOrderItemRow,
   CreditNoteRow, CreditNoteItemRow,
@@ -367,7 +368,7 @@ export function vendorBillToDocumentData({
 
 const QUOTE_STATUS_MAP: Record<string, DocumentStatus> = {
   draft: 'draft', sent: 'sent', accepted: 'accepted', confirmed: 'confirmed',
-  void: 'void',
+  closed: 'confirmed', void: 'void',
 };
 
 export interface QuoteToDocInput {
@@ -1209,4 +1210,47 @@ export function withPaymentDetails(doc: DocumentData, kind: PaymentTraceKind, li
       : 'No payments recorded.';
   }
   return out;
+}
+
+// ── phase219 — Sales order and delivery note ────────────────────────────────
+
+/** A sales order prints like a quotation: the same lines, taxes and totals. */
+export function salesOrderToDocumentData({ order, items, warehouseName, ...rest }: {
+  order: SalesOrderRow; items: SalesOrderItemRow[]; warehouseName?: string | null;
+} & Omit<QuoteToDocInput, 'quote' | 'items'>): DocumentData {
+  const doc = quoteToDocumentData({
+    ...rest,
+    quote: { ...order, quote_number: order.order_number, expiry_date: null } as unknown as SalesQuoteRow,
+    items: items as unknown as SalesQuoteItemRow[],
+  });
+  return {
+    ...doc, type: 'tax_invoice', title: 'Sales Order',
+    due_date: order.expected_delivery_date, valid_until: null, warehouse_name: warehouseName ?? null,
+  };
+}
+
+/** What was handed over: quantities only, no prices, and a line to sign for it. */
+export function deliveryNoteToDocumentData({ note, items, contact, company, products, orderNumber, warehouseName }: {
+  note: DeliveryNoteRow; items: DeliveryNoteItemRow[]; contact: ContactRow | null; company: Company | null;
+  products: ProductRow[]; orderNumber: string | null; warehouseName: string | null;
+}): DocumentData {
+  const byId = new Map(products.map((p) => [p.id, p]));
+  // "Label: value" lines are printed as details by the templates.
+  const people = [note.delivered_by && `Delivered by: ${note.delivered_by}`, note.received_by && `Received by: ${note.received_by}`].filter(Boolean);
+  return {
+    type: 'delivery_note', title: 'Delivery Note', hide_amounts: true,
+    number: note.delivery_number, date: note.date, due_date: null,
+    status: note.status === 'void' ? 'void' : note.status === 'delivered' ? 'confirmed' : 'draft',
+    reference: orderNumber, reference_doc: orderNumber, currency: company?.base_currency ?? '',
+    warehouse_name: warehouseName,
+    party_label: 'Deliver To', company: companyToInfo(company), bill_to: contactToParty(contact), ship_to: null,
+    items: items.map((it, i) => {
+      const p = byId.get(it.product_id);
+      return { index: i + 1, sku: p?.sku ?? null, description: it.description || p?.name || '—', description_ar: p?.name_ar ?? null,
+               quantity: Number(it.quantity), unit_code: unitOf(it), unit_price: 0, line_total: 0 };
+    }),
+    subtotal: 0, tax_total: 0, shipping_total: 0, grand_total: 0, paid_amount: 0, balance_due: 0, vat_breakdown: [],
+    qr_payload: null, banking: null, terms: null, signed_by: 'Received by (name and signature)',
+    notes: [...people, note.notes].filter(Boolean).join('\n') || null,
+  };
 }

@@ -802,6 +802,19 @@ export interface ContactsAPI {
     contact_id: string,
     account_code?: '2400' | '1400' | '1200' | '2100',
   ): Promise<number>;
+  /**
+   * phase217 — what the customer owes (1200 less unused advances, from the
+   * ledger) against their credit limit, leaving one invoice out.
+   */
+  getCreditStatus(contact_id: string, except_invoice_id?: string): Promise<CustomerCreditStatus | null>;
+}
+
+export interface CustomerCreditStatus {
+  mode: 'warn' | 'block';
+  credit_limit: number;
+  owed: number;
+  /** The signed-in user may confirm over the limit (company admins). */
+  can_override: boolean;
 }
 
 export interface PriceLevelsAPI {
@@ -1058,6 +1071,10 @@ export type InvoiceRow = Tables['invoices']['Row'] & InvoiceEInvoiceFields;
 export type InvoiceItemRow = Tables['invoice_items']['Row'] & InvoiceItemEInvoiceFields & PackLineFields;
 export type SalesQuoteRow = Tables['sales_quotes']['Row'];
 export type SalesQuoteItemRow = Tables['sales_quote_items']['Row'] & PackLineFields;
+export type SalesOrderRow = Tables['sales_orders']['Row'];
+export type SalesOrderItemRow = Tables['sales_order_items']['Row'] & PackLineFields;
+export type DeliveryNoteRow = Tables['delivery_notes']['Row'];
+export type DeliveryNoteItemRow = Tables['delivery_note_items']['Row'] & PackLineFields;
 export type PaymentRow = Tables['payments']['Row'];
 export type PaymentAllocationRow = Tables['payment_allocations']['Row'];
 
@@ -1961,6 +1978,51 @@ export interface SalesQuotesAPI {
   getNextNumber(company_id: string): Promise<string>;
 }
 
+/** What the order screen sends; numbers, statuses and dates of change are the server's. */
+export type SalesOrderHeader = Pick<SalesOrderRow, 'contact_id' | 'date' | 'currency'> & Partial<SalesOrderRow>;
+export type SalesOrderItemInput = Omit<Tables['sales_order_items']['Insert'], 'id' | 'order_id' | 'created_at'> & PackLineFields;
+export type DeliveryNoteHeader = Pick<DeliveryNoteRow, 'sales_order_id' | 'date'> & Partial<DeliveryNoteRow>;
+export type DeliveryNoteItemInput = Omit<Tables['delivery_note_items']['Insert'], 'id' | 'delivery_note_id' | 'created_at'> & PackLineFields;
+
+/** One product of an order, in base units, worked out from the documents. */
+export interface SalesOrderProgress {
+  product_id: string;
+  is_service: boolean;
+  ordered: number;
+  delivered: number;
+  invoiced: number;
+  /** On invoices still in draft: not invoiced yet, but already being handled. */
+  on_draft_invoice: number;
+}
+export interface SalesOrderState { delivered: 'none' | 'part' | 'full' | 'na'; invoiced: 'none' | 'part' | 'full' }
+/** Goods on confirmed orders that are not invoiced yet, by product. */
+export type ReservedStock = Record<string, { total: number; by_warehouse: Record<string, number> }>;
+
+/** phase219 — orders hold goods back; they post nothing (Doc 3 A1 posts at the invoice). */
+export interface SalesOrdersAPI {
+  list(company_id: string): Promise<SalesOrderRow[]>;
+  getById(id: string): Promise<SalesOrderRow | null>;
+  getItems(order_id: string): Promise<SalesOrderItemRow[]>;
+  /** Header and lines together. Returns the id. */
+  save(id: string | null, header: SalesOrderHeader, items: SalesOrderItemInput[]): Promise<string>;
+  setStatus(id: string, status: 'confirmed' | 'closed' | 'void', reason?: string): Promise<void>;
+  /** Drafts only. */
+  remove(id: string): Promise<void>;
+  progress(order_id: string): Promise<SalesOrderProgress[]>;
+  /** Delivered / invoiced state of every confirmed or closed order. */
+  states(): Promise<Record<string, SalesOrderState>>;
+  reserved(): Promise<ReservedStock>;
+}
+
+export interface DeliveryNotesAPI {
+  list(company_id: string): Promise<DeliveryNoteRow[]>;
+  getById(id: string): Promise<DeliveryNoteRow | null>;
+  getItems(delivery_note_id: string): Promise<DeliveryNoteItemRow[]>;
+  save(id: string | null, header: DeliveryNoteHeader, items: DeliveryNoteItemInput[]): Promise<string>;
+  setStatus(id: string, status: 'delivered' | 'void', reason?: string): Promise<void>;
+  remove(id: string): Promise<void>;
+}
+
 export interface PaymentsAPI {
   list(company_id: string, type?: 'inbound' | 'outbound'): Promise<PaymentRow[]>;
   getById(id: string): Promise<PaymentRow | null>;
@@ -2541,13 +2603,13 @@ export interface AuditLogLine {
 
 /** phase138 — documents that carry an Activity panel. */
 export type ActivityDocKind =
-  | 'quote' | 'invoice' | 'customer_payment' | 'credit_note'
+  | 'quote' | 'sales_order' | 'delivery_note' | 'invoice' | 'customer_payment' | 'credit_note'
   | 'purchase_order' | 'goods_receipt' | 'vendor_bill' | 'vendor_payment' | 'debit_note'
   | 'expense' | 'journal_entry' | 'stock_repack';
 
 /** A document that followed from this one (shown as a line in its Activity). */
 export interface ActivityFollowOn {
-  kind: 'invoice' | 'payment' | 'credit_note' | 'goods_receipt' | 'vendor_bill' | 'debit_note' | 'refund';
+  kind: 'invoice' | 'sales_order' | 'delivery_note' | 'payment' | 'credit_note' | 'goods_receipt' | 'vendor_bill' | 'debit_note' | 'refund';
   doc_type: string;          // DocLink type
   doc_id: string;
   number: string;
@@ -2979,6 +3041,8 @@ export interface GoodsReceiptsAPI {
   create(row: GoodsReceiptInsert, items: GoodsReceiptItemInsert[]): Promise<GoodsReceiptRow>;
   update(id: string, row: GoodsReceiptUpdate, items: GoodsReceiptItemInsert[]): Promise<void>;
   confirm(grn_id: string): Promise<GRNConfirmResult>;
+  /** phase218 — reverse it on its own date; refused when goods are gone, billed, paid or locked. */
+  void(id: string, reason?: string): Promise<void>;
   getNextNumber(company_id: string): Promise<string>;
 }
 
@@ -2999,6 +3063,8 @@ export interface VendorBillsAPI {
   create(row: VendorBillInsert, items: VendorBillItemInsert[], landedCosts?: VendorBillLandedCostInsert[]): Promise<VendorBillRow>;
   update(id: string, row: VendorBillUpdate, items: VendorBillItemInsert[], landedCosts?: VendorBillLandedCostInsert[]): Promise<void>;
   confirm(bill_id: string): Promise<BillConfirmResult>;
+  /** phase218 — reverse it on its own date; refused when goods are gone, billed, paid or locked. */
+  void(id: string, reason?: string): Promise<void>;
   /**
    * Re-open a CONFIRMED bill for editing: reverses its JE + stock rows and
    * sets status back to draft. Refuses if payments are applied or the bill
@@ -3177,6 +3243,8 @@ export interface StockTransfersAPI {
   create(row: StockTransferInsert, items: StockTransferItemInsert[]): Promise<StockTransferRow>;
   update(id: string, row: StockTransferUpdate, items: StockTransferItemInsert[]): Promise<void>;
   confirm(transfer_id: string): Promise<TransferConfirmResult>;
+  /** phase218 — reverse it on its own date; refused when goods are gone, billed, paid or locked. */
+  void(id: string, reason?: string): Promise<void>;
   getNextNumber(company_id: string): Promise<string>;
 }
 
@@ -3188,6 +3256,8 @@ export interface InventoryAdjustmentsAPI {
   /** A draft's header and lines; a posted one is not changed. */
   update(id: string, row: InventoryAdjustmentInsert, items: AdjustmentItemInsert[]): Promise<void>;
   confirm(adjustment_id: string): Promise<AdjustmentConfirmResult>;
+  /** phase218 — reverse it on its own date; refused when goods are gone, billed, paid or locked. */
+  void(id: string, reason?: string): Promise<void>;
   getNextNumber(company_id: string): Promise<string>;
 }
 
@@ -3668,6 +3738,8 @@ export interface ReconGlLine {
   debit:               number;
   credit:              number;
   reconciliation_id:   string | null;
+  /** Its entry was reversed, or is the reversal: the two cancel out. */
+  reversed?:           boolean;
 }
 
 export interface BankReconciliationSaveInput {
@@ -3697,6 +3769,8 @@ export interface BankReconciliationsAPI {
     up_to_date: string,
     opts?: { reconciliation_id?: string; include_all_reconciled?: boolean }
   ): Promise<ReconGlLine[]>;
+  /** What reconciliations ending before `date` add up to (phase220). */
+  reconciledBefore(bank_account_id: string, date: string): Promise<number>;
   save(input: BankReconciliationSaveInput): Promise<BankReconciliationRow>;
   delete(id: string): Promise<void>;
   /**
@@ -3840,7 +3914,7 @@ export interface CompanyConfigurationSave {
   enabled_modules: string[];
 }
 /** phase155 — packs of a product (BOX = 12 PCS). Empty while the feature is off. */
-export type PackDocType = 'sales_quote' | 'invoice' | 'credit_note' | 'purchase_order' | 'goods_receipt' | 'vendor_bill' | 'debit_note';
+export type PackDocType = 'sales_order' | 'sales_quote' | 'invoice' | 'credit_note' | 'purchase_order' | 'goods_receipt' | 'vendor_bill' | 'debit_note';
 export type ProductUnitInput = Pick<ProductUnitRow,
   'name' | 'name_ar' | 'factor' | 'selling_price' | 'purchase_price' | 'barcode' | 'for_sales' | 'for_purchases' | 'is_active' | 'sort_order'>;
 export interface ProductUnitsAPI {
@@ -3977,6 +4051,8 @@ export interface DataAdapter {
   amortization: AmortizationAPI; // AC-6A — prepaid / deferred / accrual schedules
   tds: TdsAPI;                   // AC-7A — India TDS (withholding)
   salesQuotes: SalesQuotesAPI;
+  salesOrders: SalesOrdersAPI;           // phase219
+  deliveryNotes: DeliveryNotesAPI;       // phase219
   payments: PaymentsAPI;
   backup: BackupAPI;
   bankAccounts: BankAccountsAPI;
@@ -4033,7 +4109,7 @@ export interface DataAdapter {
 // ── Header search (Ctrl+K), 2026-12-03 ─────────────────────────────────────
 /** What a document hit opens. Matches the DocType names in lib/doc-links. */
 export type GlobalSearchKind =
-  | 'invoice' | 'quote' | 'customer_payment' | 'credit_note'
+  | 'invoice' | 'quote' | 'sales_order' | 'delivery_note' | 'customer_payment' | 'credit_note'
   | 'vendor_bill' | 'vendor_payment' | 'purchase_order' | 'goods_receipt' | 'expense' | 'debit_note'
   | 'employee';
 

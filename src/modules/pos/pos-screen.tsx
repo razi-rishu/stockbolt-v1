@@ -526,19 +526,19 @@ export default function POSScreen() {
         {/* Payment buttons */}
         <div className="p-3 pt-0 grid grid-cols-2 gap-2">
           <button
-            disabled={cart.length === 0 || saleMutation.isPending}
+            disabled={cart.length === 0 || packGate.loading || saleMutation.isPending}
             onClick={() => askPay('cash')}
             className="rounded-card border-2 border-green-500 bg-green-50 py-3 text-sm font-semibold text-green-700 hover:bg-green-100 disabled:opacity-40 transition-colors">
             💵 {t('pos.cash')}
           </button>
           <button
-            disabled={cart.length === 0 || saleMutation.isPending}
+            disabled={cart.length === 0 || packGate.loading || saleMutation.isPending}
             onClick={() => askPay('card')}
             className="rounded-card border-2 border-blue-500 bg-blue-50 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-40 transition-colors">
             💳 {t('pos.card')}
           </button>
           <button
-            disabled={cart.length === 0 || saleMutation.isPending}
+            disabled={cart.length === 0 || packGate.loading || saleMutation.isPending}
             onClick={() => askPay('credit')}
             className="col-span-2 rounded-card border-2 border-orange-500 bg-orange-50 py-3 text-sm font-semibold text-orange-700 hover:bg-orange-100 disabled:opacity-40 transition-colors">
             📋 {t('pos.credit')} (F4)

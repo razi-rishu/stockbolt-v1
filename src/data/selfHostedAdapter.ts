@@ -220,6 +220,7 @@ export function createSelfHostedAdapter(): DataAdapter {
       remove: () => notImplemented('contacts.remove'),
       smartSearch:       () => notImplemented('contacts.smartSearch'),
       getAdvanceBalance: () => notImplemented('contacts.getAdvanceBalance'),
+      getCreditStatus: () => notImplemented('contacts.getCreditStatus'),
     },
     priceLevels: {
       list: () => notImplemented('priceLevels.list'),
@@ -351,6 +352,25 @@ export function createSelfHostedAdapter(): DataAdapter {
       record:                () => notImplemented('tds.record'),
       reverse:               () => notImplemented('tds.reverse'),
     },
+    salesOrders: {
+      list:      () => notImplemented('salesOrders.list'),
+      getById:   () => notImplemented('salesOrders.getById'),
+      getItems:  () => notImplemented('salesOrders.getItems'),
+      save:      () => notImplemented('salesOrders.save'),
+      setStatus: () => notImplemented('salesOrders.setStatus'),
+      remove:    () => notImplemented('salesOrders.remove'),
+      progress:  () => notImplemented('salesOrders.progress'),
+      states:    () => notImplemented('salesOrders.states'),
+      reserved:  () => notImplemented('salesOrders.reserved'),
+    },
+    deliveryNotes: {
+      list:      () => notImplemented('deliveryNotes.list'),
+      getById:   () => notImplemented('deliveryNotes.getById'),
+      getItems:  () => notImplemented('deliveryNotes.getItems'),
+      save:      () => notImplemented('deliveryNotes.save'),
+      setStatus: () => notImplemented('deliveryNotes.setStatus'),
+      remove:    () => notImplemented('deliveryNotes.remove'),
+    },
     salesQuotes: {
       list:             () => notImplemented('salesQuotes.list'),
       getById:          () => notImplemented('salesQuotes.getById'),
@@ -446,6 +466,7 @@ export function createSelfHostedAdapter(): DataAdapter {
       create:        () => notImplemented('goodsReceipts.create'),
       update:        () => notImplemented('goodsReceipts.update'),
       confirm:       () => notImplemented('goodsReceipts.confirm'),
+      void:          () => notImplemented('goodsReceipts.void'),
       getNextNumber: () => notImplemented('goodsReceipts.getNextNumber'),
     },
     vendorBills: {
@@ -456,6 +477,7 @@ export function createSelfHostedAdapter(): DataAdapter {
       create:        () => notImplemented('vendorBills.create'),
       update:        () => notImplemented('vendorBills.update'),
       confirm:       () => notImplemented('vendorBills.confirm'),
+      void:          () => notImplemented('vendorBills.void'),
       edit:          () => notImplemented('vendorBills.edit'),
       deleteDraft:   () => notImplemented('vendorBills.deleteDraft'),
       getNextNumber: () => notImplemented('vendorBills.getNextNumber'),
@@ -492,6 +514,7 @@ export function createSelfHostedAdapter(): DataAdapter {
       create:        () => notImplemented('stockTransfers.create'),
       update:        () => notImplemented('stockTransfers.update'),
       confirm:       () => notImplemented('stockTransfers.confirm'),
+      void:          () => notImplemented('stockTransfers.void'),
       getNextNumber: () => notImplemented('stockTransfers.getNextNumber'),
     },
     inventoryAdjustments: {
@@ -501,6 +524,7 @@ export function createSelfHostedAdapter(): DataAdapter {
       create:        () => notImplemented('inventoryAdjustments.create'),
       update:        () => notImplemented('inventoryAdjustments.update'),
       confirm:       () => notImplemented('inventoryAdjustments.confirm'),
+      void:          () => notImplemented('inventoryAdjustments.void'),
       getNextNumber: () => notImplemented('inventoryAdjustments.getNextNumber'),
     },
     productSerials: {
@@ -620,6 +644,7 @@ export function createSelfHostedAdapter(): DataAdapter {
       list:                       () => notImplemented('bankReconciliations.list'),
       getById:                    () => notImplemented('bankReconciliations.getById'),
       listGlLines:                () => notImplemented('bankReconciliations.listGlLines'),
+      reconciledBefore:           () => notImplemented('bankReconciliations.reconciledBefore'),
       save:                       () => notImplemented('bankReconciliations.save'),
       delete:                     () => notImplemented('bankReconciliations.delete'),
       listReconciledPaymentIds:   () => notImplemented('bankReconciliations.listReconciledPaymentIds'),

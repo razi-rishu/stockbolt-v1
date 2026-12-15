@@ -87,7 +87,8 @@ export function usePackGate(opts: { loading?: boolean; continueLabel?: string } 
       )}
     </Modal>
   );
-  return { ask, modal };
+  // While packs load, `ask` can't judge the lines: the Save button waits for this.
+  return { ask, modal, loading: !!opts.loading };
 }
 
 /** Activity: who accepted the quantities. Never stops a save that succeeded. */

@@ -38,6 +38,8 @@ const PAGES: { key: string; route: string; perm: Permission | null }[] = [
   { key: 'dashboard',       route: '/dashboard',                    perm: null },
   { key: 'invoices',        route: '/sales/invoices',               perm: 'sales.read' },
   { key: 'quotes',          route: '/sales/quotes',                 perm: 'sales.read' },
+  { key: 'sales_orders',    route: '/sales/orders',                 perm: 'sales.read' },
+  { key: 'delivery_notes',  route: '/sales/deliveries',             perm: 'sales.read' },
   { key: 'receipts',        route: '/sales/payments',               perm: 'sales.read' },
   { key: 'credit_notes',    route: '/sales/credit-notes',           perm: 'sales.read' },
   { key: 'customers',       route: '/contacts/customers',           perm: 'sales.read' },
@@ -53,7 +55,7 @@ const PAGES: { key: string; route: string; perm: Permission | null }[] = [
   { key: 'settings',        route: '/settings',                     perm: 'settings.read' },
 ];
 
-const SALES_KINDS: GlobalSearchKind[] = ['invoice', 'quote', 'customer_payment', 'credit_note'];
+const SALES_KINDS: GlobalSearchKind[] = ['invoice', 'quote', 'sales_order', 'delivery_note', 'customer_payment', 'credit_note'];
 const PURCHASE_KINDS: GlobalSearchKind[] = ['vendor_bill', 'vendor_payment', 'purchase_order', 'goods_receipt', 'expense', 'debit_note'];
 
 /** Waits until typing pauses, so each keystroke is not a round trip. */

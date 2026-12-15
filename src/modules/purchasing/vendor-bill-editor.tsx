@@ -7,6 +7,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams, useLocation } from 'react-router-dom';
 import { getAdapter } from '@/data/index';
+import { VoidDocument, VoidedNote } from '@/components/void-document';
+import { useHasPermission } from '@/hooks/use-permissions';
 import { useAuthStore } from '@/store/auth';
 import { useShortcutAction } from '@/keyboard/use-shortcut-action';
 import { useInvalidateBooks } from '@/hooks/use-invalidate-books';
@@ -93,6 +95,7 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 export default function VendorBillEditorPage() {
   const taxName = useTaxName();   // GST for India, VAT for the GCC
   const { t } = useTranslation();
+  const canVoid = useHasPermission('purchasing.write');
   const { company_id } = useAuthStore();
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
@@ -705,7 +708,7 @@ export default function VendorBillEditorPage() {
   const canEdit = (isNew || (existing?.status === 'draft' && !assetPurchase)) && !appr.pending;
 
   // Global keyboard actions (Phase 1) — Ctrl+S / Ctrl+Enter save, Ctrl+P print.
-  useShortcutAction('save', askSave, canEdit && !saveMutation.isPending);
+  useShortcutAction('save', askSave, canEdit && !packGate.loading && !saveMutation.isPending);
   useShortcutAction('print', () => window.print(), !isNew && !!existing?.id);
 
   // supplierOpts removed — supplier picker uses ContactPicker (D3).
@@ -822,8 +825,12 @@ export default function VendorBillEditorPage() {
             <Button variant="ghost" size="sm" onClick={() => window.print()}>
               <Printer size={15} aria-hidden="true" /> {t('print.print') || 'Print'}
             </Button>
+            {canVoid && existing.status === 'confirmed' && !existing.is_opening && !assetPurchase && !approvalLocked && (
+              <VoidDocument number={existing.bill_number} hint={t('voidDoc.bill')} onVoid={(r) => getAdapter().vendorBills.void(existing.id, r)}
+                refresh={[['vendor_bills'], ['vendor_bill', id], ['goods_receipts'], ['goods_receipt']]} />
+            )}
             {/* Draft → Delete straight from the view page (confirmed bills use
-                 'Edit bill' to reopen; full Void is a later migration). */}
+                 'Edit bill' to reopen, or Void). */}
             {existing.status === 'draft' && !assetPurchase && (
               <Button variant="danger" size="sm" onClick={() => setDeleteModal(true)}>
                 {t('common.delete')}
@@ -834,6 +841,7 @@ export default function VendorBillEditorPage() {
         {/* phase205–211 — a refused void/reopen says why, here in the view. */}
         {error && <p data-print-hide className="sb-alert sb-alert-danger" role="alert">{error}</p>}
         {assetNote}
+        <VoidedNote doc={existing} />
         <ApprovalPanel docType="vendor_bill" docId={existing.id} isDraft={existing.status === 'draft'} onChanged={refreshBill} packLines={packLines} />
         {/* Phase 62 (AC-7B) — India TDS deduction panel (screen only, never
             printed). Self-hides when the tenant has no TDS sections. */}
@@ -887,7 +895,7 @@ export default function VendorBillEditorPage() {
           )}
           {canEdit && (
             <>
-              <Button size="sm" onClick={askSave} disabled={saveMutation.isPending}>
+              <Button size="sm" onClick={askSave} disabled={packGate.loading || saveMutation.isPending}>
                 {saveMutation.isPending ? t('common.saving') : gate.needs(grandTotal + roundOff) ? t('apprOcean.save_submit') : t('common.save')}
               </Button>
               {!isNew && (

@@ -21,6 +21,7 @@
  */
 import { fmtQty2 } from '@/lib/packs';
 import { usePacks } from '@/hooks/use-packs';
+import { useReservedStock } from '@/hooks/use-reserved-stock';
 import { packBreakdown } from '@/lib/packs';
 import { useState, useMemo } from 'react';
 import { formatDate } from '@/lib/locale';
@@ -80,6 +81,7 @@ export function ProductStockTab({
   });
   const onHand = stockMap[productId]?.qty ?? 0;
   const mac    = stockMap[productId]?.mac ?? 0;
+  const held = useReservedStock().reserved(productId);   // phase219 — on confirmed sales orders
   const packs = usePacks();
   const packText = packs.on ? packBreakdown(onHand, packs.forProduct(productId, 'all'), packs.unitCode(unitId) || t('packs.piece')) : null;
 
@@ -111,7 +113,7 @@ export function ProductStockTab({
             <span className="sb-exp-kpi-label">{t('prodOcean.on_hand')}</span>
             <bdi dir="ltr" className="sb-exp-kpi-val" style={{ color: onHand < 0 ? 'var(--sb-danger)' : onHand === 0 ? 'var(--sb-text-secondary)' : undefined }}>{fmtQty2(onHand)}</bdi>
             {packText && <bdi dir="ltr" className="sb-pack-sub" data-testid="stock-in-packs">{packText}</bdi>}
-            <span className="sb-exp-kpi-sub">{t('prodOcean.on_hand_sub')}</span>
+            <span className="sb-exp-kpi-sub" data-testid="stock-held">{held > 0 ? t('orders.stock_split', { held: fmtQty2(held), free: fmtQty2(onHand - held) }) : t('prodOcean.on_hand_sub')}</span>
           </div>
         </div>
         <div className="sb-exp-kpi">

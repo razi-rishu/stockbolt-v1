@@ -1,5 +1,5 @@
 /**
- * Eleven everyday jobs, done the way a person does them, in a real browser on a
+ * Sixteen everyday jobs, done the way a person does them, in a real browser on a
  * real build, against a throwaway copy of the database (INF-05). The numbers
  * are checked by the posting suites; here the question is "does it still work".
  *
@@ -152,7 +152,98 @@ test('9. in Arabic the app reads right to left, with no untranslated labels', as
   }
 });
 
-test('10. after all of that, every health check passes', async ({ app }) => {
+test('10. a sales order is confirmed, partly delivered and invoiced', async ({ app }) => {
+  const before = await stockOf(app, PRODUCT);
+  await app.goto('/sales/orders/new');
+  await pick(app, app.getByPlaceholder('Select customer…'), 'Harbor');
+  await pick(app, app.getByRole('button', { name: 'Select salesperson' }), 'Sara');
+  await pick(app, main(app).getByRole('table').getByRole('button').first(), PRODUCT);
+  await app.getByLabel('Qty').fill('3');
+  await app.getByLabel('Unit price').fill('100');
+  await app.getByRole('button', { name: 'Save and confirm' }).click();
+  const progress = main(app).getByRole('table').first().getByRole('row').filter({ hasText: PRODUCT }).getByRole('cell');
+  await expect(progress).toHaveText([/Wireless/, '3', '0', '0', '3']);
+  const order = app.url();
+
+  await app.getByRole('button', { name: 'Deliver', exact: true }).click();
+  await expect(app.getByTestId('delivery-qty')).toHaveValue('3');
+  await app.getByTestId('delivery-qty').fill('4');
+  await app.getByRole('button', { name: 'Mark as delivered' }).click();
+  await expect(app.getByRole('alert')).toContainText('more than is still to deliver');
+  await app.getByTestId('delivery-qty').fill('1');
+  await app.getByRole('button', { name: 'Mark as delivered' }).click();
+  await expect(app.getByTestId('delivery-view')).toContainText(/DLV-\d+/);
+  expect(await stockOf(app, PRODUCT), 'stock waits for the invoice').toBe(before);
+
+  await app.goto(order);
+  await expect(progress).toHaveText([/Wireless/, '3', '1', '0', '3']);
+  await app.getByRole('button', { name: 'Make invoice' }).click();
+  await expect(app).toHaveURL(/\/sales\/invoices\/new$/);
+  await expect(main(app).getByText('AED 315.00').first()).toBeVisible();
+  await saveAndFindRow(app, /\/sales\/invoices$/);
+  expect(await stockOf(app, PRODUCT)).toBe(before - 3);
+  await app.goto(order);
+  await expect(progress).toHaveText([/Wireless/, '3', '1', '3', '0']);
+});
+
+test('11. a confirmed bill is voided and its stock goes back', async ({ app }) => {
+  const before = await stockOf(app, PRODUCT);
+  await app.goto('/purchasing/bills');
+  await main(app).getByRole('table').getByRole('row').nth(1).click();
+  await app.getByTestId('void-open').click();
+  await app.getByTestId('void-reason').fill('Entered twice');
+  await app.getByTestId('void-go').click();
+  await expect(app.getByTestId('voided-note')).toContainText('Entered twice');
+  expect(await stockOf(app, PRODUCT)).toBe(before - 4);
+});
+
+test('12. leaving a half-written credit note asks first', async ({ app }) => {
+  await app.goto('/sales/credit-notes/new');
+  await app.getByLabel('Notes').first().fill('Half written');
+  const answers = ['dismiss', 'accept'] as const;
+  let asked = 0;
+  app.on('dialog', (d) => void d[answers[asked++]!]());
+  await app.getByRole('link', { name: 'Dashboard' }).click();
+  await expect.poll(() => asked).toBe(1);
+  await expect(app).toHaveURL(/credit-notes\/new$/);
+  await app.getByRole('link', { name: 'Dashboard' }).click();
+  await expect(app).toHaveURL(/\/dashboard/);
+});
+
+test('13. an invoice opens an email with everything filled in', async ({ app }) => {
+  await app.goto('/sales/invoices');
+  await main(app).getByRole('row').filter({ hasText: invoice }).click();
+  await app.getByTestId('email-open').click();
+  await app.getByTestId('email-to').fill('buyer@example.com');
+  const href = decodeURIComponent((await app.getByTestId('email-go').getAttribute('href'))!);
+  expect(href).toMatch(/^mailto:buyer@example\.com\?subject=Invoice INV-/);
+  expect(href).toContain(invoice);
+  expect(href).toContain('AED 210.00');
+  expect(href).not.toContain('{{');
+});
+
+test('14. a bank statement file ticks what matches and lists what is missing', async ({ app }) => {
+  await app.goto('/banking/reconciliation');
+  await pick(app, app.getByRole('button', { name: 'Select account' }), 'Business Current');
+  const entry = main(app).getByRole('table').first().getByRole('row').nth(1).getByRole('cell');
+  const [date, money_in, money_out] = [await entry.nth(1).innerText(), await entry.nth(5).innerText(), await entry.nth(6).innerText()];
+  const amount = (x: string) => (/\d/.test(x) ? x.replace(/,/g, '') : '');
+  const balance = Number(amount(money_in) || 0) - Number(amount(money_out) || 0);
+  await app.getByTestId('statement-file').setInputFiles({
+    name: 'statement.csv', mimeType: 'text/csv',
+    buffer: Buffer.from(`Demo Bank,,,,\nTransaction Date,Description,Debit,Credit,Balance\n${date},From the books,${amount(money_out)},${amount(money_in)},${balance.toFixed(2)}\n${date},Bank charge,12.34,,${(balance - 12.34).toFixed(2)}\n`),
+  });
+  await expect(app.getByTestId('statement-matched')).toContainText('1');
+  await expect(app.getByTestId('statement-missing')).toContainText('1');
+  await app.getByTestId('statement-tick').click();
+  await expect(main(app).getByText('-12.34').first()).toBeVisible();
+  const popup = app.waitForEvent('popup');
+  await app.getByRole('link', { name: 'Add expense' }).click();
+  const expense = await popup;
+  await expect(expense.getByRole('spinbutton').first()).toHaveValue('12.34');
+});
+
+test('15. after all of that, every health check passes', async ({ app }) => {
   await app.goto('/settings/system-health');
   await app.getByRole('button', { name: 'Run health check' }).click();
   await expect(main(app).getByRole('cell', { name: 'Pass' }).first()).toBeVisible();
@@ -160,7 +251,7 @@ test('10. after all of that, every health check passes', async ({ app }) => {
   await expect(main(app).getByRole('cell', { name: 'Fail' })).toHaveCount(0);
 });
 
-test('11. two-step sign-in: on, asked for at the next sign-in, and off again', async ({ app }) => {
+test('16. two-step sign-in: on, asked for at the next sign-in, and off again', async ({ app }) => {
   test.setTimeout(120_000);
   await app.goto('/settings/security');
   await expect(app.getByTestId('two-step-state')).toHaveText('Two-step sign-in is off.');

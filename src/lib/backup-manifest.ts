@@ -71,6 +71,7 @@ export const BACKUP_TABLES: readonly string[] = [
   // ── Sales ─────────────────────────────────────────────────────────────
   'sales_quotes',        'sales_quote_items',
   'sales_orders',        'sales_order_items',
+  'delivery_notes',      'delivery_note_items',
   'invoices',            'invoice_items',
   'credit_notes',        'credit_note_items',
   'sales_returns',       'sales_return_items',
@@ -205,6 +206,7 @@ export const BACKUP_UNSCOPED: ReadonlySet<string> = new Set([
   'product_compatibility',
   'sales_quote_items',
   'sales_order_items',
+  'delivery_note_items',
   'invoice_items',
   'credit_note_items',
   'sales_return_items',

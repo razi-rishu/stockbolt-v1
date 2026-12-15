@@ -26,6 +26,8 @@ import type { DocumentSequenceRow } from '@/data/adapter';
 const KNOWN_DOCS: Array<{ prefix: string; label: string }> = [
   { prefix: 'INV',  label: 'Sales Invoices' },
   { prefix: 'QT',   label: 'Quotes' },
+  { prefix: 'SO',   label: 'Sales Orders' },
+  { prefix: 'DLV',  label: 'Delivery Notes' },
   { prefix: 'REC',  label: 'Customer Payments' },
   { prefix: 'SR',   label: 'Sales Returns' },
   { prefix: 'CN',   label: 'Credit Notes' },

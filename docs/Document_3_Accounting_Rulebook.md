@@ -1195,6 +1195,13 @@ Dr  2450 PDC Payable              [amount]
 3. Document status → `void`.
 4. `void_reason`, `voided_at`, `voided_by` populated.
 
+**Also covers (phase218):** goods receipts, stock transfers, stock adjustments and
+supplier bills — their posting and stock movements are reversed at the document's
+own date. Refused when the period is locked, when the goods have already left
+that warehouse (unless the company allows backorders), when a bill has payments, or when a receipt
+has been billed. A sale that was waiting for that purchase's cost goes back to
+waiting, and takes the cost of the next one.
+
 **Result:**
 - Document is preserved (auditor can see it).
 - Net GL effect is zero.
@@ -1407,7 +1414,9 @@ For clarity, these actions DO NOT touch the general ledger:
 - Creating a price level
 - Editing master data (categories, brands, units)
 - Creating a quote (even when sent)
-- Creating a sales order or PO (commitments only)
+- Creating a sales order or PO (commitments only), and confirming a sales order: it holds the goods for that customer, it moves nothing
+- Marking a delivery note as delivered. Decided 2026-12-15: stock and cost leave at the **invoice**, not at the delivery; delivered goods stay held for the customer until invoiced (phase219)
+- Reconciling a bank account, and reading a bank statement file into it
 - Stock transfers within company-wide MAC (stock ledger only)
 - PDC deposit at bank (status change only)
 - Period lock toggle

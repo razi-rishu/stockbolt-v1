@@ -103,6 +103,9 @@ export interface DocumentData {
   /** Line items. Delivery notes show qty only; price/tax columns hidden. */
   items:          LineItem[];
 
+  /** phase219 — a delivery note shows what was handed over, never prices. */
+  hide_amounts?:  boolean;
+
   /** Totals — all pre-computed by the caller. */
   subtotal:       number;
   discount_total?:number;

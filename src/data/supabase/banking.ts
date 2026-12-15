@@ -7,6 +7,7 @@ import type {
 import { docDetailsText, docKey, loadDocInfo } from '../doc-details';
 import type { AdapterContext } from './context';
 import { assertNoError, listAllRows } from './shared';
+import { fetchAllPages } from '@/lib/paging';
 
 export function bankAccountsApi(ctx: AdapterContext): DataAdapter['bankAccounts'] {
   const { client } = ctx;
@@ -243,50 +244,21 @@ export function bankReconciliationsApi(ctx: AdapterContext): DataAdapter['bankRe
       const coa = (ba as { coa_account_id: string } | null)?.coa_account_id;
       if (!coa) throw new Error('Bank account has no GL account mapped');
 
-      // Step 2: pull GL lines on that COA up to the statement date.
-      const filters: Record<string, unknown> = {
-        company_id,
-        account_id: coa,
-      };
-      // We can't easily express "lte date" + optional "reconciliation_id IS NULL OR = X"
-      // through the typed client, so this one query names its own shape.
-      const rawClient = client as unknown as {
-        from: (t: string) => {
-          select: (c: string) => {
-            match: (m: Record<string, unknown>) => {
-              lte: (col: string, val: string) => {
-                order: (col: string, opts: { ascending: boolean }) => Promise<{ data: unknown; error: unknown }>;
-              };
-            };
-          };
-        };
-      };
-      // Phase 12.53 — DO NOT select `source_type` at the top level here.
-      // That column lives on `journal_entries`, NOT on `general_ledger`,
-      // so PostgREST 400's the entire query and the user sees no rows
-      // (the "cannot find the data" symptom on the Bank Reconciliation
-      // page). The nested `journal_entries(...source_type, source_id)`
-      // is the correct source; the mapper below already prefers it.
-      const { data, error } = await rawClient
+      // Step 2: every line on that account up to the statement date. Paged:
+      // a busy account passes 1,000 lines and the rest went missing silently.
+      // source_type lives on journal_entries, not on general_ledger.
+      const all = await fetchAllPages('bankReconciliations.listGlLines/gl select', (f, t) => client
         .from('general_ledger')
         .select(`
             id, date, debit, credit, description,
             related_doc_type, related_doc_id, reconciliation_id,
-            journal_entries:journal_entry_id ( entry_number, source_type, source_id )
+            journal_entries:journal_entry_id ( entry_number, source_type, source_id, reversed_by_id, reversal_of_id )
           `)
-        .match(filters)
+        .eq('company_id', company_id).eq('account_id', coa)
         .lte('date', up_to_date)
-        .order('date', { ascending: true });
-      assertNoError(error as Error | null, 'bankReconciliations.listGlLines/gl select');
-
-      const rows = (data ?? []) as Array<{
-        id: string; date: string; debit: number; credit: number;
-        description: string | null;
-        related_doc_type: string | null;
-        related_doc_id: string | null;
-        reconciliation_id: string | null;
-        journal_entries: { entry_number: string; source_type: string; source_id: string | null } | null;
-      }>;
+        .order('date', { ascending: true }).order('id', { ascending: true })
+        .range(f, t), assertNoError as (e: { message: string } | null, c: string) => void);
+      const rows = all.filter(r => includeAll || r.reconciliation_id === null || (!!reconId && r.reconciliation_id === reconId));
 
       // Who / reference / note of each source document (doc-details).
       const reconDocs = await loadDocInfo(client as unknown as SupabaseClient, rows.map(r => ({
@@ -295,12 +267,6 @@ export function bankReconciliationsApi(ctx: AdapterContext): DataAdapter['bankRe
       })));
 
       return rows
-        .filter(r => {
-          if (includeAll) return true;
-          if (r.reconciliation_id === null) return true;
-          if (reconId && r.reconciliation_id === reconId) return true;
-          return false;
-        })
         .map(r => ({
           id:                 r.id,
           date:               r.date,
@@ -318,7 +284,14 @@ export function bankReconciliationsApi(ctx: AdapterContext): DataAdapter['bankRe
           debit:              Number(r.debit),
           credit:             Number(r.credit),
           reconciliation_id:  r.reconciliation_id,
+          reversed:           !!(r.journal_entries?.reversed_by_id || r.journal_entries?.reversal_of_id),
         }));
+    },
+
+    async reconciledBefore(bank_account_id, date): Promise<number> {
+      const { data, error } = await client.rpc('bank_reconciled_before', { p_bank_account_id: bank_account_id, p_date: date });
+      assertNoError(error, 'bankReconciliations.reconciledBefore');
+      return Number(data ?? 0);
     },
 
     async save(input): Promise<import('../adapter').BankReconciliationRow> {

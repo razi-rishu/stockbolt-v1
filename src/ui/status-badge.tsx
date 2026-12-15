@@ -21,6 +21,7 @@ const palette: Record<string, Tone | [Tone, string]> = {
   posted:    'success',
   approved:  'success',
   received:  'success',
+  delivered: 'success',
   void:      'neutral',
   voided:    'neutral',
   cancelled: 'neutral',

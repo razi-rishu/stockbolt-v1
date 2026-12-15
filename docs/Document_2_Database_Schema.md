@@ -58,6 +58,7 @@ The root tenant. One row per signup. Everything else hangs off this.
 | prices_inclusive_of_tax | bool DEFAULT false | |
 | created_at | timestamptz | |
 | updated_at | timestamptz | |
+| credit_limit_mode | text NOT NULL DEFAULT 'warn' | phase217. CHECK IN ('warn','block'). 'block' refuses confirming an invoice over the customer's limit; company admins may, and it is logged |
 
 ### `profiles`
 User accounts. Linked to Supabase Auth in cloud mode.
@@ -366,7 +367,7 @@ One table for both customers and suppliers (many businesses are both).
 | contact_person_name | text | |
 | contact_person_phone | text | |
 | contact_person_email | text | |
-| credit_limit | numeric(15,2) DEFAULT 0 | 0 = no limit check |
+| credit_limit | numeric(15,2) DEFAULT 0 | 0 = no limit check. What happens over it: `companies.credit_limit_mode` (phase217) |
 | payment_terms_days | int DEFAULT 0 | 0 = COD, 30 = Net 30 |
 | default_price_level_id | UUID FK → price_levels | |
 | is_active | bool DEFAULT true | |
@@ -435,9 +436,20 @@ UNIQUE (company_id, quote_number)
 INDEX (quote_id)
 
 ### `sales_orders`, `sales_order_items`
-Same structure as quotes. Status: `draft, confirmed, partially_fulfilled, fulfilled, partially_invoiced, fully_invoiced, void`.
+Same structure as quotes. Adds: `expected_delivery_date date`, `warehouse_id` (default warehouse for fulfillment), `project_id`, `round_off_amount`, `created_by`, `void_reason`, `voided_at`, `voided_by`; the lines carry the pack columns of invoice lines (`product_unit_id`, `unit_factor`, `base_quantity`, `unit_label`) — phase219.
 
-Adds: `expected_delivery_date date`, `warehouse_id` (default warehouse for fulfillment).
+Status in use: `draft → confirmed → closed` (opened again: `confirmed`) or `void`. The CHECK still accepts `partially_fulfilled, fulfilled, partially_invoiced, fully_invoiced`, but nothing sets them: how much is delivered, invoiced and held is **derived**, never stored (Rule 1) — `sales_order_progress(order)` per product, `sales_orders_state()` for the list, `reserved_stock()` per product. Written through `save_sales_order(id, header, items)`. One order per quote; `invoices.source_order_id` links what was invoiced.
+
+Held quantity = ordered − invoiced on confirmed orders. Posts nothing (Doc 3).
+
+### `delivery_notes`, `delivery_note_items`
+phase219. What was handed over for one sales order, and to whom. Posts nothing: no stock or GL rows.
+
+`delivery_notes`: `company_id`, `delivery_number` (UNIQUE per company, sequence DLV), `sales_order_id` FK CASCADE, `contact_id` and `warehouse_id` (from the order), `date`, `status` CHECK IN ('draft','delivered','void'), `delivered_by text`, `received_by text`, `notes`, `void_reason`, `voided_at`, `voided_by`, `created_by`, `created_at`, `updated_at`.
+
+`delivery_note_items`: `delivery_note_id` FK CASCADE, `product_id`, `description`, `quantity numeric(15,3) > 0`, pack columns, `sort_order`.
+
+Triggers refuse delivering more than was ordered, changing a delivered note, and deleting anything but a draft. RLS on both. Written through `save_delivery_note(id, header, items)`.
 
 ### `invoices`, `invoice_items`
 The big one. Source of every AR transaction.
@@ -823,6 +835,9 @@ Holds COGS postings that couldn't be made at sale time because the product had n
 INDEX (company_id, product_id, status), INDEX (sale_date)
 
 **Visibility:** Surfaced as a "Pending COGS" report in admin so the owner can monitor backlog.
+
+### Void columns (phase218)
+`goods_receipts`, `stock_transfers` and `inventory_adjustments` have `void_reason text`, `voided_at timestamptz`, `voided_by UUID FK → profiles`, as `vendor_bills` already had. Set by `void_goods_receipt`, `void_stock_transfer`, `void_inventory_adjustment`, `void_vendor_bill` (Doc 3 F2).
 
 ---
 

@@ -142,11 +142,14 @@ export default function ExpenseEditorPage() {
   const today = new Date().toISOString().slice(0, 10);
 
   // Header state
-  const [date, setDate]           = useState(today);
-  const [paidFromId, setPaidFromId] = useState('');
+  // A bank statement line (bank reconciliation) opens this with its figures;
+  // that amount is what was paid, so tax is inside it.
+  const [preselectParams] = useSearchParams();
+  const seedAmount = isNew ? preselectParams.get('amount') : null;
+  const [date, setDate]           = useState(() => (isNew && preselectParams.get('date')) || today);
+  const [paidFromId, setPaidFromId] = useState(() => (isNew && preselectParams.get('bank')) || '');
   const [supplierId, setSupplierId] = useState('');
   // 2026-12 — the project page's "New expense" button opens ?project=<id>.
-  const [preselectParams] = useSearchParams();
   const [projectId, setProjectId]   = useState(() => (isNew ? preselectParams.get('project') ?? '' : ''));
   const [reference, setReference] = useState('');
   const [description, setDescription] = useState('');
@@ -157,9 +160,9 @@ export default function ExpenseEditorPage() {
   const [voidReason, setVoidReason] = useState('');
 
   // Lines (always at least 1 — the "primary" expense category)
-  const [lines, setLines]   = useState<LineRow[]>([newLine()]);
+  const [lines, setLines]   = useState<LineRow[]>(() => [{ ...newLine(), ...(seedAmount ? { unit_amount: seedAmount } : {}) }]);
   // Whether the entered amount already includes tax (vs tax added on top).
-  const [taxInclusive, setTaxInclusive] = useState(false);
+  const [taxInclusive, setTaxInclusive] = useState(!!seedAmount);
 
   // Phase 21 — on a NEW expense, default the tax pill to the country's standard
   // rate (5% GCC / 18% India) once the company loads. Touches only the pristine
