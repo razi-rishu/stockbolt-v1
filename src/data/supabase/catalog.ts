@@ -7,6 +7,7 @@ import type {
   ProductRow, ProductSupplierCodeInsert, ProductSupplierCodeRow, ProductUpdate, UnitInsert,
   UnitRow, VehicleMakeInsert, VehicleMakeRow, VehicleModelInsert, VehicleModelRow,
 } from '../adapter';
+import type { PartMatch } from '@/lib/part-rules';
 import type { AdapterContext } from './context';
 import { SupabaseDataError, assertNoError, isMissingRelation, listAllRows } from './shared';
 
@@ -246,6 +247,18 @@ export function vehicleMakesApi(ctx: AdapterContext): DataAdapter['vehicleMakes'
 export function productsApi(ctx: AdapterContext): DataAdapter['products'] {
   const { client } = ctx;
   return {
+    // phase222 — a database without it has no part rules.
+    async partRulesOn(): Promise<boolean> {
+      const { data, error } = await client.rpc('my_part_rules');
+      return !error && data === true;
+    },
+    async checkPart(input): Promise<PartMatch[]> {
+      const { data, error } = await client.rpc('check_part', {
+        p_sku: input.sku || null, p_brand_id: input.brand_id, p_numbers: input.numbers, p_exclude_id: input.exclude_id ?? null,
+      });
+      assertNoError(error, 'products.checkPart');
+      return (data ?? []) as unknown as PartMatch[];
+    },
     async listIdentities(company_id): Promise<import('../adapter').ProductIdentityRow[]> {
       return listAllRows<import('../adapter').ProductIdentityRow>('products.listIdentities', () => client
         .from('products')

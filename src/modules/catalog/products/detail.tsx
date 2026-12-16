@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -28,6 +28,9 @@ import { Pencil, Trash2, Plus } from 'lucide-react';
 import '@/styles/stockbolt-ocean-teal.css';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { useAutoPartsFields } from '@/hooks/use-auto-parts-fields';
+import { PartFields } from '@/components/parts/part-fields';
+import { usePartCheck, usePartRules } from '@/hooks/use-part-rules';
+import { splitNumbers, type PartValues } from '@/lib/part-rules';
 import { useProductAttributeFields } from '@/hooks/use-product-attribute-fields';
 import { attributesForSave, attributesToForm } from '@/lib/product-attributes';
 import { useCompanyCountry } from '@/hooks/use-company-currency';
@@ -43,6 +46,9 @@ const schema = z.object({
   description_ar:     z.string(),
   oe_number:          z.string(),
   replacement_numbers:z.string(),
+  country_of_origin:  z.string(),
+  no_part_number:     z.boolean(),   // phase222
+  shared_number_ok:   z.boolean(),   // phase222 — kept as a separate item
   brand_id:           z.string().nullable(),
   category_id:        z.string().nullable(),
   unit_id:            z.string().nullable(),
@@ -161,12 +167,13 @@ export default function ProductDetailPage() {
 
   const { onInvalid, bannerMessage, clearBanner } = useFormInvalidBanner('product-detail');
   const companyCountry = useCompanyCountry();   // phase172
-  const { register, handleSubmit, reset, watch, formState: { errors, isSubmitting } } = useForm<z.input<typeof schema>, unknown, FormValues>({
+  const { register, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } = useForm<z.input<typeof schema>, unknown, FormValues>({
     resolver: zodResolver(schema),
     values: product ? {
       sku: product.sku, name: product.name, name_ar: product.name_ar ?? '',
       description: product.description ?? '', description_ar: product.description_ar ?? '',
       oe_number: product.oe_number ?? '', replacement_numbers: (product.replacement_numbers ?? []).join(', '),
+      country_of_origin: product.country_of_origin ?? '', no_part_number: product.no_part_number ?? false, shared_number_ok: product.shared_number_ok ?? false,
       brand_id: product.brand_id ?? null, category_id: product.category_id ?? null, unit_id: product.unit_id ?? null,
       purchase_account_id: (product as { purchase_account_id?: string | null }).purchase_account_id ?? null,
       quality_tier: product.quality_tier ?? null,
@@ -178,11 +185,25 @@ export default function ProductDetailPage() {
       hsn_code: (product as { hsn_code?: string | null }).hsn_code ?? '',
       min_stock_level: Number(product.min_stock_level), requires_serial: product.requires_serial, is_active: product.is_active, barcode: product.barcode ?? '',
       attributes: attributesToForm(product.attributes),
-    } : { sku: '', name: '', name_ar: '', description: '', description_ar: '', oe_number: '', replacement_numbers: '', brand_id: null, category_id: null, unit_id: null, purchase_account_id: null, quality_tier: null, type: 'goods' as const, selling_price: 0, tax_category: 'standard', default_tax_treatment: '', default_exemption_reason_code: '', hsn_code: '', min_stock_level: 0, requires_serial: false, is_active: true, barcode: '', attributes: {} },
+    } : { sku: '', name: '', name_ar: '', description: '', description_ar: '', oe_number: '', replacement_numbers: '', country_of_origin: '', no_part_number: false, shared_number_ok: false, brand_id: null, category_id: null, unit_id: null, purchase_account_id: null, quality_tier: null, type: 'goods' as const, selling_price: 0, tax_category: 'standard', default_tax_treatment: '', default_exemption_reason_code: '', hsn_code: '', min_stock_level: 0, requires_serial: false, is_active: true, barcode: '', attributes: {} },
   });
+  // phase222 — auto parts: the number, brand and SKU rules.
+  const partRules = usePartRules();
+  const original = useMemo<PartValues | null>(() => product ? {
+    type: product.type === 'service' ? 'service' : 'goods', name: product.name, sku: product.sku,
+    brand_id: product.brand_id, category_id: product.category_id, oe_number: product.oe_number ?? '',
+    replacement_numbers: (product.replacement_numbers ?? []).join(', '), country_of_origin: product.country_of_origin ?? '',
+    no_part_number: product.no_part_number ?? false, shared_number_ok: product.shared_number_ok ?? false,
+  } : null, [product]);
+  const partValues: PartValues = {
+    type: watch('type'), name: watch('name'), sku: watch('sku'), brand_id: watch('brand_id') || null, category_id: watch('category_id') || null,
+    oe_number: watch('oe_number'), replacement_numbers: watch('replacement_numbers'), country_of_origin: watch('country_of_origin'),
+    no_part_number: watch('no_part_number'), shared_number_ok: watch('shared_number_ok'),
+  };
+  const partCheck = usePartCheck(partValues, brands, { enabled: partRules && editMode && !!original, original, exclude_id: id });
   const duplicateHits = findProductDuplicates(
     productIdentities,
-    { sku: watch('sku'), oe_number: watch('oe_number'), barcode: watch('barcode') },
+    partRules ? { barcode: watch('barcode') } : { sku: watch('sku'), oe_number: watch('oe_number'), barcode: watch('barcode') },
     isNew ? undefined : id,
   );
 
@@ -193,7 +214,7 @@ export default function ProductDetailPage() {
 
   const saveMutation = useMutation({
     mutationFn: async (values: FormValues) => {
-      const replacements = values.replacement_numbers.split(',').map((s) => s.trim()).filter(Boolean);
+      const replacements = splitNumbers(values.replacement_numbers, values.oe_number);
       const row = {
         company_id: company_id!, sku: values.sku, name: values.name, name_ar: values.name_ar || null,
         description: values.description || null, description_ar: values.description_ar || null,
@@ -209,7 +230,9 @@ export default function ProductDetailPage() {
         hsn_code: values.hsn_code.trim() || null,
         min_stock_level: values.min_stock_level, requires_serial: values.requires_serial, is_active: values.is_active,
         barcode: values.barcode || null, image_urls: product?.image_urls ?? null,
-        max_stock_level: null, weight_kg: null,
+        country_of_origin: values.country_of_origin.trim() || null,
+        // phase222 — sent only under the rules, so a database without the columns still saves.
+        ...(partRules ? { no_part_number: values.no_part_number, shared_number_ok: values.shared_number_ok } : {}),
       };
       // phase203 — values of fields not shown now are kept (attributesForSave),
       // and the column is sent only when it has something or had something,
@@ -228,6 +251,7 @@ export default function ProductDetailPage() {
     },
     onSuccess: (newId) => {
       qc.invalidateQueries({ queryKey: ['products', company_id] });
+      qc.invalidateQueries({ queryKey: ['product', newId] });
       if (isNew) navigate(`/products/${newId}`, { replace: true });
     },
   });
@@ -421,17 +445,21 @@ export default function ProductDetailPage() {
                 {/* Identifier collisions only - never the product NAME. Two
                     products really can both be called "Brake Pad Front". */}
                 <DuplicateWarning hits={duplicateHits} docType="product" />
-                <Input label={t('products.sku')} required error={errors.sku ? t('prodOcean.required') : undefined} {...register('sku')} />
+                {partRules
+                  ? <PartFields values={partValues} brands={brands} check={partCheck} onCancel={() => { reset(); setEditMode(false); }}
+                      onChange={(patch) => (Object.keys(patch) as (keyof typeof patch)[]).forEach((k) => setValue(k, patch[k] as never, { shouldDirty: true }))} />
+                  : <Input label={t('products.sku')} required error={errors.sku ? t('prodOcean.required') : undefined} {...register('sku')} />}
                 {inv.barcodes_enabled && <Input label={t('products.barcode')} {...register('barcode')} />}
-                {autoParts && <Input label={t('products.oe_number')} {...register('oe_number')} />}
-                {autoParts && <Input label={t('products.replacement_numbers')} hint={t('products.replacement_hint')} {...register('replacement_numbers')} />}
+                {autoParts && !partRules && <Input label={t('products.oe_number')} {...register('oe_number')} />}
+                {autoParts && !partRules && <Input label={t('products.replacement_numbers')} hint={t('products.replacement_hint')} {...register('replacement_numbers')} />}
+                {!partRules && watch('type') === 'goods' && <Input label={t('pwOcean.origin')} {...register('country_of_origin')} />}
               </div>
             </div>
 
             <div style={S.card}>
               <div style={S.head}>{t('prodOcean.sec_classification')}</div>
               <div style={S.body}>
-                {inv.brands_enabled && <Select label={t('products.brand')} options={[{ value: '', label: t('common.none') }, ...brands.map((b) => ({ value: b.id, label: b.name }))]} {...register('brand_id')} />}
+                {inv.brands_enabled && !partRules && <Select label={t('products.brand')} options={[{ value: '', label: t('common.none') }, ...brands.map((b) => ({ value: b.id, label: b.name }))]} {...register('brand_id')} />}
                 {inv.brands_enabled && <Select label={t('products.category')} options={[{ value: '', label: t('common.none') }, ...categories.map((c) => ({ value: c.id, label: c.name }))]} {...register('category_id')} />}
                 <Select label={t('products.unit')} options={[{ value: '', label: t('common.none') }, ...units.map((u) => ({ value: u.id, label: u.code }))]} {...register('unit_id')} />
                 {autoParts && <Select label={t('products.quality_tier')} options={QUALITY_OPTIONS.map((q) => ({ value: q, label: q ? t(`products.quality_${q}`) : t('common.none') }))} {...register('quality_tier')} />}
@@ -565,7 +593,8 @@ export default function ProductDetailPage() {
               >
                 {t('common.cancel')}
               </Button>
-              <Button type="submit" loading={isSubmitting} disabled={isSubmitting}>{t('common.save')}</Button>
+              {partCheck.problem && <span role="status" className="sb-form-hint" style={{ alignSelf: 'center', margin: 0 }}>{t(`partRules.problem_${partCheck.problem}`)}</span>}
+              <Button type="submit" loading={isSubmitting} disabled={isSubmitting || !!partCheck.problem || partCheck.checking}>{t('common.save')}</Button>
             </div>
           )}
         </form>

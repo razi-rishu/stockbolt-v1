@@ -53,12 +53,15 @@ export default function SupportHomePage() {
       testid="support-home"
       title={t('support.title')}
       subtitle={t('support.subtitle')}
-      actions={counts?.is_operator ? (
-        <button type="button" className="sb-secondary-btn sb-btn-inline" onClick={() => navigate('/support/inbox')}>
-          <Inbox size={17} aria-hidden="true" /> {t('support.inbox_title')}
-          {counts.inbox > 0 && <span className="sb-support-count">{counts.inbox}</span>}
-        </button>
-      ) : undefined}
+      actions={<>
+        <button type="button" className="sb-secondary-btn sb-btn-inline" onClick={() => navigate('/whats-new')}>{t('whatsNew.title')}</button>
+        {counts?.is_operator && (
+          <button type="button" className="sb-secondary-btn sb-btn-inline" onClick={() => navigate('/support/inbox')}>
+            <Inbox size={17} aria-hidden="true" /> {t('support.inbox_title')}
+            {counts.inbox > 0 && <span className="sb-support-count">{counts.inbox}</span>}
+          </button>
+        )}
+      </>}
     >
       <div className="sb-support-cards">
         {CATEGORIES.map((c) => (

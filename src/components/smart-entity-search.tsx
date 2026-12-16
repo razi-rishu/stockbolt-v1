@@ -469,7 +469,9 @@ export function SmartEntitySearch<T>(props: SmartEntitySearchProps<T>) {
                caller passes an emptyState slot. Single click whether the
                list is empty or full. */}
           {emptyState && (
-            <div className="border-t border-border-subtle bg-surface-muted/40 px-4 py-2">
+            // A button here opens a form over the page: close, or the list covers it.
+            <div className="border-t border-border-subtle bg-surface-muted/40 px-4 py-2"
+              onClick={(e) => { if ((e.target as Element).closest('button')) setOpen(false); }}>
               {emptyState(query)}
             </div>
           )}

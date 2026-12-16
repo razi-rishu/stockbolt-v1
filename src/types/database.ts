@@ -1061,6 +1061,7 @@ export type Database = {
           manufacturer: string | null;
           name: string;
           name_ar: string | null;
+          sku_code: string | null;
           updated_at: string;
           website: string | null;
         };
@@ -1078,6 +1079,7 @@ export type Database = {
           manufacturer?: string | null;
           name: string;
           name_ar?: string | null;
+          sku_code?: string | null;
           updated_at?: string;
           website?: string | null;
         };
@@ -1094,6 +1096,7 @@ export type Database = {
           manufacturer?: string | null;
           name?: string;
           name_ar?: string | null;
+          sku_code?: string | null;
           updated_at?: string;
           website?: string | null;
         };
@@ -4713,6 +4716,7 @@ export type Database = {
           created_at: string;
           hidden_product_fields: string[];
           packs_enabled: boolean;
+          part_rules_enabled: boolean | null;
           reorder_enabled: boolean;
           repack_enabled: boolean;
           shelf_enabled: boolean;
@@ -4728,6 +4732,7 @@ export type Database = {
           created_at?: string;
           hidden_product_fields?: string[];
           packs_enabled?: boolean;
+          part_rules_enabled?: boolean | null;
           reorder_enabled?: boolean;
           repack_enabled?: boolean;
           shelf_enabled?: boolean;
@@ -4742,6 +4747,7 @@ export type Database = {
           created_at?: string;
           hidden_product_fields?: string[];
           packs_enabled?: boolean;
+          part_rules_enabled?: boolean | null;
           reorder_enabled?: boolean;
           repack_enabled?: boolean;
           shelf_enabled?: boolean;
@@ -7223,12 +7229,14 @@ export type Database = {
           min_stock_level: number;
           name: string;
           name_ar: string | null;
+          no_part_number: boolean;
           oe_number: string | null;
           purchase_account_id: string | null;
           quality_tier: string | null;
           replacement_numbers: string[] | null;
           requires_serial: boolean;
           selling_price: number;
+          shared_number_ok: boolean;
           sku: string;
           tax_category: string;
           type: string;
@@ -7260,12 +7268,14 @@ export type Database = {
           min_stock_level?: number;
           name: string;
           name_ar?: string | null;
+          no_part_number?: boolean;
           oe_number?: string | null;
           purchase_account_id?: string | null;
           quality_tier?: string | null;
           replacement_numbers?: string[] | null;
           requires_serial?: boolean;
           selling_price?: number;
+          shared_number_ok?: boolean;
           sku: string;
           tax_category?: string;
           type?: string;
@@ -7296,12 +7306,14 @@ export type Database = {
           min_stock_level?: number;
           name?: string;
           name_ar?: string | null;
+          no_part_number?: boolean;
           oe_number?: string | null;
           purchase_account_id?: string | null;
           quality_tier?: string | null;
           replacement_numbers?: string[] | null;
           requires_serial?: boolean;
           selling_price?: number;
+          shared_number_ok?: boolean;
           sku?: string;
           tax_category?: string;
           type?: string;
@@ -11599,6 +11611,7 @@ export type Database = {
       _overtime_hourly: { Args: { p_company: string; p_employee: string }; Returns: number };
       _overtime_params: { Args: { p_company: string }; Returns: Json };
       _packs_on: { Args: { p_company: string }; Returns: boolean };
+      _part_rules_on: { Args: { p_company_id: string }; Returns: boolean };
       _pay_fraction: {
         Args: {
           a: string;
@@ -11811,6 +11824,15 @@ export type Database = {
       cancel_exit: { Args: { p_exit: string; p_reason: string }; Returns: undefined };
       cancel_leave: { Args: { p_note?: string | null; p_request: string }; Returns: undefined };
       cancel_pdc: { Args: { p_pdc_id: string }; Returns: Json };
+      check_part: {
+        Args: {
+          p_brand_id?: string | null;
+          p_exclude_id?: string | null;
+          p_numbers?: string[] | null;
+          p_sku?: string | null;
+        };
+        Returns: Json;
+      };
       check_request: { Args: Record<PropertyKey, never>; Returns: undefined };
       clear_invoice_deferred_cogs: { Args: { p_invoice_id: string }; Returns: number };
       clear_pdc: {
@@ -12423,6 +12445,7 @@ export type Database = {
       my_company_access: { Args: Record<PropertyKey, never>; Returns: Json };
       my_hr_context: { Args: Record<PropertyKey, never>; Returns: Json };
       my_leave: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_part_rules: { Args: Record<PropertyKey, never>; Returns: boolean };
       my_pending_invite: { Args: Record<PropertyKey, never>; Returns: Json };
       my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] };
       next_employee_code: { Args: Record<PropertyKey, never>; Returns: string };
@@ -12432,6 +12455,8 @@ export type Database = {
       };
       opening_balance_3010: { Args: { p_company_id: string }; Returns: number };
       overtime_settings: { Args: Record<PropertyKey, never>; Returns: Json };
+      part_number_key: { Args: { p_number: string }; Returns: string };
+      part_number_keys: { Args: { p_number: string; p_others: string[] }; Returns: string[] };
       pay_leave_salary: { Args: { p_id: string }; Returns: Json };
       pay_payroll_run: {
         Args: { p_bank_account_id: string; p_date?: string | null; p_run_id: string };

@@ -18,11 +18,14 @@ import ImportExportButton from '@/modules/settings/import-export/ImportExportBut
 import type { BrandRow } from '@/data/adapter';
 import { useFormInvalidBanner } from '@/hooks/use-form-invalid-banner';
 import { FormErrorBanner } from '@/ui/form-error-banner';
+import { usePartRules } from '@/hooks/use-part-rules';
+import { BRAND_CODE_MAX, brandCode } from '@/lib/part-rules';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 
 const schema = z.object({
   name:         z.string().min(1, 'Required'),
   name_ar:      z.string(),
+  sku_code:     z.string(),
   country:      z.string(),
   manufacturer: z.string(),
   website:      z.string(),
@@ -30,12 +33,13 @@ const schema = z.object({
 });
 type FormValues = z.infer<typeof schema>;
 
-const EMPTY: FormValues = { name: '', name_ar: '', country: '', manufacturer: '', website: '', description: '' };
+const EMPTY: FormValues = { name: '', name_ar: '', sku_code: '', country: '', manufacturer: '', website: '', description: '' };
 
 export default function BrandsPage() {
   const { t } = useTranslation();
   const arabicOn = useArabicEnabled();   // India companies: English only
   const { company_id } = useAuthStore();
+  const partRules = usePartRules();      // phase222 — SKU code per brand
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<BrandRow | null>(null);
@@ -53,7 +57,7 @@ export default function BrandsPage() {
   });
 
   const { onInvalid, bannerMessage, clearBanner } = useFormInvalidBanner('brands');
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<FormValues>({
+  const { register, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: EMPTY,
   });
@@ -67,7 +71,7 @@ export default function BrandsPage() {
   function openEdit(row: BrandRow) {
     setEditing(row);
     reset({
-      name: row.name, name_ar: row.name_ar ?? '',
+      name: row.name, name_ar: row.name_ar ?? '', sku_code: row.sku_code ?? '',
       country: row.country ?? '', manufacturer: row.manufacturer ?? '',
       website: row.website ?? '', description: row.description ?? '',
     });
@@ -82,6 +86,7 @@ export default function BrandsPage() {
         company_id: company_id!, name: values.name, name_ar: values.name_ar || null,
         country: values.country || null, manufacturer: values.manufacturer || null,
         website: values.website || null, description: values.description || null,
+        ...(partRules ? { sku_code: brandCode(values.sku_code) } : {}),
       };
       if (editing) {
         await getAdapter().brands.update(editing.id, row);
@@ -94,6 +99,19 @@ export default function BrandsPage() {
       setOpen(false);
     },
   });
+
+  // phase222 — the code is required and used by one brand only. The database
+  // keeps it unique as well; this says which brand has it.
+  function checkCode(v: FormValues): boolean {
+    if (!partRules) return true;
+    const code = brandCode(v.sku_code);
+    const other = brands.find((b) => b.id !== editing?.id && b.sku_code === code);
+    const message = !code ? t('partRules.code_required')
+      : code.length > BRAND_CODE_MAX ? t('partRules.code_hint')
+      : other ? t('partRules.code_taken', { brand: other.name }) : null;
+    if (message) setError('sku_code', { message });
+    return !message;
+  }
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => getAdapter().brands.remove(id),
@@ -124,7 +142,7 @@ export default function BrandsPage() {
   const q = search.trim().toLowerCase();
   const filtered = q
     ? brands.filter((b) => {
-        return [b.name, b.manufacturer, b.country].some((s) => s?.toLowerCase().includes(q));
+        return [b.name, b.sku_code, b.manufacturer, b.country].some((s) => s?.toLowerCase().includes(q));
       })
     : brands;
 
@@ -148,6 +166,10 @@ export default function BrandsPage() {
         </div>
       ),
     },
+    ...(partRules ? [{
+      key: 'sku_code', sortValue: (r: BrandRow) => r.sku_code, header: t('partRules.code'),
+      render: (r: BrandRow) => r.sku_code ? <bdi dir="ltr" className="font-medium">{r.sku_code}</bdi> : <span className="sb-pill sb-pill-warn" style={{ marginTop: 0 }}>{t('partRules.code_missing')}</span>,
+    }] : []),
     { key: 'manufacturer', sortValue: (r) => r.manufacturer, header: t('catalog.brands.manufacturer'), render: (r) => r.manufacturer ?? '—' },
     { key: 'country', sortValue: (r) => r.country, header: t('catalog.brands.country'), render: (r) => r.country ?? '—' },
     {
@@ -211,9 +233,10 @@ export default function BrandsPage() {
 
       {/* Add / Edit modal */}
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? t('catalog.brands.edit') : t('catalog.brands.add')}>
-        <form onSubmit={handleSubmit((v) => { clearBanner(); return saveMutation.mutateAsync(v); }, onInvalid)} className="sb-ocean sb-form sb-modal-form">
+        <form onSubmit={handleSubmit((v) => { clearBanner(); return checkCode(v) ? saveMutation.mutateAsync(v).catch(() => undefined) : undefined; }, onInvalid)} className="sb-ocean sb-form sb-modal-form">
           <FormErrorBanner message={bannerMessage} onDismiss={clearBanner} />
           <Input label={t('catalog.brands.name')} required error={errors.name?.message} {...register('name')} />
+          {partRules && <Input label={t('partRules.code')} required dir="ltr" placeholder={t('partRules.code_ph')} hint={t('partRules.code_hint')} error={errors.sku_code?.message} {...register('sku_code')} />}
           {arabicOn && (
           <Input label={t('catalog.brands.name_ar')} dir="rtl" {...register('name_ar')} />
           )}

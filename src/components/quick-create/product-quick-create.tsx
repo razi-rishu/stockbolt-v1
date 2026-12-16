@@ -5,9 +5,13 @@ import { Input } from '@/ui/input';
 import { Button } from '@/ui/button';
 import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
-import type { ProductInsert, CategoryRow, BrandRow } from '@/data/adapter';
+import type { ProductInsert, ProductRow, CategoryRow, BrandRow } from '@/data/adapter';
 
 import { moneyStep } from '@/lib/money';
+import { useTranslation } from 'react-i18next';
+import { PartFields, type PartPatch } from '@/components/parts/part-fields';
+import { usePartCheck, usePartRules } from '@/hooks/use-part-rules';
+import { BRAND_CODE_MAX, brandCode, splitNumbers, type PartValues } from '@/lib/part-rules';
 import { useAutoPartsFields } from '@/hooks/use-auto-parts-fields';
 /**
  * ProductQuickCreate — modal popup for creating a product from inside the
@@ -42,8 +46,11 @@ export interface ProductQuickCreateProps {
    *  otherwise put it in Name. */
   initialQuery?: string;
   onClose:     () => void;
-  onCreated:   (id: string) => void;
+  /** `created` is the saved item: the caller's product list does not have it yet. */
+  onCreated:   (id: string, created: ProductRow) => void;
 }
+
+const NO_PART = { replacement_numbers: '', country_of_origin: '', no_part_number: false, shared_number_ok: false };
 
 function guessSplitQuery(q: string | undefined): { sku: string; name: string } {
   const trimmed = (q ?? '').trim();
@@ -68,6 +75,11 @@ export function ProductQuickCreate({
   const [oeNumber, setOeNumber] = useState('');
   const autoParts = useAutoPartsFields();   // OEM number: automotive only
   const [error, setError]       = useState<string | null>(null);
+  const { t } = useTranslation();
+  // phase222 — auto parts: the same number, brand and SKU rules as the full form.
+  const partRules = usePartRules();
+  const [part, setPart] = useState(NO_PART);
+  const [newBrandCode, setNewBrandCode] = useState('');
 
   // Inline create state
   const [newBrandName, setNewBrandName]       = useState('');
@@ -86,6 +98,17 @@ export function ProductQuickCreate({
     enabled: !!company_id,
   });
 
+  const partValues: PartValues = {
+    type: 'goods', name, sku, brand_id: brandId || null, category_id: categoryId || null, oe_number: oeNumber, ...part,
+  };
+  const partCheck = usePartCheck(partValues, brands, { enabled: partRules && open });
+  function patchPart({ sku: s, brand_id, oe_number, ...rest }: PartPatch) {
+    if (s !== undefined) setSku(s);
+    if (brand_id !== undefined) setBrandId(brand_id ?? '');
+    if (oe_number !== undefined) setOeNumber(oe_number);
+    setPart((p) => ({ ...p, ...rest }));
+  }
+
   // Reset key — if user opens this with a new query string, refresh defaults
   useState(() => {
     if (initialQuery !== undefined) {
@@ -97,17 +120,22 @@ export function ProductQuickCreate({
   const createBrandMutation = useMutation({
     mutationFn: async () => {
       if (!newBrandName.trim()) throw new Error('Brand name required');
+      if (partRules && !brandCode(newBrandCode)) throw new Error(t('partRules.code_required'));
+      if (brandCode(newBrandCode).length > BRAND_CODE_MAX) throw new Error(t('partRules.code_hint'));
       return getAdapter().brands.create({
         company_id: company_id!,
         name:       newBrandName.trim(),
         name_ar:    null,
         logo_url:   null,
+        ...(partRules ? { sku_code: brandCode(newBrandCode) } : {}),
         is_active:  true,
       });
     },
     onSuccess: (b) => {
       qc.invalidateQueries({ queryKey: ['brands'] });
       setBrandId(b.id);
+      setPart((p) => ({ ...p, shared_number_ok: false }));
+      setNewBrandCode('');
       setShowNewBrand(false);
       setNewBrandName('');
     },
@@ -153,15 +181,22 @@ export function ProductQuickCreate({
         unit_id:        null,
         selling_price:  price,
         is_active:      true,
+        ...(partRules ? {
+          replacement_numbers: splitNumbers(part.replacement_numbers, oeNumber),
+          country_of_origin:   part.country_of_origin.trim() || null,
+          no_part_number:      part.no_part_number,
+          shared_number_ok:    part.shared_number_ok,
+        } : {}),
       } as ProductInsert;
 
       return getAdapter().products.create(row);
     },
     onSuccess: (row) => {
       qc.invalidateQueries({ queryKey: ['products'] });
-      onCreated(row.id);
+      onCreated(row.id, row);
       // Reset
       setSku(''); setName(''); setBrandId(''); setCategoryId('');
+      setPart(NO_PART);
       setSellingPrice('0'); setOeNumber(''); setError(null);
     },
     onError: (e: Error) => setError(e.message),
@@ -177,14 +212,14 @@ export function ProductQuickCreate({
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <Input
+          {!partRules && <Input
             label="SKU *"
             required
             value={sku}
             onChange={e => setSku(e.target.value)}
             autoFocus
-          />
-          {autoParts && <Input
+          />}
+          {autoParts && !partRules && <Input
             label="OEM number"
             value={oeNumber}
             onChange={e => setOeNumber(e.target.value)}
@@ -198,8 +233,15 @@ export function ProductQuickCreate({
             />
           </div>
 
+          {partRules && (
+            <div className="sb-ocean md:col-span-2" style={{ background: 'none', minHeight: 0 }}>
+              <PartFields values={partValues} onChange={patchPart} brands={brands} check={partCheck} onCancel={onClose}
+                brandAction={<Button size="sm" variant="ghost" onClick={() => setShowNewBrand(true)}>+ {t('partRules.new_brand')}</Button>} />
+            </div>
+          )}
+
           {/* Brand with inline create */}
-          <div>
+          {(!partRules || showNewBrand) && <div>
             <label className="block text-xs font-medium text-ink-secondary mb-1">Brand</label>
             {showNewBrand ? (
               <div className="flex gap-2">
@@ -209,8 +251,17 @@ export function ProductQuickCreate({
                   onChange={e => setNewBrandName(e.target.value)}
                   placeholder="New brand name"
                   autoFocus
-                  className="flex-1 h-9 rounded-md border border-border-strong px-3 text-sm"
+                  className="flex-1 min-w-0 h-9 rounded-md border border-border-strong px-3 text-sm"
                 />
+                {partRules && <input
+                  type="text"
+                  dir="ltr"
+                  value={newBrandCode}
+                  onChange={e => setNewBrandCode(e.target.value.toUpperCase())}
+                  placeholder={t('partRules.code_ph')}
+                  aria-label={t('partRules.code')}
+                  className="w-28 h-9 rounded-md border border-border-strong px-3 text-sm"
+                />}
                 <Button size="sm" onClick={() => createBrandMutation.mutate()} disabled={createBrandMutation.isPending}>
                   {createBrandMutation.isPending ? '…' : 'Add'}
                 </Button>
@@ -233,7 +284,7 @@ export function ProductQuickCreate({
                 </Button>
               </div>
             )}
-          </div>
+          </div>}
 
           {/* Category with inline create */}
           <div>
@@ -294,7 +345,7 @@ export function ProductQuickCreate({
           </Button>
           <Button
             onClick={() => { setError(null); createMutation.mutate(); }}
-            disabled={createMutation.isPending || !sku.trim() || !name.trim()}
+            disabled={createMutation.isPending || !sku.trim() || !name.trim() || !!partCheck.problem || partCheck.checking}
           >
             {createMutation.isPending ? 'Creating…' : 'Create & add to line'}
           </Button>

@@ -552,8 +552,8 @@ export default function InvoiceEditorPage() {
       product ? stockMap[product.id] : null, product ? alreadyOut(product.id) : null) ?? [];
   });
 
-  const handleProductChange = (key: string, productId: string, pack: ProductUnitRow | null = null) => {
-    const product = products.find(p => p.id === productId);
+  const handleProductChange = (key: string, productId: string, pack: ProductUnitRow | null = null, created?: ProductRow) => {
+    const product = created ?? products.find(p => p.id === productId);
     if (product) {
       // Auto-fill tax rate from product's tax_category → matching tax rate.
       const matchedRate = taxRates.find(r => r.is_active && r.tax_type === product.tax_category);
@@ -1679,9 +1679,9 @@ export default function InvoiceEditorPage() {
         open={productQcOpen}
         initialQuery={productQcSeed}
         onClose={() => setProductQcOpen(false)}
-        onCreated={(productId) => {
+        onCreated={(productId, created) => {
           setProductQcOpen(false);
-          if (productQcLineKey) handleProductChange(productQcLineKey, productId);
+          if (productQcLineKey) handleProductChange(productQcLineKey, productId, null, created);
           setProductQcLineKey(null);
         }}
       />

@@ -237,8 +237,8 @@ export default function QuoteEditorPage() {
     return packInput({ ...l, quantity: parseFloat(l.quantity) || 0, net_price: net }, product, packs, product ? stockMap[product.id] : null, null) ?? [];
   });
 
-  const handleProductChange = (key: string, productId: string) => {
-    const product = products.find(p => p.id === productId);
+  const handleProductChange = (key: string, productId: string, created?: ProductRow) => {
+    const product = created ?? products.find(p => p.id === productId);
     if (product) {
       const matchedRate = taxRates.find(r => r.is_active && r.tax_type === product.tax_category);
       updateLine(key, {
@@ -594,9 +594,9 @@ export default function QuoteEditorPage() {
         open={productQcOpen}
         initialQuery={productQcSeed}
         onClose={() => setProductQcOpen(false)}
-        onCreated={(productId) => {
+        onCreated={(productId, created) => {
           setProductQcOpen(false);
-          if (productQcLineKey) handleProductChange(productQcLineKey, productId);
+          if (productQcLineKey) handleProductChange(productQcLineKey, productId, created);
           setProductQcLineKey(null);
         }}
       />

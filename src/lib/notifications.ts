@@ -17,10 +17,12 @@ import { useQuery } from '@tanstack/react-query';
 import { getAdapter } from '@/data';
 import { useAuthStore } from '@/store/auth';
 import i18next from 'i18next';
+import { useTranslation } from 'react-i18next';
+import { WHATS_NEW_DATE, WHATS_NEW_ID, whatsNewInBell } from '@/lib/whats-new';
 import { moneyFractionDigits } from '@/lib/money';
 
 export type NotificationSeverity = 'info' | 'warning' | 'danger';
-export type NotificationKind = 'overdue_invoice' | 'low_stock' | 'payment_received' | 'new_signup' | 'approval_waiting' | 'approval_decided';
+export type NotificationKind = 'overdue_invoice' | 'low_stock' | 'payment_received' | 'new_signup' | 'approval_waiting' | 'approval_decided' | 'whats_new';
 
 export interface Notification {
   /** Stable per (kind + entity) — e.g. "overdue-invoice-<uuid>". Used for read-state. */
@@ -71,6 +73,7 @@ function fmtAmount(n: number): string {
  */
 export function useNotifications() {
   const company_id = useAuthStore((s) => s.company_id);
+  const { t } = useTranslation();
 
   // In-memory mirror of the localStorage read-set. Tracked in state so the
   // dropdown re-renders when a notification is marked read.
@@ -87,7 +90,7 @@ export function useNotifications() {
     staleTime: 10 * 60 * 1000,
   });
 
-  const { data: raw = [], isLoading } = useQuery({
+  const { data: alerts, isLoading } = useQuery({
     queryKey: ['notifications', company_id, isPlatformAdmin],
     enabled: !!company_id,
     refetchInterval: REFETCH_MS,
@@ -253,6 +256,15 @@ export function useNotifications() {
       return out;
     },
   });
+
+  // The update news stays on top, so a long list of alerts cannot bury it.
+  const raw = useMemo((): Notification[] => [
+    ...(whatsNewInBell() ? [{
+      id: WHATS_NEW_ID, kind: 'whats_new' as const, severity: 'info' as const,
+      title: t('whatsNew.title'), detail: t('whatsNew.bell'), href: '/whats-new', createdAt: WHATS_NEW_DATE,
+    }] : []),
+    ...(alerts ?? []),
+  ], [alerts, t]);
 
   // Mark a single id as read
   const markRead = useCallback((id: string) => {

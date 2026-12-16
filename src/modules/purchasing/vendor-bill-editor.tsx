@@ -493,8 +493,8 @@ export default function VendorBillEditorPage() {
     packGate.ask(packLines, () => saveMutation.mutate());
   };
 
-  const handleProductChange = (key: string, productId: string) => {
-    const product = products.find(p => p.id === productId);
+  const handleProductChange = (key: string, productId: string, created?: ProductRow) => {
+    const product = created ?? products.find(p => p.id === productId);
     if (product) {
       const matchedRate = taxRates.find(r => r.is_active && r.tax_type === product.tax_category);
       updateLine(key, {
@@ -1384,9 +1384,9 @@ export default function VendorBillEditorPage() {
         open={productQcOpen}
         initialQuery={productQcSeed}
         onClose={() => setProductQcOpen(false)}
-        onCreated={(productId) => {
+        onCreated={(productId, created) => {
           setProductQcOpen(false);
-          if (productQcLineKey) handleProductChange(productQcLineKey, productId);
+          if (productQcLineKey) handleProductChange(productQcLineKey, productId, created);
           setProductQcLineKey(null);
         }}
       />

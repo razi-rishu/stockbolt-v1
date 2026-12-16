@@ -99,7 +99,7 @@ export function NotificationsBell() {
       </button>
 
       {open && (
-        <div className="absolute end-0 z-50 mt-2 w-96 overflow-hidden rounded-card border border-border-subtle bg-surface-card shadow-xl">
+        <div className="absolute end-0 z-50 mt-2 w-96 max-w-[calc(100vw-16px)] overflow-hidden rounded-card border border-border-subtle bg-surface-card shadow-xl">
           <div className="flex items-center justify-between border-b border-border-subtle bg-surface-muted px-4 py-2.5">
             <p className="text-sm font-semibold text-ink-primary">Notifications</p>
             {unreadCount > 0 && (

@@ -121,7 +121,7 @@ export function AppShell({
   useEffect(() => { setMenuOpen(false); }, [location.pathname]);
   useBackHandler(menuOpen, () => setMenuOpen(false));
 
-  const items = useMemo(() => flatten(sections), [sections]);
+  const items = useMemo(() => [...flatten(sections), { to: '/whats-new', label: tr('whatsNew.title') }], [sections, tr]);
   const current = matchItem(items, location.pathname);
   const title = current?.label ?? 'StockBolt';
   // A page that is itself a menu entry is a "top" page; anything deeper

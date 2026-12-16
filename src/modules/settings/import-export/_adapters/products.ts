@@ -24,6 +24,7 @@
 import type { ModuleAdapter, ApplyResult, ValidationResult } from './types';
 import type { ProductRow, ProductInsert, ProductUpdate, BrandRow, CategoryRow, UnitRow } from '@/data/adapter';
 import { getAdapter } from '@/data/index';
+import { partNumberKey, splitNumbers } from '@/lib/part-rules';
 
 interface ProductLookups {
   brandsByName:    Map<string, BrandRow>;
@@ -38,6 +39,9 @@ const HEADERS = [
   'description',
   'barcode',
   'oe_number',
+  'no_part_number',
+  'replacement_numbers',
+  'country_of_origin',
   'brand',
   'category',
   'unit',
@@ -89,6 +93,9 @@ export const productsAdapter: ModuleAdapter<ProductRow, ProductInsert & { __exis
       description: 'Synthetic engine oil, API SN',
       barcode: '8901234567890',
       oe_number: '',
+      no_part_number: 'yes',
+      replacement_numbers: '',
+      country_of_origin: '',
       brand: 'Castrol',
       category: 'Lubricants',
       unit: 'L',
@@ -105,6 +112,9 @@ export const productsAdapter: ModuleAdapter<ProductRow, ProductInsert & { __exis
       description: 'Universal air filter',
       barcode: '',
       oe_number: 'OE-12345',
+      no_part_number: '',
+      replacement_numbers: 'OE-12345A, OE-12345B',
+      country_of_origin: 'Germany',
       brand: 'Bosch',
       category: 'Filters',
       unit: 'PCS',
@@ -130,6 +140,9 @@ export const productsAdapter: ModuleAdapter<ProductRow, ProductInsert & { __exis
       description:     p.description ?? '',
       barcode:         p.barcode ?? '',
       oe_number:       p.oe_number ?? '',
+      no_part_number:  p.no_part_number ? 'yes' : '',
+      replacement_numbers: (p.replacement_numbers ?? []).join(', '),
+      country_of_origin:   p.country_of_origin ?? '',
       brand:           p.brand_id ?? '',           // resolved by export caller
       category:        p.category_id ?? '',
       unit:            p.unit_id ?? '',
@@ -188,6 +201,10 @@ export const productsAdapter: ModuleAdapter<ProductRow, ProductInsert & { __exis
       description:     raw.description?.trim() || null,
       barcode:         raw.barcode?.trim() || null,
       oe_number:       raw.oe_number?.trim() || null,
+      // phase222 — columns an older file does not have are left as they are.
+      ...(raw.replacement_numbers != null ? { replacement_numbers: splitNumbers(raw.replacement_numbers, raw.oe_number) } : {}),
+      ...(raw.country_of_origin != null ? { country_of_origin: raw.country_of_origin.trim() || null } : {}),
+      ...(parseBool(raw.no_part_number, false) && !partNumberKey(raw.oe_number) ? { no_part_number: true } : {}),
       brand_id,
       category_id,
       unit_id,

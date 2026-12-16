@@ -60,8 +60,8 @@ export function SalesOrderLines({ lines, onChange, products, taxRates, stdTaxRat
     onChange(lines.map((l) => (l._key === key ? recalc({ ...l, ...patch }) : l)));
   const byId = (id: string | null) => products.find((p) => p.id === id);
 
-  const pickProduct = (key: string, id: string) => {
-    const p = byId(id);
+  const pickProduct = (key: string, id: string, created?: ProductRow) => {
+    const p = created ?? byId(id);
     const rate = taxRates.find((r) => r.is_active && r.tax_type === p?.tax_category);
     update(key, p
       ? { ...NO_PACK, product_id: id, description: p.name, unit_price: String(p.selling_price ?? 0), tax_rate: String(rate?.rate ?? 0) }
@@ -146,7 +146,7 @@ export function SalesOrderLines({ lines, onChange, products, taxRates, stdTaxRat
         </button>
       </div>
       <ProductQuickCreate open={!!quickCreate} initialQuery={quickCreate?.query ?? ''} onClose={() => setQuickCreate(null)}
-        onCreated={(id) => { if (quickCreate) pickProduct(quickCreate.key, id); setQuickCreate(null); }} />
+        onCreated={(id, created) => { if (quickCreate) pickProduct(quickCreate.key, id, created); setQuickCreate(null); }} />
     </div>
   );
 }

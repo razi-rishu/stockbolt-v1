@@ -247,6 +247,7 @@ const AdminControlCenter              = lazy(() => import('@/modules/admin/contr
 const RequirePlatformAdmin            = lazy(() => import('@/modules/admin/require-platform-admin'));
 // phase133 — Help & Support (every signed-in user; the inbox checks operator rights)
 const SupportHomePage                 = lazy(() => import('@/modules/support/support-home'));
+const WhatsNewPage                    = lazy(() => import('@/modules/support/whats-new'));
 const LeavePage                       = lazy(() => import('@/modules/leave/leave-page'));
 const LeaveSettingsPage               = lazy(() => import('@/modules/leave/leave-settings'));
 const SupportNewPage                  = lazy(() => import('@/modules/support/support-new'));
@@ -343,6 +344,7 @@ function AppRoutes() {
               {/* phase166 — Leave: every signed-in user; the page shows only what they may see */}
               <Route path="/leave"                    element={<LeavePage />} />
               <Route path="/support"                  element={<SupportHomePage />} />
+              <Route path="/whats-new"                element={<WhatsNewPage />} />
               <Route path="/approvals"                element={<ApprovalsInboxPage />} />
               <Route path="/support/new/:category"    element={<SupportNewPage />} />
               <Route path="/support/tickets/:id"      element={<SupportTicketPage />} />

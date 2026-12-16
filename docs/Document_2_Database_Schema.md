@@ -141,10 +141,12 @@ Bosch, Mahle, Mann, Mercedes Genuine, etc.
 | name | text NOT NULL | |
 | name_ar | text | |
 | logo_url | text | |
+| sku_code | text | phase222. Short code generated SKUs start with (BOS). Capitals and digits, at most 10. Required by the screens when the part rules are on; NULL on older brands. Changing it never changes a product's SKU |
 | is_active | bool DEFAULT true | |
 | created_at, updated_at | | |
 
 UNIQUE (company_id, name)
+UNIQUE (company_id, sku_code) where a code is set
 
 ### `units_of_measure`
 PCS, SET, KG, LITRE, BOX.
@@ -239,8 +241,11 @@ The most important master table. Auto-parts-rich; the auto-parts columns (oe_num
 | name_ar | text | |
 | description | text | |
 | description_ar | text | |
-| oe_number | text | OEM part number |
-| replacement_numbers | text[] | Cross-references (Bosch, Mahle codes) |
+| oe_number | text | Main part number (OEM), stored as typed |
+| replacement_numbers | text[] | Cross-references: other numbers for the same part |
+| country_of_origin | text | Shown as "Make (country of origin)"; not the vehicle make |
+| no_part_number | bool DEFAULT false | phase222. The item has no part number (oil, tools) |
+| shared_number_ok | bool DEFAULT false | phase222. Kept as a separate item on purpose although another item of the brand has the same number |
 | brand_id | UUID FK → brands | |
 | category_id | UUID FK → categories | |
 | unit_id | UUID FK → units_of_measure | |
@@ -258,6 +263,10 @@ The most important master table. Auto-parts-rich; the auto-parts columns (oe_num
 
 UNIQUE (company_id, sku)
 INDEX on oe_number, name, name_ar (for fast search)
+GIN INDEX on part_number_keys(oe_number, replacement_numbers); INDEX on (company_id, upper(btrim(sku)))
+
+**Part rules (phase222, decided 2026-12-16).** For auto-parts companies only, trigger `part_rules` refuses an insert, or a change of SKU, number, brand or type, unless: the SKU is filled and unused (capitals and outer spaces ignored); goods have a brand with a `sku_code`; goods have a part number or `no_part_number`; and none of the item's numbers is already a part or cross-reference number of another item **of the same brand**. Numbers compare without spaces, dashes or capitals (`part_number_key`). With `shared_number_ok` the repeat is allowed when name, category or country of origin differs. The same number on another brand is always allowed. Products without a change to those fields always save, so items from before the rules keep working. Refusal codes: `part_sku`, `part_brand`, `brand_code`, `part_number`, `part_dup`, `part_same`.
+On when `_part_rules_on(company)`: `inventory_settings.part_rules_enabled`, or when that is NULL, whether the business setup includes `automotive_catalog`. Never on for a setup without it, or with `brands_enabled` off. A company that never finished the setup starts with it off. The forms ask `my_part_rules()` and `check_part(sku, brand, numbers, exclude)`.
 **NOTE:** `cost_price` and `stock_quantity` are **NOT stored here**. They're derived per-warehouse from `stock_ledger` and from the COGS strategy. **One source of truth.**
 
 ### `product_compatibility`

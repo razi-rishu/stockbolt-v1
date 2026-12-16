@@ -55,7 +55,8 @@ working. (The spec's `inventory_vehicle_links` = this evolved table; we don't cr
 ### 2.3 Brands (§5) — evolve `brands`
 Add `country TEXT`, `manufacturer TEXT`, `website TEXT`, `description TEXT`, `external_*`. `logo_url`,
 `is_active`, timestamps already exist. **Merge**: a `merge_brands(keep_id, dup_id)` DEFINER RPC
-re-points `products.brand_id` then deletes the duplicate (audited).
+re-points `products.brand_id` then deletes the duplicate (audited). phase222: refused when the two
+brands hold the same part number; a kept brand without a `sku_code` takes the duplicate's code.
 
 ### 2.4 Categories (§6) — evolve `categories` (already nested)
 Add `icon TEXT`, `image_url TEXT`, `description TEXT`, `description_ar TEXT`, `external_*`.

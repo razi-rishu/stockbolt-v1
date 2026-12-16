@@ -190,6 +190,8 @@ export function createSelfHostedAdapter(): DataAdapter {
       importVehicles: () => notImplemented('vehicleMakes.importVehicles'),
     },
     products: {
+      partRulesOn: () => Promise.resolve(false),
+      checkPart: () => notImplemented('products.checkPart'),
       listIdentities: () => notImplemented('products.listIdentities'),
       list: () => notImplemented('products.list'),
       search: () => notImplemented('products.search'),

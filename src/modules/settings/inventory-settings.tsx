@@ -16,9 +16,11 @@ import { useInventorySettings } from '@/hooks/use-inventory-settings';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { ALL_ON, INVENTORY_SWITCHES, OFF_BY_DEFAULT, type InventorySettings, type InventorySwitch } from '@/lib/inventory-settings';
 import { OceanPage } from '@/components/ocean-list';
+import { usePartRules } from '@/hooks/use-part-rules';
+import { useAutoPartsFields } from '@/hooks/use-auto-parts-fields';
 import { useProductAttributeFields } from '@/hooks/use-product-attribute-fields';
 
-type Draft = InventorySettings & { sell_without_stock: boolean; hidden_product_fields: string[] };
+type Draft = InventorySettings & { sell_without_stock: boolean; part_rules: boolean; hidden_product_fields: string[] };
 
 export default function InventorySettingsPage() {
   const { t } = useTranslation();
@@ -27,7 +29,9 @@ export default function InventorySettingsPage() {
   const canEdit = useHasPermission('settings.write');
   const { ready, ...current } = useInventorySettings();
   const { offered: attrOffered } = useProductAttributeFields();   // phase203
-  const [draft, setDraft] = useState<Draft>({ ...ALL_ON, sell_without_stock: false, hidden_product_fields: [] });
+  const [draft, setDraft] = useState<Draft>({ ...ALL_ON, sell_without_stock: false, part_rules: false, hidden_product_fields: [] });
+  const autoParts = useAutoPartsFields();
+  const partRules = usePartRules();   // phase222
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
   useUnsavedChangesGuard(dirty);
@@ -46,7 +50,7 @@ export default function InventorySettingsPage() {
   const activeWarehouses = warehouses.filter((w) => w.is_active).length;
   const sellWithoutStock = (company as { allow_negative_stock?: boolean } | null | undefined)?.allow_negative_stock ?? false;
 
-  const saved_state: Draft = { ...current, sell_without_stock: sellWithoutStock };
+  const saved_state: Draft = { ...current, sell_without_stock: sellWithoutStock, part_rules: partRules };
   const loaded = ready && !!company;
   const signature = JSON.stringify(saved_state);
   useEffect(() => {
@@ -64,12 +68,17 @@ export default function InventorySettingsPage() {
         .map((k) => [k, draft[k]])) as unknown as InventorySettings;
       // phase203 — sent only when changed: older databases lack the column.
       const hiddenChanged = [...draft.hidden_product_fields].sort().join() !== [...current.hidden_product_fields].sort().join();
-      await getAdapter().inventorySettings.save(company_id!,
-        hiddenChanged ? { ...row, hidden_product_fields: draft.hidden_product_fields } : row);
+      await getAdapter().inventorySettings.save(company_id!, {
+        ...row,
+        ...(hiddenChanged ? { hidden_product_fields: draft.hidden_product_fields } : {}),
+        // phase222 — with brands off the rules cannot run; the choice itself is kept.
+        ...(draft.part_rules !== partRules && draft.brands_enabled ? { part_rules_enabled: draft.part_rules } : {}),
+      });
     },
     onSuccess: async () => {
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['inventory_settings', company_id] }),
+        qc.invalidateQueries({ queryKey: ['part_rules', company_id] }),
         qc.invalidateQueries({ queryKey: ['company', company_id] }),
       ]);
       setDirty(false);
@@ -144,6 +153,13 @@ export default function InventorySettingsPage() {
             data-testid="inv-sell_without_stock" onChange={(e) => set('sell_without_stock', e.target.checked)} />
           <span className="sb-check-text">{t('settings.company.allow_backorders')}<span className="sb-form-hint">{t('settings.company.allow_backorders_hint')}</span></span>
         </label>
+        {autoParts && (
+          <label className="sb-check-row" style={{ marginTop: 10 }}>
+            <input type="checkbox" checked={draft.part_rules && draft.brands_enabled} disabled={!canEdit || !loaded || !draft.brands_enabled}
+              data-testid="inv-part_rules" onChange={(e) => set('part_rules', e.target.checked)} />
+            <span className="sb-check-text">{t('partRules.setting')}<span className="sb-form-hint">{t(draft.brands_enabled ? 'partRules.setting_hint' : 'partRules.setting_needs_brands')}</span></span>
+          </label>
+        )}
       </section>
 
       {!canEdit && <p className="sb-info-note">{t('inventorySettings.read_only')}</p>}

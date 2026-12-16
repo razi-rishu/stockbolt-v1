@@ -47,6 +47,7 @@ export function assertNoError(error: { message: string } | null, context: string
     const BY_CONSTRAINT: Record<string, string> = {
       products_company_id_sku_key:          'A product with this SKU already exists. SKUs have to be unique - change it, or edit the existing product.',
       brands_company_id_name_key:           'A brand with this name already exists.',
+      brands_company_sku_code_key:          'Another brand already uses this SKU code.',
       warehouses_company_id_code_key:       'A warehouse with this code already exists.',
       chart_of_accounts_company_id_code_key: 'An account with this code already exists in the chart of accounts.',
     };

@@ -48,6 +48,9 @@ import { useCompanyCurrency, useCompanyCountry } from '@/hooks/use-company-curre
 import { EXEMPTION_REASONS } from '@/lib/uae-einvoice';
 import { omanReasonCodes } from '@/lib/einvoice/pint-om';
 import { defaultTaxRate } from '@/lib/locale';
+import { PartFields } from '@/components/parts/part-fields';
+import { usePartCheck, usePartRules, type PartCheck } from '@/hooks/use-part-rules';
+import { BRAND_CODE_MAX, brandCode, splitNumbers } from '@/lib/part-rules';
 import { TAX_TREATMENTS } from '@/lib/einvoice-metadata';
 import type {
   BrandRow, CategoryRow, UnitRow, CoaRow,
@@ -112,6 +115,8 @@ interface WizardForm {
   unit_id:             string;
   oe_number:           string;
   replacement_numbers: string;
+  no_part_number:      boolean;           // phase222
+  shared_number_ok:    boolean;           // phase222 — kept as a separate item
   is_excise:           boolean;
   attributes:          AttributeValues;   // phase203 — industry extra details
   // Step 2
@@ -148,7 +153,7 @@ const initialForm: WizardForm = {
   type: 'goods',
   name: '', name_ar: '', sku: '',
   brand_id: '', category_id: '', unit_id: '',
-  oe_number: '', replacement_numbers: '', is_excise: false, attributes: {},
+  oe_number: '', replacement_numbers: '', no_part_number: false, shared_number_ok: false, is_excise: false, attributes: {},
   selling_price: '', tax_category: 'standard', default_tax_treatment: '', default_exemption_reason_code: '', quality_tier: '',
   description: '', purchase_account_id: '',
   barcode: '', requires_serial: false,
@@ -200,9 +205,11 @@ export function ProductWizard() {
     queryFn:  () => getAdapter().products.listIdentities(company_id!),
     enabled:  !!company_id,
   });
-  const duplicateHits = findProductDuplicates(productIdentities, {
-    sku: form.sku, oe_number: form.oe_number, barcode: form.barcode,
-  });
+  const partRules = usePartRules();   // phase222 — auto parts: numbers and SKU are checked below
+  const partCheck = usePartCheck(form, brands, { enabled: partRules });
+  const duplicateHits = findProductDuplicates(productIdentities, partRules
+    ? { barcode: form.barcode }
+    : { sku: form.sku, oe_number: form.oe_number, barcode: form.barcode });
 
   function set<K extends keyof WizardForm>(k: K, v: WizardForm[K]) {
     setForm((f) => ({ ...f, [k]: v }));
@@ -225,6 +232,7 @@ export function ProductWizard() {
   function validateStep(s: number): string | null {
     if (s === 1) {
       if (!form.name.trim()) return t('pwOcean.err_name');
+      if (partRules) return partCheck.problem ? t(`partRules.problem_${partCheck.problem}`) : partCheck.checking ? t('partRules.checking') : null;
       if (!form.sku.trim())  return t('pwOcean.err_sku');
       if (inv.brands_enabled && form.type === 'goods' && !form.brand_id) return t('pwOcean.err_brand');
     }
@@ -279,9 +287,11 @@ export function ProductWizard() {
         // Comma-separated cross-reference numbers → TEXT[] (matches the
         // product Edit form). Trims blanks; null when none entered.
         replacement_numbers: (() => {
-          const arr = form.replacement_numbers.split(',').map(s => s.trim()).filter(Boolean);
+          const arr = splitNumbers(form.replacement_numbers, form.oe_number);
           return arr.length ? arr : null;
         })(),
+        // phase222 — sent only under the rules, so a database without the columns still saves.
+        ...(partRules && goods ? { no_part_number: form.no_part_number, shared_number_ok: form.shared_number_ok } : {}),
         brand_id: form.brand_id || null,
         category_id: form.category_id || null,
         unit_id: form.unit_id || null,
@@ -394,7 +404,12 @@ export function ProductWizard() {
           warehouses={warehouses}
           isIndia={isIndia}
           onClose={() => setShowReview(false)}
-          onConfirm={() => saveMutation.mutate()}
+          onConfirm={() => {
+            // The review also opens from Preview, on any step.
+            const wrong = flow.find((s) => validateStep(s));
+            if (wrong) { setShowReview(false); setStep(wrong); setError(validateStep(wrong)); return; }
+            saveMutation.mutate();
+          }}
           saving={saveMutation.isPending}
         />
       )}
@@ -476,6 +491,7 @@ export function ProductWizard() {
             )}
             {step === 1 && <Step1
               inv={inv}
+              partCheck={partRules ? partCheck : null} onCancel={() => navigate('/products')}
               form={form} set={set}
               brands={brands} categories={categories} units={units}
               openBrandQC={() => setOpenQcFor('brand')}
@@ -483,7 +499,7 @@ export function ProductWizard() {
               openCategoryQC={() => setOpenQcFor('category')}
             />}
             {step === 2 && <Step2 form={form} set={set} coa={coa} />}
-            {step === 3 && <Step3 form={form} set={set} inv={inv} isIndia={isIndia} />}
+            {step === 3 && <Step3 form={form} set={set} inv={inv} isIndia={isIndia} hideOrigin={partRules} />}
             {step === 4 && <Step4
               form={form} set={set} suppliers={suppliers}
               openSupplierQC={() => setOpenQcFor('supplier')}
@@ -503,6 +519,8 @@ export function ProductWizard() {
               <ArrowLeft size={15} className="sb-pw-flip" aria-hidden="true" /> {t('pwOcean.back')}
             </button>
             <div className="sb-pw-foot-actions">
+              {/* The greyed-out Next says why (phase222). */}
+              {step === 1 && partCheck.problem && form.name.trim() && <span role="status" className="sb-form-hint" style={{ alignSelf: 'center', margin: 0 }}>{t(`partRules.problem_${partCheck.problem}`)}</span>}
               <button type="button" className="sb-btn-ghost sb-pw-btn" onClick={() => navigate('/products')}>{t('common.cancel')}</button>
               <button type="button" className="sb-primary-btn sb-btn-inline sb-pw-next" onClick={goNext} disabled={!!validateStep(step)}>
                 {isLast ? t('pwOcean.review_save') : t('pwOcean.next', { step: t(`pwOcean.${meta(flow[pos + 1]).key}`) })}
@@ -516,14 +534,39 @@ export function ProductWizard() {
   );
 }
 
+function CategoryField({ form, set, categories, openCategoryQC }: {
+  form: WizardForm;
+  set: <K extends keyof WizardForm>(k: K, v: WizardForm[K]) => void;
+  categories: CategoryRow[];
+  openCategoryQC: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Field label={t('products.category')}>
+      <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <Select value={form.category_id} onChange={(e) => set('category_id', e.target.value)}>
+            <option value="">{t('pwOcean.select')}</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </Select>
+        </div>
+        <QcBtn onClick={openCategoryQC} label={t('pwOcean.add_category')} />
+      </div>
+    </Field>
+  );
+}
+
 // ── Step 1 ──────────────────────────────────────────────────────────────
 function Step1({
-  form, set, inv, brands, categories, units,
+  form, set, inv, partCheck, onCancel, brands, categories, units,
   openBrandQC, openUnitQC, openCategoryQC,
 }: {
   form: WizardForm;
   set: <K extends keyof WizardForm>(k: K, v: WizardForm[K]) => void;
   inv: InventorySettings;
+  /** phase222 — set when the part rules are on. */
+  partCheck: PartCheck | null;
+  onCancel: () => void;
   brands: BrandRow[];
   categories: CategoryRow[];
   units: UnitRow[];
@@ -570,10 +613,16 @@ function Step1({
           )}
         </Grid>
 
-        <Grid cols={3}>
-          <Field label={t('products.sku')} required>
+        {partCheck && (
+          <PartFields values={form} brands={brands} check={partCheck} onCancel={onCancel}
+            onChange={(patch) => Object.entries(patch).forEach(([k, v]) => set(k as keyof WizardForm, (v ?? '') as never))}
+            brandAction={<QcBtn onClick={openBrandQC} label={t('pwOcean.add_brand')} />} />
+        )}
+
+        <Grid cols={partCheck ? 2 : 3}>
+          {!partCheck && <Field label={t('products.sku')} required>
             <Input value={form.sku} onChange={(e) => set('sku', e.target.value)} placeholder={t('pwOcean.sku_ph')} />
-          </Field>
+          </Field>}
           <Field label={t('products.unit')}>
             <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -585,7 +634,7 @@ function Step1({
               <QcBtn onClick={openUnitQC} label={t('pwOcean.add_unit')} />
             </div>
           </Field>
-          {inv.brands_enabled && <Field label={t('products.brand')} required={form.type === 'goods'}>
+          {inv.brands_enabled && !partCheck && <Field label={t('products.brand')} required={form.type === 'goods'}>
             <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <Select value={form.brand_id} onChange={(e) => set('brand_id', e.target.value)}>
@@ -596,27 +645,18 @@ function Step1({
               <QcBtn onClick={openBrandQC} label={t('pwOcean.add_brand')} />
             </div>
           </Field>}
+          {partCheck && <CategoryField form={form} set={set} categories={categories} openCategoryQC={openCategoryQC} />}
         </Grid>
 
-        <Grid cols={2}>
-          {inv.brands_enabled && <Field label={t('products.category')}>
-            <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <Select value={form.category_id} onChange={(e) => set('category_id', e.target.value)}>
-                  <option value="">{t('pwOcean.select')}</option>
-                  {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </Select>
-              </div>
-              <QcBtn onClick={openCategoryQC} label={t('pwOcean.add_category')} />
-            </div>
-          </Field>}
+        {!partCheck && <Grid cols={2}>
+          {inv.brands_enabled && <CategoryField form={form} set={set} categories={categories} openCategoryQC={openCategoryQC} />}
           {autoParts && <Field label={t('pwOcean.oe')}>
             <Input value={form.oe_number} onChange={(e) => set('oe_number', e.target.value)} placeholder={t('pwOcean.oe_ph')} />
           </Field>}
           {autoParts && <Field label={t('pwOcean.replacements')} hint={t('pwOcean.replacements_hint')}>
             <Input value={form.replacement_numbers} onChange={(e) => set('replacement_numbers', e.target.value)} placeholder={t('pwOcean.replacements_ph')} />
           </Field>}
-        </Grid>
+        </Grid>}
 
         {form.type === 'goods' && <label style={{
           display: 'flex', alignItems: 'center', gap: '8px',
@@ -784,12 +824,13 @@ function Step2({
 
 // ── Step 3 — Identifiers ────────────────────────────────────────────────
 function Step3({
-  form, set, inv, isIndia,
+  form, set, inv, isIndia, hideOrigin,
 }: {
   form: WizardForm;
   set: <K extends keyof WizardForm>(k: K, v: WizardForm[K]) => void;
   inv: InventorySettings;
   isIndia: boolean;   // HSN / SAC in India, HS code elsewhere
+  hideOrigin: boolean;   // phase222 — asked on step 1 as Make
 }) {
   const { t } = useTranslation();
   // A service reaches this step only in India, for its SAC code.
@@ -831,9 +872,9 @@ function Step3({
           <Field label={t(isIndia ? 'products.hsn_code' : 'products.hs_code')}>
             <Input value={form.hsn_code} onChange={(e) => set('hsn_code', e.target.value)} placeholder={t(isIndia ? 'prodOcean.hsn_ph' : 'prodOcean.hs_ph')} />
           </Field>
-          <Field label={t('pwOcean.origin')}>
+          {!hideOrigin && <Field label={t('pwOcean.origin')}>
             <Input value={form.country_of_origin} onChange={(e) => set('country_of_origin', e.target.value)} placeholder={t('pwOcean.origin_ph')} />
-          </Field>
+          </Field>}
         </Grid>
       </Panel>
     </div>
@@ -1046,12 +1087,15 @@ function BrandQC({
 }: { companyId: string; onClose: () => void; onCreated: (id: string) => void }) {
   const { t } = useTranslation();
   const [name, setName]   = useState('');
+  const [code, setCode]   = useState('');
   const [err, setErr]     = useState<string | null>(null);
   const qc                = useQueryClient();
+  const partRules         = usePartRules();   // phase222 — the code is required
+  const sku_code          = brandCode(code);
   const mut = useMutation({
     mutationFn: async () => {
       if (!name.trim()) throw new Error(t('pwOcean.err_brand_name'));
-      return getAdapter().brands.create({ company_id: companyId, name: name.trim(), is_active: true });
+      return getAdapter().brands.create({ company_id: companyId, name: name.trim(), is_active: true, ...(partRules ? { sku_code } : {}) });
     },
     onSuccess: (row) => { qc.invalidateQueries({ queryKey: ['brands'] }); onCreated(row.id); },
     onError: (e: Error) => setErr(e.message),
@@ -1062,7 +1106,10 @@ function BrandQC({
       <Field label={t('pwOcean.brand_name')} required>
         <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('pwOcean.brand_ph')} autoFocus />
       </Field>
-      <QcActions onClose={onClose} onSave={() => { setErr(null); mut.mutate(); }} saving={mut.isPending} disabled={!name.trim()} />
+      {partRules && <Field label={t('partRules.code')} required hint={t('partRules.code_hint')}>
+        <Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder={t('partRules.code_ph')} dir="ltr" ariaLabel={t('partRules.code')} />
+      </Field>}
+      <QcActions onClose={onClose} onSave={() => { setErr(null); mut.mutate(); }} saving={mut.isPending} disabled={!name.trim() || (partRules && (!sku_code || sku_code.length > BRAND_CODE_MAX))} />
     </WizardQcModal>
   );
 }

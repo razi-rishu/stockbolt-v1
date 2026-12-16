@@ -1,0 +1,54 @@
+/**
+ * What's new — the list of changes behind the bell's pinned entry and the
+ * /whats-new page. Part of the app, so each user sees it when their own copy
+ * (website or Android) has the changes.
+ *
+ * For the next release: replace `date` and the items, and write
+ * whatsNew.<key> + whatsNew.<key>_text in both languages.
+ */
+import { navLinkEnabled, type ModuleKey } from '@/core/global-config';
+import { hasPerm, type Permission } from '@/lib/permissions';
+
+interface NewItem {
+  key: string;
+  /** Where "Open" goes; also decides by module whether the item shows. */
+  to: string;
+  perm?: Permission;
+  /** Only companies with the part number rules on (phase222). */
+  part_rules?: boolean;
+}
+
+const RELEASE: { date: string; items: NewItem[] } = {
+  date: '2026-12-16',
+  items: [
+    { key: 'part_rules',     to: '/settings/brands',            perm: 'inventory.write', part_rules: true },
+    { key: 'sales_orders',   to: '/sales/orders',               perm: 'sales.read' },
+    { key: 'email',          to: '/sales/invoices',             perm: 'sales.read' },
+    { key: 'credit_limit',   to: '/settings/company',           perm: 'settings.write' },
+    { key: 'void',           to: '/purchasing/grns',            perm: 'purchasing.read' },
+    { key: 'expenses',       to: '/purchasing/expenses',        perm: 'purchasing.read' },
+    { key: 'bank_statement', to: '/banking/reconciliation',     perm: 'accounting.read' },
+    { key: 'ledger',         to: '/accounting/general-ledger',  perm: 'accounting.read' },
+    { key: 'item_brand',     to: '/settings/print',             perm: 'settings.write' },
+    { key: 'two_step',       to: '/settings/security' },
+  ],
+};
+
+/** The bell keeps the entry this long; the page stays under Help & support. */
+const BELL_DAYS = 45;
+
+export const WHATS_NEW_DATE = RELEASE.date;
+export const WHATS_NEW_ID = `whats-new-${RELEASE.date}`;
+
+export function whatsNewInBell(now = Date.now()): boolean {
+  return now < new Date(RELEASE.date).getTime() + BELL_DAYS * 86400_000;
+}
+
+export function whatsNewItems(who: {
+  role: string | null; permissions: string[]; modules: readonly ModuleKey[]; part_rules: boolean;
+}): NewItem[] {
+  return RELEASE.items.filter((i) =>
+    (!i.perm || hasPerm(who.role, who.permissions, i.perm))
+    && (!i.part_rules || who.part_rules)
+    && navLinkEnabled(i.to, who.modules));
+}

@@ -138,7 +138,7 @@ const PHASE109_GUARDED = [
 const SERVICE_ROLE_ONLY = ['api_current_stock', 'company_has_api_access', 'zatca_record_document',
   'zatca_finish_onboarding', 'zatca_onboarding_failed', 'zatca_signing_material'] as const;
 /** Called only by triggers (companies / profiles INSERT) or a migration; clients hold no EXECUTE. */
-const TRIGGER_ONLY = ['seed_default_tax_rates', 'seed_default_tds_sections', 'ensure_default_branch', '_ensure_company_top'] as const; // phase113: TDS sections for India companies; global03: Head Office; phase144: owner employee for a new company
+const TRIGGER_ONLY = ['seed_default_tax_rates', 'seed_default_tds_sections', 'ensure_default_branch', '_ensure_company_top', '_part_rules_on'] as const; // phase222: _part_rules_on, read by tg_part_rules and my_part_rules; phase113: TDS sections for India companies; global03: Head Office; phase144: owner employee for a new company
 /** Guarded by its own admin-of-this-company check. */
 const OWN_ADMIN_CHECK = ['reset_company_data'] as const;
 

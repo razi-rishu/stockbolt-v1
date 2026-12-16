@@ -23,10 +23,15 @@ export async function seedSampleData(
   const catEngine  = await adapter.categories.create({ company_id, name: 'Engine Parts',  name_ar: 'قطع المحرك',        parent_id: null, sort_order: 4, is_active: true });
   void adapter.categories.create({ company_id,   name: 'Transmission', name_ar: 'ناقل الحركة',       parent_id: null, sort_order: 5, is_active: true });
 
+  // phase222 — the part rules need a SKU code on each brand; sent only when they
+  // are on, so a database without the column still loads the samples.
+  const rules = await adapter.products.partRulesOn();
+  const code = (sku_code: string) => (rules ? { sku_code } : {});
+
   // ── 2. Brands ─────────────────────────────────────────────────────────────
-  const brandToyota = await adapter.brands.create({ company_id, name: 'Toyota OEM', name_ar: 'تويوتا الأصلي', logo_url: null, is_active: true });
-  const brandNGK    = await adapter.brands.create({ company_id, name: 'NGK',        name_ar: 'NGK',           logo_url: null, is_active: true });
-  const brandBosch  = await adapter.brands.create({ company_id, name: 'Bosch',      name_ar: 'بوش',           logo_url: null, is_active: true });
+  const brandToyota = await adapter.brands.create({ company_id, name: 'Toyota OEM', name_ar: 'تويوتا الأصلي', ...code('TOY'), logo_url: null, is_active: true });
+  const brandNGK    = await adapter.brands.create({ company_id, name: 'NGK',        name_ar: 'NGK',           ...code('NGK'), logo_url: null, is_active: true });
+  const brandBosch  = await adapter.brands.create({ company_id, name: 'Bosch',      name_ar: 'بوش',           ...code('BOS'), logo_url: null, is_active: true });
 
   // ── 3. Vehicle makes + models ──────────────────────────────────────────────
   const makeToyota = await adapter.vehicleMakes.create({ company_id, name: 'Toyota', logo_url: null });

@@ -2730,3 +2730,22 @@
 .sb-ocean .sb-exp-related-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; font-size: 14px; color: var(--sb-text-secondary); }
 .sb-ocean .sb-exp-related-note strong { color: var(--sb-text); font-weight: 600; }
 .sb-ocean .sb-exp-related-note .sb-btn, .sb-ocean .sb-exp-related-note button { margin-inline-start: auto; }
+
+/* phase222 — part number, brand and SKU block, with its duplicate alert */
+.sb-ocean .sb-part-fields { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.sb-ocean .sb-part-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; align-items: start; }
+.sb-ocean .sb-part-inline { display: flex; align-items: center; gap: 8px; }
+.sb-ocean .sb-part-inline > :first-child { flex: 1; min-width: 0; }
+.sb-ocean .sb-part-btn { min-height: 38px; padding: 0 16px; font-size: 13px; width: auto; flex: none; }
+.sb-ocean .sb-part-none { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; color: var(--sb-text-secondary); cursor: pointer; }
+.sb-ocean .sb-part-none input { width: 16px; height: 16px; accent-color: var(--sb-primary); }
+.sb-ocean .sb-part-alert { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--t-warn-border); border-radius: var(--sb-radius-sm); background: var(--t-warn-soft); color: var(--sb-text); font-size: 14px; }
+.sb-ocean .sb-part-alert.is-ok { border-color: var(--sb-border); background: var(--sb-background); }
+.sb-ocean .sb-part-alert h4 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; font-weight: 600; }
+.sb-ocean .sb-part-alert h4 svg { color: var(--t-warn); flex: none; }
+.sb-ocean .sb-part-alert p { margin: 0; }
+.sb-ocean .sb-part-hit { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.sb-ocean .sb-part-name { font-weight: 600; }
+.sb-ocean .sb-part-facts { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 6px 0 0; }
+.sb-ocean .sb-part-facts dt { font-size: 12px; color: var(--sb-text-secondary); }
+.sb-ocean .sb-part-facts dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }

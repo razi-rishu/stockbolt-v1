@@ -22,6 +22,7 @@ import type {
   PriceLevelRow, PriceLevelInsert,
 } from '@/data/adapter';
 import { getAdapter } from '@/data/index';
+import { brandCode } from '@/lib/part-rules';
 
 // ── Shared helpers ─────────────────────────────────────────────────────────
 function parseBool(v: string | undefined, fallback: boolean): boolean {
@@ -154,22 +155,24 @@ export const unitsAdapter: ModuleAdapter<UnitRow, UnitInsert & { __existingId?: 
 };
 
 // ── Brands ─────────────────────────────────────────────────────────────────
-const BRAND_HEADERS = ['name', 'name_ar', 'is_active'] as const;
+const BRAND_HEADERS = ['name', 'name_ar', 'sku_code', 'is_active'] as const;
 export const brandsAdapter: ModuleAdapter<BrandRow, BrandInsert & { __existingId?: string }> = {
   key: 'brands', label: 'Brands', icon: '🏷️',
   description: 'Castrol, Bosch, NGK, etc. Used to tag products.',
   headers: [...BRAND_HEADERS],
   template: () => [
-    { name: 'Castrol', name_ar: 'كاسترول', is_active: 'yes' },
-    { name: 'Bosch',   name_ar: 'بوش',     is_active: 'yes' },
+    { name: 'Castrol', name_ar: 'كاسترول', sku_code: 'CAS', is_active: 'yes' },
+    { name: 'Bosch',   name_ar: 'بوش',     sku_code: 'BOS', is_active: 'yes' },
   ],
   fetchAll: (cid) => getAdapter().brands.list(cid),
-  serialize: (b) => ({ name: b.name, name_ar: b.name_ar ?? '', is_active: b.is_active ? 'yes' : 'no' }),
+  serialize: (b) => ({ name: b.name, name_ar: b.name_ar ?? '', sku_code: b.sku_code ?? '', is_active: b.is_active ? 'yes' : 'no' }),
   validate: (raw, ctx): ValidationResult<BrandInsert & { __existingId?: string }> => {
     const name = (raw.name ?? '').trim();
     if (!name) return { ok: false, errors: ['name is required'] };
     const row: BrandInsert & { __existingId?: string } = {
       company_id: ctx.company_id, name,
+      // phase222 — an empty cell leaves the brand's code as it is.
+      ...(brandCode(raw.sku_code) ? { sku_code: brandCode(raw.sku_code) } : {}),
       name_ar:    raw.name_ar?.trim() || null,
       is_active:  parseBool(raw.is_active, true),
     };

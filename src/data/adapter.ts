@@ -1,5 +1,6 @@
 import type { Database } from '@/types/database';
 import type { InventorySettings } from '@/lib/inventory-settings';
+import type { PartMatch } from '@/lib/part-rules';
 import type { PackLineFields, ProductUnitRow } from '@/lib/packs';
 import type { TaxReturn, TaxFiling, TaxFileResult, TaxReopenResult, TaxJurisdiction, FilingFrequency } from '@/lib/tax-return';
 
@@ -621,6 +622,10 @@ export interface ContactSearchInput {
 }
 
 export interface ProductsAPI {
+  /** phase222 — are the part number / SKU rules on for this company? */
+  partRulesOn(): Promise<boolean>;
+  /** phase222 — existing items with this SKU, or with one of these numbers on this brand. */
+  checkPart(input: { sku: string; brand_id: string | null; numbers: string[]; exclude_id?: string }): Promise<PartMatch[]>;
   /** Every product's identifiers (sku / oe_number / barcode), for duplicate
    *  detection while a product form is open. */
   listIdentities(company_id: string): Promise<ProductIdentityRow[]>;
