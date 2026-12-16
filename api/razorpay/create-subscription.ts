@@ -13,7 +13,7 @@
  * Razorpay authorises the card now and charges on that date.
  */
 import { activeProvider, razorpayFetch, razorpayKeyId } from '../_lib/razorpay.js';
-import { getAdminClient, getCaller } from '../_lib/supa.js';
+import { billingFailure, getAdminClient, getBillingManager } from '../_lib/supa.js';
 
 type Cycle = 'monthly' | 'half_yearly' | 'yearly';
 
@@ -24,7 +24,7 @@ const TOTAL_COUNT: Record<Cycle, number> = { monthly: 120, half_yearly: 20, year
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   try {
-    const { userId, companyId } = await getCaller(req.headers.authorization);
+    const { userId, companyId } = await getBillingManager(req.headers.authorization);
     const cycle = (req.body?.cycle ?? 'monthly') as Cycle;
     if (!['monthly', 'half_yearly', 'yearly'].includes(cycle)) {
       return res.status(400).json({ error: 'Invalid cycle' });
@@ -107,6 +107,6 @@ export default async function handler(req: any, res: any) {
       first_charge_at: startAt ? new Date(startAt * 1000).toISOString().slice(0, 10) : null,
     });
   } catch (e) {
-    return res.status(400).json({ error: e instanceof Error ? e.message : String(e) });
+    return billingFailure(res, 'razorpay-create', e);
   }
 }

@@ -26,6 +26,7 @@ import type { BillingAddressRow } from '@/data/adapter';
 import { accessLabel, useCompanyAccess } from './access-banner';
 
 import { moneyFractionDigits } from '@/lib/money';
+import { serverRefusalMessage } from '@/lib/server-refusals';
 // English labels stay as the fallback; translated in the page by key.
 const STATUS_STYLE: Record<string, { label: string; tone: string }> = {
   trialing:        { label: 'Trial',          tone: '' },
@@ -102,13 +103,16 @@ async function callBillingApi(path: string, body: Record<string, unknown>): Prom
     body: JSON.stringify(body),
   });
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json?.error ?? `Request failed (${res.status})`);
+  const error: string = json?.error ?? `Request failed (${res.status})`;
+  if (!res.ok) throw new Error(serverRefusalMessage(error) ?? error);
   return json;
 }
 
 export default function BillingPage() {
   const { t } = useTranslation();
-  const { company_id } = useAuthStore();
+  const { company_id, role, permissions } = useAuthStore();
+  // Same rule as getBillingManager in api/_lib/supa.ts, which refuses everyone else.
+  const canManage = role === 'admin' || permissions.includes('billing.manage') || permissions.includes('settings.write');
   const qc = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [addr, setAddr] = useState<Partial<BillingAddressRow>>({});
@@ -254,6 +258,7 @@ export default function BillingPage() {
           <button type="button" className="sb-icon-btn" onClick={() => setSearchParams({}, { replace: true })} aria-label={t('common.close')}><X size={16} aria-hidden="true" /></button>
         </div>
       )}
+      {!canManage && <p className="sb-info-note">{t('serverRefusal.billing_admin')}</p>}
       {payError && <p className="sb-alert sb-alert-danger" role="alert">{payError}</p>}
 
       {isLoading && <div className="sb-card sb-empty">{t('common.loading')}</div>}
@@ -294,7 +299,7 @@ export default function BillingPage() {
               {access && <Row label={t('billingAccess.state_label')} value={accessLabel(access, t, fmtDate)} />}
               {access?.ends_on && !access.exempt && <Row label={t('billingAccess.covered_until')} value={<bdi dir="ltr">{fmtDate(access.ends_on)}</bdi>} />}
             </div>
-            {canCancel && (
+            {canCancel && canManage && (
               <div className="sb-form-actions" style={{ justifyContent: 'flex-start', marginTop: 14 }}>
                 <button
                   type="button"
@@ -336,7 +341,7 @@ export default function BillingPage() {
                       <button
                         type="button"
                         className={`${p.cycle === 'yearly' ? 'sb-primary-btn' : 'sb-secondary-btn'} sb-btn-inline`}
-                        disabled={subscribe.isPending || current || !activeProvider}
+                        disabled={subscribe.isPending || current || !activeProvider || !canManage}
                         onClick={() => subscribe.mutate(p.cycle)}
                       >
                         {busy && <Loader2 size={18} className="sb-spin" aria-hidden="true" />}

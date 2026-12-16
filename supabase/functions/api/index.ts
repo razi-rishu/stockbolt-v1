@@ -21,7 +21,12 @@
  *     The raw key is never stored anywhere — only its hash.
  *   • Deployed with --no-verify-jwt (callers are external apps, not Supabase
  *     users); our own key auth replaces the JWT check.
- *   • Rate limit: 120 requests/min per key (counted from api_request_log).
+ *   • Rate limit: 120 requests/min per key (atomic counter in the database;
+ *     counted in this process if the database counter fails, never unlimited).
+ *   • Search text and emails are matched as plain text (see literal()).
+ *   • POST /v1/orders derives the draft's id from (company, external_ref), so
+ *     the same order sent twice at once can only be stored once.
+ *   • Writes are refused while the company is read-only (subscription ended).
  *   • Every request is logged to api_request_log (metering + audit).
  *   • Response field allow-lists: internal/margin fields (cost_at_sale,
  *     company_id, …) are never exposed.
@@ -36,6 +41,8 @@ const supabase = createClient(
 
 const RATE_LIMIT_PER_MIN = 120;
 const MAX_LIMIT = 200;
+const MAX_BODY_BYTES = 1_000_000;   // a full 100-line order is about 60 KB
+const MAX_SEARCH_CHARS = 200;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -47,7 +54,7 @@ const CORS = {
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json', ...CORS },
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...CORS },
   });
 }
 function err(status: number, code: string, message: string): Response {
@@ -65,10 +72,30 @@ function parsePage(url: URL): { limit: number; offset: number } {
   return { limit, offset };
 }
 
-/** Escape %/_ so user input can't act as wildcards inside our ilike pattern. */
-function likeEscape(s: string): string {
-  return s.replace(/[\\%_]/g, (c) => `\\${c}`);
+/**
+ * The caller's text as a pattern that matches only itself, for the
+ * case-insensitive `imatch` operator. Not ilike: PostgREST turns every * in an
+ * ilike value into %, with no way to escape it, so the "email" *@*.* used to
+ * match any customer.
+ */
+function literal(s: string): string {
+  return s.replace(/\0/g, '').replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
 }
+
+/** `col.imatch."…"` for each column, quoted so , ( ) and " in the text stay text. */
+function searchFilter(text: string, columns: string[]): string {
+  const value = literal(text.trim().slice(0, MAX_SEARCH_CHARS)).replace(/[\\"]/g, '\\$&');
+  return columns.map((c) => `${c}.imatch."${value}"`).join(',');
+}
+
+/** The same id for the same parts, every time (UUID layout, version 8). The
+ *  primary key then refuses a second copy, even one sent at the same moment. */
+async function stableId(...parts: string[]): Promise<string> {
+  const h = await sha256Hex(JSON.stringify(parts));
+  const variant = ((parseInt(h[16], 16) & 3) | 8).toString(16);
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-${variant}${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+const DUPLICATE = '23505';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -109,6 +136,18 @@ async function authenticate(req: Request): Promise<ApiKey | Response> {
   return { id: data.id, company_id: data.company_id, scopes: data.scopes ?? [] };
 }
 
+// Fallback counter for when the database one cannot be reached: per process, so
+// looser than the real limit, but never "no limit".
+const localBuckets = new Map<string, number>();
+let localMinute = 0;
+function locallyLimited(keyId: string): boolean {
+  const minute = Math.floor(Date.now() / 60_000);
+  if (minute !== localMinute) { localBuckets.clear(); localMinute = minute; }
+  const n = (localBuckets.get(keyId) ?? 0) + 1;
+  localBuckets.set(keyId, n);
+  return n > RATE_LIMIT_PER_MIN;
+}
+
 async function rateLimited(key: ApiKey): Promise<boolean> {
   // M2-P1: atomic per-key/per-minute counter (fixes the read-count race). The RPC
   // increments THIS minute's bucket and returns whether the new count exceeds the
@@ -117,9 +156,10 @@ async function rateLimited(key: ApiKey): Promise<boolean> {
     p_api_key_id: key.id,
     p_limit: RATE_LIMIT_PER_MIN,
   });
-  // On RPC error, KEEP the prior behaviour (bounded fail-open: allow). The
-  // fail-closed decision is deferred (M2-P2) and will be made configurable.
-  if (error) return false;
+  if (error) {
+    reportEdgeError(new Error(error.message), { step: 'rate_limit', company_id: key.company_id });
+    return locallyLimited(key.id);
+  }
   return data === true;
 }
 
@@ -146,10 +186,7 @@ async function listProducts(key: ApiKey, url: URL): Promise<Response> {
   if (active === 'true') q = q.eq('is_active', true);
   if (active === 'false') q = q.eq('is_active', false);
   const search = url.searchParams.get('search');
-  if (search) {
-    const s = likeEscape(search.trim());
-    q = q.or(`sku.ilike.%${s}%,name.ilike.%${s}%,oe_number.ilike.%${s}%`);
-  }
+  if (search?.trim()) q = q.or(searchFilter(search, ['sku', 'name', 'oe_number']));
   const { data, error } = await q;
   if (error) return err(500, 'internal', 'Query failed.');
 
@@ -196,10 +233,7 @@ async function listContacts(key: ApiKey, url: URL): Promise<Response> {
   const type = url.searchParams.get('type');
   if (type === 'customer' || type === 'supplier') q = q.in('type', [type, 'both']);
   const search = url.searchParams.get('search');
-  if (search) {
-    const s = likeEscape(search.trim());
-    q = q.or(`name.ilike.%${s}%,email.ilike.%${s}%,phone.ilike.%${s}%`);
-  }
+  if (search?.trim()) q = q.or(searchFilter(search, ['name', 'email', 'phone']));
   const { data, error } = await q;
   if (error) return err(500, 'internal', 'Query failed.');
   const rows = (data ?? []) as Record<string, unknown>[];
@@ -303,9 +337,26 @@ const CONTACT_RETURN_COLS =
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
 
+/** The body as text, or null once it passes MAX_BODY_BYTES (the rest is not read). */
+async function readLimited(req: Request): Promise<string | null> {
+  const reader = req.body?.getReader();
+  if (!reader) return '';
+  const decoder = new TextDecoder();
+  let text = '', size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.byteLength;
+    if (size > MAX_BODY_BYTES) { await reader.cancel(); return null; }
+    text += decoder.decode(value, { stream: true });
+  }
+}
+
 async function readJsonBody(req: Request): Promise<Record<string, unknown> | Response> {
+  const text = await readLimited(req);
+  if (text === null) return err(413, 'too_large', 'Body exceeds 1 MB.');
   let body: unknown;
-  try { body = await req.json(); } catch { return err(400, 'bad_request', 'Body must be valid JSON.'); }
+  try { body = JSON.parse(text); } catch { return err(400, 'bad_request', 'Body must be valid JSON.'); }
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
     return err(400, 'bad_request', 'Body must be a JSON object.');
   }
@@ -353,12 +404,35 @@ function pickContactFields(body: Record<string, unknown>, allowed: string[]): Re
 async function findByEmail(companyId: string, email: string, excludeId?: string): Promise<string | null> {
   let q = supabase.from('contacts').select('id')
     .eq('company_id', companyId)
-    .ilike('email', likeEscape(email))
+    .filter('email', 'imatch', `^${literal(email)}$`)
     .limit(1);
   if (excludeId) q = q.neq('id', excludeId);
   const { data } = await q;
   return (data?.[0]?.id as string | undefined) ?? null;
 }
+
+/**
+ * Insert a contact. With an email its id is derived from it, so two requests
+ * for the same new customer at the same moment make one contact: the second
+ * gets { existing: id }. If that id belongs to a contact whose email has since
+ * been changed, this really is someone new and gets an ordinary id.
+ */
+async function insertContact(companyId: string, row: Record<string, unknown>, cols: string):
+  Promise<{ data: Record<string, unknown> } | { existing: string } | null> {
+  const insert = (id?: string) => supabase.from('contacts')
+    .insert({ ...row, ...(id ? { id } : {}), company_id: companyId, is_active: true }).select(cols).single();
+  const email = typeof row.email === 'string' ? row.email : null;
+  let { data, error } = await insert(email ? await stableId('contact', companyId, email.toLowerCase()) : undefined);
+  if (error?.code === DUPLICATE && email) {
+    const existing = await findByEmail(companyId, email);
+    if (existing) return { existing };
+    ({ data, error } = await insert());
+  }
+  return error ? null : { data: data as unknown as Record<string, unknown> };
+}
+
+const emailTaken = (id: string) =>
+  json(409, { error: { code: 'conflict', message: 'A contact with this email already exists.', existing_id: id } });
 
 async function createContact(key: ApiKey, req: Request): Promise<Response> {
   const body = await readJsonBody(req);
@@ -376,7 +450,7 @@ async function createContact(key: ApiKey, req: Request): Promise<Response> {
   // create-retries safe).
   if (typeof fields.email === 'string') {
     const existing = await findByEmail(key.company_id, fields.email);
-    if (existing) return json(409, { error: { code: 'conflict', message: 'A contact with this email already exists.', existing_id: existing } });
+    if (existing) return emailTaken(existing);
   }
 
   if (typeof fields.currency === 'string') {
@@ -386,12 +460,10 @@ async function createContact(key: ApiKey, req: Request): Promise<Response> {
     fields.currency = (co as { base_currency?: string } | null)?.base_currency ?? 'AED';
   }
 
-  const { data, error } = await supabase.from('contacts')
-    .insert({ ...fields, company_id: key.company_id, is_active: true })
-    .select(CONTACT_RETURN_COLS)
-    .single();
-  if (error) return err(500, 'internal', 'Insert failed.');
-  return json(201, { data });
+  const made = await insertContact(key.company_id, fields, CONTACT_RETURN_COLS);
+  if (!made) return err(500, 'internal', 'Insert failed.');
+  if ('existing' in made) return emailTaken(made.existing);
+  return json(201, { data: made.data });
 }
 
 async function updateContact(key: ApiKey, id: string, req: Request): Promise<Response> {
@@ -433,6 +505,21 @@ async function updateContact(key: ApiKey, id: string, req: Request): Promise<Res
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+/** The invoice an order already became, in the shape a repeat request gets. */
+async function existingOrder(companyId: string, ref: string, column: 'reference' | 'id', value: string): Promise<Response | null> {
+  const { data } = await supabase.from('invoices')
+    .select('id, invoice_number, status, total_amount, currency')
+    .eq('company_id', companyId).eq(column, value)
+    .limit(1).maybeSingle();
+  return data && json(200, {
+    data: {
+      invoice_id: data.id, invoice_number: data.invoice_number,
+      status: data.status, total_amount: Number(data.total_amount),
+      currency: data.currency, external_ref: ref, deduplicated: true,
+    },
+  });
+}
+
 interface OrderItemInput { product_id?: string; sku?: string; quantity: number; description?: string }
 
 async function createOrder(key: ApiKey, req: Request): Promise<Response> {
@@ -444,19 +531,9 @@ async function createOrder(key: ApiKey, req: Request): Promise<Response> {
   if (!ref) return err(400, 'bad_request', 'external_ref is required — your own order id, e.g. "SHOP-1001". Retries with the same ref never create duplicates.');
   if (ref.length > 100) return err(400, 'bad_request', 'external_ref exceeds 100 characters.');
 
-  const { data: existing } = await supabase.from('invoices')
-    .select('id, invoice_number, status, total_amount, currency')
-    .eq('company_id', key.company_id).eq('reference', ref)
-    .limit(1).maybeSingle();
-  if (existing) {
-    return json(200, {
-      data: {
-        invoice_id: existing.id, invoice_number: existing.invoice_number,
-        status: existing.status, total_amount: Number(existing.total_amount),
-        currency: existing.currency, external_ref: ref, deduplicated: true,
-      },
-    });
-  }
+  const invoiceId = await stableId('order', key.company_id, ref);
+  const existing = await existingOrder(key.company_id, ref, 'reference', ref);
+  if (existing) return existing;
 
   // 2. Resolve the customer: {id} or {email [, name, phone]} (match-or-create).
   const cust = body.customer;
@@ -482,17 +559,14 @@ async function createOrder(key: ApiKey, req: Request): Promise<Response> {
       const name = typeof c.name === 'string' ? c.name.trim() : '';
       if (!name) return err(400, 'bad_request', 'No customer with this email exists — provide customer.name to create one.');
       const { data: co } = await supabase.from('companies').select('base_currency').eq('id', key.company_id).maybeSingle();
-      const { data: created, error: cerr } = await supabase.from('contacts')
-        .insert({
-          company_id: key.company_id, name, type: 'customer', email,
-          phone: typeof c.phone === 'string' ? c.phone.trim() || null : null,
-          currency: (co as { base_currency?: string } | null)?.base_currency ?? 'AED',
-          is_active: true,
-        })
-        .select('id').single();
-      if (cerr) return err(500, 'internal', 'Customer creation failed.');
-      contactId = created.id as string;
-      customerCreated = true;
+      const made = await insertContact(key.company_id, {
+        name, type: 'customer', email,
+        phone: typeof c.phone === 'string' ? c.phone.trim() || null : null,
+        currency: (co as { base_currency?: string } | null)?.base_currency ?? 'AED',
+      }, 'id');
+      if (!made) return err(500, 'internal', 'Customer creation failed.');
+      customerCreated = 'data' in made;
+      contactId = 'data' in made ? made.data.id as string : made.existing;
     }
   } else {
     return err(400, 'bad_request', 'customer must contain a valid id or email.');
@@ -597,7 +671,7 @@ async function createOrder(key: ApiKey, req: Request): Promise<Response> {
 
   const { data: inv, error: ierr } = await supabase.from('invoices')
     .insert({
-      company_id: key.company_id, invoice_number: invNum as string,
+      id: invoiceId, company_id: key.company_id, invoice_number: invNum as string,
       contact_id: contactId, date: today, due_date: due, reference: ref,
       currency, exchange_rate: 1, prices_inclusive: false,
       subtotal, discount_amount: 0, tax_amount: taxTotal, total_amount: total,
@@ -605,6 +679,12 @@ async function createOrder(key: ApiKey, req: Request): Promise<Response> {
       notes: typeof body.notes === 'string' ? (body.notes as string).trim().slice(0, 1000) || null : null,
     })
     .select('id, invoice_number').single();
+  // Already stored: the same order arrived at the same moment (or its reference
+  // was edited in StockBolt since). Answer with that one.
+  if (ierr?.code === DUPLICATE) {
+    const twin = await existingOrder(key.company_id, ref, 'id', invoiceId);
+    if (twin) return twin;
+  }
   if (ierr) return err(500, 'internal', 'Invoice creation failed.');
 
   const { error: liErr } = await supabase.from('invoice_items')
@@ -649,6 +729,13 @@ function requireScope(key: ApiKey, scope: string): Response | null {
 
 async function route(req: Request, key: ApiKey, path: string, url: URL): Promise<Response> {
   const method = req.method;
+
+  // The service role skips the app's own check, so it is made here.
+  if (method === 'POST' || method === 'PATCH') {
+    const { data: readOnly, error } = await supabase.rpc('_company_read_only', { p_company: key.company_id });
+    if (error) return err(500, 'internal', 'Entitlement check failed.');
+    if (readOnly) return err(402, 'payment_required', "This company's subscription has ended, so it is read-only.");
+  }
 
   // Writes (Phase 3): contacts.
   if (path === '/v1/contacts' && method === 'POST') {

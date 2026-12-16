@@ -75,7 +75,7 @@ CREATE POLICY audit_no_client_insert ON public.audit_logs
 
 ---
 
-## 🟠 SEC-3 — Public API paid-gate not enforced at runtime (**OPEN**)
+## 🟢 SEC-3 — Public API paid-gate not enforced at runtime (**CLOSED** — checked on every request; re-verified 2026-12-16 by `tests/integration/api-security-verification.test.ts`)
 
 `company_has_api_access()` is checked when a key is *created*, but the Edge
 Function never re-checks entitlement per request. A tenant who downgrades or

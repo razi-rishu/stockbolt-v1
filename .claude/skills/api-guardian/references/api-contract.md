@@ -19,7 +19,8 @@ because callers authenticate with our own key, not a Supabase session).
 - **Pagination:** `?limit` (default 50, max 200) and `?offset`; response
   `pagination: { limit, offset, has_more }`. `has_more` is computed by asking
   for one row beyond the page.
-- **Rate limit:** 120 requests/min per key (best-effort — see security-guardian).
+- **Rate limit:** 120 requests/min per key, counted in the database (per process if that
+  fails, never unlimited). A company holds at most 20 keys in use (phase221).
 - **Every request** is logged to `api_request_log`; `api_keys.last_used_at` is
   updated.
 
@@ -31,10 +32,12 @@ because callers authenticate with our own key, not a Supabase session).
 | 201 | Created (POST contacts, POST orders new) |
 | 400 | Bad request — validation, unknown field, malformed id |
 | 401 | Missing/invalid/revoked/expired key |
+| 402 | Plan has no API access, or a write while the company is read-only (subscription ended) |
 | 403 | Key lacks the required scope |
 | 404 | Not found, or another tenant's resource (indistinguishable by design) |
 | 405 | Method not allowed on that path |
 | 409 | Conflict (duplicate contact email) — carries `existing_id` |
+| 413 | Body over 1 MB |
 | 429 | Rate limited |
 | 500 | Internal — generic message only, never a stack trace |
 | 501 | Not implemented (reserved) |
@@ -103,7 +106,10 @@ The order-intake endpoint. Body:
 Behaviour:
 - `external_ref` **required** — the idempotency key, matched against
   `invoices.reference`. A repeat returns the existing invoice with
-  `deduplicated: true` (status 200), never a second document.
+  `deduplicated: true` (status 200), never a second document. The draft's `id`
+  is derived from (company, external_ref), so copies sent at the same moment
+  collide on the primary key and get the same answer. A new customer's id is
+  derived from the email in the same way.
 - `customer` — either `{ id }` (must be an existing, active, non-supplier
   contact in this company) or `{ email }` (matched; created with `name` if new).
 - `items` — 1–100 lines, each with `product_id` or `sku`, and a positive

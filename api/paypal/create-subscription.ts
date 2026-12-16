@@ -8,8 +8,10 @@
  * subscription only becomes 'active' when the BILLING.SUBSCRIPTION.ACTIVATED
  * webhook confirms it — this endpoint never grants access by itself.
  */
+import { isOwnOrigin } from '../_lib/http.js';
 import { paypalFetch } from '../_lib/paypal.js';
-import { getAdminClient, getCaller } from '../_lib/supa.js';
+import { activeProvider } from '../_lib/razorpay.js';
+import { billingFailure, getAdminClient, getBillingManager } from '../_lib/supa.js';
 
 type Cycle = 'monthly' | 'half_yearly' | 'yearly';
 
@@ -17,13 +19,16 @@ type Cycle = 'monthly' | 'half_yearly' | 'yearly';
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   try {
-    const { userId, companyId } = await getCaller(req.headers.authorization);
+    const { userId, companyId } = await getBillingManager(req.headers.authorization);
     const cycle = (req.body?.cycle ?? 'monthly') as Cycle;
     if (!['monthly', 'half_yearly', 'yearly'].includes(cycle)) {
       return res.status(400).json({ error: 'Invalid cycle' });
     }
 
     const supa = getAdminClient();
+    // Otherwise this would replace the link to a running Razorpay subscription.
+    if (!(await activeProvider(supa, 'paypal')).active) return res.status(400).json({ error: 'PayPal is not the active payment method.' });
+
     const { data: plan, error: planErr } = await supa
       .from('subscription_plans')
       .select('id, code, monthly_price, half_yearly_price, yearly_price, price_currency, provider_plan_ids')
@@ -39,7 +44,8 @@ export default async function handler(req: any, res: any) {
       cycle === 'monthly' ? plan.monthly_price :
       cycle === 'half_yearly' ? plan.half_yearly_price : plan.yearly_price;
 
-    const origin = (req.headers.origin as string) || process.env.APP_URL || 'https://stockbolt-v1.vercel.app';
+    const asked = String(req.headers.origin ?? '');
+    const origin = isOwnOrigin(asked) ? asked : process.env.APP_URL || 'https://www.stockbolt.online';
     const created = await paypalFetch('/v1/billing/subscriptions', {
       method: 'POST',
       body: {
@@ -80,6 +86,6 @@ export default async function handler(req: any, res: any) {
 
     return res.status(200).json({ approvalUrl, providerSubscriptionId: created.id });
   } catch (e) {
-    return res.status(400).json({ error: e instanceof Error ? e.message : String(e) });
+    return billingFailure(res, 'paypal-create', e);
   }
 }

@@ -27,9 +27,10 @@ describe('integration suites resolve to local staging only', () => {
 
   const dbSuites = suites.filter((s) => talksToSupabase(s.code) && !PRODUCTION_READERS.has(s.name));
 
-  it('the nine mutating suites plus Finding E, Finding C, Global01, company currency, invoice edits, India GST, global05, global06, country rates, tax-inclusive posting, document payments, legal enforcement, company deletion and two-step sign-in are covered', () => {
+  it('the nine mutating suites plus Finding E, Finding C, Global01, company currency, invoice edits, India GST, global05, global06, country rates, tax-inclusive posting, document payments, legal enforcement, company deletion, two-step sign-in and the public API are covered', () => {
     expect(dbSuites.map((s) => s.name).sort()).toEqual([
       'amortization-verification.test.ts',
+      'api-security-verification.test.ts',
       'company-currency-verification.test.ts',
       'company-deletion-verification.test.ts',
       'country-rates-verification.test.ts',

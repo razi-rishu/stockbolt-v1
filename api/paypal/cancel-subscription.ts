@@ -4,13 +4,13 @@
  * Our status flips to 'cancelled' when PayPal's CANCELLED webhook confirms.
  */
 import { paypalFetch } from '../_lib/paypal.js';
-import { getAdminClient, getCaller } from '../_lib/supa.js';
+import { billingFailure, getAdminClient, getBillingManager } from '../_lib/supa.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   try {
-    const { userId, companyId } = await getCaller(req.headers.authorization);
+    const { userId, companyId } = await getBillingManager(req.headers.authorization);
     const supa = getAdminClient();
 
     const { data: sub, error } = await supa
@@ -41,6 +41,6 @@ export default async function handler(req: any, res: any) {
 
     return res.status(200).json({ ok: true });
   } catch (e) {
-    return res.status(400).json({ error: e instanceof Error ? e.message : String(e) });
+    return billingFailure(res, 'paypal-cancel', e);
   }
 }

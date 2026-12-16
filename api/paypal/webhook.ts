@@ -26,27 +26,27 @@ interface PayPalEvent {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-  const supa = getAdminClient();
   const event = req.body as PayPalEvent;
   if (!event?.id || !event?.event_type) return res.status(400).json({ error: 'Malformed event' });
 
   // 1. Verify it really came from PayPal.
-  const verified = await verifyPayPalWebhook(req.headers, event);
+  //    Refused before it is stored, so strangers cannot fill the table.
+  if (!(await verifyPayPalWebhook(req.headers, event))) {
+    console.warn('[paypal-webhook] signature verification failed');
+    return res.status(400).json({ error: 'Signature verification failed' });
+  }
+  const supa = getAdminClient();
 
   // 2. Dedupe: first writer wins; a replayed event inserts nothing and exits.
   const { data: logRow } = await supa
     .from('webhook_logs')
     .insert({
       provider: 'paypal', event_type: event.event_type, provider_event_id: event.id,
-      payload: event, signature_verified: verified,
+      payload: event, signature_verified: true,
     })
     .select('id')
     .maybeSingle();
   if (!logRow) return res.status(200).json({ ok: true, duplicate: true });
-  if (!verified) {
-    await supa.from('webhook_logs').update({ error: 'signature verification failed' }).eq('id', logRow.id);
-    return res.status(400).json({ error: 'Signature verification failed' });
-  }
 
   try {
     const r = event.resource ?? {};
@@ -55,18 +55,19 @@ export default async function handler(req: any, res: any) {
       ? r.billing_agreement_id
       : r.id;
 
-    let sub: { id: string; company_id: string; status: string } | null = null;
+    type SubRow = { id: string; company_id: string; status: string };
+    let sub: SubRow | null = null;
     if (providerSubId) {
       const { data } = await supa.from('subscriptions')
         .select('id, company_id, status')
         .eq('provider_subscription_id', providerSubId).maybeSingle();
-      sub = data as typeof sub;
+      sub = (data as SubRow | null) ?? null;
     }
     if (!sub && r.custom_id) {
       const { data } = await supa.from('subscriptions')
         .select('id, company_id, status')
         .eq('company_id', r.custom_id).maybeSingle();
-      sub = data as typeof sub;
+      sub = (data as SubRow | null) ?? null;
     }
 
     const transition = async (to: string, patch: Record<string, unknown>, reason: string) => {

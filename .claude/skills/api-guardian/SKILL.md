@@ -8,7 +8,7 @@ description: The public REST API contract for StockBolt ERP — its real respons
 This skill governs **the public REST API** — the customer-facing surface built
 as the `supabase/functions/api` Edge Function, which external stores and
 software call to push and pull data. Security of that surface (auth, key
-hashing, tenant scoping, the open paid-gate finding, rate-limiter honesty) lives
+hashing, tenant scoping, the paid gate, the rate limiter) lives
 in `security-guardian`; the accounting/inventory rules a write must respect live
 in `accounting-engine` and `inventory-engine`; SQL and query bounds live in
 `database-guardian`. This skill owns the **contract**.
@@ -90,9 +90,10 @@ numbers. Never add a path that trusts caller-supplied money.
 **Idempotency is by the caller's own reference.** `POST /v1/orders` requires
 `external_ref` (the store's order id). A repeat with the same ref returns the
 existing invoice with `deduplicated: true` rather than creating a second one, so
-a network retry cannot double-import an order. Note the current limitation:
-there is no unique index on `(company_id, reference)`, so two *simultaneous*
-first-time requests can still race. If you harden idempotency, add that index.
+a network retry cannot double-import an order. Copies sent at the same
+moment are covered too: the draft's id is derived from (company, external_ref),
+so the primary key refuses the second one (2026-12-16). Keep `stableId` as it
+is; changing its input changes every id.
 Any new create endpoint should follow the same external-ref pattern.
 
 **Responses are allow-listed, not filtered.** Each endpoint returns an explicit
@@ -137,9 +138,9 @@ New endpoints declare their scope explicitly.
   and duplicate-suppression on the receiver side.
 - **No sandbox environment.** There is one live surface. Integrators test
   against production data, which is a reason to be extra careful with writes.
-- **Runtime paid-gate is not enforced** (security-guardian SEC-3) and the **rate
-  limiter is best-effort** (fail-open, racy). Don't describe either as a
-  dependable control.
+- **Enforced on every request since 2026-12:** the paid plan, read-only
+  companies (writes), and 120 requests a minute per key. Attacks are tested in
+  `tests/integration/api-security-verification.test.ts`.
 - **No key rotation** — only create/revoke. "Rotate" means revoke + create.
 
 ## When to stop and ask

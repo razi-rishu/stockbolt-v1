@@ -10,10 +10,12 @@ const ALLOWED_ORIGINS = new Set([
   'https://localhost', 'capacitor://localhost', 'http://localhost',
 ]);
 
+export const isOwnOrigin = (origin: string): boolean => ALLOWED_ORIGINS.has(origin) || /^http:\/\/localhost:\d+$/.test(origin);
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function cors(req: any, res: any) {
   const origin = String(req.headers.origin ?? '');
-  if (ALLOWED_ORIGINS.has(origin) || /^http:\/\/localhost:\d+$/.test(origin)) {
+  if (isOwnOrigin(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');

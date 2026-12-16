@@ -2,7 +2,9 @@
  * POST /api/razorpay/webhook   (phase139)
  *
  * Razorpay event receiver. Every event is:
- *   1. signature-VERIFIED (HMAC-SHA256 of the raw body, RAZORPAY_WEBHOOK_SECRET),
+ *   1. signature-VERIFIED (HMAC-SHA256 of the raw body, RAZORPAY_WEBHOOK_SECRET);
+ *      one that fails is refused before it is read or stored, so strangers
+ *      cannot fill the table (the server log keeps a line),
  *   2. DEDUPED on x-razorpay-event-id via webhook_logs (unique — replay-safe),
  *   3. processed with the service role (clients can never write billing state).
  * Unhandled event types are logged and acknowledged (200) so Razorpay stops retrying.
@@ -42,15 +44,18 @@ interface RzpEvent {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-  const supa = getAdminClient();
 
+  // 1. Verify it really came from Razorpay.
   const raw = await readRawBody(req);
+  if (!verifyRazorpayWebhook(raw, req.headers['x-razorpay-signature'])) {
+    console.warn('[razorpay-webhook] signature verification failed', raw.length, 'bytes');
+    return res.status(400).json({ error: 'Signature verification failed' });
+  }
+  const supa = getAdminClient();
   let event: RzpEvent;
   try { event = JSON.parse(raw) as RzpEvent; } catch { return res.status(400).json({ error: 'Malformed event' }); }
   if (!event?.event) return res.status(400).json({ error: 'Malformed event' });
 
-  // 1. Verify it really came from Razorpay.
-  const verified = verifyRazorpayWebhook(raw, req.headers['x-razorpay-signature']);
   const s = event.payload?.subscription?.entity;
   const eventId = (req.headers['x-razorpay-event-id'] as string | undefined)
     ?? `${event.event}:${s?.id ?? event.payload?.refund?.entity?.id ?? ''}:${event.created_at ?? ''}`;
@@ -63,19 +68,15 @@ export default async function handler(req: any, res: any) {
     .from('webhook_logs')
     .insert({
       provider: 'razorpay', event_type: event.event, provider_event_id: logKey,
-      payload: event, signature_verified: verified,
+      payload: event, signature_verified: true,
     })
     .select('id')
     .maybeSingle();
   if (!logRow) {
     const { data: earlier } = await supa.from('webhook_logs')
       .select('id, processed').eq('provider_event_id', logKey).maybeSingle();
-    if (!earlier || earlier.processed || !verified) return res.status(200).json({ ok: true, duplicate: true });
+    if (!earlier || earlier.processed) return res.status(200).json({ ok: true, duplicate: true });
     logRow = { id: earlier.id };
-  }
-  if (!verified) {
-    await supa.from('webhook_logs').update({ error: 'signature verification failed' }).eq('id', logRow.id);
-    return res.status(400).json({ error: 'Signature verification failed' });
   }
 
   try {

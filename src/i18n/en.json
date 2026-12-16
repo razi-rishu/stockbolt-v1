@@ -7282,6 +7282,7 @@
     "adjustment": "Stock and the gain or loss go back to what they were before this adjustment. The number stays on the list as Void."
   },
   "serverRefusal": {
+    "billing_admin": "Only an admin, or someone allowed to manage billing, can change the subscription.",
     "second_step": "Enter the code from your authenticator app to continue. Sign out and in again if you are not asked for it.",
     "credit_limit": "This goes against the customer's credit limit rules. Ask an administrator, or collect a payment first.",
     "stock_gone": "Some of these goods were already sold or moved, so this document can't be voided.",
