@@ -79,4 +79,4 @@
 | SEC-01 | phase170 built + staging matrix 9/9 + production read-only dry run passed (0 employee pay rows on production; 3 payroll-run rows) — **applied + verified on production 2026-12-01** (true/1/false; 304 rows kept, 3 hidden); commit pending |
 | phase171 | PR-01, LS-01, LS-02, LOAN-01 warning — built 2026-12-01, staging 14/14 (TB 0); **applied on production 2026-12-01**, fingerprints match staging; uncommitted |
 | Next | commit phase171 + web deploy + Android 1.0.32; decisions L1, L2, D4, D3; H6 exit workflow |
-
+| phase223 (2026-12-16) | EOS & clearance tab on the employee: company property (`employee_assets`), sign-offs, leaving documents by country, loans and leave, gratuity working, warnings instead of blocks — built, local staging 43/43; production not applied |

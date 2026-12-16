@@ -4307,16 +4307,36 @@ export const LEAVING_REASONS: LeavingReason[] = ['termination', 'resignation', '
 export interface GratuityEstimate { employee_id: string; amount: number; eligible: boolean; years: number }
 /** phase183 (H6) — an employee leaving: notice → last working day → settlement. */
 export type ExitStatus = 'open' | 'settled' | 'cancelled';
-export const EXIT_CHECKS = ['handover', 'assets', 'documents', 'exit_interview'] as const;
-export type ExitCheck = typeof EXIT_CHECKS[number];
+/** phase223 — what still needs attention on an exit; block = must be fixed before settling. */
+export interface ExitWarning {
+  code: 'run_missing' | 'run_draft' | 'no_joining_date' | 'loan_owed' | 'assets_out' | 'asset_charge' | 'leave_pending' | 'leave_overdrawn'
+    | 'leave_unpaid' | 'clearance_pending' | 'documents_pending' | 'pay_late';
+  block?: boolean; count?: number; amount?: number; deducted?: number; names?: string; date?: string;
+}
+export interface ExitItem { group: 'clearance' | 'documents'; key: string; state: 'pending' | 'done' | 'not_needed'; at: string | null; note: string | null; by_name: string | null }
+/** The EOS & clearance tab apart from the money (that is ExitSheet). */
+export interface ExitWorkspace { items: ExitItem[]; leave_days: number; unpaid_days: number; pay_by: string | null; warnings: ExitWarning[] }
+export const ASSET_KINDS = ['laptop', 'phone', 'sim', 'vehicle', 'keys', 'access_card', 'tools', 'uniform', 'other'] as const;
+export type AssetKind = typeof ASSET_KINDS[number];
+export type AssetStatus = 'issued' | 'returned' | 'damaged' | 'lost' | 'handed_over';
+/** phase223 — company property held by an employee. */
+export interface EmployeeAssetRow {
+  id: string; employee_id: string; fixed_asset_id: string | null; kind: AssetKind; name: string; serial_no: string | null; issued_on: string;
+  note: string | null; status: AssetStatus; closed_on: string | null; close_note: string | null; charge_amount: number; from_asset_id: string | null;
+}
+export interface SaveEmployeeAsset {
+  id: string | null; employee_id: string; kind: AssetKind; name: string; serial_no: string | null; issued_on: string; note: string | null; fixed_asset_id: string | null;
+}
 export interface ExitSettlement {
   date: string; bank_account_id: string; leave_salary_id: string | null; leave_days: number; leave_amount: number;
   gratuity: number; gratuity_je: string | null; loan_offset: number; loan_left: number;
   login: 'none' | 'removed' | 'kept_self' | 'kept_last_admin';
+  /** phase223 — the warnings accepted when settling. */
+  warnings?: ExitWarning[];
 }
 export interface EmployeeExit {
   id: string; employee_id: string; exit_type: LeavingReason; notice_date: string; last_working_day: string;
-  status: ExitStatus; checklist: Partial<Record<ExitCheck, { at: string; by: string }>>; notes: string | null;
+  status: ExitStatus; checklist: Record<string, { at: string; by: string }>; notes: string | null;
   cancel_reason: string | null; settlement: ExitSettlement | null; settled_at: string | null; created_at: string;
 }
 export interface ExitFinalRun {
@@ -4332,7 +4352,9 @@ export interface ExitSheet {
 export interface ExitFields { exit_type: LeavingReason; notice_date: string; last_working_day: string; notes?: string | null }
 export interface SettleExitArgs {
   exit_id: string; bank_account_id: string; date: string; leave_days: number; leave_amount: number; gratuity: number;
-  reason?: string | null; release?: boolean; loan_ack?: boolean;
+  reason?: string | null; release?: boolean;
+  /** phase223 — how much of the loan to take off. Calling this means the warnings were read and accepted. */
+  loan_deduct: number;
 }
 export type PayDayBasis = 'thirty' | 'calendar' | 'working';
 export type UnpaidBase = 'gross' | 'basic';
@@ -4647,7 +4669,13 @@ export interface PayrollAPI {
   listExits(): Promise<EmployeeExit[]>;
   startExit(employee_id: string, f: ExitFields): Promise<string>;
   updateExit(exit_id: string, f: ExitFields): Promise<void>;
-  setExitCheck(exit_id: string, key: ExitCheck, done: boolean): Promise<void>;
+  /** phase223 — sign-offs, leaving documents, warnings and company property. */
+  exitWorkspace(exit_id: string): Promise<ExitWorkspace>;
+  setExitItem(exit_id: string, key: string, state: ExitItem['state'], note: string | null): Promise<void>;
+  listEmployeeAssets(employee_id: string): Promise<EmployeeAssetRow[]>;
+  saveEmployeeAsset(a: SaveEmployeeAsset): Promise<void>;
+  setEmployeeAssetStatus(a: { id: string; status: AssetStatus; date?: string; note?: string | null; charge?: number; to_employee_id?: string | null }): Promise<void>;
+  deleteEmployeeAsset(id: string): Promise<void>;
   cancelExit(exit_id: string, reason: string): Promise<void>;
   exitSheet(exit_id: string): Promise<ExitSheet>;
   /** Leave salary + gratuity (loan taken off first), employee inactive, login off. */

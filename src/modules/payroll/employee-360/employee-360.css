@@ -199,3 +199,20 @@
 
 .sb-e360-doc-val { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; color: var(--sb-text); }
 .sb-e360-doc-val small { font-size: 11px; font-weight: 600; color: var(--sb-text-secondary); }
+
+/* ── EOS & clearance (phase223) ──────────────────────────────────────────── */
+.sb-eosw-list { list-style: none; margin: 0; padding: 0; }
+.sb-eosw-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 0; border-top: 1px solid var(--sb-border); font-size: 14px; }
+.sb-eosw-list li:first-child { border-top: 0; padding-top: 2px; }
+.sb-eosw-main { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+.sb-eosw-main strong { display: block; font-weight: 600; }
+.sb-eosw-main small { display: block; font-size: 12px; color: var(--sb-text-secondary); }
+.sb-eosw-check { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.sb-eosw-check input { width: 18px; height: 18px; margin-top: 1px; flex-shrink: 0; accent-color: var(--sb-primary); }
+.sb-eosw-acts { display: flex; flex-wrap: wrap; gap: 12px; }
+.sb-eosw-warn { padding: 12px 14px; border-radius: 12px; background: var(--sb-warning-bg); color: var(--sb-text); font-size: 14px; }
+.sb-eosw-warn p { margin: 0 0 6px; font-weight: 600; }
+.sb-eosw-warn ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.sb-eosw-warn li { display: grid; grid-template-columns: 15px minmax(0, 1fr); gap: 8px; align-items: start; }
+.sb-eosw-warn li svg { margin-top: 3px; color: var(--sb-warning); }
+.sb-eosw-warn li.is-block svg, .sb-eosw-warn li strong { color: var(--sb-danger); }

@@ -1646,6 +1646,8 @@ The recovery is kept in `employee_loan_recoveries` so the amount owed stays deri
 
 **Exit settlement (phase183, H6):** settling an exit posts nothing new: unused annual leave is paid by P3 (the days leave the leave balance), the gratuity by P4 above, and the final salary is the month's payroll run (P1), which pays up to the exit's last working day.
 
+**Warnings at exit (phase223, decided 2026-12-16):** only three things stop a settlement: the final month's payroll is not confirmed, the payment date is before the last working day, or more leave days are paid than are left. Everything else (money still owed on a loan, company property not returned, leave or clearance not finished, leaving documents) is a warning that the person settling accepts; the accepted warnings are kept in the settlement. The loan part of P4 may be less than the gratuity allows, never more. A charge for lost or damaged property has **no posting of its own**: it is entered under Deductions in the final payroll run (P1). Labour law limits such deductions, so the company checks the limit with its adviser.
+
 ## P5. Employee Loan / Salary Advance Given
 
 **Trigger:** HR gives an employee a loan or a salary advance (phase168, decision P4, 2026-11-28).

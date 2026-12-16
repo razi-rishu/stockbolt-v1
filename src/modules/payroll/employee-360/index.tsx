@@ -17,7 +17,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { CalendarDays, FolderOpen, History, LayoutDashboard, Power, Save, Trash2, UserRound, Wallet } from 'lucide-react';
+import { CalendarDays, FolderOpen, History, LayoutDashboard, LogOut, Power, Save, Trash2, UserRound, Wallet } from 'lucide-react';
 import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
 import { useHasPermission } from '@/hooks/use-permissions';
@@ -35,7 +35,9 @@ import { saveEmployee } from './save';
 import { IdCard, Connections } from './id-card';
 import { DocumentsCard } from './documents-card';
 import { AccessSection, IdentitySection, PaySection, PlacementSection, StatusSection } from './sections';
-import { ExitWindow, StartExitModal } from './exit-window';
+import { StartExitModal } from './exit-window';
+import { ExitWorkspace } from './exit-workspace';
+import { AssetsCard } from '../assets-card';
 import { DetailsSection, PayrollSection, usePayLines } from './profile-view';
 import { ProfileSide } from './profile-side';
 import { OverviewSection, type SectionKey } from './overview';
@@ -83,7 +85,7 @@ export default function Employee360Page() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [base, setBase] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
-  const [settling, setSettling] = useState(false);   // phase183: the exit window (start or open)
+  const [settling, setSettling] = useState(false);   // phase183: the Start exit window
   const exitQ = useQuery<EmployeeExit | null>({
     queryKey: ['employee-exit', routeId],
     queryFn: () => getAdapter().payroll.getExit(routeId!),
@@ -100,6 +102,7 @@ export default function Employee360Page() {
     ...(canLeave ? [{ key: 'leave' as const, label: t('emp360.s_leave'), icon: <CalendarDays size={15} aria-hidden="true" /> }] : []),
     ...(canPay ? [{ key: 'payroll' as const, label: t('emp360.s_payroll'), icon: <Wallet size={15} aria-hidden="true" /> }] : []),
     { key: 'documents', label: t('emp360.s_documents'), icon: <FolderOpen size={15} aria-hidden="true" /> },
+    ...(exit ? [{ key: 'exit' as const, label: t('eosW.tab'), icon: <LogOut size={15} aria-hidden="true" /> }] : []),
     { key: 'activity', label: t('emp360.s_activity'), icon: <History size={15} aria-hidden="true" /> },
   ];
   const wanted = search.get('section') as SectionKey | null;
@@ -240,7 +243,7 @@ export default function Employee360Page() {
                 onRecordLeave: canWrite && canLeave && draft.is_active && (leaveTypesQ.data ?? []).some((x) => x.is_active) ? () => setRecording(true) : undefined,
                 payslipHref: canPay && lastSlip ? `/print/payslips/${lastSlip.run_id}?employee=${emp.id}` : null,
                 onDocuments: canWrite ? () => goSection('documents') : undefined,
-                onExit: (canWrite || canPayWrite) && (draft.is_active || !!exit) ? () => setSettling(true) : undefined,
+                onExit: (canWrite || canPayWrite) && (draft.is_active || !!exit) ? () => (exit ? goSection('exit') : setSettling(true)) : undefined,
                 exitLabel: exit ? (exit.status === 'open' ? t('exitH6.qa_open') : t('exitH6.qa_record')) : t('exitH6.qa_start'),
               }} leaving={exit?.status === 'open' ? exit.last_working_day : null} />
             <Connections items={connections} />
@@ -261,6 +264,11 @@ export default function Employee360Page() {
             )}
             {section === 'details' && (
               <DetailsSection draft={draft} emp={emp} refs={refs} service={service(draft.joining_date || null)} canManage={canManage} />
+            )}
+            {section === 'details' && (canLeave || canPay) && <AssetsCard employeeId={emp.id} active={emp.is_active} canWrite={canWrite || canPayWrite} />}
+            {section === 'exit' && exit && (
+              <ExitWorkspace key={exit.id} exit={exit} emp={emp} country={country} service={service(emp.joining_date || null)} canWrite={canWrite || canPayWrite}
+                canPay={canPay} canPayWrite={canPayWrite} onLeave={canLeave ? () => goSection('leave') : undefined} />
             )}
             {section === 'leave' && (
               <LeaveSection employeeId={emp.id} companyId={company_id!} draft={draft} canPay={canPay}
@@ -304,10 +312,8 @@ export default function Employee360Page() {
           types={(leaveTypesQ.data ?? []).filter((x) => x.is_active)} onClose={() => setRecording(false)} />
       )}
 
-      {settling && emp && (exit
-        ? <ExitWindow exit={exit} name={emp.name} country={country} canWrite={canWrite || canPayWrite} canPay={canPay}
-            canPayWrite={canPayWrite} onClose={() => setSettling(false)} />
-        : <StartExitModal employeeId={emp.id} name={emp.name} country={country} onClose={() => setSettling(false)} />)}
+      {settling && emp && !exit && (
+        <StartExitModal employeeId={emp.id} name={emp.name} country={country} onClose={() => setSettling(false)} onStarted={() => goSection('exit')} />)}
     </div>
   );
 }

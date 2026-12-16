@@ -19,7 +19,7 @@ import { moneyFractionDigits } from '@/lib/money';
 const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 const COUNTED = ['confirmed', 'paid', 'posted'];
 
-export type SectionKey = 'overview' | 'details' | 'leave' | 'payroll' | 'documents' | 'activity';
+export type SectionKey = 'overview' | 'details' | 'leave' | 'payroll' | 'documents' | 'exit' | 'activity';
 
 function Stat({ icon, tone, label, value, note }: { icon: React.ReactNode; tone: string; label: string; value: React.ReactNode; note?: React.ReactNode }) {
   return (

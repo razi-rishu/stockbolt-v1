@@ -244,8 +244,36 @@ export function payrollApi(ctx: AdapterContext): DataAdapter['payroll'] {
         p_last_day: f.last_working_day, p_notes: f.notes ?? null });
       if (error) throw new SupabaseDataError((error as { message: string }).message);
     },
-    async setExitCheck(exit_id, key, done) {
-      const { error } = await rpcAny('set_exit_check', { p_exit: exit_id, p_key: key, p_done: done });
+    // phase223 — sign-offs, leaving documents, warnings, company property.
+    async exitWorkspace(exit_id) {
+      const { data, error } = await rpcAny('exit_workspace', { p_exit: exit_id });
+      if (error) throw new SupabaseDataError((error as { message: string }).message);
+      const d = data as unknown as import('../adapter').ExitWorkspace;
+      return { ...d, leave_days: Number(d.leave_days ?? 0), unpaid_days: Number(d.unpaid_days ?? 0) };
+    },
+    async setExitItem(exit_id, key, state, note) {
+      const { error } = await rpcAny('set_exit_item', { p_exit: exit_id, p_key: key, p_state: state, p_note: note });
+      if (error) throw new SupabaseDataError((error as { message: string }).message);
+    },
+    async listEmployeeAssets(employee_id) {
+      const { data, error } = await client.from('employee_assets')
+        .select('id, employee_id, fixed_asset_id, kind, name, serial_no, issued_on, note, status, closed_on, close_note, charge_amount, from_asset_id')
+        .eq('employee_id', employee_id).order('issued_on', { ascending: false }).limit(500);
+      if (error) throw new SupabaseDataError(`payroll.listEmployeeAssets: ${error.message}`);
+      return (data ?? []).map((a) => ({ ...a, charge_amount: Number(a.charge_amount) })) as import('../adapter').EmployeeAssetRow[];
+    },
+    async saveEmployeeAsset(a) {
+      const { error } = await rpcAny('save_employee_asset', { p_id: a.id, p_employee: a.employee_id, p_kind: a.kind, p_name: a.name,
+        p_serial: a.serial_no, p_issued_on: a.issued_on, p_note: a.note, p_fixed_asset: a.fixed_asset_id });
+      if (error) throw new SupabaseDataError((error as { message: string }).message);
+    },
+    async setEmployeeAssetStatus(a) {
+      const { error } = await rpcAny('set_employee_asset_status', { p_id: a.id, p_status: a.status, p_date: a.date ?? null, p_note: a.note ?? null,
+        p_charge: a.charge ?? 0, p_to_employee: a.to_employee_id ?? null });
+      if (error) throw new SupabaseDataError((error as { message: string }).message);
+    },
+    async deleteEmployeeAsset(id) {
+      const { error } = await rpcAny('delete_employee_asset', { p_id: id });
       if (error) throw new SupabaseDataError((error as { message: string }).message);
     },
     async cancelExit(exit_id, reason) {
@@ -268,7 +296,7 @@ export function payrollApi(ctx: AdapterContext): DataAdapter['payroll'] {
     async settleExit(a) {
       const { data, error } = await rpcAny('settle_exit', { p_exit: a.exit_id, p_bank_account_id: a.bank_account_id, p_date: a.date,
         p_leave_days: a.leave_days, p_leave_amount: a.leave_amount, p_gratuity: a.gratuity, p_reason: a.reason ?? null,
-        p_release: a.release ?? false, p_loan_ack: a.loan_ack ?? false });
+        p_release: a.release ?? false, p_loan_deduct: a.loan_deduct, p_accept: true });
       if (error) throw new SupabaseDataError((error as { message: string }).message);
       return data as import('../adapter').ExitSettlement;
     },

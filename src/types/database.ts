@@ -2917,6 +2917,99 @@ export type Database = {
           },
         ];
       };
+      employee_assets: {
+        Row: {
+          charge_amount: number;
+          close_note: string | null;
+          closed_by: string | null;
+          closed_on: string | null;
+          company_id: string;
+          created_at: string;
+          created_by: string | null;
+          employee_id: string;
+          fixed_asset_id: string | null;
+          from_asset_id: string | null;
+          id: string;
+          issued_on: string;
+          kind: string;
+          name: string;
+          note: string | null;
+          serial_no: string | null;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          charge_amount?: number;
+          close_note?: string | null;
+          closed_by?: string | null;
+          closed_on?: string | null;
+          company_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          employee_id: string;
+          fixed_asset_id?: string | null;
+          from_asset_id?: string | null;
+          id?: string;
+          issued_on?: string;
+          kind: string;
+          name: string;
+          note?: string | null;
+          serial_no?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          charge_amount?: number;
+          close_note?: string | null;
+          closed_by?: string | null;
+          closed_on?: string | null;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          employee_id?: string;
+          fixed_asset_id?: string | null;
+          from_asset_id?: string | null;
+          id?: string;
+          issued_on?: string;
+          kind?: string;
+          name?: string;
+          note?: string | null;
+          serial_no?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'employee_assets_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'employee_assets_employee_id_fkey';
+            columns: ['employee_id'];
+            isOneToOne: false;
+            referencedRelation: 'employees';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'employee_assets_fixed_asset_id_fkey';
+            columns: ['fixed_asset_id'];
+            isOneToOne: false;
+            referencedRelation: 'fixed_assets';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'employee_assets_from_asset_id_fkey';
+            columns: ['from_asset_id'];
+            isOneToOne: false;
+            referencedRelation: 'employee_assets';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       employee_documents: {
         Row: {
           company_id: string;
@@ -11419,6 +11512,17 @@ export type Database = {
       };
       _ensure_company_top: { Args: { p_company_id: string }; Returns: string };
       _exit_guard: { Args: { p_write: boolean }; Returns: string };
+      _exit_items: {
+        Args: { p_country: string };
+        Returns: {
+          grp: string;
+          key: string;
+          ord: number;
+        }[];
+      };
+      _exit_leave_days: { Args: { p_employee: string; p_last_day: string }; Returns: number };
+      _exit_pay_days: { Args: { p_country: string; p_type: string }; Returns: number };
+      _exit_warnings: { Args: { p_exit: string; p_pay: boolean }; Returns: Json };
       _fixed_asset_monthly_charge:
         | {
             Args: {
@@ -11994,6 +12098,7 @@ export type Database = {
       };
       delete_bank_reconciliation: { Args: { p_id: string }; Returns: undefined };
       delete_employee: { Args: { p_employee_id: string }; Returns: undefined };
+      delete_employee_asset: { Args: { p_id: string }; Returns: undefined };
       delete_fixed_asset_purchase_draft: { Args: { p_purchase_id: string }; Returns: undefined };
       delete_role: { Args: { p_role_key: string }; Returns: undefined };
       deposit_pdc: { Args: { p_pdc_id: string }; Returns: Json };
@@ -12100,6 +12205,7 @@ export type Database = {
       ensure_default_branch: { Args: { p_company_id: string }; Returns: string };
       ensure_round_off_account: { Args: { p_company_id: string }; Returns: string };
       exit_settlement_sheet: { Args: { p_exit: string }; Returns: Json };
+      exit_workspace: { Args: { p_exit: string }; Returns: Json };
       export_approval_records: { Args: Record<PropertyKey, never>; Returns: Json };
       file_tax_return: {
         Args: {
@@ -12739,6 +12845,19 @@ export type Database = {
         Args: { p_header: Json; p_id: string; p_items: Json };
         Returns: string;
       };
+      save_employee_asset: {
+        Args: {
+          p_employee: string;
+          p_fixed_asset?: string | null;
+          p_id: string;
+          p_issued_on?: string | null;
+          p_kind: string;
+          p_name: string;
+          p_note?: string | null;
+          p_serial?: string | null;
+        };
+        Returns: string;
+      };
       save_expense_with_items: {
         Args: { p_header: Json; p_id: string; p_items: Json };
         Returns: string;
@@ -12826,6 +12945,17 @@ export type Database = {
         Returns: Json;
       };
       set_emergency_leave: { Args: { p_days: number }; Returns: Json };
+      set_employee_asset_status: {
+        Args: {
+          p_charge?: number | null;
+          p_date?: string | null;
+          p_id: string;
+          p_note?: string | null;
+          p_status: string;
+          p_to_employee?: string | null;
+        };
+        Returns: undefined;
+      };
       set_employee_manager: {
         Args: { p_employee_id: string; p_manager_id: string };
         Returns: undefined;
@@ -12844,6 +12974,10 @@ export type Database = {
         Returns: string;
       };
       set_exit_check: { Args: { p_done: boolean; p_exit: string; p_key: string }; Returns: Json };
+      set_exit_item: {
+        Args: { p_exit: string; p_key: string; p_note?: string | null; p_state: string };
+        Returns: undefined;
+      };
       set_team_top: { Args: { p_employee_id: string }; Returns: undefined };
       set_user_active: { Args: { p_active: boolean; p_user_id: string }; Returns: undefined };
       set_user_overrides: {
@@ -12853,6 +12987,7 @@ export type Database = {
       set_user_role: { Args: { p_role: string; p_user_id: string }; Returns: undefined };
       settle_exit: {
         Args: {
+          p_accept?: boolean | null;
           p_bank_account_id: string;
           p_date: string;
           p_exit: string;
@@ -12860,6 +12995,7 @@ export type Database = {
           p_leave_amount: number;
           p_leave_days: number;
           p_loan_ack?: boolean | null;
+          p_loan_deduct?: number | null;
           p_reason?: string | null;
           p_release?: boolean | null;
         };

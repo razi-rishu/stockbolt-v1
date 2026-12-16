@@ -5,7 +5,7 @@
  *
  * Nothing is worked out here: the amount is gratuity_estimates (the same
  * figure as the employee list and the settlement), and the exit and the
- * payment are the Employee 360 windows (phase183).
+ * payment are on the employee's EOS & clearance tab (phase223).
  */
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -21,7 +21,7 @@ import { ReportFigures, Num } from '@/components/ocean-report';
 import type { Column } from '@/ui/table';
 import { Pagination, paginate } from '@/ui/pagination';
 import type { EmployeeExit, EmployeeRow, GratuityEstimate } from '@/data/adapter';
-import { ExitWindow, StartExitModal } from './employee-360/exit-window';
+import { StartExitModal } from './employee-360/exit-window';
 import { fmtMoney } from './loan-helpers';
 import { useServiceLabel } from './use-service-label';
 import './employee-360/employee-360.css';
@@ -36,11 +36,13 @@ export default function EndOfServicePage() {
   const { company_id } = useAuthStore();
   const canPay = useHasPermission('payroll.read');
   const canPayWrite = useHasPermission('payroll.write');
-  const canWrite = useHasPermission('hr.write') || canPayWrite;
+  const canHrWrite = useHasPermission('hr.write');
+  const canWrite = canHrWrite || canPayWrite;
   const country = useCompanyCountry() ?? 'AE';
   const service = useServiceLabel();
   const [show, setShow] = useState<Show>('current');
   const [page, setPage] = useState(1);
+  const toExit = (id: string) => navigate(`/payroll/employees/${id}?section=exit`);
   const [openId, setOpenId] = useState<string | null>(null);
 
   const emps = useQuery<EmployeeRow[]>({
@@ -89,7 +91,7 @@ export default function EndOfServicePage() {
     ) },
     { key: 'action', header: '', align: 'end', render: (r) => ((r.exit || canWrite) && (
       <button type="button" className="sb-row-link text-brand-600" data-testid={`eos-open-${r.emp.id}`}
-        onClick={(ev) => { ev.stopPropagation(); setOpenId(r.emp.id); }}>
+        onClick={(ev) => { ev.stopPropagation(); if (r.exit) toExit(r.emp.id); else setOpenId(r.emp.id); }}>
         {!r.exit ? t('exitH6.qa_start') : r.exit.status === 'open' ? t('exitH6.qa_open') : t('exitH6.qa_record')}
       </button>
     )) },
@@ -118,14 +120,12 @@ export default function EndOfServicePage() {
         {emps.isLoading || exits.isLoading
           ? <div className="sb-card sb-empty">{t('common.loading')}</div>
           : <OceanTable columns={columns} rows={paginate(sorted.rows, page, PAGE_SIZE)} sort={sorted} keyFn={(r) => r.emp.id}
-              onRowClick={(r) => navigate(`/payroll/employees/${r.emp.id}`)} emptyMessage={t(`exitH6.empty_${show}`)} cardTitleKey="name" />}
+              onRowClick={(r) => (r.exit ? toExit(r.emp.id) : navigate(`/payroll/employees/${r.emp.id}`))} emptyMessage={t(`exitH6.empty_${show}`)} cardTitleKey="name" />}
         {shown.length > PAGE_SIZE && <Pagination page={page} pageSize={PAGE_SIZE} total={shown.length} onChange={setPage} />}
         {canPay && <p className="sb-e360-muted" style={{ fontSize: 13 }}>{t('exitH6.page_hint')}</p>}
       </div>
-      {open && (open.exit
-        ? <ExitWindow key={open.exit.id} exit={open.exit} name={open.emp.name} country={country} canWrite={canWrite} canPay={canPay}
-            canPayWrite={canPayWrite} onClose={() => setOpenId(null)} />
-        : <StartExitModal employeeId={open.emp.id} name={open.emp.name} country={country} onClose={() => setOpenId(null)} />)}
+      {open && !open.exit && (
+        <StartExitModal employeeId={open.emp.id} name={open.emp.name} country={country} onClose={() => setOpenId(null)} onStarted={() => toExit(open.emp.id)} />)}
     </OceanPage>
   );
 }

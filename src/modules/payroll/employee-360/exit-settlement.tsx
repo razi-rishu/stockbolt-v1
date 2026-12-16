@@ -8,6 +8,9 @@
  * taken off first (P4, decision L1), then the employee is made inactive and
  * their login switched off. Amounts stay editable; a different gratuity needs
  * a reason, as in the single settlement it replaces.
+ *
+ * phase223: only the final payroll, the payment date and the leave days stop a
+ * settlement; every other warning is accepted with one tick and kept.
  */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -15,7 +18,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
-import type { BankAccountRow, EmployeeExit, ExitSheet } from '@/data/adapter';
+import type { BankAccountRow, EmployeeExit, ExitSheet, ExitWarning, GratuityDue } from '@/data/adapter';
+import { fmtDays } from '@/modules/leave/leave-helpers';
+import { gratuitySteps } from '../gratuity-steps';
+import { ExitWarnings, warningText } from './exit-warnings';
 import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';
 import { Select } from '@/ui/select';
@@ -38,7 +44,25 @@ function SettledSummary({ exit }: { exit: EmployeeExit }) {
           {s.loan_left > 0 && <small> · {t('exitH6.loan_left', { amount: money(s.loan_left) })}</small>}</dd></div>
         <div><dt>{t('exitH6.login')}</dt><dd>{t(`exitH6.login_${s.login}`)}</dd></div>
       </dl>
+      {!!s.warnings?.length && <ExitWarnings warnings={s.warnings} title={t('eosW.accepted')} />}
     </section>
+  );
+}
+
+/** How the gratuity was worked out, line by line. */
+function GratuityWorking({ g }: { g: GratuityDue }) {
+  const { t } = useTranslation();
+  const w = gratuitySteps(g);
+  if (!w) return null;
+  return (
+    <dl className="sm:col-span-2 sb-settle-due" data-testid="exit-working">
+      <div><dt>{t('eosW.wage')}</dt><dd><bdi dir="ltr">{money(g.wage)}</bdi><small> · {t('eosW.daily', { amount: money(w.daily) })}</small></dd></div>
+      {g.unpaid_days > 0 && <div><dt>{t('eosW.unpaid_days')}</dt><dd>{t('exitH6.days', { count: g.unpaid_days })}</dd></div>}
+      {w.steps.map((x) => (
+        <div key={x.key}><dt>{t(`eosW.step_${x.key}`, { years: fmtDays(x.years ?? 0), days: fmtDays(x.days ?? 0), percent: fmtDays(x.percent ?? 0) })}</dt>
+          <dd><bdi dir="ltr">{money(x.amount)}</bdi></dd></div>
+      ))}
+    </dl>
   );
 }
 
@@ -59,7 +83,9 @@ function FinalRunLine({ sheet }: { sheet: ExitSheet }) {
   );
 }
 
-export function ExitSettlement({ exit, canSettle, onSettled }: { exit: EmployeeExit; canSettle: boolean; onSettled: () => void }) {
+export function ExitSettlement({ exit, warnings, canSettle, onSettled }: {
+  exit: EmployeeExit; warnings: ExitWarning[] | null; canSettle: boolean; onSettled: () => void;
+}) {
   const { t } = useTranslation();
   const { company_id } = useAuthStore();
   const qc = useQueryClient();
@@ -74,7 +100,8 @@ export function ExitSettlement({ exit, canSettle, onSettled }: { exit: EmployeeE
   const [grat, setGrat] = useState('');
   const [reason, setReason] = useState('');
   const [release, setRelease] = useState(true);
-  const [ack, setAck] = useState(false);
+  const [accept, setAccept] = useState(false);
+  const [loanTyped, setLoanTyped] = useState<string | null>(null);   // null = as much as possible
   const [bankId, setBankId] = useState('');
   const [date, setDate] = useState(() => { const d = new Date().toISOString().slice(0, 10); return d < exit.last_working_day ? exit.last_working_day : d; });
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +116,7 @@ export function ExitSettlement({ exit, canSettle, onSettled }: { exit: EmployeeE
   const settle = useMutation({
     mutationFn: () => getAdapter().payroll.settleExit({
       exit_id: exit.id, bank_account_id: bankId || banks[0]?.id || '', date, leave_days: nDays, leave_amount: parseFloat(leaveAmt) || 0,
-      gratuity: parseFloat(grat) || 0, reason: reason.trim() || null, release: leftover !== 0 && release, loan_ack: ack }),
+      gratuity: parseFloat(grat) || 0, reason: reason.trim() || null, release: leftover !== 0 && release, loan_deduct: offset }),
     onSuccess: () => {
       for (const k of ['employees', 'employee-loans', 'loan-balance', 'leave-salary', 'leave-balance', 'gratuity-estimates']) qc.invalidateQueries({ queryKey: [k] });
       onSettled();
@@ -106,13 +133,22 @@ export function ExitSettlement({ exit, canSettle, onSettled }: { exit: EmployeeE
   const differs = !!g && Math.abs(nGrat - g.amount) > moneyEpsilon();
   const needsReason = differs || (!!g && g.settled > 0);
   const leftover = g && nGrat > 0 ? r2(g.provision - nGrat) : 0;
-  const offset = r2(Math.min(sheet.loan_owed, nGrat));
+  const maxOffset = r2(Math.min(sheet.loan_owed, nGrat));
+  const offset = loanTyped === null ? maxOffset : r2(parseFloat(loanTyped) || 0);
   const loanLeft = r2(sheet.loan_owed - offset);
   const nLeave = parseFloat(leaveAmt) || 0;
   const bankPays = r2(nLeave + nGrat - offset);
   const runReady = !sheet.include_in_payroll || (!!sheet.final_run && sheet.final_run.status !== 'draft');
   const bank = bankId || banks[0]?.id || '';
-  const ready = runReady && !!bank && date >= exit.last_working_day && (!needsReason || !!reason.trim()) && (loanLeft <= 0 || ack)
+  // The database's warnings, with the loan as this settlement leaves it, and
+  // leave days not being paid. Blocks are shown by the final salary line.
+  const shown: ExitWarning[] = [
+    ...(warnings ?? []).filter((w) => !w.block && w.code !== 'loan_owed'),
+    ...(loanLeft > moneyEpsilon() ? [{ code: 'loan_owed' as const, amount: loanLeft }] : []),
+    ...(r2(sheet.leave_days - nDays) > 0 ? [{ code: 'leave_unpaid' as const, count: r2(sheet.leave_days - nDays) }] : []),
+  ];
+  const ready = runReady && !!bank && warnings !== null && date >= exit.last_working_day && (!needsReason || !!reason.trim()) && (!shown.length || accept)
+    && offset >= 0 && offset <= maxOffset + moneyEpsilon()
     && nDays >= 0 && nDays <= sheet.leave_days + 0.0005 && (nDays > 0) === (nLeave > 0);
 
   return (
@@ -144,6 +180,7 @@ export function ExitSettlement({ exit, canSettle, onSettled }: { exit: EmployeeE
             <div><dt>{t('payEos.provision')}</dt><dd><bdi dir="ltr">{money(g.provision)}</bdi></dd></div>
           </dl>
         )}
+        {g && <GratuityWorking g={g} />}
         {g && g.settled > 0 && <p className="sm:col-span-2 sb-alert sb-alert-warn" role="alert">{t('payQc.already_settled', { amount: money(g.settled) })}</p>}
         <Input label={t('payOcean.f_gratuity_amount')} dir="ltr" type="number" min="0" step={moneyStep()} value={grat} data-testid="exit-gratuity"
           onChange={(e) => setGrat(e.target.value)} />
@@ -165,14 +202,11 @@ export function ExitSettlement({ exit, canSettle, onSettled }: { exit: EmployeeE
       {sheet.loan_owed > 0 && (
         <div className="flex flex-col gap-2" data-testid="exit-loan">
           <p className="sb-e360-subsec" style={{ margin: 0 }}>4 · {t('exitH6.loan')}</p>
-          <p style={{ fontSize: 14, margin: 0 }}>{t('exitH6.loan_owed', { amount: money(sheet.loan_owed) })}{' '}
-            {offset > 0 && <>{t('exitH6.loan_taken', { amount: money(offset) })} <bdi dir="ltr">Cr 1450</bdi></>}</p>
-          {loanLeft > 0 && (
-            <label className="sb-alert sb-alert-warn flex items-start gap-2" style={{ fontSize: 13 }}>
-              <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} data-testid="exit-loan-ack" />
-              <span>{t('exitH6.loan_left_ack', { amount: money(loanLeft) })}</span>
-            </label>
-          )}
+          <p style={{ fontSize: 14, margin: 0 }}>{t('exitH6.loan_owed', { amount: money(sheet.loan_owed) })}</p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Input label={t('eosW.loan_deduct')} dir="ltr" type="number" min="0" max={maxOffset} step={moneyStep()} value={loanTyped ?? String(maxOffset)}
+              data-testid="exit-loan-deduct" onChange={(e) => setLoanTyped(e.target.value)} hint={t('eosW.loan_deduct_hint', { amount: money(maxOffset) })} />
+          </div>
         </div>
       )}
 
@@ -182,9 +216,18 @@ export function ExitSettlement({ exit, canSettle, onSettled }: { exit: EmployeeE
         <Input label={t('exitH6.settle_date')} type="date" value={date} min={exit.last_working_day} onChange={(e) => setDate(e.target.value)} />
       </div>
       <dl className="sb-settle-due" data-testid="exit-total">
+        <div><dt>{t('exitH6.leave_amount')}</dt><dd><bdi dir="ltr">{money(nLeave)}</bdi></dd></div>
+        <div><dt>{t('exitH6.gratuity')}</dt><dd><bdi dir="ltr">{money(nGrat)}</bdi></dd></div>
+        {offset > 0 && <div><dt>{t('exitH6.loan_from_gratuity')}</dt><dd><bdi dir="ltr">−{money(offset)}</bdi></dd></div>}
         <div><dt>{t('exitH6.bank_pays')}</dt><dd><strong><bdi dir="ltr">{money(bankPays)}</bdi></strong></dd></div>
       </dl>
       {sheet.user_id && <p className="sb-info-note" style={{ fontSize: 13 }}>{t('exitH6.login_note')}</p>}
+      {canSettle && shown.length > 0 && (
+        <label className="sb-eosw-warn sb-eosw-check" data-testid="exit-accept-box">
+          <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} data-testid="exit-accept" />
+          <span><strong>{t('eosW.accept')}</strong> {shown.map((w) => warningText(t, w)).join(' ')}</span>
+        </label>
+      )}
       {canSettle && (
         <div className="flex justify-end">
           <Button onClick={() => settle.mutate()} disabled={!ready || settle.isPending} data-testid="exit-settle">

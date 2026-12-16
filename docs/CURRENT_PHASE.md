@@ -11,9 +11,9 @@ in order. That file is the live progress record.
 its restore drill waits for Rashid ([DISASTER_RECOVERY.md](DISASTER_RECOVERY.md)).
 **Next: push the web, upload Android 1.0.39, then a new plan.**
 
-**Database:** newest migration in the repo is phase222. Production has everything
+**Database:** newest migration in the repo is phase223. Production has everything
 up to phase220 (phase205–220 applied by Rashid and checked 2026-12-16); phase221 (API security)
-is not confirmed there and phase222 (part numbers and brand SKU codes) waits for Rashid. From phase214 the database keeps its own record:
+is not confirmed there and phase222 (part numbers and brand SKU codes) and phase223 (exit clearance, company property) wait for Rashid. From phase214 the database keeps its own record:
 `npm run db:status` prints a read-only query that lists what is missing.
 
 **"Phase" means two things here.** Phases 0–12 are the build phases of Document 5.

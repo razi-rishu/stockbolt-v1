@@ -1,8 +1,6 @@
 /**
- * phase183 (H6) — an employee leaving. Start exit (type, notice date, last
- * working day) → checklist → final payroll run → settlement. The window shows
- * the exit, lets HR change or cancel it while it is open, and hands the money
- * part to ExitSettlement (payroll users only).
+ * phase183 (H6) — starting an exit (type, notice date, last working day), and
+ * the exit's own card on the EOS & clearance tab: dates, change, cancel.
  *
  * The last working day is what payroll pays up to; nothing here posts until
  * the settlement.
@@ -11,12 +9,12 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getAdapter } from '@/data/index';
-import { EXIT_CHECKS, LEAVING_REASONS, type EmployeeExit, type ExitFields, type LeavingReason } from '@/data/adapter';
+import { LEAVING_REASONS, type EmployeeExit, type ExitFields, type LeavingReason } from '@/data/adapter';
+import { LogOut } from 'lucide-react';
 import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';
 import { Modal } from '@/ui/modal';
 import { Select } from '@/ui/select';
-import { ExitSettlement } from './exit-settlement';
 
 /** Lists that show who is leaving (End of service page, employee list). */
 const EXIT_LISTS = ['employee-exits', 'employees', 'gratuity-estimates'];
@@ -49,8 +47,8 @@ function ExitFieldsForm({ value, onChange, country }: { value: ExitFields; onCha
   );
 }
 
-export function StartExitModal({ employeeId, name, country, onClose }: {
-  employeeId: string; name: string; country: string; onClose: () => void;
+export function StartExitModal({ employeeId, name, country, onClose, onStarted }: {
+  employeeId: string; name: string; country: string; onClose: () => void; onStarted?: () => void;
 }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -58,7 +56,7 @@ export function StartExitModal({ employeeId, name, country, onClose }: {
   const [error, setError] = useState<string | null>(null);
   const start = useMutation({
     mutationFn: () => getAdapter().payroll.startExit(employeeId, f),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['employee-exit', employeeId] }); qc.invalidateQueries({ queryKey: ['employee'] }); for (const k of EXIT_LISTS) qc.invalidateQueries({ queryKey: [k] }); onClose(); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['employee-exit', employeeId] }); qc.invalidateQueries({ queryKey: ['employee'] }); for (const k of EXIT_LISTS) qc.invalidateQueries({ queryKey: [k] }); onClose(); onStarted?.(); },
     onError: (e: Error) => setError(e.message),
   });
   const ok = !!f.notice_date && !!f.last_working_day && f.last_working_day >= f.notice_date;
@@ -79,82 +77,55 @@ export function StartExitModal({ employeeId, name, country, onClose }: {
   );
 }
 
-export function ExitWindow({ exit, name, country, canWrite, canPay, canPayWrite, onClose }: {
-  exit: EmployeeExit; name: string; country: string; canWrite: boolean; canPay: boolean; canPayWrite: boolean; onClose: () => void;
+/** The exit itself: reason, notice, last working day; change or cancel while it is open. */
+export function ExitDetailsCard({ exit, name, country, joined, service, payBy, canWrite, onChanged }: {
+  exit: EmployeeExit; name: string; country: string; joined: string | null; service: string; payBy: string | null; canWrite: boolean; onChanged: () => void;
 }) {
   const { t } = useTranslation();
-  const qc = useQueryClient();
   const open = exit.status === 'open';
   const [editing, setEditing] = useState(false);
   const [f, setF] = useState<ExitFields>({ exit_type: exit.exit_type, notice_date: exit.notice_date, last_working_day: exit.last_working_day, notes: exit.notes });
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const refresh = () => {
-    qc.invalidateQueries({ queryKey: ['employee-exit', exit.employee_id] });
-    qc.invalidateQueries({ queryKey: ['exit-sheet', exit.id] });
-    qc.invalidateQueries({ queryKey: ['employee'] });
-    for (const k of EXIT_LISTS) qc.invalidateQueries({ queryKey: [k] });
-  };
-  const fail = (e: Error) => setError(e.message);
-  const save = useMutation({ mutationFn: () => getAdapter().payroll.updateExit(exit.id, f), onSuccess: () => { setEditing(false); refresh(); }, onError: fail });
-  const check = useMutation({ mutationFn: (a: { key: typeof EXIT_CHECKS[number]; done: boolean }) => getAdapter().payroll.setExitCheck(exit.id, a.key, a.done), onSuccess: refresh, onError: fail });
-  const cancel = useMutation({ mutationFn: () => getAdapter().payroll.cancelExit(exit.id, reason.trim()), onSuccess: () => { refresh(); onClose(); }, onError: fail });
-
+  const save = useMutation({ mutationFn: () => getAdapter().payroll.updateExit(exit.id, f), onSuccess: () => { setEditing(false); onChanged(); } });
+  const cancel = useMutation({ mutationFn: () => getAdapter().payroll.cancelExit(exit.id, reason.trim()), onSuccess: () => { setCancelling(false); onChanged(); } });
+  const day = (v: string) => <bdi dir="ltr">{v}</bdi>;
   return (
-    <Modal open onClose={onClose} title={t('exitH6.window_title', { name })} width="lg">
-      <div className="sb-ocean sb-modal-form flex flex-col gap-4" data-testid="exit-window">
-        {error && <p className="sb-alert sb-alert-danger" role="alert">{error}</p>}
-        <section className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="sb-e360-subsec" style={{ margin: 0 }}>{t('exitH6.details')}</h3>
-            <span className={`sb-pill ${open ? 'sb-pill-warn' : 'sb-pill-good'}`} data-testid="exit-status">{t(`exitH6.st_${exit.status}`)}</span>
+    <section className="sb-card sb-e360-card sb-modal-form flex flex-col gap-3" data-testid="exit-details">
+      <p className="sb-e360-sec" style={{ margin: 0 }}><LogOut size={16} aria-hidden="true" /> {t('eosW.summary')}
+        <span className={`sb-pill ${open ? 'sb-pill-warn' : 'sb-pill-good'}`} data-testid="exit-status">{t(`exitH6.st_${exit.status}`)}</span>
+      </p>
+      {save.error && <p className="sb-alert sb-alert-danger" role="alert">{(save.error as Error).message}</p>}
+      {editing ? (
+        <>
+          <ExitFieldsForm value={f} onChange={setF} country={country} />
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setEditing(false)}>{t('common.cancel')}</Button>
+            <Button onClick={() => save.mutate()} disabled={save.isPending || !f.last_working_day || f.last_working_day < f.notice_date}>{t('common.save')}</Button>
           </div>
-          {editing ? (
-            <>
-              <ExitFieldsForm value={f} onChange={setF} country={country} />
-              <div className="flex justify-end gap-2">
-                <Button variant="ghost" onClick={() => setEditing(false)}>{t('common.cancel')}</Button>
-                <Button onClick={() => save.mutate()} disabled={save.isPending || !f.last_working_day || f.last_working_day < f.notice_date}>{t('common.save')}</Button>
-              </div>
-            </>
-          ) : (
-            <dl className="sb-settle-due">
-              <div><dt>{t('exitH6.type')}</dt><dd>{t(`payEos.lr_${exit.exit_type}`)}</dd></div>
-              <div><dt>{t('exitH6.notice_date')}</dt><dd><bdi dir="ltr">{exit.notice_date}</bdi></dd></div>
-              <div><dt>{t('exitH6.last_day')}</dt><dd><strong><bdi dir="ltr">{exit.last_working_day}</bdi></strong>
-                <small> · {t('exitH6.notice_days', { count: daysBetween(exit.notice_date, exit.last_working_day) })}</small></dd></div>
-              {exit.notes && <div><dt>{t('exitH6.notes')}</dt><dd>{exit.notes}</dd></div>}
-            </dl>
-          )}
-          {open && canWrite && !editing && (
-            <div className="flex flex-wrap gap-2">
-              <Button variant="ghost" onClick={() => setEditing(true)} data-testid="exit-edit">{t('exitH6.change')}</Button>
-              <Button variant="ghost" onClick={() => setCancelling(true)} data-testid="exit-cancel">{t('exitH6.cancel_exit')}</Button>
-            </div>
-          )}
-        </section>
-
-        <section className="flex flex-col gap-2" data-testid="exit-checklist">
-          <h3 className="sb-e360-subsec" style={{ margin: 0 }}>{t('exitH6.checklist')}</h3>
-          {EXIT_CHECKS.map((k) => (
-            <label key={k} className="flex items-center gap-2" style={{ fontSize: 14 }}>
-              <input type="checkbox" checked={!!exit.checklist?.[k]} disabled={!open || !canWrite || check.isPending}
-                onChange={(e) => check.mutate({ key: k, done: e.target.checked })} data-testid={`exit-check-${k}`} />
-              <span>{t(`exitH6.check_${k}`)}</span>
-              {exit.checklist?.[k] && <small className="text-ink-tertiary"><bdi dir="ltr">{exit.checklist[k]!.at.slice(0, 10)}</bdi></small>}
-            </label>
-          ))}
-        </section>
-
-        {canPay ? <ExitSettlement exit={exit} canSettle={canPayWrite} onSettled={refresh} />
-                : <p className="sb-info-note" style={{ fontSize: 13 }}>{t('exitH6.payroll_only')}</p>}
-      </div>
-
+        </>
+      ) : (
+        <dl className="sb-settle-due">
+          <div><dt>{t('exitH6.type')}</dt><dd>{t(`payEos.lr_${exit.exit_type}`)}</dd></div>
+          <div><dt>{t('exitH6.col_joined')}</dt><dd>{joined ? <>{day(joined)}{open && <small> · {service}</small>}</> : '—'}</dd></div>
+          <div><dt>{t('exitH6.notice_date')}</dt><dd>{day(exit.notice_date)}</dd></div>
+          <div><dt>{t('exitH6.last_day')}</dt><dd><strong>{day(exit.last_working_day)}</strong>
+            <small> · {t('exitH6.notice_days', { count: daysBetween(exit.notice_date, exit.last_working_day) })}</small></dd></div>
+          {open && payBy && <div><dt>{t('eosW.pay_by')}</dt><dd>{day(payBy)}</dd></div>}
+          {exit.notes && <div><dt>{t('exitH6.notes')}</dt><dd>{exit.notes}</dd></div>}
+        </dl>
+      )}
+      {open && canWrite && !editing && (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="ghost" onClick={() => setEditing(true)} data-testid="exit-edit">{t('exitH6.change')}</Button>
+          <Button variant="ghost" onClick={() => setCancelling(true)} data-testid="exit-cancel">{t('exitH6.cancel_exit')}</Button>
+        </div>
+      )}
       {cancelling && (
         <Modal open size="dialog" onClose={() => setCancelling(false)} title={t('exitH6.cancel_title')}>
           <div className="sb-ocean flex flex-col gap-3">
-            <p style={{ fontSize: 14 }}>{t('exitH6.cancel_hint')}</p>
+            <p style={{ fontSize: 14 }}>{name} · {t('exitH6.cancel_hint')}</p>
+            {cancel.error && <p className="sb-alert sb-alert-danger" role="alert">{(cancel.error as Error).message}</p>}
             <Input label={t('exitH6.reason')} required value={reason} onChange={(e) => setReason(e.target.value)} data-testid="exit-cancel-reason" />
             <div className="flex justify-end gap-2">
               <Button variant="ghost" onClick={() => setCancelling(false)}>{t('common.back')}</Button>
@@ -163,6 +134,6 @@ export function ExitWindow({ exit, name, country, canWrite, canPay, canPayWrite,
           </div>
         </Modal>
       )}
-    </Modal>
+    </section>
   );
 }
