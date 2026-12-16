@@ -22,6 +22,7 @@ const RELEASE: { date: string; items: NewItem[] } = {
   date: '2026-12-16',
   items: [
     { key: 'part_rules',     to: '/settings/brands',            perm: 'inventory.write', part_rules: true },
+    { key: 'end_of_service', to: '/payroll/end-of-service',     perm: 'hr.read' },
     { key: 'sales_orders',   to: '/sales/orders',               perm: 'sales.read' },
     { key: 'email',          to: '/sales/invoices',             perm: 'sales.read' },
     { key: 'credit_limit',   to: '/settings/company',           perm: 'settings.write' },

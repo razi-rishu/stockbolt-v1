@@ -160,6 +160,7 @@ const PayrollRunsPage      = lazy(() => import('@/modules/payroll/payroll-runs')
 const PayrollRunEditorPage = lazy(() => import('@/modules/payroll/payroll-run-editor'));
 const LeaveSalaryPage      = lazy(() => import('@/modules/payroll/leave-salary'));
 const PayrollSettingsPage  = lazy(() => import('@/modules/payroll/payroll-settings'));
+const EndOfServicePage     = lazy(() => import('@/modules/payroll/end-of-service'));
 const LoansPage            = lazy(() => import('@/modules/payroll/loans-page'));
 const BranchCostPage       = lazy(() => import('@/modules/payroll/branch-cost'));
 const SocialInsurancePage  = lazy(() => import('@/modules/payroll/social-insurance-page'));
@@ -493,6 +494,7 @@ function AppRoutes() {
                 <Route path="/hr"                                 element={<HrOverviewPage />} />
                 <Route path="/payroll/employees"                  element={<EmployeesPage />} />
                 <Route path="/payroll/employees/:id"              element={<Employee360Page />} />
+                <Route path="/payroll/end-of-service"             element={<EndOfServicePage />} />
                 <Route path="/leave/settings"                     element={<LeaveSettingsPage />} />
               </Route>
               {/* Payroll — require payroll.read (Phase 22) */}

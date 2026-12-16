@@ -862,6 +862,7 @@ export function createSelfHostedAdapter(): DataAdapter {
       paySocialInsurance:  () => notImplemented('payroll.paySocialInsurance'),
       voidSocialPayment:   () => notImplemented('payroll.voidSocialPayment'),
       getExit:             () => notImplemented('payroll.getExit'),
+      listExits:           () => notImplemented('payroll.listExits'),
       startExit:           () => notImplemented('payroll.startExit'),
       updateExit:          () => notImplemented('payroll.updateExit'),
       setExitCheck:        () => notImplemented('payroll.setExitCheck'),

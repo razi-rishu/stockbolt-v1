@@ -226,6 +226,13 @@ export function payrollApi(ctx: AdapterContext): DataAdapter['payroll'] {
       if (error) throw new SupabaseDataError(`payroll.getExit: ${error.message}`);
       return ((data ?? [])[0] ?? null) as unknown as import('../adapter').EmployeeExit | null;
     },
+    async listExits() {
+      const { data, error } = await client.from('employee_exits')
+        .select('id, employee_id, exit_type, notice_date, last_working_day, status, checklist, notes, cancel_reason, settlement, settled_at, created_at')
+        .neq('status', 'cancelled').order('created_at', { ascending: false }).limit(1000);
+      if (error) throw new SupabaseDataError(`payroll.listExits: ${error.message}`);
+      return (data ?? []) as unknown as import('../adapter').EmployeeExit[];
+    },
     async startExit(employee_id, f) {
       const { data, error } = await rpcAny('start_exit', { p_employee: employee_id, p_type: f.exit_type, p_notice_date: f.notice_date,
         p_last_day: f.last_working_day, p_notes: f.notes ?? null });

@@ -18,6 +18,8 @@ import { Modal } from '@/ui/modal';
 import { Select } from '@/ui/select';
 import { ExitSettlement } from './exit-settlement';
 
+/** Lists that show who is leaving (End of service page, employee list). */
+const EXIT_LISTS = ['employee-exits', 'employees', 'gratuity-estimates'];
 const today = () => new Date().toISOString().slice(0, 10);
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 
@@ -56,7 +58,7 @@ export function StartExitModal({ employeeId, name, country, onClose }: {
   const [error, setError] = useState<string | null>(null);
   const start = useMutation({
     mutationFn: () => getAdapter().payroll.startExit(employeeId, f),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['employee-exit', employeeId] }); qc.invalidateQueries({ queryKey: ['employee'] }); onClose(); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['employee-exit', employeeId] }); qc.invalidateQueries({ queryKey: ['employee'] }); for (const k of EXIT_LISTS) qc.invalidateQueries({ queryKey: [k] }); onClose(); },
     onError: (e: Error) => setError(e.message),
   });
   const ok = !!f.notice_date && !!f.last_working_day && f.last_working_day >= f.notice_date;
@@ -92,6 +94,7 @@ export function ExitWindow({ exit, name, country, canWrite, canPay, canPayWrite,
     qc.invalidateQueries({ queryKey: ['employee-exit', exit.employee_id] });
     qc.invalidateQueries({ queryKey: ['exit-sheet', exit.id] });
     qc.invalidateQueries({ queryKey: ['employee'] });
+    for (const k of EXIT_LISTS) qc.invalidateQueries({ queryKey: [k] });
   };
   const fail = (e: Error) => setError(e.message);
   const save = useMutation({ mutationFn: () => getAdapter().payroll.updateExit(exit.id, f), onSuccess: () => { setEditing(false); refresh(); }, onError: fail });

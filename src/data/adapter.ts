@@ -4643,6 +4643,8 @@ export interface PayrollAPI {
   // ── phase183 (H6): exit workflow ──
   /** The employee's live exit (open or settled), or null. */
   getExit(employee_id: string): Promise<EmployeeExit | null>;
+  /** Every employee's live exit (open or settled), newest first. */
+  listExits(): Promise<EmployeeExit[]>;
   startExit(employee_id: string, f: ExitFields): Promise<string>;
   updateExit(exit_id: string, f: ExitFields): Promise<void>;
   setExitCheck(exit_id: string, key: ExitCheck, done: boolean): Promise<void>;

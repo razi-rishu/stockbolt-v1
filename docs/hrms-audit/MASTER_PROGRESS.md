@@ -12,7 +12,7 @@
 | H3 | Payroll upgrade + payslips | Done. HR role without salary built as phase169 (staging; production not yet applied). 744194b (phase167), fddc424 (phase168), 6bdee3d, 478be07, de0b8d5 (screens, payslips, branch report) + leave salary from the leave balance and overdue-raise sync | P0–P16, G1–G12, U1–U8, V1–V8, payslip unit tests; 117 payslips = run net; branch report = 6100 to the cent | phase167 applied 2026-11-28; phase168 applied 2026-11-29 after a dry run matched staging | Pushed (de0b8d5) | 1.0.31 (code 32) built |
 | H4 | Self-service | Waiting (D3) | — | — | — | — |
 | H5 | Attendance light | Waiting | — | — | — | — |
-| H6 | Exit workflow | Built 2026-12-09 (phase183) | local staging | — | — | — |
+| H6 | Exit workflow | Built 2026-12-09 (phase183); End of service page in the HR menu 2026-12-16 (no SQL) | local staging | — | — | — |
 | H7 | HR dashboard and reports | Waiting | — | — | — | — |
 
 ### H1 notes
