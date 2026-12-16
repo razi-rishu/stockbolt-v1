@@ -7147,9 +7147,11 @@ describe('phase96 — duplicate identifiers warn before they are saved', () => {
     const adapter = adapterSource();
     const named = [...adapter.matchAll(/^\s{6}([a-z0-9_]+_key):/gm)].map(m => m[1]!);
     expect(named.length, 'the mapping names some constraints').toBeGreaterThan(0);
+    // Unique indexes: every unique constraint has one of the same name, and a
+    // rule with a WHERE (brand SKU code, phase222) can only be an index.
     const live = await sql<{ conname: string }>(`
-      SELECT conname FROM pg_constraint
-      WHERE contype IN ('u','p') AND connamespace = 'public'::regnamespace`);
+      SELECT c.relname AS conname FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+      WHERE i.indisunique AND c.relnamespace = 'public'::regnamespace`);
     const liveNames = new Set(live.map(r => r.conname));
     for (const n of named) {
       expect(liveNames.has(n), `${n} still exists in the database`).toBe(true);

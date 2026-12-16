@@ -85,6 +85,10 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      # Linux may lend these ports to any outgoing connection (32768-60999), and
+      # then the database cannot start: "address already in use" (run 152).
+      - name: Keep the database ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - name: Start a throwaway database
         run: npm run stack:start
       - name: Types match the database
@@ -112,6 +116,10 @@ jobs:
       - run: npm ci
       - name: Install the test browser
         run: npx playwright install --with-deps chromium
+      # Linux may lend these ports to any outgoing connection (32768-60999), and
+      # then the database cannot start: "address already in use" (run 152).
+      - name: Keep the database ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - name: Start a throwaway database
         run: npm run stack:start
       - name: Eleven everyday jobs
