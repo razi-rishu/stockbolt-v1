@@ -221,6 +221,7 @@ export function ElegantDocTemplate({ data, template, settings: s }: Props) {
         <div>
           <div style={{ fontWeight: 700 }}>{it.description}</div>
           {s.showItemSku && it.sku && <div style={{ fontSize: base * 0.75, color: C.muted }}>{it.sku}</div>}
+          {s.showItemBrand && it.brand && <div style={{ fontSize: base * 0.75, color: C.muted }}>{it.brand}</div>}
           {s.showItemDescription && it.description_ar && <div style={{ fontSize: base * 0.78, color: C.muted }} dir="rtl">{it.description_ar}</div>}
         </div>
       );

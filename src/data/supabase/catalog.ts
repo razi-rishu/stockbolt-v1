@@ -253,7 +253,14 @@ export function productsApi(ctx: AdapterContext): DataAdapter['products'] {
         .eq('company_id', company_id));
     },
     async list(company_id): Promise<ProductRow[]> {
-      return listAllRows<ProductRow>('products.list', () => client.from('products').select('*').eq('company_id', company_id).order('name'));
+      // The brand is embedded and then FLATTENED to brand_name: products holds
+      // only brand_id, and a printed document needs the name. Flattening keeps
+      // the row shape a plain products row — several callers pass these rows
+      // around and one nested object would travel with them.
+      const rows = await listAllRows<ProductRow & { brands?: { name: string | null } | null }>(
+        'products.list',
+        () => client.from('products').select('*, brands(name)').eq('company_id', company_id).order('name'));
+      return rows.map(({ brands, ...p }) => ({ ...p, brand_name: brands?.name ?? null } as ProductRow));
     },
     async search(company_id, query): Promise<ProductRow[]> {
       if (!query.trim()) return [];

@@ -3044,6 +3044,7 @@
         "showDueDate": "Due date",
         "showCustomerTaxNumber": "Customer tax number",
         "showItemSku": "Item SKU",
+        "showItemBrand": "Item brand",
         "showItemDescription": "Item description (Arabic)",
         "showUnitPrice": "Unit price",
         "showDiscount": "Discount column",

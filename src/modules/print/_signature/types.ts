@@ -51,6 +51,8 @@ export interface LineItem {
   /** Line number for the printed "#" column. */
   index?:        number;
   sku?:          string | null;
+  /** Product brand name, for the template's "Item brand" toggle. */
+  brand?:        string | null;
   description:   string;
   description_ar?: string | null;
   quantity:      number;

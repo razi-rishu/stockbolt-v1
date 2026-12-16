@@ -48,6 +48,7 @@ export interface TemplateSettings {
   showSignature:         boolean;
   showFooter:            boolean;
   showItemSku:           boolean;
+  showItemBrand:         boolean;
   showItemDescription:   boolean;
   showUnitPrice:         boolean;
   showDiscount:          boolean;
@@ -125,6 +126,9 @@ export const DEFAULT_TEMPLATE_SETTINGS: TemplateSettings = {
   showSignature:         true,
   showFooter:            true,
   showItemSku:           true,
+  // Off by default: turning it on adds a column to printed documents, which
+  // should be a decision, not something a release does to every tenant.
+  showItemBrand:         false,
   showItemDescription:   true,
   showUnitPrice:         true,
   showDiscount:          true,

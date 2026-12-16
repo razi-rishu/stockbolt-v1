@@ -196,6 +196,7 @@ export function invoiceToDocumentData({
     return {
       index:        i + 1,
       sku:          prod?.sku ?? null,
+      brand:        prod?.brand_name ?? null,
       description:  it.description ?? prod?.name ?? '—',
       description_ar: prod?.name_ar ?? null,
       quantity:     Number(it.quantity ?? 0),
@@ -300,6 +301,7 @@ export function vendorBillToDocumentData({
     return {
       index:        i + 1,
       sku:          prod?.sku ?? null,
+      brand:        prod?.brand_name ?? null,
       description:  it.description ?? prod?.name ?? '—',
       description_ar: prod?.name_ar ?? null,
       quantity:     Number(it.quantity ?? 0),
@@ -394,6 +396,7 @@ export function quoteToDocumentData({
     return {
       index:       i + 1,
       sku:         prod?.sku ?? null,
+      brand:       prod?.brand_name ?? null,
       description: it.description ?? prod?.name ?? '—',
       description_ar: prod?.name_ar ?? null,
       quantity:    Number(it.quantity ?? 0),
@@ -481,6 +484,7 @@ export function purchaseOrderToDocumentData({
     return {
       index:       i + 1,
       sku:         prod?.sku ?? null,
+      brand:       prod?.brand_name ?? null,
       description: it.description ?? prod?.name ?? '—',
       description_ar: prod?.name_ar ?? null,
       quantity:    Number(it.quantity ?? 0),
@@ -567,6 +571,7 @@ export function creditNoteToDocumentData({
     return {
       index:       i + 1,
       sku:         prod?.sku ?? null,
+      brand:       prod?.brand_name ?? null,
       description: it.description ?? prod?.name ?? '—',
       description_ar: prod?.name_ar ?? null,
       quantity:    Number(it.quantity ?? 0),
@@ -661,6 +666,7 @@ export function debitNoteToDocumentData({
     return {
       index:       i + 1,
       sku:         prod?.sku ?? null,
+      brand:       prod?.brand_name ?? null,
       description: it.description ?? prod?.name ?? '—',
       description_ar: prod?.name_ar ?? null,
       quantity:    Number(it.quantity ?? 0),
@@ -788,6 +794,7 @@ export function salesReturnToDocumentData({
     return {
       index:       i + 1,
       sku:         prod?.sku ?? null,
+      brand:       prod?.brand_name ?? null,
       // What the customer saw on the invoice, not today's product name — a
       // renamed product must not change what an issued credit says.
       description: src?.description ?? prod?.name ?? '—',
@@ -1099,6 +1106,7 @@ export function grnToDocumentData({
     return {
       index:       i + 1,
       sku:         prod?.sku ?? null,
+      brand:       prod?.brand_name ?? null,
       description: prod?.name ?? '—',
       description_ar: prod?.name_ar ?? null,
       quantity:    qty,
@@ -1246,7 +1254,7 @@ export function deliveryNoteToDocumentData({ note, items, contact, company, prod
     party_label: 'Deliver To', company: companyToInfo(company), bill_to: contactToParty(contact), ship_to: null,
     items: items.map((it, i) => {
       const p = byId.get(it.product_id);
-      return { index: i + 1, sku: p?.sku ?? null, description: it.description || p?.name || '—', description_ar: p?.name_ar ?? null,
+      return { index: i + 1, sku: p?.sku ?? null, brand: p?.brand_name ?? null, description: it.description || p?.name || '—', description_ar: p?.name_ar ?? null,
                quantity: Number(it.quantity), unit_code: unitOf(it), unit_price: 0, line_total: 0 };
     }),
     subtotal: 0, tax_total: 0, shipping_total: 0, grand_total: 0, paid_amount: 0, balance_due: 0, vat_breakdown: [],

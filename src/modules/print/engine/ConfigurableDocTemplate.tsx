@@ -226,6 +226,7 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
   const cols: Col[] = [];
   cols.push({ key: 'idx', head: '#', align: 'start', render: (_it, i) => i + 1 });
   if (s.showItemSku) cols.push({ key: 'sku', head: L('SKU'), align: 'start', render: (it) => it.sku ?? '' });
+  if (s.showItemBrand) cols.push({ key: 'brand', head: L('Brand'), align: 'start', render: (it) => it.brand ?? '' });
   cols.push({
     key: 'desc', head: L('Description'), align: 'start',
     render: (it) => (

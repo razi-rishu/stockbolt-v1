@@ -38,6 +38,7 @@ const TOGGLES: { key: keyof TemplateSettings; label: string }[] = [
   { key: 'showDueDate',           label: 'Due date' },
   { key: 'showCustomerTaxNumber', label: 'Customer tax number' },
   { key: 'showItemSku',           label: 'Item SKU' },
+  { key: 'showItemBrand',         label: 'Item brand' },
   { key: 'showItemDescription',   label: 'Item description (Arabic)' },
   { key: 'showUnitPrice',         label: 'Unit price' },
   { key: 'showDiscount',          label: 'Discount column' },

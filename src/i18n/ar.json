@@ -3044,6 +3044,7 @@
         "showDueDate": "تاريخ الاستحقاق",
         "showCustomerTaxNumber": "الرقم الضريبي للعميل",
         "showItemSku": "رمز SKU للصنف",
+        "showItemBrand": "العلامة التجارية للصنف",
         "showItemDescription": "وصف الصنف (عربي)",
         "showUnitPrice": "سعر الوحدة",
         "showDiscount": "عمود الخصم",

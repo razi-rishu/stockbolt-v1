@@ -36,7 +36,13 @@ export type CategoryRow = Tables['categories']['Row'];
 export type BrandRow = Tables['brands']['Row'];
 export type VehicleMakeRow = Tables['vehicle_makes']['Row'];
 export type VehicleModelRow = Tables['vehicle_models']['Row'];
-export type ProductRow = Tables['products']['Row'] & ProductEInvoiceFields;
+export type ProductRow = Tables['products']['Row'] & ProductEInvoiceFields & ProductBrandField;
+/**
+ * The brand's NAME, resolved from brand_id by products.list. Optional because
+ * products.search and the other product queries do not embed it — read it only
+ * from rows that came out of products.list.
+ */
+export interface ProductBrandField { brand_name?: string | null }
 export type ProductCompatibilityRow = Tables['product_compatibility']['Row'] & CompatibilityVehicleFields;
 export type ProductSupplierCodeRow = Tables['product_supplier_codes']['Row'];
 // Phase 16 — structured geography. Optional here, so a form
