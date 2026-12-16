@@ -9,11 +9,10 @@ in order. That file is the live progress record.
 **Status (2026-12-16):** Steps 1 (lock the books), 2 (reports tell the truth),
 3 (safety net), 4 (code health) and 6 (features) done. Step 5 (security) built;
 its restore drill waits for Rashid ([DISASTER_RECOVERY.md](DISASTER_RECOVERY.md)).
-**Next: put it all live (phase205–220 on production, then the web), then a new plan.**
+**Next: push the web, upload Android 1.0.39, then a new plan.**
 
 **Database:** newest migration in the repo is phase220. Production has everything
-up to phase204; phase205–220 are written and tested and wait for Rashid to apply
-them by hand. From phase214 the database keeps its own record:
+up to it (phase205–220 applied by Rashid and checked 2026-12-16). From phase214 the database keeps its own record:
 `npm run db:status` prints a read-only query that lists what is missing.
 
 **"Phase" means two things here.** Phases 0–12 are the build phases of Document 5.

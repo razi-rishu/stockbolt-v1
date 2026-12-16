@@ -44,13 +44,11 @@ DECLARE
   v_new text;
 BEGIN
   IF v_src NOT LIKE '%bank_reconciled_before%' THEN
-    v_new := replace(v_src, $f$  UPDATE public.bank_reconciliations
-     SET statement_closing_balance = p_statement_closing_balance,$f$,
-$f$  -- phase220 — the statement's balance includes everything reconciled earlier.
-  v_book_bal := v_book_bal + public.bank_reconciled_before(p_bank_account_id, p_statement_end_date);
-
-  UPDATE public.bank_reconciliations
-     SET statement_closing_balance = p_statement_closing_balance,$f$);
+    -- \s+ and not a fixed text: pasting from Windows adds carriage returns here.
+    v_new := regexp_replace(v_src,
+      '(UPDATE\s+public\.bank_reconciliations\s+SET\s+statement_closing_balance\s*=\s*p_statement_closing_balance\s*,)',
+      E'-- phase220: the statement''s balance includes everything reconciled earlier.\n'
+      || E'  v_book_bal := v_book_bal + public.bank_reconciled_before(p_bank_account_id, p_statement_end_date);\n\n  \\1');
     IF v_new = v_src THEN RAISE EXCEPTION 'phase220: save_bank_reconciliation is not the version this migration knows'; END IF;
     EXECUTE v_new;
   END IF;
