@@ -133,6 +133,7 @@ export const BACKUP_TABLES: readonly string[] = [
   'employee_events',
   'employee_documents',            // the list; the files stay in storage
   'employee_exits',
+  'employee_assets',               // phase223: company property held by staff
   'employee_loan_recoveries',
   'salary_components',
   'payroll_line_components',

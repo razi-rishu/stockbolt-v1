@@ -920,14 +920,14 @@ describe('Phase 23 — Custom roles', () => {
     return r?.src ?? '';
   }
 
-  it('roles table is seeded with the 5 system roles', async () => {
+  it('roles table is seeded with the 6 system roles', async () => {
     if (!(await tableExists('roles'))) {
       console.warn('roles not installed yet — skipping (apply 20260619000016_phase23_custom_roles.sql)');
       return;
     }
     const [r] = await sql<{ n: number }>(
       `SELECT count(*)::int AS n FROM roles WHERE company_id IS NULL AND is_system`);
-    expect(Number(r?.n), 'should be 5 system roles').toBe(5);
+    expect(Number(r?.n), 'phase23 gives 5, phase169 adds the HR officer').toBe(6);
   });
 
   it('role_permissions is company-aware and has_perm scopes by company', async () => {
