@@ -378,7 +378,7 @@ When stopping, your response template:
 - Use Tailwind for styling. Use the design tokens defined in `tailwind.config.js`.
 - **Color palette is locked** (light theme with an optional dark theme, **black on warm grey** — approved 2026-12-17). Do not introduce new accent colors without approval. Tailwind token names in parentheses.
   - Accent black: `#141413` (`brand-500`, CSS `--sb-primary`) — buttons, active nav, selection, links. Filled behind white text uses `--sb-primary-fill` (same in light, `#4A4A45` in dark). In dark the accent itself is near-white, so **never fill with `--sb-primary` / `theme.brand` behind white text**
-  - Page background: `#EDEDE8` (`surface-page`, CSS `--sb-background`), flat; top bar `#E6E6E0` (`--sb-bar`)
+  - Page background: `#FFFFFF` (`surface-page`, CSS `--sb-background`; white since 2026-12-17, was `#EDEDE8`), flat; top bar `#E6E6E0` (`--sb-bar`)
   - Card background: `#FFFFFF` (`surface-card`) with `border-border-subtle` (`#DCDCD5`) and `shadow-card`
   - Muted surface: `#F1F1ED` (`surface-muted`); subtle surface: `#F8F8F5` (`surface-subtle`) — table stripes, hover rows
   - Icon tiles and selected chips: `#E6E6E0` (`--sb-primary-light`); hover `#F4F4F0` (`--sb-primary-soft`)

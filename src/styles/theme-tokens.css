@@ -371,7 +371,7 @@
     --c-brand-700: 20 20 19;
     --c-brand-800: 10 10 9;
     --c-brand-900: 0 0 0;
-    --c-surface-page: 237 237 232;
+    --c-surface-page: 255 255 255;
     --c-surface-muted: 241 241 237;
     --c-surface-subtle: 248 248 245;
     --c-ink-primary: 20 20 19;
@@ -388,7 +388,7 @@
     --sb-primary-dark: #141413;
     --sb-primary-light: #E6E6E0;
     --sb-primary-soft: #F4F4F0;
-    --sb-background: #EDEDE8;
+    --sb-background: #FFFFFF;
     --sb-text: #141413;
     --sb-text-secondary: #62625D;
     --sb-border: #DCDCD5;
