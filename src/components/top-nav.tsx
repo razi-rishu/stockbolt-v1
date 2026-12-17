@@ -263,15 +263,18 @@ export function TopNav({ sections: all, create = [] }: {
               {open === i && (
                 <div
                   ref={panelRef}
-                  className="sb-tn-panel"
-                  style={{ left: panelLeft, columnCount: Math.min(e.groups.length, 4) }}
+                  className={`sb-tn-panel ${i === entries.length - 1 ? 'is-more' : ''}`}
+                  style={{ left: panelLeft }}
                 >
+                  {/* Columns inside the scrolling panel: a short screen scrolls down, not sideways. */}
+                  <div className="sb-tn-cols" style={{ columnCount: Math.min(e.groups.length, 4) }}>
                   {e.groups.map((g, gi) => (
                     <div key={gi} className="sb-tn-group">
                       {g.label && <p className="sb-tn-head">{g.label}</p>}
                       {g.items.map((it) => <MenuLink key={it.to} item={it} current={link} onNavigate={close} />)}
                     </div>
                   ))}
+                  </div>
                 </div>
               )}
             </div>

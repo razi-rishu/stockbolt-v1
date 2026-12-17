@@ -1237,6 +1237,31 @@ export function salesOrderToDocumentData({ order, items, warehouseName, ...rest 
   };
 }
 
+/**
+ * A delivery note printed straight from an invoice: its goods, no prices, and a
+ * line to sign. Only paper: it has the invoice's number and stores nothing
+ * (stock left at the invoice, Doc 3 A1). Null when only services were sold.
+ */
+export function deliveryFromInvoice(input: InvoiceToDocInput): DocumentData | null {
+  const services = new Set((input.products ?? []).filter((p) => p.type === 'service').map((p) => p.id));
+  const goods = input.items.filter((i) => !i.product_id || !services.has(i.product_id));
+  if (!goods.length) return null;
+  const doc = invoiceToDocumentData({ ...input, items: goods });
+  return {
+    type: 'delivery_note', title: 'Delivery Note', hide_amounts: true,
+    number: doc.number, date: doc.date, due_date: null, status: doc.status,
+    reference: doc.reference, currency: doc.currency,
+    warehouse_name: doc.warehouse_name, salesperson_name: doc.salesperson_name,
+    party_label: 'Deliver To', company: doc.company, bill_to: doc.bill_to, ship_to: null,
+    items: doc.items.map((l) => ({
+      index: l.index, sku: l.sku, brand: l.brand, description: l.description, description_ar: l.description_ar,
+      quantity: l.quantity, unit_code: l.unit_code, unit_price: 0, line_total: 0,
+    })),
+    subtotal: 0, tax_total: 0, shipping_total: 0, grand_total: 0, paid_amount: 0, balance_due: 0, vat_breakdown: [],
+    qr_payload: null, banking: null, terms: null, signed_by: 'Received by (name and signature)', notes: null,
+  };
+}
+
 /** What was handed over: quantities only, no prices, and a line to sign for it. */
 export function deliveryNoteToDocumentData({ note, items, contact, company, products, orderNumber, warehouseName }: {
   note: DeliveryNoteRow; items: DeliveryNoteItemRow[]; contact: ContactRow | null; company: Company | null;

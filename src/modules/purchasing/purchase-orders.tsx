@@ -11,6 +11,7 @@ import type { Column } from '@/ui/table';
 import { statusRank, useListSort } from '@/hooks/use-list-sort';
 import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { Plus, ArrowRightLeft } from 'lucide-react';
+import { orderAwaitsGoods } from '@/lib/doc-actions';
 import { StatusBadge } from '@/ui/status-badge';
 import { usePeriodPicker } from '@/hooks/use-period-picker';
 import { PeriodPicker } from '@/ui/period-picker';
@@ -79,7 +80,8 @@ export default function PurchaseOrdersPage() {
       render: (po) => {
         // Phase 12.48 — POs stay in 'draft' for the whole flow (no UI "Send"
         // step) so converting from draft is fine. Only block terminal states.
-        if (['closed', 'void'].includes(po.status)) return null;
+        // A received order is billed from its goods receipt (stock is already in).
+        if (!orderAwaitsGoods(po.status)) return null;
         // phase145 — a PO that needs approval becomes a bill only once approved.
         if (po.status === 'draft' && poGate.needs(Number(po.total_amount))) return null;
         const busy = converting === po.id && convertMutation.isPending;

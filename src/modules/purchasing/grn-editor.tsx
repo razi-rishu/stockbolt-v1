@@ -332,6 +332,11 @@ export default function GRNEditorPage() {
                 <Pencil size={15} aria-hidden="true" /> {t('common.edit') || 'Edit'}
               </Button>
             )}
+            {existing.status === 'received' && (
+              <Button size="sm" onClick={() => navigate(`/purchasing/bills/new?grn_id=${existing.id}`)}>
+                <PackageCheck size={15} aria-hidden="true" /> {t('purchasing.create_bill')}
+              </Button>
+            )}
             {canVoid && existing.status === 'received' && (
               <VoidDocument number={existing.grn_number} hint={t('voidDoc.grn')} onVoid={(r) => getAdapter().goodsReceipts.void(existing.id, r)}
                 refresh={[['goods_receipts'], ['goods_receipt', id], ['purchase_orders'], ['purchase_order']]} />

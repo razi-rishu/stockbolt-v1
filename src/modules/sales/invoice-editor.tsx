@@ -28,7 +28,7 @@ import { DocumentActivity } from '@/components/document-activity';
 import { BackButton } from '@/ui/back-button';
 import { StatusBadge } from '@/ui/status-badge';
 import { CreditLimitBanner, useCreditCheck } from '@/components/credit-limit-banner';
-import { Pencil, Copy, Banknote, Printer, Eye, Plus, X } from 'lucide-react';
+import { Pencil, Copy, Banknote, FileText, Printer, Eye, Plus, Truck, X } from 'lucide-react';
 import '@/styles/stockbolt-ocean-teal.css';
 import { Input } from '@/ui/input';
 import { Select } from '@/ui/select';
@@ -44,7 +44,7 @@ import { AccountingPreview, buildSalesInvoicePreview } from '@/components/accoun
 import { ApplyAdvanceButton } from '@/components/apply-advance-button';
 import { ConfigurableDocTemplate } from '@/modules/print/engine/ConfigurableDocTemplate';
 import { useResolvedPrintTemplate } from '@/hooks/use-resolved-print-template';
-import { invoiceToDocumentData, withPaymentDetails } from '@/modules/print/_signature/adapters';
+import { deliveryFromInvoice, invoiceToDocumentData, withPaymentDetails } from '@/modules/print/_signature/adapters';
 import '@/modules/print/_signature/print.css';
 import type { InvoiceRow, InvoiceItemInsert, ContactRow, ProductRow, WarehouseRow, TaxRateRow, ProductSearchRow } from '@/data/adapter';
 import { calcLine as _calcLine } from '@/core/sales/invoice-calc';
@@ -55,6 +55,7 @@ import { recordPackAcceptance, usePackGate } from '@/components/packs/use-pack-g
 import { packError } from '@/lib/pack-errors';
 import { lineFactor, linePackFrom, linePackOf, NO_PACK, packColumn, packInput, packPrice, type LinePack, type ProductUnitRow } from '@/lib/packs';
 
+import { isSettled } from '@/lib/doc-actions';
 import { moneyDp, moneyEpsilon, moneyFractionDigits, moneyStep, roundMoneyPlain } from '@/lib/money';
 import { useAutoPartsFields } from '@/hooks/use-auto-parts-fields';
 // ── Types ───────────────────────────────────────────────────────────────────
@@ -150,6 +151,8 @@ export default function InvoiceEditorPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const printTemplate = useResolvedPrintTemplate('sales_invoice');
+  const deliveryTemplate = useResolvedPrintTemplate('delivery_note');
+  const [deliveryFor, setDeliveryFor] = useState<string | null>(null);   // the invoice shown as a delivery note
   const qc = useQueryClient();
   // Phase 14.14k — invalidate all books-downstream caches (TB, BS, GL, aging,
   // statements, dashboard, stock ledger, etc.) after any GL-touching mutation.
@@ -169,7 +172,7 @@ export default function InvoiceEditorPage() {
     enabled: !!company_id,
   });
   // Receipts applied to invoices — shows Paid / Balance due on the doc view.
-  const { data: appliedMap = {} } = useQuery<Record<string, number>>({
+  const { data: appliedMap = {}, isLoading: appliedLoading } = useQuery<Record<string, number>>({
     queryKey: ['invoice_applied_map', company_id],
     queryFn: () => getAdapter().payments.getAppliedMap(company_id!, 'invoice'),
     enabled: !!company_id,
@@ -866,7 +869,7 @@ export default function InvoiceEditorPage() {
   const docPayments = useDocumentPayments('invoice', existing?.id, !!existing && existing.status !== 'draft');
   const zatcaRecord = useZatcaRecord('invoice', existing?.id, companyRow?.country_code === 'SA' && !!existing && existing.status !== 'draft');
   if (viewMode && !isNew && existing && existing.status !== 'draft') {
-    const docBase = invoiceToDocumentData({
+    const docInput: Parameters<typeof invoiceToDocumentData>[0] = {
       invoice: existing,
       items: (existingItems as InvoiceItemInsert[] as unknown as Parameters<typeof invoiceToDocumentData>[0]['items']),
       contact: contacts.find(c => c.id === existing.contact_id) ?? null,
@@ -876,8 +879,12 @@ export default function InvoiceEditorPage() {
       salespersonName: salespeople.find(p => p.id === existing.salesperson_id)?.name ?? null,
       paidAmount: appliedMap[existing.id] ?? 0,
       zatca: zatcaRecord,
-    });
-    const doc = withPaymentDetails(docBase, 'invoice', docPayments);
+    };
+    const doc = withPaymentDetails(invoiceToDocumentData(docInput), 'invoice', docPayments);
+    const settled = isSettled(Number(existing.total_amount ?? 0), appliedMap[existing.id] ?? 0);
+    // An invoice made from an order has its delivery notes on that order.
+    const delivery = isConfirmed && !existing.source_order_id ? deliveryFromInvoice(docInput) : null;
+    const asDelivery = deliveryFor === existing.id && !!delivery;
     return (
       // Ocean Teal (UI v1.1): look only — same actions, e-invoice panel and
       // printed template as before.
@@ -942,9 +949,20 @@ export default function InvoiceEditorPage() {
                 outstanding={Number(existing.total_amount ?? 0) - (appliedMap[existing.id] ?? 0)}
               />
             )}
-            {isConfirmed && (
+            {isConfirmed && !appliedLoading && !settled && (
               <Button size="sm" onClick={() => navigate(`/sales/payments/new?contact=${existing.contact_id}`)}>
                 <Banknote size={15} aria-hidden="true" /> {t('sales.receive_payment') || 'Record Receipt'}
+              </Button>
+            )}
+            {delivery && (
+              <Button variant="ghost" size="sm" aria-pressed={asDelivery} onClick={() => setDeliveryFor(asDelivery ? null : existing.id)}>
+                {asDelivery ? <FileText size={15} aria-hidden="true" /> : <Truck size={15} aria-hidden="true" />}
+                {' '}{t(asDelivery ? 'sales.show_invoice' : 'sales.delivery_note')}
+              </Button>
+            )}
+            {isConfirmed && existing.source_order_id && (
+              <Button variant="ghost" size="sm" onClick={() => navigate(`/sales/orders/${existing.source_order_id}`)}>
+                <Truck size={15} aria-hidden="true" /> {t('sales.order_deliveries')}
               </Button>
             )}
             {existing?.id && (
@@ -1000,7 +1018,7 @@ export default function InvoiceEditorPage() {
 
         {/* The A4 document, floating on the canvas */}
         <div className="signature-canvas sb-doc-canvas">
-          <ConfigurableDocTemplate data={doc} template={printTemplate} />
+          <ConfigurableDocTemplate data={asDelivery ? delivery : doc} template={asDelivery ? deliveryTemplate : printTemplate} />
         </div>
         {/* phase138 — who did what, and what followed (screen only). */}
         <DocumentActivity kind="invoice" id={existing.id} />
