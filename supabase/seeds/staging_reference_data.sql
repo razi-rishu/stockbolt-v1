@@ -8,6 +8,7 @@
 --
 --   roles                     5  20260619000016_phase23_custom_roles.sql
 --   role_permissions         37  20260619000013_phase22_user_roles_foundation.sql
+--   the HR officer role     1+2  20261129000001_phase169_hr_role.sql
 --   subscription_plans        1  phase31 insert + phase35 prices + phase49 api_access
 --   tax_profiles              2  20260625000002_phase31_saas_foundation.sql
 --   payment_provider_configs  1  20260625000002_phase31_saas_foundation.sql
@@ -35,16 +36,17 @@ BEGIN
   END IF;
 END $$;
 
--- ── roles (phase23) ──
+-- ── roles (phase23, and the HR officer from phase169) ──
 INSERT INTO public.roles (company_id, key, name, is_system) VALUES
   (NULL, 'admin', 'Admin', TRUE),
   (NULL, 'accountant', 'Accountant', TRUE),
   (NULL, 'sales', 'Salesperson', TRUE),
   (NULL, 'counter', 'Counter / Cashier', TRUE),
-  (NULL, 'viewer', 'Viewer', TRUE)
+  (NULL, 'viewer', 'Viewer', TRUE),
+  (NULL, 'hr', 'HR officer', TRUE)
 ON CONFLICT (COALESCE(company_id, '00000000-0000-0000-0000-000000000000'::uuid), key) DO NOTHING;
 
--- ── role_permissions (phase22) ──
+-- ── role_permissions (phase22, phase169) ──
 INSERT INTO public.role_permissions (company_id, role, permission) VALUES
   (NULL, 'admin', 'sales.read'),
   (NULL, 'admin', 'sales.write'),
@@ -82,7 +84,9 @@ INSERT INTO public.role_permissions (company_id, role, permission) VALUES
   (NULL, 'viewer', 'accounting.read'),
   (NULL, 'viewer', 'payroll.read'),
   (NULL, 'viewer', 'reports.read'),
-  (NULL, 'viewer', 'settings.read')
+  (NULL, 'viewer', 'settings.read'),
+  (NULL, 'hr', 'hr.read'),
+  (NULL, 'hr', 'hr.write')
 ON CONFLICT DO NOTHING;
 
 -- ── subscription_plans: the phase31 row with the phase35 prices and trial and
@@ -154,21 +158,21 @@ WHERE NOT EXISTS (
 DO $$
 DECLARE v_missing text; v_extra text;
 BEGIN
-  -- roles: the 5 system roles, exact names, flagged system, global.
-  SELECT string_agg(e.k, ', ') INTO v_missing FROM (VALUES ('admin', 'Admin'), ('accountant', 'Accountant'), ('sales', 'Salesperson'), ('counter', 'Counter / Cashier'), ('viewer', 'Viewer')) e(k, n)
+  -- roles: the 6 system roles, exact names, flagged system, global.
+  SELECT string_agg(e.k, ', ') INTO v_missing FROM (VALUES ('admin', 'Admin'), ('accountant', 'Accountant'), ('sales', 'Salesperson'), ('counter', 'Counter / Cashier'), ('viewer', 'Viewer'), ('hr', 'HR officer')) e(k, n)
    WHERE NOT EXISTS (SELECT 1 FROM public.roles r WHERE r.company_id IS NULL AND r.key = e.k AND r.name = e.n AND r.is_system);
   IF v_missing IS NOT NULL THEN RAISE EXCEPTION 'roles missing or different: %', v_missing; END IF;
-  IF (SELECT count(*) FROM public.roles WHERE company_id IS NULL) <> 5 THEN
-    RAISE EXCEPTION 'expected exactly 5 global roles, found %', (SELECT count(*) FROM public.roles WHERE company_id IS NULL);
+  IF (SELECT count(*) FROM public.roles WHERE company_id IS NULL) <> 6 THEN
+    RAISE EXCEPTION 'expected exactly 6 global roles, found %', (SELECT count(*) FROM public.roles WHERE company_id IS NULL);
   END IF;
 
-  -- role_permissions: the global set equals phase22 exactly, in both directions.
-  SELECT string_agg(e.r || ':' || e.p, ', ') INTO v_missing FROM (VALUES ('admin', 'sales.read'), ('admin', 'sales.write'), ('admin', 'purchasing.read'), ('admin', 'purchasing.write'), ('admin', 'inventory.read'), ('admin', 'inventory.write'), ('admin', 'accounting.read'), ('admin', 'accounting.write'), ('admin', 'payroll.read'), ('admin', 'payroll.write'), ('admin', 'reports.read'), ('admin', 'settings.read'), ('admin', 'settings.write'), ('admin', 'users.manage'), ('accountant', 'sales.read'), ('accountant', 'purchasing.read'), ('accountant', 'purchasing.write'), ('accountant', 'inventory.read'), ('accountant', 'accounting.read'), ('accountant', 'accounting.write'), ('accountant', 'payroll.read'), ('accountant', 'reports.read'), ('accountant', 'settings.read'), ('sales', 'sales.read'), ('sales', 'sales.write'), ('sales', 'inventory.read'), ('sales', 'reports.read'), ('counter', 'sales.read'), ('counter', 'sales.write'), ('counter', 'inventory.read'), ('viewer', 'sales.read'), ('viewer', 'purchasing.read'), ('viewer', 'inventory.read'), ('viewer', 'accounting.read'), ('viewer', 'payroll.read'), ('viewer', 'reports.read'), ('viewer', 'settings.read')) e(r, p)
+  -- role_permissions: the global set equals phase22 + phase169 exactly, in both directions.
+  SELECT string_agg(e.r || ':' || e.p, ', ') INTO v_missing FROM (VALUES ('admin', 'sales.read'), ('admin', 'sales.write'), ('admin', 'purchasing.read'), ('admin', 'purchasing.write'), ('admin', 'inventory.read'), ('admin', 'inventory.write'), ('admin', 'accounting.read'), ('admin', 'accounting.write'), ('admin', 'payroll.read'), ('admin', 'payroll.write'), ('admin', 'reports.read'), ('admin', 'settings.read'), ('admin', 'settings.write'), ('admin', 'users.manage'), ('accountant', 'sales.read'), ('accountant', 'purchasing.read'), ('accountant', 'purchasing.write'), ('accountant', 'inventory.read'), ('accountant', 'accounting.read'), ('accountant', 'accounting.write'), ('accountant', 'payroll.read'), ('accountant', 'reports.read'), ('accountant', 'settings.read'), ('sales', 'sales.read'), ('sales', 'sales.write'), ('sales', 'inventory.read'), ('sales', 'reports.read'), ('counter', 'sales.read'), ('counter', 'sales.write'), ('counter', 'inventory.read'), ('viewer', 'sales.read'), ('viewer', 'purchasing.read'), ('viewer', 'inventory.read'), ('viewer', 'accounting.read'), ('viewer', 'payroll.read'), ('viewer', 'reports.read'), ('viewer', 'settings.read'), ('hr', 'hr.read'), ('hr', 'hr.write')) e(r, p)
    WHERE NOT EXISTS (SELECT 1 FROM public.role_permissions rp WHERE rp.company_id IS NULL AND rp.role = e.r AND rp.permission = e.p);
   IF v_missing IS NOT NULL THEN RAISE EXCEPTION 'role_permissions missing: %', v_missing; END IF;
   SELECT string_agg(rp.role || ':' || rp.permission, ', ') INTO v_extra FROM public.role_permissions rp
    WHERE rp.company_id IS NULL
-     AND NOT EXISTS (SELECT 1 FROM (VALUES ('admin', 'sales.read'), ('admin', 'sales.write'), ('admin', 'purchasing.read'), ('admin', 'purchasing.write'), ('admin', 'inventory.read'), ('admin', 'inventory.write'), ('admin', 'accounting.read'), ('admin', 'accounting.write'), ('admin', 'payroll.read'), ('admin', 'payroll.write'), ('admin', 'reports.read'), ('admin', 'settings.read'), ('admin', 'settings.write'), ('admin', 'users.manage'), ('accountant', 'sales.read'), ('accountant', 'purchasing.read'), ('accountant', 'purchasing.write'), ('accountant', 'inventory.read'), ('accountant', 'accounting.read'), ('accountant', 'accounting.write'), ('accountant', 'payroll.read'), ('accountant', 'reports.read'), ('accountant', 'settings.read'), ('sales', 'sales.read'), ('sales', 'sales.write'), ('sales', 'inventory.read'), ('sales', 'reports.read'), ('counter', 'sales.read'), ('counter', 'sales.write'), ('counter', 'inventory.read'), ('viewer', 'sales.read'), ('viewer', 'purchasing.read'), ('viewer', 'inventory.read'), ('viewer', 'accounting.read'), ('viewer', 'payroll.read'), ('viewer', 'reports.read'), ('viewer', 'settings.read')) e(r, p) WHERE e.r = rp.role AND e.p = rp.permission);
+     AND NOT EXISTS (SELECT 1 FROM (VALUES ('admin', 'sales.read'), ('admin', 'sales.write'), ('admin', 'purchasing.read'), ('admin', 'purchasing.write'), ('admin', 'inventory.read'), ('admin', 'inventory.write'), ('admin', 'accounting.read'), ('admin', 'accounting.write'), ('admin', 'payroll.read'), ('admin', 'payroll.write'), ('admin', 'reports.read'), ('admin', 'settings.read'), ('admin', 'settings.write'), ('admin', 'users.manage'), ('accountant', 'sales.read'), ('accountant', 'purchasing.read'), ('accountant', 'purchasing.write'), ('accountant', 'inventory.read'), ('accountant', 'accounting.read'), ('accountant', 'accounting.write'), ('accountant', 'payroll.read'), ('accountant', 'reports.read'), ('accountant', 'settings.read'), ('sales', 'sales.read'), ('sales', 'sales.write'), ('sales', 'inventory.read'), ('sales', 'reports.read'), ('counter', 'sales.read'), ('counter', 'sales.write'), ('counter', 'inventory.read'), ('viewer', 'sales.read'), ('viewer', 'purchasing.read'), ('viewer', 'inventory.read'), ('viewer', 'accounting.read'), ('viewer', 'payroll.read'), ('viewer', 'reports.read'), ('viewer', 'settings.read'), ('hr', 'hr.read'), ('hr', 'hr.write')) e(r, p) WHERE e.r = rp.role AND e.p = rp.permission);
   IF v_extra IS NOT NULL THEN RAISE EXCEPTION 'unexpected global role_permissions: %', v_extra; END IF;
   -- The permission the phase109c E7 tests depend on, spelled out.
   IF NOT EXISTS (SELECT 1 FROM public.role_permissions WHERE company_id IS NULL AND role = 'accountant' AND permission = 'accounting.write')

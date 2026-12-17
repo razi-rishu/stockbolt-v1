@@ -1,12 +1,12 @@
 /**
- * Admin dashboard charts (phase141). One hue (Ocean teal), values labelled,
+ * Admin dashboard charts (phase141). One hue, values labelled,
  * hover tooltips, and every bar/step clickable to filter the explorers below.
  */
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell } from 'recharts';
 import { useTranslation } from 'react-i18next';
 
-const TEAL = '#008F87';
-const TEAL_SOFT = '#9ED9D3';
+const MAIN = 'var(--ch-1)';
+const SOFT = 'var(--ch-rest)';
 
 export function fmtInt(n: number | null | undefined): string {
   return Number(n ?? 0).toLocaleString('en-US');
@@ -28,13 +28,13 @@ export function SignupsChart({ series, measure, lang }: {
     <div className="sb-adm-chart" dir="ltr" data-testid="admin-signups-chart">
       <ResponsiveContainer width="100%" height={240} minWidth={0}>
         <BarChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }} barCategoryGap={series.length > 60 ? 1 : 3}>
-          <CartesianGrid strokeDasharray="3 4" stroke="#E1E9ED" vertical={false} />
-          <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#607185' }}
+          <CartesianGrid strokeDasharray="3 4" stroke="var(--ch-grid)" vertical={false} />
+          <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'var(--ch-axis)' }}
             interval="preserveStartEnd" minTickGap={18} />
-          <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#607185' }}
+          <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'var(--ch-axis)' }}
             domain={[0, Math.ceil(max * 1.15)]} width={40} />
           <Tooltip
-            cursor={{ fill: 'rgba(0,143,135,0.08)' }}
+            cursor={{ fill: 'var(--sb-hover-tint)' }}
             content={({ active, payload }) => {
               if (!active || !payload?.length) return null;
               const p = payload[0].payload as { day: string; signups: number; companies: number };
@@ -48,7 +48,7 @@ export function SignupsChart({ series, measure, lang }: {
             }}
           />
           <Bar dataKey={measure} radius={[4, 4, 0, 0]} maxBarSize={28}>
-            {data.map((d) => <Cell key={d.day} fill={d.day === today ? TEAL : TEAL_SOFT} />)}
+            {data.map((d) => <Cell key={d.day} fill={d.day === today ? MAIN : SOFT} />)}
           </Bar>
         </BarChart>
       </ResponsiveContainer>

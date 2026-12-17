@@ -1279,6 +1279,8 @@ export interface ARAgingBucket {
   days_61_90: number;
   over_90: number;
   total: number;
+  /** The part of total that is past its due date, by any number of days; before credits. */
+  overdue: number;
   /**
    * Unallocated payment sitting in 2400 Customer Advances for this contact.
    * Positive = customer has paid in advance / overpaid. Net amount the
@@ -2938,6 +2940,8 @@ export interface APAgingBucket {
   days_61_90: number;
   over_90: number;
   total: number;
+  /** The part of total that is past its due date, by any number of days; before credits. */
+  overdue: number;
   /** Money we paid this supplier in advance (1400), not yet applied. */
   advance_credit: number;
   /** Confirmed debit notes not yet refunded or applied. */

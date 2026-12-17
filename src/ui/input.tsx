@@ -13,7 +13,7 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
  *   - 11px uppercase tracking-wide slate-500 label
  *   - 36px tall, 7px radius, slate-200 border, white background
  *   - 13px text, 8/10 padding
- *   - teal focus ring (rgba(0,143,135,.15))
+ *   - focus ring (--sb-ring)
  *
  * Any className passed in (e.g. "w-40") is preserved for sizing/layout.
  */
@@ -58,7 +58,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             cursor: rest.disabled ? 'not-allowed' : undefined,
             outline: 'none',
             transition: 'border-color .15s, box-shadow .15s',
-            boxShadow: focused ? '0 0 0 3px rgba(0,143,135,.15)' : 'none',
+            boxShadow: focused ? '0 0 0 3px var(--sb-ring)' : 'none',
           }}
           onFocus={(e) => { setFocused(true); onFocus?.(e); }}
           onBlur={(e)  => { setFocused(false); onBlur?.(e); }}

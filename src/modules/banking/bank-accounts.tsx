@@ -486,7 +486,7 @@ export default function BankAccountsPage() {
             <div className="sb-exp-kpi-txt">
               <span className="sb-exp-kpi-label">{t('banking.kpi_combined')}</span>
               <bdi dir="ltr" className="sb-exp-kpi-val" style={combined < 0 ? { color: '#FECACA' } : undefined}>{money(cards ? combined : null)}</bdi>
-              <span className="sb-exp-kpi-sub" style={{ color: '#D7F4F1' }}>{t('banking.kpi_combined_hint')}</span>
+              <span className="sb-exp-kpi-sub" style={{ color: 'var(--sb-on-fill)' }}>{t('banking.kpi_combined_hint')}</span>
             </div>
           </div>
           <div className="sb-exp-kpi">

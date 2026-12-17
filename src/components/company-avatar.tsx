@@ -53,7 +53,7 @@ export function CompanyAvatar({
       className="sb-avatar-initials"
       style={{
         ...common,
-        background: theme.brand, color: '#fff',
+        background: theme.brandFill, color: '#fff',
         fontSize: Math.round(size * 0.4), fontWeight: 600, letterSpacing: 0,
       }}
     >

@@ -10,16 +10,18 @@
 export const theme = {
   // Colours are CSS variables (src/styles/theme-tokens.css) so inline styles
   // follow light and dark mode (2026-12-03). The brand was still the retired
-  // violet here; it is Ocean Teal like the rest of the app.
+  // violet here; since 2026-12-17 it is black (teal on public pages).
   // Never append hex alpha to these (`${theme.brand}33`): they are var() strings.
 
-  // Brand & accent — Ocean Teal
+  // Brand & accent
   brand: 'var(--sb-primary)',
+  /** Behind white text. In dark mode `brand` is near-white, so never fill with it. */
+  brandFill: 'var(--sb-primary-fill)',
   brandDeep: 'var(--sb-primary-hover)',
   brandSoft: 'var(--sb-primary-soft)',
   brandSoftText: 'var(--sb-primary-dark)',
-  brandRing: 'rgba(0,143,135,.15)',
-  brandGradient: 'var(--sb-primary)', // flat (unslop: no gradients on chrome)
+  brandRing: 'var(--sb-ring)',
+  brandGradient: 'var(--sb-primary-fill)', // flat (unslop: no gradients on chrome)
 
   // Surfaces
   page:       'var(--sb-background)',

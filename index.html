@@ -51,6 +51,7 @@
           var pref = null;
           try { pref = localStorage.getItem('sb-theme'); } catch (e) {}
           var dark = !light && (pref === 'dark' || (pref !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches));
+          if (!light) document.documentElement.classList.add('sb-mono');
           if (dark) {
             document.documentElement.classList.add('dark');
             document.documentElement.setAttribute('data-theme', 'dark');

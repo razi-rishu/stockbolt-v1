@@ -24,7 +24,7 @@ export function ThemeController(): null {
 
   useEffect(() => {
     const theme = resolveTheme(pref, pathname);
-    applyTheme(theme);
+    applyTheme(theme, pathname);
     void syncStatusBar(theme); // Android app: clock and battery icons follow the theme
   }, [pref, pathname, systemDark]);
 

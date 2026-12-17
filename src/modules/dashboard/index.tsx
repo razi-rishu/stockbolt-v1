@@ -2,10 +2,8 @@
  * Dashboard — owner 360 view, Ocean Teal (UI v1.1).
  *
  * Layout (top-down):
- *  1. Teal band: logo (or initials), company,
- *     date · currency · fiscal year, and "Sales vs purchases" for the period
- *     (sales minus purchases as shown on the two KPI cards — deliberately not
- *     called profit: it ignores cost of goods and expenses)
+ *  1. Banner: logo, company, net profit, overdue both ways and the next step,
+ *     over the period's own sales line (_business-banner.tsx)
  *  2. Period pills (Today / This week / This month / This year) next to the
  *     shared PeriodPicker for every other range, custom and All time
  *  3. 6 KPI cards (Sales / Purchases / Inventory value / SKU count /
@@ -32,7 +30,7 @@ import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
 } from 'recharts';
 import {
-  TrendingUp, ShoppingCart, Wallet, Barcode, ArrowDownLeft, ArrowUpRight, CalendarDays,
+  TrendingUp, ShoppingCart, Wallet, Barcode, ArrowDownLeft, ArrowUpRight,
   FileText, Banknote, Receipt, FileSignature, Truck, Package, ClipboardList, CreditCard,
   AlertTriangle, Box, ChevronRight, Loader2,
 } from 'lucide-react';
@@ -44,6 +42,7 @@ import type { OwnerDashboard } from '@/data/adapter';
 import {
   IncomeExpenseCard, TopExpensesCard, CashPositionCard, WatchlistCard, SummaryCardsState,
 } from './_summary-cards';
+import { BusinessBanner } from './_business-banner';
 import { useDashboardCards } from './_use-dashboard-cards';
 import { BusinessSetupPrompt } from '@/components/business-setup-prompt';
 import '@/styles/stockbolt-ocean-teal.css';
@@ -64,13 +63,15 @@ function deltaPct(current: number, prev: number): number | null {
   return ((current - prev) / Math.abs(prev)) * 100;
 }
 
-const TEAL = '#008F87';
-const AMBER = '#E08A00';
+const MAIN = 'var(--ch-1)';
+const COMPARE = 'var(--ch-2)';
 
 // ── KPI card ─────────────────────────────────────────────────────────────────
-function KpiCard({ label, value, sub, delta, icon, href }: {
+function KpiCard({ label, value, sub, delta, icon, href, tone }: {
   label: string; value: string; sub: string; delta: number | null;
   icon: React.ReactNode; href: string;
+  /** Colour of the icon tile; see [data-tone] in the stylesheet. */
+  tone: number;
 }) {
   const { t } = useTranslation();
   const positive = (delta ?? 0) >= 0;
@@ -80,7 +81,7 @@ function KpiCard({ label, value, sub, delta, icon, href }: {
   return (
     <Link to={href} className="sb-card sb-dash-kpi">
       <span className="sb-dash-kpi-top">
-        <span className="sb-dash-ico" aria-hidden="true">{icon}</span>
+        <span className="sb-dash-ico" data-tone={tone} aria-hidden="true">{icon}</span>
       </span>
       <span className="sb-dash-kpi-label">{label}</span>
       <bdi dir="ltr" className="sb-dash-kpi-value">{value}</bdi>
@@ -126,27 +127,27 @@ function SalesTrendChart({ data, mode = 'week', show }: {
         <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="sbGradSales" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={TEAL} stopOpacity={0.28} />
-              <stop offset="100%" stopColor={TEAL} stopOpacity={0} />
+              <stop offset="0%" stopColor={MAIN} stopOpacity={0.28} />
+              <stop offset="100%" stopColor={MAIN} stopOpacity={0} />
             </linearGradient>
             <linearGradient id="sbGradPurch" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={AMBER} stopOpacity={0.22} />
-              <stop offset="100%" stopColor={AMBER} stopOpacity={0} />
+              <stop offset="0%" stopColor={COMPARE} stopOpacity={0.22} />
+              <stop offset="100%" stopColor={COMPARE} stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 4" stroke="#E1E9ED" vertical={false} />
-          <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#607185' }}
+          <CartesianGrid strokeDasharray="3 4" stroke="var(--ch-grid)" vertical={false} />
+          <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: 'var(--ch-axis)' }}
             interval={mode === 'week' ? 0 : 'preserveStartEnd'} />
           <YAxis hide />
           <Tooltip
-            cursor={{ stroke: TEAL, strokeWidth: 1, strokeDasharray: '3 3' }}
-            contentStyle={{ borderRadius: 12, border: 'none', background: '#0D1935', color: '#fff', fontSize: 12, boxShadow: '0 8px 20px rgba(13,25,53,.25)' }}
+            cursor={{ stroke: MAIN, strokeWidth: 1, strokeDasharray: '3 3' }}
+            contentStyle={{ borderRadius: 12, border: 'none', background: 'var(--sb-tip-bg)', color: '#fff', fontSize: 12, boxShadow: '0 8px 20px rgba(13,25,53,.25)' }}
             itemStyle={{ color: '#fff' }}
-            labelStyle={{ color: '#D7F4F1', fontWeight: 600 }}
+            labelStyle={{ color: 'var(--sb-on-fill)', fontWeight: 600 }}
             formatter={(v, name) => [fmt(Number(v ?? 0)), name === 'sales' ? t('dashboardOcean.sales') : t('dashboardOcean.purchases')]}
           />
-          {show.purchases && <Area type="monotone" dataKey="purchases" stroke={AMBER} strokeWidth={2.5} fill="url(#sbGradPurch)" activeDot={{ r: 5, fill: '#fff', stroke: AMBER, strokeWidth: 2.5 }} />}
-          {show.sales && <Area type="monotone" dataKey="sales" stroke={TEAL} strokeWidth={2.5} fill="url(#sbGradSales)" activeDot={{ r: 5, fill: '#fff', stroke: TEAL, strokeWidth: 2.5 }} />}
+          {show.purchases && <Area type="monotone" dataKey="purchases" stroke={COMPARE} strokeWidth={2.5} fill="url(#sbGradPurch)" activeDot={{ r: 5, fill: '#fff', stroke: COMPARE, strokeWidth: 2.5 }} />}
+          {show.sales && <Area type="monotone" dataKey="sales" stroke={MAIN} strokeWidth={2.5} fill="url(#sbGradSales)" activeDot={{ r: 5, fill: '#fff', stroke: MAIN, strokeWidth: 2.5 }} />}
         </AreaChart>
       </ResponsiveContainer>
     </div>
@@ -267,10 +268,6 @@ export default function DashboardPage() {
   const dAR         = deltaPct(data.outstanding_ar,         data.outstanding_ar_prev);
   const dAP         = deltaPct(data.outstanding_ap,         data.outstanding_ap_prev);
 
-  // Sales vs purchases for the period: exactly the two KPI figures, subtracted.
-  const salesVsPurchases = ps.sales - ps.purchases;
-
-  const today = new Date().toLocaleDateString(i18n.language === 'ar' ? 'ar' : undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   // Fiscal-year span in the UI language (same months as fiscalYearLabel).
   const fyStart = (() => { const m = /^\d{4}-(\d{2})/.exec(company?.fiscal_year_start ?? ''); const i = m ? parseInt(m[1], 10) - 1 : 0; return i >= 0 && i < 12 ? i : 0; })();
   const monthName = (i: number) => new Date(2000, i, 1).toLocaleDateString(i18n.language === 'ar' ? 'ar' : 'en-US', { month: 'short' });
@@ -283,44 +280,25 @@ export default function DashboardPage() {
   });
 
   const QUICK = [
-    { to: '/sales/invoices/new',      icon: <FileText size={20} />,      label: t('dashboardOcean.qa_invoice') },
-    { to: '/sales/payments/new',      icon: <Banknote size={20} />,      label: t('dashboardOcean.qa_receipt') },
-    { to: '/purchasing/bills/new',    icon: <Receipt size={20} />,       label: t('dashboardOcean.qa_bill') },
-    { to: '/sales/quotes/new',        icon: <FileSignature size={20} />, label: t('dashboardOcean.qa_quote') },
-    { to: '/purchasing/grns/new',     icon: <Truck size={20} />,         label: t('dashboardOcean.qa_grn') },
-    { to: '/purchasing/orders/new',   icon: <ClipboardList size={20} />, label: t('dashboardOcean.qa_po') },
-    { to: '/purchasing/expenses/new', icon: <CreditCard size={20} />,    label: t('dashboardOcean.qa_expense') },
-    { to: '/products/new',            icon: <Package size={20} />,       label: t('dashboardOcean.qa_product') },
+    { to: '/sales/invoices/new',      icon: <FileText size={20} />,      label: t('dashboardOcean.qa_invoice'), tone: 1 },
+    { to: '/sales/payments/new',      icon: <Banknote size={20} />,      label: t('dashboardOcean.qa_receipt'), tone: 6 },
+    { to: '/purchasing/bills/new',    icon: <Receipt size={20} />,       label: t('dashboardOcean.qa_bill'), tone: 2 },
+    { to: '/sales/quotes/new',        icon: <FileSignature size={20} />, label: t('dashboardOcean.qa_quote'), tone: 1 },
+    { to: '/purchasing/grns/new',     icon: <Truck size={20} />,         label: t('dashboardOcean.qa_grn'), tone: 3 },
+    { to: '/purchasing/orders/new',   icon: <ClipboardList size={20} />, label: t('dashboardOcean.qa_po'), tone: 2 },
+    { to: '/purchasing/expenses/new', icon: <CreditCard size={20} />,    label: t('dashboardOcean.qa_expense'), tone: 2 },
+    { to: '/products/new',            icon: <Package size={20} />,       label: t('dashboardOcean.qa_product'), tone: 3 },
   ];
 
   return (
     <div className="sb-ocean sb-page sb-dash" data-testid="dashboard-ocean">
       {/* No saved business setup → every module is on. Ask the owner to choose. */}
       <BusinessSetupPrompt />
-      {/* ── 1. Greeting band ─────────────────────────────────────────────── */}
-      <section className="sb-dash-hero">
-        <div className="sb-dash-hero-id">
-          <span className="sb-dash-logo">
-            {company?.logo_url
-              ? <img src={company.logo_url} alt={greetName || t('dashboardOcean.logo_alt')} />
-              : <span aria-hidden="true">{initials}</span>}
-          </span>
-          <span style={{ minWidth: 0 }}>
-            {/* unslop 2026-12: no time-of-day greeting; the company name heads the band. */}
-            <h1 className="sb-dash-company">{greetName || 'StockBolt'}</h1>
-            <span className="sb-dash-meta">
-              <CalendarDays size={14} aria-hidden="true" /> {today}
-              <span aria-hidden="true">·</span> <bdi dir="ltr">{currency}</bdi>
-              <span aria-hidden="true">·</span> {t('dashboardOcean.fy')} <bdi>{fyText}</bdi>
-            </span>
-          </span>
-        </div>
-        <div className="sb-dash-hero-fig">
-          <span className="sb-dash-greet">{t('dashboardOcean.sales_vs_purchases')}</span>
-          <bdi dir="ltr" className="sb-dash-hero-num">{formatCurrency(salesVsPurchases, currency)}</bdi>
-          <span className="sb-dash-greet">{periodWord}</span>
-        </div>
-      </section>
+      {/* ── 1. Banner ────────────────────────────────────────────────────── */}
+      <BusinessBanner
+        name={greetName} logoUrl={company?.logo_url} initials={initials} currency={currency} fyText={fyText}
+        period={periodWord} cards={cardsQ.data} trend={trendData} trendMode={trendMode} lowStock={lowCount}
+      />
 
       <div className="sb-body sb-dash-body">
         {/* ── 2. Period ──────────────────────────────────────────────────── */}
@@ -339,26 +317,26 @@ export default function DashboardPage() {
 
         {/* ── 3. KPI cards (2 up on a phone, 3 on a tablet, 6 on wide) ───── */}
         <div className="sb-dash-kpis">
-          <KpiCard label={t('dashboardOcean.kpi_sales', { period: periodWord })} value={formatCurrency(ps.sales, currency)} sub={vat ? t('dashboard.revenue_excl_tax', { tax: taxName }) : t('dashboard.revenue_no_tax')} delta={dSales} icon={<TrendingUp size={18} />} href="/sales/invoices" />
-          <KpiCard label={t('dashboardOcean.kpi_purchases', { period: periodWord })} value={formatCurrency(ps.purchases, currency)} sub={vat ? t('dashboard.bills_excl_tax', { tax: taxName }) : t('dashboard.bills_no_tax')} delta={dPurchases} icon={<ShoppingCart size={18} />} href="/purchasing/bills" />
-          <KpiCard label={t('dashboardOcean.inventory_value')} value={formatCurrency(data.inventory_value, currency)} sub={t('dashboardOcean.asset_value')} delta={dInventory} icon={<Wallet size={18} />} href="/reports/stock-valuation" />
-          <KpiCard label={t('dashboardOcean.sku_count')} value={fmtInt(data.sku_count)} sub={t('dashboardOcean.unique_parts')} delta={dSku} icon={<Barcode size={18} />} href="/products" />
-          <KpiCard label={t('dashboardOcean.receivables')} value={formatCurrency(data.outstanding_ar, currency)} sub={t('dashboardOcean.outstanding')} delta={dAR} icon={<ArrowDownLeft size={18} />} href="/reports/ar-aging" />
-          <KpiCard label={t('dashboardOcean.payables')} value={formatCurrency(data.outstanding_ap, currency)} sub={t('dashboardOcean.outstanding')} delta={dAP} icon={<ArrowUpRight size={18} />} href="/reports/ap-aging" />
+          <KpiCard label={t('dashboardOcean.kpi_sales', { period: periodWord })} value={formatCurrency(ps.sales, currency)} sub={vat ? t('dashboard.revenue_excl_tax', { tax: taxName }) : t('dashboard.revenue_no_tax')} delta={dSales} icon={<TrendingUp size={18} />} tone={1} href="/sales/invoices" />
+          <KpiCard label={t('dashboardOcean.kpi_purchases', { period: periodWord })} value={formatCurrency(ps.purchases, currency)} sub={vat ? t('dashboard.bills_excl_tax', { tax: taxName }) : t('dashboard.bills_no_tax')} delta={dPurchases} icon={<ShoppingCart size={18} />} tone={2} href="/purchasing/bills" />
+          <KpiCard label={t('dashboardOcean.inventory_value')} value={formatCurrency(data.inventory_value, currency)} sub={t('dashboardOcean.asset_value')} delta={dInventory} icon={<Wallet size={18} />} tone={3} href="/reports/stock-valuation" />
+          <KpiCard label={t('dashboardOcean.sku_count')} value={fmtInt(data.sku_count)} sub={t('dashboardOcean.unique_parts')} delta={dSku} icon={<Barcode size={18} />} tone={7} href="/products" />
+          <KpiCard label={t('dashboardOcean.receivables')} value={formatCurrency(data.outstanding_ar, currency)} sub={t('dashboardOcean.outstanding')} delta={dAR} icon={<ArrowDownLeft size={18} />} tone={6} href="/reports/ar-aging" />
+          <KpiCard label={t('dashboardOcean.payables')} value={formatCurrency(data.outstanding_ap, currency)} sub={t('dashboardOcean.outstanding')} delta={dAP} icon={<ArrowUpRight size={18} />} tone={5} href="/reports/ap-aging" />
         </div>
 
         {/* ── 4. Sales trend + Cash position ─────────────────────────────── */}
         <div className="sb-dash-row sb-dash-row-trend">
           <section className="sb-card sb-dash-card">
             <div className="sb-dash-card-head">
-              <span className="sb-dash-ico" aria-hidden="true"><TrendingUp size={18} /></span>
+              <span className="sb-dash-ico" data-tone={1} aria-hidden="true"><TrendingUp size={18} /></span>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <h3 className="sb-dash-card-title">{t('dashboardOcean.sales_trend')}</h3>
                 <p className="sb-dash-card-hint">{periodWord} · <bdi dir="ltr">{currency}</bdi></p>
               </div>
               <div className="sb-dash-toggles" role="group" aria-label={t('dashboardOcean.sales_trend')}>
-                <button type="button" aria-pressed={show.sales} className={show.sales ? 'on' : ''} onClick={() => toggle('sales')}><i style={{ background: TEAL }} />{t('dashboardOcean.sales')}</button>
-                <button type="button" aria-pressed={show.purchases} className={show.purchases ? 'on' : ''} onClick={() => toggle('purchases')}><i style={{ background: AMBER }} />{t('dashboardOcean.purchases')}</button>
+                <button type="button" aria-pressed={show.sales} className={show.sales ? 'on' : ''} onClick={() => toggle('sales')}><i style={{ background: MAIN }} />{t('dashboardOcean.sales')}</button>
+                <button type="button" aria-pressed={show.purchases} className={show.purchases ? 'on' : ''} onClick={() => toggle('purchases')}><i style={{ background: COMPARE }} />{t('dashboardOcean.purchases')}</button>
               </div>
             </div>
             <div className="sb-dash-card-body">
@@ -374,7 +352,7 @@ export default function DashboardPage() {
           <div className="sb-dash-card-head"><h3 className="sb-dash-card-title" style={{ flex: 1 }}>{t('dashboardOcean.quick_actions')}</h3></div>
           <div className="sb-dash-quick">
             {QUICK.map(q => (
-              <Link key={q.to} to={q.to} className="sb-dash-qa">
+              <Link key={q.to} to={q.to} className="sb-dash-qa" data-tone={q.tone}>
                 <span className="sb-dash-qa-ico" aria-hidden="true">{q.icon}</span>
                 <span>{q.label}</span>
               </Link>
@@ -422,7 +400,7 @@ export default function DashboardPage() {
 
           <section className="sb-card sb-dash-card">
             <div className="sb-dash-card-head">
-              <span className="sb-dash-ico" aria-hidden="true"><Package size={18} /></span>
+              <span className="sb-dash-ico" data-tone={3} aria-hidden="true"><Package size={18} /></span>
               <h3 className="sb-dash-card-title" style={{ flex: 1 }}>{t('dashboardOcean.recent_inventory')}</h3>
               <Link to="/inventory/stock-ledger" className="sb-row-link text-brand-600">{t('dashboardOcean.stock')}</Link>
             </div>
@@ -433,7 +411,7 @@ export default function DashboardPage() {
                 <ul className="sb-dash-recent">
                   {data.recent_inventory.map((it) => (
                     <li key={it.product_id}>
-                      <span className="sb-dash-thumb" aria-hidden="true"><Box size={18} /></span>
+                      <span className="sb-dash-thumb" data-tone={3} aria-hidden="true"><Box size={18} /></span>
                       <Link to={`/products/${it.product_id}`} style={{ flex: 1, minWidth: 0, textDecoration: 'none', color: 'inherit' }}>
                         <span className="sb-dash-ellipsis" style={{ display: 'block', fontWeight: 600 }}>{it.name}</span>
                         {autoParts && it.oe_number && <span className="sb-fx-name" style={{ fontSize: 12 }}>OE <bdi dir="ltr">{it.oe_number}</bdi></span>}

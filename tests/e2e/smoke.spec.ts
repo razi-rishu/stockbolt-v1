@@ -141,6 +141,7 @@ test('8. receivables ageing and the VAT return agree with the books', async ({ a
 });
 
 test('9. in Arabic the app reads right to left, with no untranslated labels', async ({ app }) => {
+  await app.getByRole('button', { name: 'User menu' }).click();
   await app.getByRole('button', { name: 'Toggle language' }).click();
   await expect(app.locator('html')).toHaveAttribute('dir', 'rtl');
   for (const path of ['/dashboard', '/sales/invoices', '/reports/trial-balance']) {

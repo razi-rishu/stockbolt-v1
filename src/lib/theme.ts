@@ -62,11 +62,16 @@ export function resolveTheme(pref: ThemePref, path: string): Theme {
   return pref;
 }
 
-/** Paints the page in the given theme (class, data attribute, browser bar colour). */
-export function applyTheme(theme: Theme): void {
+/**
+ * Paints the page in the given theme (class, data attribute, browser bar colour).
+ * App pages also get `.sb-mono`, the black palette; public and print pages keep teal.
+ */
+export function applyTheme(theme: Theme, path: string): void {
   const root = document.documentElement;
   root.classList.toggle('dark', theme === 'dark');
   root.dataset.theme = theme;
+  const isApp = !isLightOnlyPath(path);
+  root.classList.toggle('sb-mono', isApp);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', theme === 'dark' ? '#0E1619' : '#008F87');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#111110' : isApp ? '#FFFFFF' : '#008F87');
 }

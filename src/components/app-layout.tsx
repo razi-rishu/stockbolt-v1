@@ -1,14 +1,11 @@
 /**
- * AppLayout — sidebar shell that wraps every authenticated, onboarded page
- * (2026-07 redesign, replacing the dark top-nav shell).
+ * AppLayout — shell that wraps every authenticated, onboarded page.
  *
- * Desktop: fixed white left sidebar — brand, accordion nav sections,
- * SHORTCUTS quick links, company chip pinned at the bottom — plus a white
- * top bar with global search (command palette), language, bell, settings
- * and the profile menu.
+ * Desktop: one top bar — logo, the main menu (TopNav, 2026-12-17), search,
+ * bell and the profile menu (language, appearance, settings, sign out).
  *
- * Mobile: sidebar collapses into a drawer (hamburger in the top bar) that
- * renders the exact same sidebar content.
+ * Below 1024px the menu collapses into a drawer (hamburger in the top bar).
+ * The Android app uses AppShell instead.
  */
 import { useApprovalConfig } from '@/components/approvals/use-approval';
 import { approvalKeys } from '@/components/approvals/approval-lists';
@@ -19,7 +16,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/auth';
 import { getAdapter } from '@/data/index';
 import { LanguageToggle } from '@/components/language-toggle';
-import { ThemeMenuButton } from '@/components/theme/theme-switch';
+import { ThemeOptions } from '@/components/theme/theme-switch';
 import { hasPerm, type Permission } from '@/lib/permissions';
 import { navLinkEnabled } from '@/core/global-config';
 import { useEnabledModules } from '@/hooks/use-enabled-modules';
@@ -28,51 +25,16 @@ import { inventoryLinkVisible } from '@/lib/inventory-settings';
 import { CompanyAvatar } from '@/components/company-avatar';
 import { useShortcutContext } from '@/keyboard/shortcut-registry';
 import { NotificationsBell } from '@/components/notifications-bell';
-import { BrandMark } from '@/components/brand-logo';
+import { BrandTile } from '@/components/brand-logo';
 import { useCompanyCountry, useCompanyCurrency, useProjectsEnabled } from '@/hooks/use-company-currency';
 import { fiscalYearLabel } from '@/lib/locale';
 import { useBackHandler } from '@/navigation/use-back-handler';
 import { isAppShell } from '@/lib/platform';
 import { AppShell } from '@/app-shell/AppShell';
-import { useUiLayoutStore } from '@/store/ui-layout';
+import { TopNav, type NavSection } from '@/components/top-nav';
 import { useEnglishOnlyWhenArabicDisabled } from '@/hooks/use-arabic-enabled';
 import { useHrContext } from '@/modules/leave/use-hr-context';
 import '@/styles/stockbolt-ocean-teal.css';
-
-// ── Types ───────────────────────────────────────────────────────────────────
-interface NavItem {
-  to: string;
-  label: string;
-  /** Hide this one link unless the user has this permission (HR menu). */
-  perm?: Permission;
-  /** Count shown on the link (leave requests waiting for the user). */
-  badge?: number;
-  /** Active only on this exact path (so /leave is not lit on /leave/settings). */
-  end?: boolean;
-}
-
-interface NavGroup {
-  /** Group label shown as a small header inside the expanded section (optional) */
-  label?: string;
-  items: NavItem[];
-  /** Phase 22 — hide this group unless the role has this permission */
-  perm?: Permission;
-}
-
-interface NavSection {
-  /** Sidebar row label */
-  label: string;
-  /** Sidebar row icon */
-  icon: ReactNode;
-  /** If set, the section is a single direct link (no accordion) */
-  to?: string;
-  /** Accordion contents grouped into subsections */
-  groups?: NavGroup[];
-  /** Phase 22 — hide this whole section unless the role has this permission */
-  perm?: Permission;
-  /** phase133 — unread count shown on a direct link (Help & Support). */
-  badge?: number;
-}
 
 // ── Icons (18px stroke, Lucide-style) ───────────────────────────────────────
 const stroked = 'fill-none stroke-current';
@@ -165,11 +127,12 @@ function useNavSections(t: (k: string) => string): NavSection[] {
   const { data: hrCtx } = useHrContext();
   const leaveOn = !!hrCtx && (!!hrCtx.employee_id || hrCtx.is_hr);
   return [
-    { label: t('nav.dashboard'), to: '/dashboard', icon: <HomeIcon /> },
+    { label: t('nav.dashboard'), to: '/dashboard', icon: <HomeIcon />, primary: true },
 
     {
       label: t('nav.sales'),
       icon: <SalesIcon />,
+      primary: true,
       perm: 'sales.read',
       groups: [{
         items: [
@@ -201,6 +164,7 @@ function useNavSections(t: (k: string) => string): NavSection[] {
     {
       label: t('purchasing.nav_title'),
       icon: <PurchasingIcon />,
+      primary: true,
       perm: 'purchasing.read',
       groups: [{
         items: [
@@ -222,6 +186,7 @@ function useNavSections(t: (k: string) => string): NavSection[] {
     {
       label: t('nav.inventory'),
       icon: <InventoryIcon />,
+      primary: true,
       perm: 'inventory.read',
       groups: [
         {
@@ -247,6 +212,7 @@ function useNavSections(t: (k: string) => string): NavSection[] {
     {
       label: t('nav.accounting'),
       icon: <AccountingIcon />,
+      primary: true,
       perm: 'accounting.read',
       // 'Books' was only a heading to separate these from Banking. With
       // Banking promoted out, a lone labelled group is just a redundant
@@ -319,6 +285,7 @@ function useNavSections(t: (k: string) => string): NavSection[] {
     {
       label: t('nav.reports'),
       icon: <ReportsIcon />,
+      primary: true,
       perm: 'reports.read',
       groups: [
         {
@@ -420,7 +387,7 @@ function useNavSections(t: (k: string) => string): NavSection[] {
   ];
 }
 
-// ── Sidebar ─────────────────────────────────────────────────────────────────
+// ── Drawer menu (below 1024px) ─────────────────────────────────────────────────────────────────
 // Ocean Teal (UI v1.1): every row carries its icon in a soft tile; the active
 // section's tile turns teal. Same links, permissions and accordion as before.
 function SidebarSection({
@@ -492,7 +459,7 @@ function SidebarSection({
   );
 }
 
-/** Quick-create links — sidebar "Shortcuts" on the web, quick actions in the app menu. */
+/** Quick-create links — the + button and drawer on the web, quick actions in the app menu. */
 function buildShortcuts(canSales: boolean, canPurchasing: boolean, t: (k: string) => string) {
   return [
     ...(canSales ? [
@@ -513,7 +480,6 @@ function buildShortcuts(canSales: boolean, canPurchasing: boolean, t: (k: string
 function SidebarContent({
   sections,
   onNavigate,
-  onExpand,
   companyName,
   companySub,
   canSales,
@@ -521,8 +487,6 @@ function SidebarContent({
 }: {
   sections: NavSection[];
   onNavigate: () => void;
-  /** Rail only: a section was opened while the rail was narrow — widen it. */
-  onExpand?: () => void;
   companyName: string;
   companySub: string;
   canSales: boolean;
@@ -547,7 +511,7 @@ function SidebarContent({
     <div className="sb-side flex h-full flex-col">
       {/* Brand */}
       <Link to="/dashboard" onClick={onNavigate} className="sb-side-brand">
-        <BrandMark size={34} />
+        <BrandTile size={34} tone="ink" />
         <span className="flex flex-col">
           <span className="sb-side-brand-name">STOCKBOLT</span>
           <span className="sb-side-brand-sub">{t('navOcean.tagline')}</span>
@@ -562,7 +526,7 @@ function SidebarContent({
               key={section.label}
               section={section}
               open={openSection === section.label}
-              onToggle={() => { onExpand?.(); setOpenSection((cur) => (cur === section.label ? null : section.label)); }}
+              onToggle={() => setOpenSection((cur) => (cur === section.label ? null : section.label))}
               onNavigate={onNavigate}
               pathname={location.pathname}
             />
@@ -597,8 +561,8 @@ function SidebarContent({
   );
 }
 
-// ── Search bar (opens the command palette) ──────────────────────────────────
-function SearchBar() {
+// ── Search (opens the command palette) ──────────────────────────────────────
+function SearchButton() {
   const { t } = useTranslation();
   const { openPalette } = useShortcutContext();
   return (
@@ -606,54 +570,66 @@ function SearchBar() {
       type="button"
       onClick={openPalette}
       aria-label={t('navOcean.open_search')}
-      className="sb-top-search flex h-9 w-9 shrink-0 items-center justify-center gap-3 text-sm sm:h-11 sm:w-full sm:max-w-[520px] sm:shrink sm:justify-start sm:px-4"
+      title={`${t('navOcean.search_ph')} (Ctrl + K)`}
+      className="sb-top-iconbtn"
     >
-      <span className="sb-top-search-ico"><SearchIcon /></span>
-      {/* Phones get the icon only, so the top bar fits the screen width. */}
-      <span className="hidden flex-1 truncate text-start sm:block">{t('navOcean.search_ph')}</span>
-      <kbd dir="ltr" className="sb-top-kbd hidden sm:inline">
-        Ctrl + K
-      </kbd>
+      <SearchIcon />
     </button>
   );
 }
 
-// ── User menu dropdown ──────────────────────────────────────────────────────
-function UserMenu({ email, companyName, onSignOut }: { email: string | null; companyName: string; onSignOut: () => void }) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+/** Closes a small top-bar menu on an outside click or Escape. */
+function useDismiss(open: boolean, close: () => void) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
-    const onClick = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
+    const onClick = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) close(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     document.addEventListener('mousedown', onClick);
-    return () => document.removeEventListener('mousedown', onClick);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onClick); document.removeEventListener('keydown', onKey); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+  return ref;
+}
+
+// ── User menu dropdown ──────────────────────────────────────────────────────
+function UserMenu({ email, companyName, companySub, onSignOut }: {
+  email: string | null; companyName: string; companySub: string; onSignOut: () => void;
+}) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const ref = useDismiss(open, () => setOpen(false));
 
   return (
     <div ref={ref} className="relative">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="sb-top-user flex items-center gap-2 rounded-full py-1 pe-2 ps-1 transition-colors"
+        className="sb-top-user flex items-center rounded-full p-1 transition-colors"
+        aria-expanded={open}
+        title={companyName || undefined}
         aria-label={t('navOcean.user_menu')}
       >
         {/* Phase 28 — company logo if uploaded, else initials avatar. */}
-        <CompanyAvatar size={32} fallbackText={email ?? undefined} />
-        <span className="hidden max-w-[140px] truncate text-sm font-semibold text-ink-primary md:block">
-          {companyName || email || '—'}
-        </span>
-        <span className="hidden text-ink-tertiary md:block"><ChevronDownIcon /></span>
+        <CompanyAvatar size={38} fallbackText={email ?? undefined} />
       </button>
       {open && (
-        <div className="sb-top-pop absolute end-0 z-50 mt-2 w-60 overflow-hidden">
+        <div className="sb-top-pop absolute end-0 z-50 mt-2 w-72 overflow-hidden">
           <div className="border-b border-border-subtle px-4 py-3">
-            <p className="truncate text-xs text-ink-tertiary">{t('navOcean.signed_in_as')}</p>
+            <p className="truncate text-sm font-semibold text-ink-primary">{companyName || '—'}</p>
+            <p className="truncate text-xs text-ink-tertiary">{companySub}</p>
+            <p className="mt-2 truncate text-xs text-ink-tertiary">{t('navOcean.signed_in_as')}</p>
             <p className="truncate text-sm font-medium text-ink-primary">{email ?? '—'}</p>
           </div>
+          <div className="flex flex-col gap-3 border-b border-border-subtle px-4 py-3">
+            <ThemeOptions />
+            <LanguageToggle className="w-full" />
+          </div>
           <ul className="py-1">
+            <li>
+              <Link to="/settings" onClick={() => setOpen(false)} className="sb-top-pop-item">{t('nav.settings')}</Link>
+            </li>
             <li>
               <Link
                 to="/settings/company"
@@ -688,45 +664,6 @@ function UserMenu({ email, companyName, onSignOut }: { email: string | null; com
   );
 }
 
-// ── Sidebar rail (desktop) ──────────────────────────────────────────────────
-// Icons only until the user needs the labels: it widens over the page while
-// the pointer rests on it (after a short pause, so passing across does not
-// flash it) or the keyboard moves into it, and narrows again on leaving. The
-// slot keeps its 72px, so the page never shifts. Labels stay in the page for
-// screen readers; only their look is hidden.
-const SIDEBAR_PIN_KEY = 'sb.sidebar.pinned';
-function readSidebarPinned(): boolean {
-  try { return localStorage.getItem(SIDEBAR_PIN_KEY) === '1'; } catch { return false; }
-}
-function writeSidebarPinned(v: boolean): void {
-  try { if (v) localStorage.setItem(SIDEBAR_PIN_KEY, '1'); else localStorage.removeItem(SIDEBAR_PIN_KEY); } catch { /* private mode: not remembered */ }
-}
-
-function SidebarRail({ open, onOpenChange, children }: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  children: ReactNode;
-}) {
-  const timer = useRef<number | null>(null);
-  const clear = () => { if (timer.current !== null) { window.clearTimeout(timer.current); timer.current = null; } };
-  useEffect(() => clear, []);
-  return (
-    <div data-print-hide className="sb-rail-slot relative hidden w-[72px] shrink-0 lg:block">
-      <aside
-        className={`sb-ocean sb-side-aside sb-rail absolute start-0 top-0 z-40 h-full ${open ? 'is-open' : 'is-collapsed'}`}
-        onMouseEnter={() => { clear(); timer.current = window.setTimeout(() => onOpenChange(true), 120); }}
-        onMouseLeave={() => { clear(); onOpenChange(false); }}
-        // Keyboard only: a mouse click also focuses, and must not hold it open.
-        onFocus={(e) => { if ((e.target as HTMLElement).matches(':focus-visible')) onOpenChange(true); }}
-        onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onOpenChange(false); }}
-        onKeyDown={(e) => { if (e.key === 'Escape') { onOpenChange(false); (document.activeElement as HTMLElement | null)?.blur(); } }}
-      >
-        {children}
-      </aside>
-    </div>
-  );
-}
-
 // ── AppLayout ───────────────────────────────────────────────────────────────
 interface AppLayoutProps {
   children: ReactNode;
@@ -737,12 +674,6 @@ export function AppLayout({ children }: AppLayoutProps) {
   const { email, clear, role, permissions, company_id } = useAuthStore();
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  // Desktop menu: a narrow icon rail that widens while the pointer or keyboard
-  // is in it, or pinned open at full width (the menu button switches, and the
-  // choice is kept per device like the theme).
-  const [pinned, setPinnedState] = useState<boolean>(() => readSidebarPinned());
-  const setPinned = (v: boolean) => { setPinnedState(v); writeSidebarPinned(v); };
-  const [railOpen, setRailOpen] = useState(false);
   const location = useLocation();
   const currency = useCompanyCurrency();
   // India companies work in English only — switch back if Arabic was remembered.
@@ -778,16 +709,9 @@ export function AppLayout({ children }: AppLayoutProps) {
   const companyName = company?.name ?? '';
   const companySub = `${currency} · ${fiscalYearLabel(company?.fiscal_year_start)}`;
 
-  // Close the mobile drawer and the widened rail whenever the route changes.
-  useEffect(() => { setDrawerOpen(false); setRailOpen(false); }, [location.pathname]);
+  // Close the mobile drawer whenever the route changes.
+  useEffect(() => { setDrawerOpen(false); }, [location.pathname]);
 
-  // A screen with its own side menu (Settings rail, product step rail) is on
-  // show: the main menu stays a narrow rail even when pinned, so two wide side
-  // menus never sit side by side. The menu button can still widen it there.
-  const innerNavActive = useUiLayoutStore((s) => s.innerNavCount > 0);
-  const [innerOverride, setInnerOverride] = useState(false);
-  useEffect(() => { setInnerOverride(false); }, [innerNavActive, location.pathname]);
-  const showFull = innerNavActive ? innerOverride : pinned;
   useBackHandler(drawerOpen, () => setDrawerOpen(false));
 
   async function handleSignOut() {
@@ -796,12 +720,14 @@ export function AppLayout({ children }: AppLayoutProps) {
     navigate('/login', { replace: true });
   }
 
+  const shortcuts = buildShortcuts(canSales, canPurchasing, t);
+
   // Android app: phone layout with bottom tabs (src/app-shell). The website never takes this branch.
   if (isAppShell()) {
     return (
       <AppShell
         sections={sections}
-        shortcuts={buildShortcuts(canSales, canPurchasing, t)}
+        shortcuts={shortcuts}
         companyName={companyName}
         companySub={companySub}
         email={email}
@@ -814,42 +740,8 @@ export function AppLayout({ children }: AppLayoutProps) {
     );
   }
 
-  const sidebarContent = (
-    <SidebarContent
-      sections={sections}
-      onNavigate={() => setDrawerOpen(false)}
-      companyName={companyName}
-      companySub={companySub}
-      canSales={canSales}
-      canPurchasing={canPurchasing}
-    />
-  );
-
   return (
-    <div className="flex h-screen bg-surface-page">
-      {/* ── Desktop sidebar ───────────────────────────────────────────── */}
-      {/* data-print-hide: the only functioning print-hide attribute app-wide
-          (see src/index.css @media print). Without this, any in-app
-          window.print() call — including a report's own Print button —
-          prints the sidebar/topbar chrome along with the content. */}
-      {showFull ? (
-        <aside data-print-hide className="sb-ocean sb-side-aside hidden w-[248px] shrink-0 lg:block">
-          {sidebarContent}
-        </aside>
-      ) : (
-        <SidebarRail open={railOpen} onOpenChange={setRailOpen}>
-          <SidebarContent
-            sections={sections}
-            onNavigate={() => setRailOpen(false)}
-            onExpand={() => setRailOpen(true)}
-            companyName={companyName}
-            companySub={companySub}
-            canSales={canSales}
-            canPurchasing={canPurchasing}
-          />
-        </SidebarRail>
-      )}
-
+    <div className="flex h-screen flex-col bg-surface-page">
       {/* ── Mobile drawer ─────────────────────────────────────────────── */}
       {drawerOpen && (
         <div data-print-hide className="fixed inset-0 z-50 lg:hidden">
@@ -863,56 +755,59 @@ export function AppLayout({ children }: AppLayoutProps) {
             >
               <XIcon />
             </button>
-            {sidebarContent}
+            <SidebarContent
+              sections={sections}
+              onNavigate={() => setDrawerOpen(false)}
+              companyName={companyName}
+              companySub={companySub}
+              canSales={canSales}
+              canPurchasing={canPurchasing}
+            />
           </aside>
         </div>
       )}
 
-      {/* ── Main column ───────────────────────────────────────────────── */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header data-print-hide className="sb-ocean sb-top-bar z-30 flex h-16 shrink-0 items-center gap-3 px-4 lg:px-6">
-          {/* Hamburger — opens the drawer on mobile, collapses the sidebar on desktop */}
-          <button
-            type="button"
-            className="sb-top-iconbtn"
-            onClick={() => {
-              if (window.innerWidth < 1024) setDrawerOpen(true);
-              else if (innerNavActive) setInnerOverride((o) => !o);
-              else setPinned(!pinned);
-            }}
-            aria-label={t('navOcean.toggle_menu')}
-            aria-pressed={showFull}
-          >
-            <MenuIcon />
-          </button>
+      {/* ── Top bar ───────────────────────────────────────────────────── */}
+      {/* data-print-hide: the only functioning print-hide attribute app-wide
+          (see src/index.css @media print). Without this, any in-app
+          window.print() call — including a report's own Print button —
+          prints the top bar along with the content. */}
+      <header data-print-hide className="sb-ocean sb-top-bar relative z-30 flex h-[68px] shrink-0 items-center gap-2 px-3 lg:gap-4 lg:px-6">
+        <button
+          type="button"
+          className="sb-top-iconbtn lg:!hidden"
+          onClick={() => setDrawerOpen(true)}
+          aria-label={t('navOcean.toggle_menu')}
+          aria-expanded={drawerOpen}
+        >
+          <MenuIcon />
+        </button>
+        <Link to="/dashboard" className="sb-top-brand" aria-label="StockBolt">
+          <BrandTile size={32} tone="ink" /><span className="sb-top-brand-name" aria-hidden="true">StockBolt</span>
+        </Link>
 
-          <SearchBar />
+        <div className="hidden min-w-0 flex-1 lg:block">
+          <TopNav
+            sections={[...sections, { label: t('nav.settings'), to: '/settings', icon: <CogIcon /> }]}
+            create={shortcuts}
+          />
+        </div>
 
-          <div className="ms-auto flex items-center gap-1.5">
-            <LanguageToggle />
-            <ThemeMenuButton />
-            <NotificationsBell />
-            {/* Hidden on phones to fit the bar — Settings stays in the menu drawer and user menu. */}
-            <Link
-              to="/settings"
-              className="sb-top-iconbtn hidden sm:flex"
-              aria-label={t('nav.settings')}
-            >
-              <CogIcon />
-            </Link>
-            <UserMenu email={email} companyName={companyName} onSignOut={handleSignOut} />
-          </div>
-        </header>
+        <div className="ms-auto flex shrink-0 items-center gap-1">
+          <SearchButton />
+          <NotificationsBell />
+          <UserMenu email={email} companyName={companyName} companySub={companySub} onSignOut={handleSignOut} />
+        </div>
+      </header>
 
-        {/* Inner wrapper caps page width so forms don't stretch edge-to-edge
-            on large monitors. 1536px (not 1280) because line-item editors
-            (invoice/bill/PO) have 10+ columns that get crushed any narrower. */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-8">
-          <div style={{ maxWidth: '1536px', margin: '0 auto', width: '100%' }}>
-            {children}
-          </div>
-        </main>
-      </div>
+      {/* Inner wrapper caps page width so forms don't stretch edge-to-edge
+          on large monitors. 1536px (not 1280) because line-item editors
+          (invoice/bill/PO) have 10+ columns that get crushed any narrower. */}
+      <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-8">
+        <div style={{ maxWidth: '1536px', margin: '0 auto', width: '100%' }}>
+          {children}
+        </div>
+      </main>
     </div>
   );
 }

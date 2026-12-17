@@ -72,7 +72,6 @@ function Panel({ icon, title, children }: { icon?: ReactNode; title: string; chi
   );
 }
 import { ContactQuickCreate } from '@/components/quick-create/contact-quick-create';
-import { useInnerNav } from '@/hooks/use-inner-nav';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { useAutoPartsFields } from '@/hooks/use-auto-parts-fields';
 import { useEnabledModules } from '@/hooks/use-enabled-modules';
@@ -173,7 +172,6 @@ export function ProductWizard() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   // The step rail is a side menu of its own: the main sidebar steps aside.
-  useInnerNav();
   const { company_id } = useAuthStore();
   const companyCurrency = useCompanyCurrency();   // Issue 1 — localize money to tenant currency
 

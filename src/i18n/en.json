@@ -3531,7 +3531,16 @@
     "greet_evening": "Good evening",
     "logo_alt": "Company logo",
     "fy": "FY",
-    "sales_vs_purchases": "Sales vs purchases",
+    "net_profit": "Net profit",
+    "net_loss": "Net loss",
+    "overdue_invoices": "Overdue from customers",
+    "overdue_bills": "Overdue to suppliers",
+    "best_month": "Best sales month:",
+    "best_day": "Best sales day:",
+    "next_collect": "Collect overdue",
+    "next_pay": "Review bills due",
+    "next_reorder": "Reorder stock",
+    "next_invoice": "New invoice",
     "period_label": "Period",
     "period": {
       "today": "Today",
@@ -3995,6 +4004,8 @@
     "open_ledger_title": "Open the full stock ledger filtered to this product"
   },
   "navOcean": {
+    "more": "More",
+    "quick_create": "Create new",
     "catalog": "Catalog",
     "stock": "Stock",
     "payroll": "Payroll",
@@ -7477,6 +7488,8 @@
     "hint": "Enter each item with its opening quantity and unit cost. Each row sets the item's stock and cost, and posts a journal entry (Dr 1300 Inventory / Cr 3200 Owner's Equity). An item can be entered once; if it already has stock movements, use an inventory adjustment. For many items, use Upload CSV."
   },
   "whatsNew": {
+    "new_look": "New look and menu",
+    "new_look_text": "StockBolt is now black and warm grey. On a computer the menu is at the top: pick a section to see its pages, and find the rest under More. Language and appearance are under your initials. Printed documents have not changed.",
     "title": "What's new in StockBolt",
     "bell": "See what changed in this update",
     "open": "Open",

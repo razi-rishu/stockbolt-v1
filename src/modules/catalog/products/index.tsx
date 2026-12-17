@@ -93,7 +93,7 @@ export default function ProductsListPage() {
         // Red for negative (oversold), amber for low-stock, default ink for
         // healthy. min_stock_level is per-product so we compare against it.
         const min = Number(r.min_stock_level ?? 0);
-        const color = qty < 0 ? 'var(--sb-danger)' : (min > 0 && qty <= min) ? '#B45309' : 'var(--sb-text)';
+        const color = qty < 0 ? 'var(--sb-danger)' : (min > 0 && qty <= min) ? 'var(--sb-warning)' : 'var(--sb-text)';
         // Phase 12.25 — click the cell to jump straight to the Stock
         // Movement tab on the product detail (deep-link via ?tab=stock).
         return (
