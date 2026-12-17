@@ -27,6 +27,11 @@ const perms = [.../INSERT INTO public\.role_permissions \(role, permission\) VAL
 const p23 = MIG('20260619000016_phase23_custom_roles.sql');
 const roles = [.../INSERT INTO public\.roles \(company_id, key, name, is_system\) VALUES([\s\S]*?)ON CONFLICT/.exec(p23)![1]
   .matchAll(/\(NULL, '([a-z_]+)',\s*'([^']+)',\s*TRUE\)/g)].map((m) => [m[1], m[2]]);
+// phase169 added the HR officer with INSERT … SELECT, so its values are read separately.
+const p169 = MIG('20261129000001_phase169_hr_role.sql');
+const hr = /SELECT NULL, '(\w+)', '([^']+)', true/.exec(p169)!;
+roles.push([hr[1], hr[2]]);
+for (const m of /SELECT 'hr', p, NULL FROM unnest\(ARRAY\[([^\]]+)\]\)/.exec(p169)![1].matchAll(/'([^']+)'/g)) perms.push(['hr', m[1]]);
 const p32 = MIG('20260625000003_phase32_automotive_catalog_c1.sql');
 const makes = [.../INSERT INTO public\.vehicle_makes \(company_id, name, country\)[\s\S]*?FROM \(VALUES([\s\S]*?)\) AS s/.exec(p32)![1]
   .matchAll(/\('([^']+)','([^']+)'\)/g)].map((m) => [m[1], m[2]]);
@@ -35,8 +40,8 @@ const p35 = MIG('20260705000001_phase35_saas_m3_paypal.sql');
 const p49 = MIG('20260714000001_phase49_api_keys_foundation.sql');
 
 describe('the seed reproduces the migration values exactly', () => {
-  it('the migrations still define 5 roles, 37 permissions and 34 makes', () => {
-    expect([roles.length, perms.length, makes.length]).toEqual([5, 37, 34]);
+  it('the migrations still define 6 roles, 39 permissions and 34 makes', () => {
+    expect([roles.length, perms.length, makes.length]).toEqual([6, 39, 34]);
   });
 
   it('inserts and asserts every system role with its name', () => {
@@ -46,7 +51,7 @@ describe('the seed reproduces the migration values exactly', () => {
     }
   });
 
-  it('inserts and asserts every phase22 permission, and nothing else', () => {
+  it('inserts and asserts every phase22 and phase169 permission, and nothing else', () => {
     for (const [r, p] of perms) {
       expect(code).toContain(`(NULL, '${r}', '${p}')`);
       expect(code).toContain(`('${r}', '${p}')`);
