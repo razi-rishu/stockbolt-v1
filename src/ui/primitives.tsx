@@ -391,7 +391,7 @@ export function Button({
   style?: CSSProperties;
 }) {
   const v: Record<string, CSSProperties> = {
-    primary:   { background: theme.brand,    color: '#fff',          border: `1px solid ${theme.brand}` },
+    primary:   { background: theme.brandFill, color: '#fff',          border: `1px solid ${theme.brandFill}` },
     secondary: { background: theme.card,     color: theme.ink,       border: `1px solid ${theme.border}` },
     ghost:     { background: 'transparent',  color: theme.inkMuted,  border: '1px solid transparent' },
     danger:    { background: '#DC2626',      color: '#fff',          border: '1px solid #DC2626' },

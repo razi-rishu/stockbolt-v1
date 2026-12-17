@@ -50,6 +50,17 @@ describe('colour tokens', () => {
     expect(used.filter(v => !defined.has(v))).toEqual([]);
   });
 
+  it('the app palette covers every teal value and stays off paper and public pages', () => {
+    const mono = /@media screen \{\s*html\.sb-mono:not\(\.dark\) \{([\s\S]*?)\n {2}\}/.exec(tokens)![1];
+    const valuesIn = (block: string) => new Map([...block.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map(m => [m[1], m[2]]));
+    const teal = /^(#(007A73|008F87|006A65|D7F4F1|EFFAF8|F6FAFC|0D1935|607185|E1E9ED|F0FBF9)|0 (122 115|106 101|84 80|64 61)|rgba\(0, 143, 135.*)$/i;
+    const monoVars = valuesIn(mono);
+    const left = [...valuesIn(root)].filter(([k, v]) => teal.test(v) && !monoVars.has(k)).map(([k]) => k);
+    expect(left).toEqual([]);
+    expect([...monoVars.values()].filter(v => teal.test(v))).toEqual([]);
+    expect(html).toContain("if (!light) document.documentElement.classList.add('sb-mono')");
+  });
+
   it('dark colours apply on screen only, so printing stays light', () => {
     expect(tokens).toMatch(/@media screen \{\s*html\.dark \{/);
   });

@@ -5,7 +5,7 @@
  * whatever the app header paints under it; only the icon colour needs
  * setting, or the clock and battery stay dark on a dark header. On Android 14
  * and older the bar has its own background, which is matched to the header
- * (--sb-surface: #FFFFFF light, #152024 dark). The background is only touched
+ * (--sb-surface: #FFFFFF light, #1B1B19 dark). The background is only touched
  * once dark has been shown, so light mode on older phones looks as before.
  *
  * Website: does nothing.
@@ -14,7 +14,7 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { isNative } from '@/lib/platform';
 import type { Theme } from '@/lib/theme';
 
-const HEADER = { light: '#FFFFFF', dark: '#152024' } as const;
+const HEADER = { light: '#FFFFFF', dark: '#1B1B19' } as const;
 let paintedBackground = false;
 
 export async function syncStatusBar(theme: Theme): Promise<void> {

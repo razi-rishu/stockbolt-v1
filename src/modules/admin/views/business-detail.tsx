@@ -110,17 +110,17 @@ export function BusinessDetailView() {
           <div className="sb-adm-chart" dir="ltr">
             <ResponsiveContainer width="100%" height={220} minWidth={0}>
               <BarChart data={series} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 4" stroke="#E1E9ED" vertical={false} />
-                <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#607185' }} />
-                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#607185' }} width={40} />
-                <Tooltip cursor={{ fill: 'rgba(0,143,135,0.08)' }} content={({ active, payload }) => {
+                <CartesianGrid strokeDasharray="3 4" stroke="var(--ch-grid)" vertical={false} />
+                <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'var(--ch-axis)' }} />
+                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'var(--ch-axis)' }} width={40} />
+                <Tooltip cursor={{ fill: 'var(--sb-hover-tint)' }} content={({ active, payload }) => {
                   if (!active || !payload?.length) return null;
                   const p = payload[0].payload as { label: string; journal_entries: number; invoices: number };
                   return (<div className="sb-adm-tip"><strong>{p.label}</strong>
                     <span>{t('adminOcean.k_journal_entries')}: <b>{fmtInt(p.journal_entries)}</b></span>
                     <span>{t('adminOcean.k_invoices')}: <b>{fmtInt(p.invoices)}</b></span></div>);
                 }} />
-                <Bar dataKey={measure} fill="#008F87" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                <Bar dataKey={measure} fill="var(--ch-1)" radius={[4, 4, 0, 0]} maxBarSize={28} />
               </BarChart>
             </ResponsiveContainer>
           </div>

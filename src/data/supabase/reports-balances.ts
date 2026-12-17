@@ -96,7 +96,7 @@ export function balancesReports(ctx: AdapterContext): Pick<DataAdapter['reports'
           bucketMap[inv.contact_id] = {
             contact_id: inv.contact_id,
             contact_name: contact?.name ?? inv.contact_id,
-            current: 0, days_31_60: 0, days_61_90: 0, over_90: 0, total: 0,
+            current: 0, days_31_60: 0, days_61_90: 0, over_90: 0, total: 0, overdue: 0,
             // Phase 12.24 — populated after the loop from 2400 GL.
             // Phase 94 — credit_note_credit likewise, from credit_notes.
             advance_credit: 0, credit_note_credit: 0, cheque_credit: 0, net_due: 0,
@@ -108,6 +108,7 @@ export function balancesReports(ctx: AdapterContext): Pick<DataAdapter['reports'
         else if (daysPast <= 90) b.days_61_90 += outstanding;
         else b.over_90 += outstanding;
         b.total += outstanding;
+        if (daysPast > 0) b.overdue += outstanding;
       }
 
       // Phase 12.24 — also pull the per-customer advance balance from
@@ -136,7 +137,7 @@ export function balancesReports(ctx: AdapterContext): Pick<DataAdapter['reports'
           bucketMap[contactId] = {
             contact_id: contactId,
             contact_name: contactId, // backfill below if we have it from another query
-            current: 0, days_31_60: 0, days_61_90: 0, over_90: 0, total: 0,
+            current: 0, days_31_60: 0, days_61_90: 0, over_90: 0, total: 0, overdue: 0,
             advance_credit: 0, credit_note_credit: 0, cheque_credit: 0, net_due: 0,
           };
         }
@@ -208,7 +209,7 @@ export function balancesReports(ctx: AdapterContext): Pick<DataAdapter['reports'
           bucketMap[contactId] = {
             contact_id: contactId,
             contact_name: contactId, // backfilled below
-            current: 0, days_31_60: 0, days_61_90: 0, over_90: 0, total: 0,
+            current: 0, days_31_60: 0, days_61_90: 0, over_90: 0, total: 0, overdue: 0,
             advance_credit: 0, credit_note_credit: 0, cheque_credit: 0, net_due: 0,
           };
         }
@@ -220,7 +221,7 @@ export function balancesReports(ctx: AdapterContext): Pick<DataAdapter['reports'
         if (Math.abs(chq) < moneyEpsilon() || bucketMap[contactId]) continue;
         bucketMap[contactId] = {
           contact_id: contactId, contact_name: contactId, // backfilled below
-          current: 0, days_31_60: 0, days_61_90: 0, over_90: 0, total: 0,
+          current: 0, days_31_60: 0, days_61_90: 0, over_90: 0, total: 0, overdue: 0,
           advance_credit: 0, credit_note_credit: 0, cheque_credit: 0, net_due: 0,
         };
       }
@@ -389,7 +390,7 @@ export function balancesReports(ctx: AdapterContext): Pick<DataAdapter['reports'
       const by: Record<string, Acc> = {};
       const bucketFor = (id: string, name: string | null | undefined): Acc => (by[id] ??= {
         contact_id: id, contact_name: name ?? id,
-        current: 0, days_31_60: 0, days_61_90: 0, over_90: 0, total: 0,
+        current: 0, days_31_60: 0, days_61_90: 0, over_90: 0, total: 0, overdue: 0,
         advance_credit: 0, debit_note_credit: 0, cheque_credit: 0, net_due: 0,
       });
       for (const b of bills) {
@@ -402,6 +403,7 @@ export function balancesReports(ctx: AdapterContext): Pick<DataAdapter['reports'
         const k = apAgingBucket(b.due_date ?? b.date, as_of_date);
         acc[k === 'current' ? 'current' : k === '31_60' ? 'days_31_60' : k === '61_90' ? 'days_61_90' : 'over_90'] += open;
         acc.total += open;
+        if (b.due_date && b.due_date < as_of_date) acc.overdue += open;
       }
 
       // Debit notes still standing: less cash refunded and less applied.
@@ -446,7 +448,7 @@ export function balancesReports(ctx: AdapterContext): Pick<DataAdapter['reports'
       const r = (n: number) => roundMoneyPlain(n);
       const buckets: APAgingBucketType[] = Object.values(by).map((b) => ({
         ...b,
-        current: r(b.current), days_31_60: r(b.days_31_60), days_61_90: r(b.days_61_90), over_90: r(b.over_90), total: r(b.total),
+        current: r(b.current), days_31_60: r(b.days_31_60), days_61_90: r(b.days_61_90), over_90: r(b.over_90), total: r(b.total), overdue: r(b.overdue),
         advance_credit: r(b.advance_credit), debit_note_credit: r(b.debit_note_credit), cheque_credit: r(b.cheque_credit),
         net_due: r(b.total - b.advance_credit - b.debit_note_credit - b.cheque_credit),
       })).filter((b) => Math.abs(b.total) > moneyEpsilon() || Math.abs(b.net_due) > moneyEpsilon())

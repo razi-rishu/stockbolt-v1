@@ -177,7 +177,7 @@ export default function ExpensesPage() {
                       <span className="sb-exp-delta" title={t('purchOcean.vs_last_month')}><bdi dir="ltr">{m.delta > 0 ? '▲' : '▼'} {Math.abs(m.delta)}%</bdi></span>
                     )}
                   </span>
-                  <span className="sb-exp-kpi-sub" style={{ color: '#D7F4F1' }}>{t('purchOcean.expenses_count', { count: m.thisMonthCount })}</span>
+                  <span className="sb-exp-kpi-sub" style={{ color: 'var(--sb-on-fill)' }}>{t('purchOcean.expenses_count', { count: m.thisMonthCount })}</span>
                 </div>
                 <span className="sb-exp-spark" dir="ltr" aria-hidden="true">
                   {m.spark.map((v, i) => <i key={i} title={fmt(v)} style={{ height: `${Math.max(15, (v / m.sparkMax) * 100)}%` }} />)}

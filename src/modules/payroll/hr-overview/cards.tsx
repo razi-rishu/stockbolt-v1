@@ -11,7 +11,7 @@ import { fmtDays } from '../../leave/leave-helpers';
 import type { DocKey } from '../employee-360/insights';
 import type { HrEvent, PayMonth, Slice, TypeDays } from './overview-data';
 
-const PALETTE = ['#007A73', '#E08A00', '#3B82F6', '#8B5CF6', '#EC4899', '#14B8A6', '#64748B'];
+const PALETTE = ['var(--ch-1)', 'var(--ch-2)', 'var(--ch-3)', 'var(--ch-4)', 'var(--ch-5)', 'var(--ch-6)', 'var(--ch-7)'];
 const TOOLTIP = { borderRadius: 12, border: '1px solid var(--sb-border)', fontSize: 12 };
 
 export function Kpi({ icon, tone, label, value, note, to }: {

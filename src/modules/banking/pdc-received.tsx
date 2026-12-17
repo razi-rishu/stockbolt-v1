@@ -210,7 +210,7 @@ export default function PDCReceivedPage() {
             <div className="sb-exp-kpi-txt">
               <span className="sb-exp-kpi-label">{t('pdcOcean.awaiting')}</span>
               <bdi dir="ltr" className="sb-exp-kpi-val">{ccyLabel(companyCurrency)} {fmt(k.openAmount)}</bdi>
-              <span className="sb-exp-kpi-sub" style={{ color: '#D7F4F1' }}>{t('pdcOcean.cheques', { count: k.openCount })}</span>
+              <span className="sb-exp-kpi-sub" style={{ color: 'var(--sb-on-fill)' }}>{t('pdcOcean.cheques', { count: k.openCount })}</span>
             </div>
           </div>
           <div className="sb-exp-kpi">

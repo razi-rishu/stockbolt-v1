@@ -19,8 +19,9 @@ interface NewItem {
 }
 
 const RELEASE: { date: string; items: NewItem[] } = {
-  date: '2026-12-16',
+  date: '2026-12-17',
   items: [
+    { key: 'new_look',       to: '/dashboard' },
     { key: 'part_rules',     to: '/settings/brands',            perm: 'inventory.write', part_rules: true },
     { key: 'end_of_service', to: '/payroll/end-of-service',     perm: 'hr.read' },
     { key: 'sales_orders',   to: '/sales/orders',               perm: 'sales.read' },

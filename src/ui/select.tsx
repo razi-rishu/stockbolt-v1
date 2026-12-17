@@ -52,7 +52,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             color: 'var(--sb-text)',
             outline: 'none',
             transition: 'border-color .15s, box-shadow .15s',
-            boxShadow: focused ? '0 0 0 3px rgba(0,143,135,.15)' : 'none',
+            boxShadow: focused ? '0 0 0 3px var(--sb-ring)' : 'none',
             appearance: 'none',
             backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
             backgroundRepeat: 'no-repeat',

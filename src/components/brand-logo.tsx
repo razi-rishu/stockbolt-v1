@@ -53,14 +53,16 @@ export function BrandTile({
   className = '',
 }: {
   size?: number;
-  tone?: 'navy' | 'white';
+  /** `ink`: the app's own black and white, following light and dark mode. */
+  tone?: 'navy' | 'white' | 'ink';
   className?: string;
 }) {
+  const box = { navy: BRAND_NAVY, white: '#FFFFFF', ink: 'var(--sb-text)' }[tone];
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} className={className} aria-hidden="true">
-      <rect width="64" height="64" rx="14" fill={tone === 'navy' ? BRAND_NAVY : '#FFFFFF'} />
+      <rect width="64" height="64" rx={tone === 'ink' ? 18 : 14} fill={box} />
       <g transform="translate(9.6 11.3) scale(0.7)">
-        <Bars />
+        <Bars fill={tone === 'ink' ? 'var(--sb-bar)' : undefined} />
       </g>
     </svg>
   );

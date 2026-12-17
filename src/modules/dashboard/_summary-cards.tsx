@@ -49,18 +49,19 @@ function monthLabel(yyyymm: string, locale: string) {
   return d.toLocaleString(locale === 'ar' ? 'ar' : 'en-US', { month: 'short' });
 }
 
-const TEAL = '#008F87';
-const SLATE = '#94A3B8';
+const MAIN = 'var(--ch-1)';
+const COST = 'var(--ch-2)';
+const REST = 'var(--ch-rest)';
 const TOOLTIP = { borderRadius: 12, border: '1px solid var(--sb-border)', fontSize: 12, boxShadow: '0 6px 18px rgba(13,25,53,.08)' };
 
 // ── Card shell ───────────────────────────────────────────────────────────
-function Card({ icon, title, hint, children, right }: {
-  icon: React.ReactNode; title: string; hint?: string; children: React.ReactNode; right?: React.ReactNode;
+function Card({ icon, tone, title, hint, children, right }: {
+  icon: React.ReactNode; tone: number; title: string; hint?: string; children: React.ReactNode; right?: React.ReactNode;
 }) {
   return (
     <section className="sb-card sb-dash-card">
       <div className="sb-dash-card-head">
-        <span className="sb-dash-ico" aria-hidden="true">{icon}</span>
+        <span className="sb-dash-ico" data-tone={tone} aria-hidden="true">{icon}</span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h3 className="sb-dash-card-title">{title}</h3>
           {hint && <p className="sb-dash-card-hint">{hint}</p>}
@@ -88,7 +89,7 @@ export function IncomeExpenseCard({ data, periodLabel }: { data: DashboardCards;
 
   return (
     <Card
-      icon={<BarChart3 size={18} />}
+      icon={<BarChart3 size={18} />} tone={1}
       title={t('dashboardOcean.income_expense')}
       hint={`${data.period_explicit && periodLabel ? periodLabel : t('dashboardOcean.last_12')} · ${t('dashboardOcean.accrual')}`}
       right={
@@ -101,28 +102,28 @@ export function IncomeExpenseCard({ data, periodLabel }: { data: DashboardCards;
       }
     >
       <div className="sb-dash-legend">
-        <span><i style={{ background: TEAL }} />{t('dashboardOcean.income')} <bdi dir="ltr">{fmt(totalIncome)}</bdi></span>
-        <span><i style={{ background: SLATE }} />{t('dashboardOcean.expense')} <bdi dir="ltr">{fmt(totalExpense)}</bdi></span>
+        <span><i style={{ background: MAIN }} />{t('dashboardOcean.income')} <bdi dir="ltr">{fmt(totalIncome)}</bdi></span>
+        <span><i style={{ background: COST }} />{t('dashboardOcean.expense')} <bdi dir="ltr">{fmt(totalExpense)}</bdi></span>
       </div>
       <div dir="ltr">
         <ResponsiveContainer width="100%" height={196} minWidth={0}>
           <BarChart data={chartData} margin={{ top: 4, right: 6, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 4" stroke="#E1E9ED" vertical={false} />
-            <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#607185' }} />
+            <CartesianGrid strokeDasharray="3 4" stroke="var(--ch-grid)" vertical={false} />
+            <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: 'var(--ch-axis)' }} />
             <YAxis
               tickFormatter={(v) => fmtCompact(Math.abs(Number(v)))}
-              tick={{ fontSize: 12, fill: '#607185' }}
+              tick={{ fontSize: 12, fill: 'var(--ch-axis)' }}
               axisLine={false} tickLine={false} width={36}
             />
-            <ReferenceLine y={0} stroke="#0D1935" strokeWidth={1} />
+            <ReferenceLine y={0} stroke="var(--sb-text)" strokeWidth={1} />
             <Tooltip
-              cursor={{ fill: 'rgba(0,143,135,.06)' }}
+              cursor={{ fill: 'var(--sb-hover-tint)' }}
               contentStyle={TOOLTIP}
               formatter={(v, name) => [fmt2(Math.abs(Number(v ?? 0))), name === 'income' ? t('dashboardOcean.income') : t('dashboardOcean.expense')]}
               labelFormatter={(l) => `${l}`}
             />
-            <Bar dataKey="income"  fill={TEAL}  radius={[4, 4, 0, 0]} />
-            <Bar dataKey="expense" fill={SLATE} radius={[0, 0, 4, 4]} />
+            <Bar dataKey="income"  fill={MAIN}  radius={[4, 4, 0, 0]} />
+            <Bar dataKey="expense" fill={COST} radius={[0, 0, 4, 4]} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -131,10 +132,10 @@ export function IncomeExpenseCard({ data, periodLabel }: { data: DashboardCards;
 }
 
 // ── 2. Top Expenses (donut) ─────────────────────────────────────────────
-// Teal first, then distinct hues so categories are easy to tell apart.
-// "Others" always gets muted slate so it reads as the catch-all.
-const DONUT_PALETTE = ['#008F87', '#E08A00', '#3B82F6', '#DC2626', '#8B5CF6', '#EC4899', '#14B8A6', '#B45309'];
-const OTHERS_COLOR = SLATE;
+// Main colour first, then soft distinct hues so categories are easy to tell apart.
+// "Others" always gets the light grey so it reads as the catch-all.
+const DONUT_PALETTE = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `var(--ch-${n})`);
+const OTHERS_COLOR = REST;
 
 export function TopExpensesCard({ data, periodLabel }: { data: DashboardCards; periodLabel?: string }) {
   const { t } = useTranslation();
@@ -151,7 +152,7 @@ export function TopExpensesCard({ data, periodLabel }: { data: DashboardCards; p
 
   if (slices.length === 0) {
     return (
-      <Card icon={<PieIcon size={18} />} title={t('dashboardOcean.top_expenses')} hint={hint}>
+      <Card icon={<PieIcon size={18} />} tone={2} title={t('dashboardOcean.top_expenses')} hint={hint}>
         <div className="sb-dash-empty">{t('dashboardOcean.no_expenses')}</div>
       </Card>
     );
@@ -159,7 +160,7 @@ export function TopExpensesCard({ data, periodLabel }: { data: DashboardCards; p
 
   return (
     <Card
-      icon={<PieIcon size={18} />}
+      icon={<PieIcon size={18} />} tone={2}
       title={t('dashboardOcean.top_expenses')}
       hint={hint}
       right={
@@ -203,14 +204,14 @@ export function TopExpensesCard({ data, periodLabel }: { data: DashboardCards; p
 }
 
 // ── 3. Cash position ────────────────────────────────────────────────────
-const RING = ['#008F87', '#E08A00', '#3B82F6', '#8B5CF6', '#14B8A6', '#EC4899'];
+const RING = DONUT_PALETTE;
 
 export function CashPositionCard({ data, currency }: { data: DashboardCards; currency: string }) {
   const { t } = useTranslation();
   const accounts = data.bank_balances;
   if (accounts.length === 0) {
     return (
-      <Card icon={<Landmark size={18} />} title={t('dashboardOcean.cash_position')}>
+      <Card icon={<Landmark size={18} />} tone={6} title={t('dashboardOcean.cash_position')}>
         <div className="sb-dash-empty">
           {t('dashboardOcean.no_banks')}{' '}
           <Link to="/banking/bank-accounts" className="sb-row-link text-brand-600" style={{ minHeight: 0, padding: 0 }}>{t('dashboardOcean.add_one')}</Link>
@@ -230,18 +231,18 @@ export function CashPositionCard({ data, currency }: { data: DashboardCards; cur
     offset -= pct;
     return arc;
   });
-  const colorOf = (id: string) => arcs.find(a => a.key === id)?.color ?? SLATE;
+  const colorOf = (id: string) => arcs.find(a => a.key === id)?.color ?? REST;
 
   return (
     <Card
-      icon={<Landmark size={18} />}
+      icon={<Landmark size={18} />} tone={6}
       title={t('dashboardOcean.cash_position')}
       hint={t('dashboardOcean.balance_today', { count: accounts.length })}
       right={<Link to="/banking/bank-accounts" className="sb-row-link text-brand-600">{t('dashboardOcean.manage')}</Link>}
     >
       <div className="sb-dash-cash-top">
         <svg viewBox="0 0 42 42" width="84" height="84" aria-hidden="true" style={{ flex: 'none' }}>
-          <circle className="sb-ring-track" cx="21" cy="21" r="15.9" fill="none" stroke="#E1E9ED" strokeWidth="5" />
+          <circle className="sb-ring-track" cx="21" cy="21" r="15.9" fill="none" stroke="var(--ch-grid)" strokeWidth="5" />
           {arcs.map(a => (
             <circle key={a.key} cx="21" cy="21" r="15.9" fill="none" stroke={a.color} strokeWidth="5"
               strokeDasharray={`${a.pct} ${100 - a.pct}`} strokeDashoffset={a.offset} />
@@ -257,7 +258,7 @@ export function CashPositionCard({ data, currency }: { data: DashboardCards; cur
           const other = (b.currency || currency) !== currency;
           return (
             <li key={b.id}>
-              <i style={{ background: other ? SLATE : colorOf(b.id) }} />
+              <i style={{ background: other ? REST : colorOf(b.id) }} />
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span className="sb-dash-ellipsis" style={{ display: 'block', fontWeight: 600 }}>{b.name}</span>
                 <span className="sb-fx-name">{b.account_type === 'bank' ? t('dashboardOcean.bank') : t('dashboardOcean.cash')}{other ? ` · ${t('dashboardOcean.not_in_total')}` : ''}</span>
@@ -276,7 +277,7 @@ export function WatchlistCard({ data }: { data: DashboardCards }) {
   const { t } = useTranslation();
   if (data.watchlist.length === 0) {
     return (
-      <Card icon={<ShieldCheck size={18} />} title={t('dashboardOcean.watchlist')} hint={t('dashboardOcean.watch_hint')}>
+      <Card icon={<ShieldCheck size={18} />} tone={7} title={t('dashboardOcean.watchlist')} hint={t('dashboardOcean.watch_hint')}>
         <div className="sb-dash-allclear">
           <ShieldCheck size={28} aria-hidden="true" />
           <strong>{t('dashboardOcean.all_clear')}</strong>
@@ -286,7 +287,7 @@ export function WatchlistCard({ data }: { data: DashboardCards }) {
     );
   }
   return (
-    <Card icon={<ShieldAlert size={18} />} title={t('dashboardOcean.watchlist')} hint={t('dashboardOcean.overdrawn_count', { count: data.watchlist.length })}>
+    <Card icon={<ShieldAlert size={18} />} tone={7} title={t('dashboardOcean.watchlist')} hint={t('dashboardOcean.overdrawn_count', { count: data.watchlist.length })}>
       <ul className="sb-dash-watch">
         {data.watchlist.map((w) => (
           <li key={w.id}>
