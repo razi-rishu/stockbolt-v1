@@ -1487,6 +1487,9 @@
     "void_confirm_text": "This will reverse all GL entries and stock movements. This action cannot be undone.",
     "void_reason": "Void reason",
     "receive_payment": "Record receipt",
+    "delivery_note": "Delivery note",
+    "show_invoice": "Show invoice",
+    "order_deliveries": "Deliveries",
     "delete_invoice": "Delete draft invoice",
     "delete_confirm_text": "This draft has not posted to the books. It will be permanently deleted. This cannot be undone.",
     "invoice_details": "Invoice details",
@@ -6467,9 +6470,6 @@
   },
   "hrNav": {
     "hr": "HR",
-    "people": "People",
-    "leave": "Leave",
-    "payroll": "Payroll",
     "leave_settings": "Leave settings"
   },
   "globalSearch": {

@@ -44,6 +44,7 @@ import { packError } from '@/lib/pack-errors';
 import type { EInvoiceBillSeed } from './einvoice-inbox-detail';
 import { lineFactor, linePackFrom, linePackOf, NO_PACK, packColumn, packCost, packInput, type LinePack, type ProductUnitRow } from '@/lib/packs';
 
+import { isSettled } from '@/lib/doc-actions';
 import { moneyDp, moneyEpsilon, moneyFractionDigits, moneyStep } from '@/lib/money';
 // Phase 47 — an itemized landed-cost line (freight, customs, insurance…).
 interface LandedCostLine {
@@ -136,13 +137,13 @@ export default function VendorBillEditorPage() {
     enabled: !!company_id,
   });
   // Vendor payments applied to bills — shows Paid / Balance due on the doc view.
-  const { data: appliedMap = {} } = useQuery<Record<string, number>>({
+  const { data: appliedMap = {}, isLoading: appliedLoading } = useQuery<Record<string, number>>({
     queryKey: ['bill_applied_map', company_id],
     queryFn: () => getAdapter().payments.getAppliedMap(company_id!, 'vendor_bill'),
     enabled: !!company_id,
   });
   // phase114 — posted TDS per bill; it settles the bill like a payment.
-  const { data: tdsMap = {} } = useQuery<Record<string, number>>({
+  const { data: tdsMap = {}, isLoading: tdsLoading } = useQuery<Record<string, number>>({
     queryKey: ['bill_tds_map', company_id],
     queryFn: () => getAdapter().tds.getWithheldMap(company_id!),
     enabled: !!company_id,
@@ -817,7 +818,8 @@ export default function VendorBillEditorPage() {
                 outstanding={Number(existing.total_amount ?? 0) - (appliedMap[existing.id] ?? 0) - (tdsMap[existing.id] ?? 0)}
               />
             )}
-            {existing.status === 'confirmed' && (
+            {existing.status === 'confirmed' && !appliedLoading && !tdsLoading
+              && !isSettled(Number(existing.total_amount ?? 0), (appliedMap[existing.id] ?? 0) + (tdsMap[existing.id] ?? 0)) && (
               <Button size="sm" onClick={() => navigate(`/purchasing/payments/new?contact=${existing.supplier_id}`)}>
                 <Wallet size={15} aria-hidden="true" /> {t('purchasing.make_payment') || 'Make Payment'}
               </Button>

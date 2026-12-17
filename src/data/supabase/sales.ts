@@ -560,14 +560,15 @@ export function paymentsApi(ctx: AdapterContext): DataAdapter['payments'] {
     async getAppliedMap(company_id, doc_type): Promise<Record<string, number>> {
       // Same semantics as listOpenForContact: applied = amount_applied
       // + discount (cash-discount counts as settled).
-      const { data, error } = await client
-        .from('payment_allocations')
-        .select('doc_id, amount_applied, discount_amount')
-        .eq('company_id', company_id)
-        .eq('doc_type', doc_type);
-      assertNoError(error, 'payments.getAppliedMap');
+      // Every page: past 1,000 rows a short answer would show paid invoices as unpaid.
+      const data = await listAllRows<{ doc_id: string; amount_applied: number; discount_amount: number }>(
+        'payments.getAppliedMap', () => client
+          .from('payment_allocations')
+          .select('doc_id, amount_applied, discount_amount')
+          .eq('company_id', company_id)
+          .eq('doc_type', doc_type));
       const map: Record<string, number> = {};
-      for (const a of (data ?? []) as { doc_id: string; amount_applied: number; discount_amount: number }[]) {
+      for (const a of data) {
         map[a.doc_id] = (map[a.doc_id] ?? 0) + Number(a.amount_applied) + Number(a.discount_amount ?? 0);
       }
       return map;

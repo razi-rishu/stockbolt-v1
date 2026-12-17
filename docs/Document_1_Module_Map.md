@@ -169,6 +169,7 @@ GL effect per Doc 3 A5 (with allocation), A6 (apply advance), A7 (pure advance).
 - **PO Editor**
 - **PO View**
 - "Receive Goods" action → spawns GRN
+- "Receive goods" and "Convert to bill" are offered only until the goods are received; after that the bill is made from the goods receipt, so stock is not counted twice (2026-12-17)
 
 Status: `draft → sent → partially_received → received → closed → void`
 

@@ -17,7 +17,8 @@ import { Button } from '@/ui/button';
 import { DocumentActivity } from '@/components/document-activity';
 import { BackButton } from '@/ui/back-button';
 import { StatusBadge } from '@/ui/status-badge';
-import { Pencil, Printer, Eye, Plus, X, ArrowRightLeft } from 'lucide-react';
+import { Pencil, Printer, Eye, PackageCheck, Plus, X, ArrowRightLeft } from 'lucide-react';
+import { orderAwaitsGoods } from '@/lib/doc-actions';
 import '@/styles/stockbolt-ocean-teal.css';
 import { Input } from '@/ui/input';
 import { Select } from '@/ui/select';
@@ -353,8 +354,14 @@ export default function POEditorPage() {
   // states (closed / void) and the brand-new unsaved screen.
   const canConvertToBill = !isNew
     && !!existing
-    && !['closed', 'void'].includes(existing.status)
+    && orderAwaitsGoods(existing.status)
     && !awaitingApproval;
+  // A received order is billed from its goods receipt.
+  const { data: receipt = null } = useQuery({
+    queryKey: ['goods_receipts', company_id, 'for_order', id],
+    queryFn: async () => (await getAdapter().goodsReceipts.list(company_id!, 'received')).find((r) => r.purchase_order_id === id) ?? null,
+    enabled: !!company_id && existing?.status === 'received',
+  });
   const supplierOpts = suppliers.map(s => ({ value: s.id, label: s.name }));
   const warehouseOpts = [{ value: '', label: t('purchasing.select_warehouse') }, ...warehouses.map(w => ({ value: w.id, label: w.name }))];
   const productOpts = products.map(p => ({ value: p.id, label: `${p.sku}  ${p.name}` }));
@@ -388,8 +395,18 @@ export default function POEditorPage() {
               </Button>
             )}
             {canConvertToBill && (
+              <Button size="sm" onClick={() => navigate(`/purchasing/grns/new?po_id=${existing.id}`)}>
+                <PackageCheck size={15} aria-hidden="true" /> {t('purchasing.create_grn')}
+              </Button>
+            )}
+            {receipt && (
+              <Button size="sm" onClick={() => navigate(`/purchasing/bills/new?grn_id=${receipt.id}`)}>
+                <PackageCheck size={15} aria-hidden="true" /> {t('purchasing.create_bill')}
+              </Button>
+            )}
+            {canConvertToBill && (
               <Button
-                size="sm"
+                size="sm" variant="ghost"
                 onClick={() => { setError(null); convertToBillMutation.mutate(); }}
                 disabled={convertToBillMutation.isPending}
               >
@@ -447,7 +464,7 @@ export default function POEditorPage() {
               {saveMutation.isPending ? t('common.saving') : t('common.save')}
             </Button>
           )}
-          {!isNew && existing?.status === 'received' && (
+          {canConvertToBill && (
             <Button size="sm" variant="ghost" onClick={() => navigate(`/purchasing/grns/new?po_id=${existing.id}`)}>
               {t('purchasing.create_grn')}
             </Button>

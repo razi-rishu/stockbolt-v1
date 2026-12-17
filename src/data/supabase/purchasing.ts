@@ -73,6 +73,9 @@ export function purchaseOrdersApi(ctx: AdapterContext): DataAdapter['purchaseOrd
         .from('purchase_orders').select('*').eq('id', po_id).single();
       assertNoError(poErr, 'purchaseOrders.convertToBill fetch PO');
       if (!po) throw new Error('Purchase order not found');
+      if (po.status === 'received') {
+        throw new Error('These goods are already received. Create the bill from the goods receipt, so the stock is not counted twice.');
+      }
       if (po.status === 'closed' || po.status === 'void') {
         throw new Error(`Cannot convert a ${po.status} purchase order to a bill.`);
       }

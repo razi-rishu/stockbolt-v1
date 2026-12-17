@@ -265,12 +265,12 @@ function useNavSections(t: (k: string) => string): NavSection[] {
       icon: <PayrollIcon />,
       badge: leaveOn ? (hrCtx?.pending_approvals ?? 0) : 0,
       groups: [
-        { label: t('hrNav.people'), perm: 'hr.read', items: [{ to: '/hr', label: t('hrOv.nav'), end: true }, { to: '/payroll/employees', label: t('navOcean.employees') }, { to: '/payroll/end-of-service', label: t('exitH6.nav') }] },
-        ...(leaveOn ? [{ label: t('hrNav.leave'), items: [
+        { perm: 'hr.read', items: [{ to: '/hr', label: t('hrOv.nav'), end: true }, { to: '/payroll/employees', label: t('navOcean.employees') }, { to: '/payroll/end-of-service', label: t('exitH6.nav') }] },
+        ...(leaveOn ? [{ items: [
           { to: '/leave', label: t('leave.nav'), end: true, badge: hrCtx?.pending_approvals ?? 0 },
           { to: '/leave/settings', label: t('hrNav.leave_settings'), perm: 'hr.read' as Permission },
         ] }] : []),
-        { label: t('hrNav.payroll'), perm: 'payroll.read', items: [
+        { perm: 'payroll.read', items: [
           { to: '/payroll/runs', label: t('navOcean.payroll_runs') },
           { to: '/payroll/leave-salary', label: t('navOcean.leave_salary') },
           { to: '/payroll/loans', label: t('payH3.loans') },
