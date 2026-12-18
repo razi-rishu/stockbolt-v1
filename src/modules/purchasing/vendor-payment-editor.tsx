@@ -324,6 +324,7 @@ export default function VendorPaymentEditorPage() {
   // post leaves a saved draft; a new payment routes to its record so a retry
   // updates+posts instead of duplicating.
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       const saved = await persistDraft();
       const pid = isNew ? saved.id : id!;
@@ -389,6 +390,7 @@ export default function VendorPaymentEditorPage() {
   // Phase 18 — reverse a confirmed payment's posting and reopen as a draft,
   // then drop into the edit form to change + re-confirm.
   const reopenMutation = useMutation({
+    meta: { success: 'toastOk.reopened' },
     mutationFn: () => getAdapter().vendorPayments.reopen(id!),
     onSuccess: async () => {
       setReopenModal(false);
@@ -402,6 +404,7 @@ export default function VendorPaymentEditorPage() {
   });
 
   const applyMutation = useMutation({
+    meta: { success: 'toastOk.applied' },
     mutationFn: () => getAdapter().vendorPayments.applyAdvance(id!, applyBillId, Number(applyAmount)),
     onSuccess: async () => {
       setApplyModal(false); setApplyBillId(''); setApplyAmount('');

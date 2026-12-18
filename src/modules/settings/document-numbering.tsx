@@ -19,6 +19,7 @@ import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { Check, Info, AlertTriangle } from 'lucide-react';
 import { BackButton } from '@/ui/back-button';
 import type { DocumentSequenceRow } from '@/data/adapter';
+import { LoadingSkeleton } from '@/ui/states';
 
 // Every prefix the app issues, with a human label. Sequences are
 // lazy-created on first use, so unused ones may not exist in the DB yet —
@@ -105,6 +106,7 @@ export default function DocumentNumberingPage() {
   }, [rows]);
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async (prefix: string) => {
       const d = drafts[prefix];
       const next = parseInt(d.next_number);
@@ -228,7 +230,7 @@ export default function DocumentNumberingPage() {
       {error && <p className="sb-alert sb-alert-danger" role="alert">{error}</p>}
 
       {isLoading || !ready
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+        ? <LoadingSkeleton />
         : <OceanTable wide columns={columns} rows={KNOWN_DOCS} keyFn={(d) => d.prefix} />}
 
       <p className="sb-form-hint">{t('settingsPages.numbering.footer')}</p>

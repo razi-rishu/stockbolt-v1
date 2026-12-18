@@ -17,6 +17,7 @@ import { ListFilters } from '@/ui/list-filters';
 import type { VendorBillRow, ContactRow } from '@/data/adapter';
 
 import { moneyEpsilon, moneyFractionDigits } from '@/lib/money';
+import { LoadingSkeleton } from '@/ui/states';
 const PAGE_SIZE = 50;
 
 const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
@@ -159,11 +160,11 @@ export default function VendorBillsPage() {
       ) : undefined}
     >
       {isLoading ? (
-        <div className="sb-card sb-empty">{t('common.loading')}</div>
+        <LoadingSkeleton />
       ) : (
         <>
-          <OceanTable columns={columns} rows={paged} sort={sorted} keyFn={(b) => b.id} cardTitleKey="sup"
-            onRowClick={(b) => navigate(`/purchasing/bills/${b.id}`)} rowMuted={(b) => b.status === 'void'} emptyMessage={t('purchasing.no_bills')} />
+          <OceanTable search={false} columns={columns} rows={paged} sort={sorted} keyFn={(b) => b.id} cardTitleKey="sup"
+            onRowClick={(b) => navigate(`/purchasing/bills/${b.id}`)} rowMuted={(b) => b.status === 'void'} emptyMessage={t('purchasing.no_bills')} emptyHint={t('emptyHint.bills')} />
           {filtered.length > 0 && <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onChange={setPage} />}
         </>
       )}

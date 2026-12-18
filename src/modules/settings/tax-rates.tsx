@@ -17,6 +17,7 @@ import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { Plus, Zap, Percent, BookOpen, Loader2 } from 'lucide-react';
 import ImportExportButton from '@/modules/settings/import-export/ImportExportButton';
 import type { TaxRateRow } from '@/data/adapter';
+import { LoadingSkeleton } from '@/ui/states';
 
 const CATEGORY_LABEL: Record<string, string> = {
   standard:    'Standard',
@@ -178,7 +179,7 @@ export default function TaxRatesSettingsPage() {
           <h2 className="sb-form-title">{t('settingsPages.tax.configured')}</h2>
         </div>
         {isLoading ? (
-          <div className="sb-card sb-empty">{t('common.loading')}</div>
+          <LoadingSkeleton />
         ) : rates.length === 0 ? (
           <div className="sb-card sb-empty">
             {t('settingsPages.tax.empty')}{' '}

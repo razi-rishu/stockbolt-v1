@@ -18,6 +18,7 @@ import type { SupportAttachmentRow, SupportMessageRow, SupportTicketRow } from '
 import { StatusPill, fmtDateTime, supportErrorText } from './labels';
 import { SupportOperatorPanel } from './support-operator-panel';
 import '@/styles/stockbolt-ocean-teal.css';
+import { LoadingSkeleton } from '@/ui/states';
 
 export default function SupportTicketPage() {
   const { id } = useParams<{ id: string }>();
@@ -74,7 +75,7 @@ export default function SupportTicketPage() {
     setFiles(next);
   }
 
-  if (ticketQ.isLoading) return <div className="sb-ocean sb-page"><div className="sb-card sb-empty">{t('common.loading')}</div></div>;
+  if (ticketQ.isLoading) return <div className="sb-ocean sb-page"><LoadingSkeleton /></div>;
   if (!ticket) return <div className="sb-ocean sb-page"><div className="sb-card sb-empty">{t('support.err_not_found')}</div></div>;
 
   const filesFor = (messageId: string | null) => (filesQ.data ?? []).filter((f) => f.message_id === messageId);

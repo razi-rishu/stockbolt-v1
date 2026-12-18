@@ -11,6 +11,7 @@ import { getAdapter } from '@/data/index';
 import type { LeaveType, MyLeave, MyLeaveRequest } from '@/data/adapter';
 import { fmtDays, statusPill } from './leave-helpers';
 import { RequestModal } from './request-modal';
+import { LoadingSkeleton } from '@/ui/states';
 
 /** The request form's view of a type, built from my_leave (employees cannot read leave_types). */
 function typesFrom(data: MyLeave | undefined): LeaveType[] {
@@ -37,7 +38,7 @@ export function MyLeaveTab() {
   // Only leave types that have a policy for me can be asked for.
   const mine = typesFrom(data);
 
-  if (q.isLoading) return <div className="sb-card sb-empty">{t('common.loading')}</div>;
+  if (q.isLoading) return <LoadingSkeleton />;
   if (!data?.employee_id) return <div className="sb-card sb-empty">{t('leave.not_linked')}</div>;
 
   return (

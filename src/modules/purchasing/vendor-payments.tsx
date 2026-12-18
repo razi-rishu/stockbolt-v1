@@ -15,6 +15,7 @@ import { VoidedToggle } from '@/ui/voided-toggle';
 import { useHideVoided, showsInList } from '@/hooks/use-hide-voided';
 import type { PaymentRow, ContactRow } from '@/data/adapter';
 import { moneyFractionDigits } from '@/lib/money';
+import { LoadingSkeleton } from '@/ui/states';
 
 // Type extension until Supabase types regenerate with the new
 // payments.allocation_status column (Phase 12.11).
@@ -103,9 +104,9 @@ export default function VendorPaymentsPage() {
       </>}
     >
       {isLoading
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+        ? <LoadingSkeleton />
         : <OceanTable columns={columns} rows={payments} keyFn={(p) => p.id} cardTitleKey="sup" sortId="vendor-payments"
-            onRowClick={(p) => navigate(`/purchasing/payments/${p.id}`)} rowMuted={(p) => p.status === 'void'} emptyMessage={t('purchasing.no_vps')} />}
+            onRowClick={(p) => navigate(`/purchasing/payments/${p.id}`)} rowMuted={(p) => p.status === 'void'} emptyMessage={t('purchasing.no_vps')} emptyHint={t('emptyHint.supplier_payments')} />}
     </OceanPage>
   );
 }

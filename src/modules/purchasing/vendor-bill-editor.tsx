@@ -604,6 +604,7 @@ export default function VendorBillEditorPage() {
   // If posting fails, the draft is saved; a brand-new doc is routed to its
   // saved record so a retry updates+posts rather than creating a duplicate.
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       const savedId = await persistDraft();
       // E4 — link the received e-invoice as soon as the bill exists, so a
@@ -657,6 +658,7 @@ export default function VendorBillEditorPage() {
   // re-confirming reposts at the corrected values. The RPC refuses when
   // payments are applied or the bill triggered a deferred-COGS flush.
   const reopenMutation = useMutation({
+    meta: { success: 'toastOk.reopened' },
     mutationFn: () => getAdapter().vendorBills.edit(id!),
     onSuccess: async () => {
       await invalidateBooks();
@@ -668,6 +670,7 @@ export default function VendorBillEditorPage() {
   });
 
   const deleteMutation = useMutation({
+    meta: { success: 'toastOk.deleted' },
     mutationFn: () => getAdapter().vendorBills.deleteDraft(id!),
     onSuccess: async () => {
       setDeleteModal(false);

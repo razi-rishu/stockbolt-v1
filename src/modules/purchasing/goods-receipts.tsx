@@ -14,6 +14,7 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { VoidedToggle } from '@/ui/voided-toggle';
 import { useHideVoided, showsInList } from '@/hooks/use-hide-voided';
 import type { GoodsReceiptRow, ContactRow } from '@/data/adapter';
+import { LoadingSkeleton } from '@/ui/states';
 
 export default function GoodsReceiptsPage() {
   const { t } = useTranslation();
@@ -64,9 +65,9 @@ export default function GoodsReceiptsPage() {
       </>}
     >
       {isLoading
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+        ? <LoadingSkeleton />
         : <OceanTable columns={columns} rows={grns} keyFn={(g) => g.id} cardTitleKey="sup" sortId="goods-receipts"
-            onRowClick={(g) => navigate(`/purchasing/grns/${g.id}`)} rowMuted={(g) => g.status === 'void'} emptyMessage={t('purchasing.no_grns')} />}
+            onRowClick={(g) => navigate(`/purchasing/grns/${g.id}`)} rowMuted={(g) => g.status === 'void'} emptyMessage={t('purchasing.no_grns')} emptyHint={t('emptyHint.grns')} />}
     </OceanPage>
   );
 }

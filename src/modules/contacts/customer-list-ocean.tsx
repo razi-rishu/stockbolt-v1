@@ -26,6 +26,7 @@ import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { ariaSort, useListSort, type SortableColumn } from '@/hooks/use-list-sort';
 import { SortHeader, SortSelect } from '@/ui/sort-select';
 import '@/styles/stockbolt-ocean-teal.css';
+import { LoadingSkeleton } from '@/ui/states';
 
 type TermsFilter = 'all' | 'cod' | 'credit';
 
@@ -132,7 +133,7 @@ export function CustomerListOcean(p: CustomerListOceanProps) {
 
       <div className="sb-body">
         {p.isLoading ? (
-          <div className="sb-card sb-empty">{t('common.loading')}</div>
+          <LoadingSkeleton />
         ) : shown.length === 0 ? (
           <div className="sb-card sb-empty">{p.rows.length === 0 ? t('contacts.empty') : t(L.empty)}</div>
         ) : (

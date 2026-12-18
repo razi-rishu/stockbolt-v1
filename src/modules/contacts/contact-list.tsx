@@ -207,6 +207,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
   }, [editId, contacts]);
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async (values: FormValues) => {
       const row = {
         company_id: company_id!,
@@ -265,6 +266,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
   });
 
   const deleteMutation = useMutation({
+    meta: { success: 'toastOk.deleted' },
     mutationFn: (id: string) => getAdapter().contacts.remove(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['contacts', company_id, defaultType] }),
   });

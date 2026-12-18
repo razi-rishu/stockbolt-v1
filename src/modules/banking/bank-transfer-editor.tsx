@@ -66,6 +66,7 @@ export default function BankTransferEditorPage() {
   });
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       if (!fromAccountId || !toAccountId || !amount || fromAccountId === toAccountId) {
         throw new Error(t('banking.error_transfer_invalid'));
@@ -97,6 +98,7 @@ export default function BankTransferEditorPage() {
   });
 
   const confirmMutation = useMutation({
+    meta: { success: 'toastOk.confirmed' },
     mutationFn: () => getAdapter().bankTransfers.confirm(id!),
     onSuccess: async () => {
       await invalidateBooks();
@@ -107,6 +109,7 @@ export default function BankTransferEditorPage() {
   });
 
   const voidMutation = useMutation({
+    meta: { success: 'toastOk.voided' },
     mutationFn: () => getAdapter().bankTransfers.void(id!),
     onSuccess: async () => {
       await invalidateBooks();
@@ -118,6 +121,7 @@ export default function BankTransferEditorPage() {
 
   // Phase 39 — Edit a CONFIRMED transfer: reverse the posting + reopen as a draft.
   const reopenMutation = useMutation({
+    meta: { success: 'toastOk.reopened' },
     mutationFn: () => getAdapter().bankTransfers.reopen(id!),
     onSuccess: async () => {
       await invalidateBooks();
@@ -151,7 +155,7 @@ export default function BankTransferEditorPage() {
         <div className="sb-doc-bar-actions">
           {isDraft && (
             <>
-              <Button size="sm" disabled={saveMutation.isPending || appr.pending} onClick={() => saveMutation.mutate()}>
+              <Button size="sm" disabled={saveMutation.isPending || appr.pending} disabledReason={appr.pending ? t('uiState.locked_approval') : undefined} onClick={() => saveMutation.mutate()}>
                 {t('common.save')}
               </Button>
               {!isNew && !needsApproval && !appr.pending && (

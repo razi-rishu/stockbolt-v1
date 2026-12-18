@@ -225,6 +225,7 @@ export default function FixedAssetsPage() {
   };
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       const payload: FixedAssetInsert = {
         ...form,
@@ -265,6 +266,7 @@ export default function FixedAssetsPage() {
   });
 
   const voidMutation = useMutation({
+    meta: { success: 'toastOk.voided' },
     mutationFn: () => getAdapter().fixedAssets.voidAsset(selected!.id, voidReason.trim()),
     onSuccess: () => { setVoidOpen(false); invalidate(); },
   });
@@ -343,7 +345,7 @@ export default function FixedAssetsPage() {
           <Button variant="secondary" size="sm" onClick={() => { setRunResult(null); runMutation.reset(); setRunOpen(true); }}>
             <PlayCircle size={15} aria-hidden="true" /> {t('fa.run_depreciation')}
           </Button>
-          <Button size="sm" onClick={() => navigate('/accounting/fixed-assets/new')} disabled={fixedAccounts.length === 0}>
+          <Button size="sm" onClick={() => navigate('/accounting/fixed-assets/new')} disabled={fixedAccounts.length === 0} disabledReason={t('uiState.locked_no_fa_account')}>
             <Plus size={15} aria-hidden="true" /> {t('fa.new_asset')}
           </Button>
         </>

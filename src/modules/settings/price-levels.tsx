@@ -17,6 +17,7 @@ import type { PriceLevelRow } from '@/data/adapter';
 import { useFormInvalidBanner } from '@/hooks/use-form-invalid-banner';
 import { FormErrorBanner } from '@/ui/form-error-banner';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
+import { LoadingSkeleton } from '@/ui/states';
 
 const schema = z.object({
   name:           z.string().min(1, 'Required'),
@@ -55,6 +56,7 @@ export default function PriceLevelsPage() {
   }
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async (values: FormValues) => {
       const markup = values.markup_percent !== '' ? parseFloat(values.markup_percent) : null;
       const row = { company_id: company_id!, name: values.name, name_ar: values.name_ar || null, markup_percent: markup, is_default: values.is_default, sort_order: values.sort_order, is_active: true };
@@ -65,6 +67,7 @@ export default function PriceLevelsPage() {
   });
 
   const deleteMutation = useMutation({
+    meta: { success: 'toastOk.deleted' },
     mutationFn: (id: string) => getAdapter().priceLevels.remove(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['price_levels', company_id] }),
   });
@@ -97,7 +100,7 @@ export default function PriceLevelsPage() {
       </>}
     >
       {isLoading
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+        ? <LoadingSkeleton />
         : <OceanTable columns={columns} rows={levels} keyFn={(r) => r.id} sortId="price-levels" emptyMessage={t('settings.price_levels.empty')} />
       }
 

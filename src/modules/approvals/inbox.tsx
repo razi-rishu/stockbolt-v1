@@ -17,6 +17,7 @@ import { formatDate } from '@/lib/locale';
 import { moneyLabel } from '@/lib/currency-display';
 import { useCompanyCurrency } from '@/hooks/use-company-currency';
 import { approvalError, approvalKeys, docRoute, docTypeLabel } from '@/components/approvals/approval-lists';
+import { LoadingSkeleton } from '@/ui/states';
 
 type Scope = 'waiting' | 'mine' | 'history';
 
@@ -83,7 +84,7 @@ export default function ApprovalsInboxPage() {
           )}
         </div>
       }>
-      {q.isLoading ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+      {q.isLoading ? <LoadingSkeleton />
         : q.isError ? <p className="sb-alert sb-alert-danger" role="alert">{approvalError(q.error)}</p>
         : (
           <div data-testid="inbox-list">

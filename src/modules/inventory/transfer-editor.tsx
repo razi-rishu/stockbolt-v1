@@ -139,6 +139,7 @@ export default function TransferEditorPage() {
   }
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       const items = buildItems();
       if (!fromWarehouseId || !toWarehouseId) throw new Error(t('inventory.error_warehouses_required'));
@@ -174,6 +175,7 @@ export default function TransferEditorPage() {
   });
 
   const confirmMutation = useMutation({
+    meta: { success: 'toastOk.confirmed' },
     mutationFn: () => getAdapter().stockTransfers.confirm(id!),
     onSuccess: async () => {
       await invalidateBooks();

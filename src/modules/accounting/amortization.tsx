@@ -232,6 +232,7 @@ export default function AmortizationPage() {
   };
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       const payload: AmortizationScheduleInsert = {
         ...form,
@@ -256,6 +257,7 @@ export default function AmortizationPage() {
   });
 
   const cancelMutation = useMutation({
+    meta: { success: 'toastOk.cancelled' },
     mutationFn: () => getAdapter().amortization.cancel(selected!.id, cancelReason || undefined),
     onSuccess: () => { setCancelOpen(false); setCancelReason(''); invalidate(); },
   });

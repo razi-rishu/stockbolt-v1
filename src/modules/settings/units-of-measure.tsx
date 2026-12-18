@@ -19,6 +19,7 @@ import { FormErrorBanner } from '@/ui/form-error-banner';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { useInventorySettings } from '@/hooks/use-inventory-settings';
 import { unitAllowsDecimals } from '@/lib/packs';
+import { LoadingSkeleton } from '@/ui/states';
 
 // phase155 — newer than the generated types.
 const decimalsOf = (u: UnitRow) => unitAllowsDecimals(u as UnitRow & { allows_decimals?: boolean | null });
@@ -57,6 +58,7 @@ export default function UnitsOfMeasurePage() {
   function openEdit(row: UnitRow) { setEditing(row); reset({ code: row.code, name: row.name, name_ar: row.name_ar ?? '', allows_decimals: decimalsOf(row) }); setOpen(true); }
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async (values: FormValues) => {
       const row = { company_id: company_id!, code: values.code.toUpperCase(), name: values.name, name_ar: values.name_ar || null,
         ...(packs_enabled ? { allows_decimals: values.allows_decimals } : {}) };
@@ -67,6 +69,7 @@ export default function UnitsOfMeasurePage() {
   });
 
   const deleteMutation = useMutation({
+    meta: { success: 'toastOk.deleted' },
     mutationFn: (id: string) => getAdapter().units.remove(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['units', company_id] }),
   });
@@ -99,7 +102,7 @@ export default function UnitsOfMeasurePage() {
       </>}
     >
       {isLoading
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+        ? <LoadingSkeleton />
         : <OceanTable columns={columns} rows={units} keyFn={(r) => r.id} sortId="units" cardTitleKey="name" emptyMessage={t('settings.units.empty')} />
       }
 

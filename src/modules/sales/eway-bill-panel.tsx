@@ -61,6 +61,7 @@ export function EwayBillPanel({ invoice, customer, products }: Props) {
   }, [company, india, invoice, customer, items, products, units]);
 
   const cancelMutation = useMutation({
+    meta: { success: 'toastOk.cancelled' },
     mutationFn: () => getAdapter().ewayBills.cancel(ewb!.id),
     onSuccess: () => { setCancelOpen(false); qc.invalidateQueries({ queryKey: key }); },
   });

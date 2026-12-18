@@ -347,6 +347,7 @@ export default function ExpenseEditorPage() {
 
   // ── Mutations ────────────────────────────────────────────────────────────
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       if (!paidFromId) throw new Error(t('expOcean.err_paid_from'));
       if (lines.length === 0) throw new Error(t('expOcean.err_line'));
@@ -440,6 +441,7 @@ export default function ExpenseEditorPage() {
   });
 
   const voidMutation = useMutation({
+    meta: { success: 'toastOk.voided' },
     mutationFn: async () => { await getAdapter().expenses.void(id!, voidReason || undefined); },
     onSuccess: async () => {
       await invalidateBooks();
@@ -451,6 +453,7 @@ export default function ExpenseEditorPage() {
 
   // Phase 25 — reverse a confirmed expense's posting and reopen it as a draft.
   const reopenMutation = useMutation({
+    meta: { success: 'toastOk.reopened' },
     mutationFn: async () => { await getAdapter().expenses.reopen(id!); },
     onSuccess: async () => {
       await invalidateBooks();

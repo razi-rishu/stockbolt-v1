@@ -22,6 +22,7 @@ import { ApprovalPanel } from '@/components/approvals/approval-panel';
 import { DocumentActivity } from '@/components/document-activity';
 
 import { moneyFractionDigits } from '@/lib/money';
+import { LoadingSkeleton } from '@/ui/states';
 const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 export default function PendingJournalPage() {
@@ -39,7 +40,7 @@ export default function PendingJournalPage() {
   const pj = q.data;
 
   const back = <BackButton to="/accounting/journal-entries" label={t('accounting.je_title')} />;
-  if (q.isLoading) return <div className="sb-ocean sb-docx"><div className="sb-card sb-empty">{t('common.loading')}</div></div>;
+  if (q.isLoading) return <div className="sb-ocean sb-docx"><LoadingSkeleton /></div>;
   if (q.isError || !pj) {
     return (
       <div className="sb-ocean sb-docx">

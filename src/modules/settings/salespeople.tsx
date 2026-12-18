@@ -13,6 +13,7 @@ import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { StaffQuickCreate } from '@/components/quick-create/staff-quick-create';
 
 import { moneyFractionDigits } from '@/lib/money';
+import { LoadingSkeleton } from '@/ui/states';
 const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 interface FormState {
@@ -88,6 +89,7 @@ export default function SalespeoplePage() {
   }
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       if (!form.name.trim()) throw new Error(t('settingsPages.sales.err_name'));
       const pct = parseFloat(form.commission_pct) || 0;
@@ -228,7 +230,7 @@ export default function SalespeoplePage() {
 
       {/* List */}
       {isLoading
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+        ? <LoadingSkeleton />
         : <OceanTable columns={columns} rows={rows} keyFn={(r) => r.id} sortId="salespeople" rowMuted={(r) => !r.is_active} emptyMessage={t('settingsPages.sales.empty')} />}
 
       <StaffQuickCreate open={qcOpen} role="sales" onClose={() => setQcOpen(false)} onPicked={() => setQcOpen(false)} />

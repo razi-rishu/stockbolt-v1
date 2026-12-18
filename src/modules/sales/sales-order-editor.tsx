@@ -13,6 +13,7 @@ import '@/styles/stockbolt-ocean-teal.css';
 import { getAdapter } from '@/data/index';
 import { SalesOrderForm, type OrderSeed } from './sales-order-form';
 import { SalesOrderView } from './sales-order-view';
+import { LoadingSkeleton } from '@/ui/states';
 
 export default function SalesOrderPage() {
   const { id } = useParams<{ id: string }>();
@@ -49,7 +50,7 @@ function OrderScreen({ id }: { id: string }) {
     enabled: !!quote_id,
   });
 
-  if (isLoading || seedLoading || (!isNew && order && !items)) return <div className="sb-ocean"><div className="sb-card sb-empty">{t('common.loading')}</div></div>;
+  if (isLoading || seedLoading || (!isNew && order && !items)) return <div className="sb-ocean"><LoadingSkeleton /></div>;
   if (!isNew && !order) return <div className="sb-ocean"><div className="sb-card sb-empty">{t('orders.not_found')}</div></div>;
   if (!editing && order) return <SalesOrderView order={order} items={items ?? []} notice={refused} onEdit={() => { setRefused(null); setEditing(true); }} />;
   return <SalesOrderForm order={order ?? null} items={items ?? []} seed={seed ?? null} presetContact={params.get('contact')} presetProject={params.get('project')} onDone={(why) => { setRefused(why ?? null); setEditing(false); }} />;

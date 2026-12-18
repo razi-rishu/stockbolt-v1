@@ -15,6 +15,7 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { StatusBadge } from '@/ui/status-badge';
 import type { Column } from '@/ui/table';
 import { VoidedToggle } from '@/ui/voided-toggle';
+import { LoadingSkeleton } from '@/ui/states';
 
 export default function DeliveryNotesPage() {
   const { t } = useTranslation();
@@ -65,9 +66,9 @@ export default function DeliveryNotesPage() {
       </>}
     >
       {isLoading
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+        ? <LoadingSkeleton />
         : <OceanTable columns={columns} rows={notes} keyFn={(d) => d.id} cardTitleKey="cust" sortId="delivery_notes"
-            onRowClick={(d) => navigate(`/sales/deliveries/${d.id}`)} rowMuted={(d) => d.status === 'void'} emptyMessage={t('orders.deliveries_empty')} />}
+            onRowClick={(d) => navigate(`/sales/deliveries/${d.id}`)} rowMuted={(d) => d.status === 'void'} emptyMessage={t('orders.deliveries_empty')} emptyHint={t('emptyHint.deliveries')} />}
     </OceanPage>
   );
 }

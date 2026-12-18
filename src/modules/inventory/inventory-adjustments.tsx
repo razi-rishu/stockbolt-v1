@@ -14,6 +14,7 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { VoidedToggle } from '@/ui/voided-toggle';
 import { useHideVoided, showsInList } from '@/hooks/use-hide-voided';
 import type { InventoryAdjustmentRow, WarehouseRow } from '@/data/adapter';
+import { LoadingSkeleton } from '@/ui/states';
 
 export default function InventoryAdjustmentsPage() {
   const { t } = useTranslation();
@@ -66,9 +67,9 @@ export default function InventoryAdjustmentsPage() {
       </>}
     >
       {isLoading
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+        ? <LoadingSkeleton />
         : <OceanTable columns={columns} rows={adjustments} keyFn={(a) => a.id} cardTitleKey="wh" sortId="inventory-adjustments"
-            onRowClick={(a) => navigate(`/inventory/adjustments/${a.id}`)} rowMuted={(a) => a.status === 'void'} emptyMessage={t('inventory.no_adjustments')} />}
+            onRowClick={(a) => navigate(`/inventory/adjustments/${a.id}`)} rowMuted={(a) => a.status === 'void'} emptyMessage={t('inventory.no_adjustments')} emptyHint={t('emptyHint.adjustments')} />}
     </OceanPage>
   );
 }

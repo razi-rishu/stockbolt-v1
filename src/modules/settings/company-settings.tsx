@@ -165,6 +165,7 @@ export default function CompanySettingsPage() {
   }, [company, reset]);
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: (values: FormValues) =>
       getAdapter().companies.update(company_id!, {
         name: values.name,

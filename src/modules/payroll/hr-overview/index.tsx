@@ -29,6 +29,7 @@ import { awayOn, companyEvents, isUrgent, joinedIn, leaveByType, payrollMonths, 
 import '@/styles/stockbolt-ocean-teal.css';
 import '../employee-360/employee-360.css';
 import './hr-overview.css';
+import { LoadingSkeleton } from '@/ui/states';
 
 const GCC = ['AE', 'SA', 'KW', 'BH', 'OM', 'QA'];
 
@@ -116,7 +117,7 @@ export default function HrOverviewPage() {
           <Plus size={18} aria-hidden="true" />{t('hrOv.add_employee')}
         </button>
       ) : undefined}>
-      {d.emps.isLoading ? <div className="sb-card sb-empty">{t('common.loading')}</div> : (
+      {d.emps.isLoading ? <LoadingSkeleton /> : (
         <div className="sb-hro">
           <div className="sb-e360-kpis sb-hro-kpis" data-testid="hro-kpis">
             <Kpi icon={<Users size={18} />} tone="brand" label={t('hrOv.k_employees')} value={v.active.length} to="/payroll/employees"

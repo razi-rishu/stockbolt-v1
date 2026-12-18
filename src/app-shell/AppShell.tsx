@@ -11,7 +11,6 @@
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { useShortcutContext } from '@/keyboard/shortcut-registry';
 import { NotificationsBell } from '@/components/notifications-bell';
 import { CompanyAvatar } from '@/components/company-avatar';
 import { BrandMark } from '@/components/brand-logo';
@@ -20,6 +19,7 @@ import { usePhoneTables } from './use-phone-tables';
 import { useTranslation } from 'react-i18next';
 import '@/styles/stockbolt-ocean-teal.css';
 import { ThemeOptions } from '@/components/theme/theme-switch';
+import { AppLockGate, AppLockSwitch } from '@/components/app-lock';
 
 export interface ShellNavItem { to: string; label: string }
 export interface ShellNavGroup { label?: string; items: ShellNavItem[] }
@@ -52,7 +52,6 @@ const StockIcon    = () => icon(<><path d="M21 8 12 3 3 8v8l9 5 9-5V8z" /><path 
 const ContactsIcon = () => icon(<><circle cx="12" cy="8" r="3.5" /><path d="M5 19.5c1.2-3 4-4.5 7-4.5s5.8 1.5 7 4.5" /></>);
 const MenuIcon     = () => icon(<><path d="M4 6h16M4 12h16M4 18h16" /></>);
 const BackIcon     = () => icon(<><path d="M15 18l-6-6 6-6" /></>, 24);
-const SearchIcon   = () => icon(<><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></>);
 const CloseIcon    = () => icon(<><path d="M18 6 6 18M6 6l12 12" /></>, 24);
 const ChevronIcon  = ({ open }: { open: boolean }) => (
   <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true" style={{ transform: open ? 'rotate(180deg)' : undefined, transition: 'transform .15s' }}>
@@ -106,7 +105,6 @@ export function AppShell({
 }: AppShellProps) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { openPalette } = useShortcutContext();
   const [menuOpen, setMenuOpen] = useState(false);
   const { t: tr } = useTranslation();
 
@@ -159,9 +157,6 @@ export function AppShell({
           </button>
         )}
         <h1 className="sb-top-title min-w-0 flex-1 truncate px-1">{title}</h1>
-        <button type="button" onClick={openPalette} className="sb-top-btn" aria-label={tr('appNav.search')}>
-          <SearchIcon />
-        </button>
         <NotificationsBell />
       </header>
 
@@ -216,6 +211,9 @@ export function AppShell({
           onSignOut={onSignOut}
         />
       )}
+
+      {/* Phone lock (fingerprint / face / phone PIN), when the user turned it on. */}
+      <AppLockGate onSignOut={onSignOut} />
     </div>
   );
 }
@@ -321,6 +319,10 @@ function MenuSheet({
               </div>
             );
           })}
+        </div>
+
+        <div className="sb-menu-card mt-3 p-3">
+          <AppLockSwitch />
         </div>
 
         {/* Dark mode part 1 (2026-12-03): System / Light / Dark. */}

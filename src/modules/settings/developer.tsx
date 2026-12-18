@@ -19,6 +19,7 @@ import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { KeyRound, Lock, Copy, Check, AlertTriangle, Loader2 } from 'lucide-react';
 import { isAppShell } from '@/lib/platform';
 import type { ApiScope, ApiKeyRow } from '@/data/adapter';
+import { LoadingSkeleton } from '@/ui/states';
 
 // English text stays as the fallback; `id` is the translation key.
 const SCOPES: { key: ApiScope; id: string; label: string; desc: string }[] = [
@@ -54,6 +55,7 @@ export default function DeveloperSettingsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const createMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: () => getAdapter().apiKeys.create(name.trim(), scopes),
     onSuccess: (res) => {
       setCreatedKey(res.api_key);
@@ -138,7 +140,7 @@ export default function DeveloperSettingsPage() {
 
       {/* Keys list */}
       {hasAccess && (keysLoading
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+        ? <LoadingSkeleton />
         : <OceanTable columns={keyCols} rows={keys as ApiKeyRow[]} keyFn={(k) => k.id} sortId="api-keys" rowMuted={(k) => !!k.revoked_at} emptyMessage={t('settingsPages.dev.empty')} />)}
 
       {/* Create-key modal */}

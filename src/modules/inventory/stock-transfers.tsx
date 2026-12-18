@@ -14,6 +14,7 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { VoidedToggle } from '@/ui/voided-toggle';
 import { useHideVoided, showsInList } from '@/hooks/use-hide-voided';
 import type { StockTransferRow, WarehouseRow } from '@/data/adapter';
+import { LoadingSkeleton } from '@/ui/states';
 
 export default function StockTransfersPage() {
   const { t } = useTranslation();
@@ -74,9 +75,9 @@ export default function StockTransfersPage() {
       </>}
     >
       {isLoading
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+        ? <LoadingSkeleton />
         : <OceanTable columns={columns} rows={transfers} keyFn={(tr) => tr.id} cardTitleKey="route" sortId="stock-transfers"
-            onRowClick={(tr) => navigate(`/inventory/transfers/${tr.id}`)} rowMuted={(tr) => tr.status === 'void'} emptyMessage={t('inventory.no_transfers')} />}
+            onRowClick={(tr) => navigate(`/inventory/transfers/${tr.id}`)} rowMuted={(tr) => tr.status === 'void'} emptyMessage={t('inventory.no_transfers')} emptyHint={t('emptyHint.stock_transfers')} />}
     </OceanPage>
   );
 }

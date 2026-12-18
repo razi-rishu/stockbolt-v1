@@ -26,6 +26,7 @@ import { BackButton } from '@/ui/back-button';
 import type { ContactRow, EInvoiceInboundDocument, EInvoiceInboundLine, ProductIdentityRow, VendorBillRow } from '@/data/adapter';
 
 import { moneyFractionDigits, roundMoneyPlain } from '@/lib/money';
+import { LoadingSkeleton } from '@/ui/states';
 const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 /** What the bill editor needs to start a bill from a received e-invoice. */
@@ -137,7 +138,7 @@ export default function EInvoiceInboxDetailPage() {
   }
 
   const back = <BackButton to="/purchasing/einvoice-inbox" label={t('uaeEinv.inbox_title')} />;
-  if (isLoading) return <div className="sb-ocean sb-page"><div className="sb-body"><div className="sb-card sb-empty">{t('common.loading')}</div></div></div>;
+  if (isLoading) return <div className="sb-ocean sb-page"><div className="sb-body"><LoadingSkeleton /></div></div>;
   if (!doc) return <div className="sb-ocean sb-page"><div className="sb-body">{back}<div className="sb-card sb-empty">{t('uaeEinv.inbox_not_found')}</div></div></div>;
 
   return (

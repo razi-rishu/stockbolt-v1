@@ -20,6 +20,7 @@ import { ProjectFormModal } from './project-form-modal';
 import { projectTimeline, budgetUsedPct } from './project-figures';
 
 import { moneyFractionDigits } from '@/lib/money';
+import { LoadingSkeleton } from '@/ui/states';
 const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 // Spelled out so the translation-key test can find every key.
@@ -108,7 +109,7 @@ export default function ProjectDetailPage() {
     return <OceanPage testid="project-page" title={t('projects.title')} back={back}><div className="sb-card sb-empty">{t('projects.disabled')}</div></OceanPage>;
   }
   if (isLoading) {
-    return <OceanPage testid="project-page" title={t('projects.singular')} back={back}><div className="sb-card sb-empty">{t('common.loading')}</div></OceanPage>;
+    return <OceanPage testid="project-page" title={t('projects.singular')} back={back}><LoadingSkeleton /></OceanPage>;
   }
   if (!project) {
     return <OceanPage testid="project-page" title={t('projects.singular')} back={back}><div className="sb-card sb-empty">{t('projPage.not_found')}</div></OceanPage>;
@@ -211,7 +212,7 @@ export default function ProjectDetailPage() {
             ))}
           </div>
           {docsLoading
-            ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+            ? <LoadingSkeleton />
             : <OceanTable columns={columns} rows={shown} keyFn={(d) => `${d.kind}:${d.id}`} sortId="project-documents"
                 cardTitleKey="party" rowMuted={(d) => d.status === 'void'} emptyMessage={t('projPage.no_documents')} />}
         </div>

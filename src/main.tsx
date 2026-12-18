@@ -1,6 +1,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import i18n from 'i18next';
+import { friendlyError } from './lib/error-message';
+import { toast } from './store/toast';
 import App from './App';
 import { setupI18n } from './i18n/config';
 import { installGlobalErrorHandlers } from './lib/error-reporting';
@@ -8,7 +11,28 @@ import { installNativeOverrides } from './native/install';
 import './styles/fonts';
 import './index.css';
 
+declare module '@tanstack/react-query' {
+  interface Register {
+    // meta.success: i18n key shown after a save worked ("Invoice saved").
+    // meta.quiet: this read fails without a message (the screen says it).
+    queryMeta: { quiet?: boolean };
+    mutationMeta: { success?: string };
+  }
+}
+
 const queryClient = new QueryClient({
+  // A list that fails to load must not just look empty: say why and what to do.
+  // Offline is the offline bar's job, and a refetch failure keeps the old data.
+  queryCache: new QueryCache({
+    onError: (err, query) => {
+      if (query.meta?.quiet || !navigator.onLine) return;
+      const f = friendlyError(err);
+      toast.error(`${i18n.t(f.what)} ${i18n.t(f.fix)}`, f.detail);
+    },
+  }),
+  mutationCache: new MutationCache({
+    onSuccess: (_d, _v, _c, m) => { if (m.meta?.success) toast.success(i18n.t(m.meta.success)); },
+  }),
   defaultOptions: {
     queries: {
       staleTime: 30_000,

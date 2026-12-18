@@ -28,6 +28,7 @@ import { useHideVoided, showsInList } from '@/hooks/use-hide-voided';
 import type { PayrollRunRow, PayrollRunItemInsert, EmployeeRow } from '@/data/adapter';
 
 import { moneyFractionDigits } from '@/lib/money';
+import { LoadingSkeleton } from '@/ui/states';
 const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 export default function PayrollRunsPage() {
@@ -69,6 +70,7 @@ export default function PayrollRunsPage() {
   });
 
   const createMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       // phase144 — people kept out of payroll (e.g. the owner record) get no line.
       const payees = employees.filter(e => e.include_in_payroll !== false);
@@ -154,7 +156,7 @@ export default function PayrollRunsPage() {
         )}
 
         {isLoading
-          ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+          ? <LoadingSkeleton />
           : <OceanTable
               columns={columns} rows={runs} keyFn={r => r.id} sortId="payroll-runs" onRowClick={r => navigate(`/payroll/runs/${r.id}`)}
               rowMuted={r => r.status === 'void'} emptyMessage={t('payOcean.runs_empty')} cardTitleKey="period"

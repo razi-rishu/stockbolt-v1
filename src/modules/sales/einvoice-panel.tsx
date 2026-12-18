@@ -222,11 +222,13 @@ function EInvoicePanelCore({ kind, docId, docNumber, customer, loadItems, assemb
     onSuccess: () => { setSubmitOpen(false); refresh(); },
   });
   const sendMutation = useMutation({
+    meta: { success: 'toastOk.sent' },
     mutationFn: () => getAdapter().eInvoices.send(doc!.id),
     // Whatever happened, the document row holds the truth: reload it.
     onSettled: refresh,
   });
   const cancelMutation = useMutation({
+    meta: { success: 'toastOk.cancelled' },
     mutationFn: () => getAdapter().eInvoices.cancel(doc!.id, cancelReason || undefined),
     onSuccess: () => { setCancelOpen(false); setCancelReason(''); refresh(); },
   });

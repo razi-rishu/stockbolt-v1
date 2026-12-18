@@ -227,6 +227,7 @@ export default function LeaveSalaryPage() {
   });
 
   const voidMutation = useMutation({
+    meta: { success: 'toastOk.voided' },
     mutationFn: async () => {
       if (!voidRow || !voidReason.trim()) return;   // the button stays disabled without a reason
       await getAdapter().payroll.voidLeaveSalary(voidRow.id, voidReason.trim());

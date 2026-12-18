@@ -16,6 +16,7 @@ import { useHideVoided, showsInList } from '@/hooks/use-hide-voided';
 import type { DebitNoteRow, ContactRow, PurchaseReturnRow } from '@/data/adapter';
 
 import { moneyFractionDigits } from '@/lib/money';
+import { LoadingSkeleton } from '@/ui/states';
 const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 export default function DebitNotesPage() {
@@ -101,9 +102,9 @@ export default function DebitNotesPage() {
       ) : undefined}
     >
       {isLoading
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+        ? <LoadingSkeleton />
         : <OceanTable columns={columns} rows={notes} keyFn={(dn) => dn.id} cardTitleKey="sup" sortId="debit-notes"
-            onRowClick={(dn) => navigate(`/purchasing/debit-notes/${dn.id}`)} rowMuted={(dn) => dn.status === 'void'} emptyMessage={t('returns.no_debit_notes')} />}
+            onRowClick={(dn) => navigate(`/purchasing/debit-notes/${dn.id}`)} rowMuted={(dn) => dn.status === 'void'} emptyMessage={t('returns.no_debit_notes')} emptyHint={t('emptyHint.debit_notes')} />}
     </OceanPage>
   );
 }

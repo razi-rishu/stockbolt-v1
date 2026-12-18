@@ -42,6 +42,7 @@ import type {
 } from '@/data/adapter';
 
 import { moneyFractionDigits, moneyStep, roundMoneyPlain } from '@/lib/money';
+import { LoadingSkeleton } from '@/ui/states';
 const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 type NumKey = 'basic' | 'housing' | 'transport' | 'other' | 'overtime' | 'bonus' | 'deductions' | 'loan';
@@ -218,12 +219,14 @@ export default function PayrollRunEditorPage() {
   });
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: () => getAdapter().payroll.updateRun(id!, buildInserts()),
     onSuccess: () => { refresh(); setError(null); navigate('/payroll/runs'); },
     onError: (e: Error) => setError(e.message),
   });
 
   const confirmMutation = useMutation({
+    meta: { success: 'toastOk.confirmed' },
     mutationFn: async () => {
       await getAdapter().payroll.updateRun(id!, buildInserts());   // save latest edits first
       return getAdapter().payroll.confirmRun(id!);
@@ -241,12 +244,14 @@ export default function PayrollRunEditorPage() {
   // phase131 — reverses the payment (if paid) and the accrual at their own
   // voucher dates; the run stays on file marked Void.
   const voidMutation = useMutation({
+    meta: { success: 'toastOk.voided' },
     mutationFn: () => getAdapter().payroll.voidRun(id!, voidReason.trim()),
     onSuccess: async () => { await invalidateBooks(); refresh(); setVoidOpen(false); setError(null); },
     onError: (e: Error) => setError(e.message),
   });
 
   const deleteMutation = useMutation({
+    meta: { success: 'toastOk.deleted' },
     mutationFn: () => getAdapter().payroll.removeRun(id!),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['payroll_runs', company_id] });
@@ -256,7 +261,7 @@ export default function PayrollRunEditorPage() {
   });
 
   if (!run) {
-    return <div className="sb-ocean sb-docx"><div className="sb-card sb-empty">{t('common.loading')}</div></div>;
+    return <div className="sb-ocean sb-docx"><LoadingSkeleton /></div>;
   }
 
   const totals = lines.reduce(

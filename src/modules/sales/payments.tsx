@@ -19,6 +19,7 @@ import { useHideVoided, showsInList } from '@/hooks/use-hide-voided';
 import type { PaymentRow, ContactRow } from '@/data/adapter';
 
 import { moneyFractionDigits } from '@/lib/money';
+import { LoadingSkeleton } from '@/ui/states';
 const PAGE_SIZE = 50;
 
 // Type extension until Supabase generated types pick up payments.allocation_status (Phase 12.11).
@@ -116,12 +117,12 @@ export default function PaymentsPage() {
       </>}
     >
       {isLoading ? (
-        <div className="sb-card sb-empty">{t('common.loading')}</div>
+        <LoadingSkeleton />
       ) : (
         <>
           <OceanTable columns={columns} rows={paged} sort={sorted} keyFn={(p) => p.id} cardTitleKey="cust"
-            onRowClick={(p) => navigate(`/sales/payments/${p.id}`)} rowMuted={(p) => p.status === 'void'} emptyMessage={t('payments.empty')} />
-          {allPayments.length > 0 && <Pagination page={page} pageSize={PAGE_SIZE} total={allPayments.length} onChange={setPage} />}
+            onRowClick={(p) => navigate(`/sales/payments/${p.id}`)} rowMuted={(p) => p.status === 'void'} emptyMessage={t('payments.empty')} emptyHint={t('emptyHint.receipts')} />
+          {sorted.rows.length > 0 && <Pagination page={page} pageSize={PAGE_SIZE} total={sorted.rows.length} onChange={setPage} />}
         </>
       )}
     </OceanPage>

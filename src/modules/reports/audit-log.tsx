@@ -10,6 +10,7 @@ import { ReportActions } from '@/ui/report-actions';
 import { OceanPage } from '@/components/ocean-list';
 import { ariaSort, useListSort, type SortableColumn } from '@/hooks/use-list-sort';
 import { SortHeader } from '@/ui/sort-select';
+import { LoadingSkeleton } from '@/ui/states';
 
 export default function AuditLogPage() {
   const { t } = useTranslation();
@@ -67,7 +68,7 @@ export default function AuditLogPage() {
         </div>
       }
     >
-      {isFetching && rows.length === 0 && <div className="sb-card sb-empty">{t('common.loading')}</div>}
+      {isFetching && rows.length === 0 && <LoadingSkeleton />}
       {!isFetching && rows.length === 0 && <div className="sb-card sb-empty">{t('reports.no_data')}</div>}
 
       {rows.length > 0 && (

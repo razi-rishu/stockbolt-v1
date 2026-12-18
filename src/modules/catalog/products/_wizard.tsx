@@ -264,6 +264,7 @@ export function ProductWizard() {
   }
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       const sellingPrice = parseFloat(form.selling_price) || 0;
       const minStock     = parseFloat(form.min_stock_level) || 0;

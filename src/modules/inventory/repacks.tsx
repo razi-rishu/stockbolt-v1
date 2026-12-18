@@ -18,6 +18,7 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { VoidedToggle } from '@/ui/voided-toggle';
 import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { fmtQty } from '@/lib/packs';
+import { LoadingSkeleton } from '@/ui/states';
 
 export default function RepacksPage() {
   const { t } = useTranslation();
@@ -73,9 +74,9 @@ export default function RepacksPage() {
       </>}
     >
       {isLoading
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+        ? <LoadingSkeleton />
         : <OceanTable columns={columns} rows={rows} keyFn={(r) => r.id} cardTitleKey="made" sortId="repacks"
-            onRowClick={(r) => navigate(`/inventory/repack/${r.id}`)} rowMuted={(r) => r.status === 'void'} emptyMessage={t('repack.empty')} />}
+            onRowClick={(r) => navigate(`/inventory/repack/${r.id}`)} rowMuted={(r) => r.status === 'void'} emptyMessage={t('repack.empty')} emptyHint={t('emptyHint.repacks')} />}
     </OceanPage>
   );
 }

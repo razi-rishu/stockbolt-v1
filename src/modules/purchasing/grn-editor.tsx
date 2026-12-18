@@ -257,6 +257,7 @@ export default function GRNEditorPage() {
   // post leaves the draft saved; a new doc routes to its record so a retry
   // updates+posts instead of duplicating.
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       const savedId = await persistDraft();
       await recordPackAcceptance('goods_receipt', savedId, packLines);

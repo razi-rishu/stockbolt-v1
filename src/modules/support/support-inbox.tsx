@@ -16,13 +16,13 @@ import type { Column } from '@/ui/table';
 import type { SupportInboxRow } from '@/data/adapter';
 import { CATEGORIES, PRIORITIES, STATUSES, StatusPill, UnreadDot, fmtDateTime } from './labels';
 import '@/styles/stockbolt-ocean-teal.css';
+import { LoadingSkeleton } from '@/ui/states';
 
 const PAGE = 50;
 
 export default function SupportInboxPage() {
-  const { t } = useTranslation();
   const countsQ = useQuery({ queryKey: ['support', 'unread'], queryFn: () => getAdapter().support.unreadCounts() });
-  if (countsQ.isLoading) return <div className="sb-ocean sb-page"><div className="sb-card sb-empty">{t('common.loading')}</div></div>;
+  if (countsQ.isLoading) return <div className="sb-ocean sb-page"><LoadingSkeleton /></div>;
   if (!countsQ.data?.is_operator) return <Navigate to="/support" replace />;
   return <Inbox />;
 }
@@ -87,8 +87,8 @@ function Inbox() {
       }
     >
       {isLoading
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-        : <OceanTable columns={columns} rows={rows} keyFn={(x) => x.id} sortId="support-inbox" onRowClick={(x) => navigate(`/support/tickets/${x.id}`)}
+        ? <LoadingSkeleton />
+        : <OceanTable search={false} columns={columns} rows={rows} keyFn={(x) => x.id} sortId="support-inbox" onRowClick={(x) => navigate(`/support/tickets/${x.id}`)}
             emptyMessage={t('support.inbox_empty')} cardTitleKey="subject" />}
       <div className="flex justify-end gap-2" style={{ marginTop: 12 }}>
         <button type="button" className="sb-secondary-btn" disabled={page === 0} onClick={() => setPage(page - 1)}>{t('support.prev_page')}</button>

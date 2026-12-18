@@ -16,6 +16,7 @@ import { useHideVoided, showsInList } from '@/hooks/use-hide-voided';
 import type { CreditNoteRow, ContactRow, SalesReturnRow } from '@/data/adapter';
 
 import { moneyFractionDigits } from '@/lib/money';
+import { LoadingSkeleton } from '@/ui/states';
 const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 export default function CreditNotesPage() {
@@ -104,9 +105,9 @@ export default function CreditNotesPage() {
       ) : undefined}
     >
       {isLoading
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+        ? <LoadingSkeleton />
         : <OceanTable columns={columns} rows={notes} keyFn={(cn) => cn.id} cardTitleKey="cust" sortId="credit-notes"
-            onRowClick={(cn) => navigate(`/sales/credit-notes/${cn.id}`)} rowMuted={(cn) => cn.status === 'void'} emptyMessage={t('returns.no_credit_notes')} />}
+            onRowClick={(cn) => navigate(`/sales/credit-notes/${cn.id}`)} rowMuted={(cn) => cn.status === 'void'} emptyMessage={t('returns.no_credit_notes')} emptyHint={t('emptyHint.credit_notes')} />}
     </OceanPage>
   );
 }

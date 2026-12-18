@@ -19,6 +19,7 @@ import { VoidedToggle } from '@/ui/voided-toggle';
 import { useHideVoided, showsInList } from '@/hooks/use-hide-voided';
 import type { PurchaseOrderRow, ContactRow } from '@/data/adapter';
 import { moneyFractionDigits } from '@/lib/money';
+import { LoadingSkeleton } from '@/ui/states';
 
 const PAGE_SIZE = 50;
 
@@ -59,6 +60,7 @@ export default function PurchaseOrdersPage() {
   // Phase 12.47 — quick convert from the row, no need to open the PO first.
   const poGate = useApprovalGate('purchase_order');
   const convertMutation = useMutation({
+    meta: { success: 'toastOk.converted' },
     mutationFn: (po_id: string) => getAdapter().purchaseOrders.convertToBill(po_id),
     onSuccess: (bill) => {
       qc.invalidateQueries({ queryKey: ['vendor_bills',    company_id] });
@@ -116,12 +118,12 @@ export default function PurchaseOrdersPage() {
       </>}
     >
       {isLoading ? (
-        <div className="sb-card sb-empty">{t('common.loading')}</div>
+        <LoadingSkeleton />
       ) : (
         <>
           <OceanTable columns={columns} rows={paged} sort={sorted} keyFn={(po) => po.id} cardTitleKey="sup"
-            onRowClick={(po) => navigate(`/purchasing/orders/${po.id}`)} rowMuted={(po) => po.status === 'void'} emptyMessage={t('purchasing.no_pos')} />
-          {orders.length > 0 && <Pagination page={page} pageSize={PAGE_SIZE} total={orders.length} onChange={setPage} />}
+            onRowClick={(po) => navigate(`/purchasing/orders/${po.id}`)} rowMuted={(po) => po.status === 'void'} emptyMessage={t('purchasing.no_pos')} emptyHint={t('emptyHint.purchase_orders')} />
+          {sorted.rows.length > 0 && <Pagination page={page} pageSize={PAGE_SIZE} total={sorted.rows.length} onChange={setPage} />}
         </>
       )}
     </OceanPage>

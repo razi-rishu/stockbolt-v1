@@ -275,6 +275,7 @@ export default function QuoteEditorPage() {
   }
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       if (!header.contact_id) throw new Error(t('sales.error_contact_required'));
       if (!header.salesperson_id) throw new Error(t('quoteOcean.salesperson_required'));
@@ -306,6 +307,7 @@ export default function QuoteEditorPage() {
     packGate.ask(packLines, () => saveMutation.mutate());
   };
   const convertMutation = useMutation({
+    meta: { success: 'toastOk.converted' },
     mutationFn: () => getAdapter().salesQuotes.convertToInvoice(id!),
     onSuccess: (inv) => {
       qc.invalidateQueries({ queryKey: ['sales_quotes', company_id] });

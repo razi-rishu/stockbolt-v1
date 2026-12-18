@@ -7515,5 +7515,285 @@
     "item_brand_text": "Turn on \"Item brand\" in your print template to show each item's brand.",
     "two_step": "Two-step sign-in",
     "two_step_text": "Protect your own login with a code from an authenticator app. You choose whether to turn it on."
+  },
+  "appLock": {
+    "prompt_title": "Unlock StockBolt",
+    "prompt_subtitle": "Use your fingerprint, face or phone PIN",
+    "locked_title": "StockBolt is locked",
+    "locked_body": "Unlock with your fingerprint, face or phone PIN.",
+    "locked_out": "Too many tries. Use your phone PIN or pattern, or wait a moment.",
+    "unlock": "Unlock",
+    "sign_out": "Sign out",
+    "offer_title": "Open StockBolt with your phone lock?",
+    "offer_body": "Use your fingerprint, face or phone PIN to open the app. You can change this any time in Menu.",
+    "not_now": "Not now",
+    "turn_on": "Turn on",
+    "switch_label": "Phone lock",
+    "switch_hint": "Fingerprint, face or phone PIN to open the app",
+    "no_phone_lock": "Set a screen lock in your phone settings first"
+  },
+  "oceanList": {
+    "search": "Search this list",
+    "no_match": "Nothing matches “{{q}}”."
+  },
+  "uiState": {
+    "try_again": "Try again",
+    "offline_title": "You're offline.",
+    "offline_body": "You can still see what's already on screen. Saving and new data need a connection.",
+    "back_online": "You're back online.",
+    "err_network": "Couldn't reach StockBolt.",
+    "fix_network": "Check your internet connection, then try again.",
+    "err_permission": "You don't have access to this.",
+    "fix_permission": "Ask your company admin to give your role this permission.",
+    "err_not_found": "This record wasn't found.",
+    "fix_not_found": "It may have been deleted. Go back to the list and open it again.",
+    "err_duplicate": "This already exists.",
+    "fix_duplicate": "Use a different number or name, or open the existing one.",
+    "err_locked": "That date is in a locked period.",
+    "fix_locked": "Pick a date after the lock date, or ask an admin to unlock the period.",
+    "err_rule": "This can't be done as it is.",
+    "fix_rule": "Read the reason below, change what it mentions, and try again.",
+    "err_server": "StockBolt took too long to answer.",
+    "fix_server": "Wait a moment and try again. If it keeps happening, contact support.",
+    "err_unknown": "Something went wrong.",
+    "fix_unknown": "Try again. If it keeps happening, contact support with what you were doing.",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "locked_no_fa_account": "Add a fixed-asset account in the chart of accounts first, then you can add assets.",
+    "locked_approval": "Waiting for approval. You can save once an approver accepts it.",
+    "locked_over_return": "A line returns more than you can return. Lower the quantity to continue."
+  },
+  "emptyHint": {
+    "quotes": "A quote is a price you offer a customer before they buy. Tap New quote to make one; you can turn it into an invoice later.",
+    "invoices": "An invoice records a sale and what the customer owes you. Tap New invoice to bill your first customer.",
+    "receipts": "A receipt records money a customer paid you. Tap New receipt when you get paid.",
+    "credit_notes": "A credit note gives a customer money back or reduces what they owe, for returns or price corrections. Open an invoice and choose Credit note, or tap New credit note.",
+    "sales_orders": "A sales order confirms what a customer ordered before you deliver or invoice it. Tap New order to add one.",
+    "deliveries": "A delivery note lists the goods you sent to a customer. Make one from a confirmed invoice or sales order.",
+    "purchase_orders": "A purchase order is what you ask a supplier to send you. Tap New purchase order to order stock.",
+    "grns": "A goods receipt records the stock that arrived from a supplier. Make one from a purchase order when the goods come in.",
+    "bills": "A bill records what you owe a supplier for goods or services. Tap New bill when a supplier invoice arrives.",
+    "supplier_payments": "A supplier payment records money you paid a supplier. Tap New payment when you pay a bill.",
+    "debit_notes": "A debit note reduces what you owe a supplier, for returns or price corrections. Open a bill and choose Debit note.",
+    "expenses": "Expenses are costs paid straight away, like rent, fuel or utilities. Tap New expense to record one.",
+    "journals": "Journal entries are for adjustments an accountant makes by hand. Sales, purchases and payments post themselves, so you rarely need one.",
+    "bank_transfers": "A bank transfer moves money between your own bank and cash accounts. Tap New transfer to record one.",
+    "pdc_received": "Post-dated cheques you received from customers are kept here until their date. Record one from a customer receipt paid by cheque.",
+    "pdc_issued": "Post-dated cheques you gave to suppliers are kept here until their date. Record one from a supplier payment made by cheque.",
+    "adjustments": "An adjustment corrects stock after a count, damage or loss. Tap New adjustment to fix quantities.",
+    "stock_transfers": "A stock transfer moves goods between your warehouses. Tap New transfer to move stock.",
+    "repacks": "A repack turns one pack size into another, like a box into pieces. Tap New repack to make one.",
+    "projects": "A project collects the sales and costs of one job so you can see its profit. Tap New project to start one."
+  },
+  "toastOk": {
+    "saved": "Saved.",
+    "voided": "Voided. The entries were reversed.",
+    "deleted": "Deleted.",
+    "reopened": "Reopened. You can edit it now.",
+    "confirmed": "Confirmed.",
+    "cancelled": "Cancelled.",
+    "converted": "Converted.",
+    "posted": "Posted to your books.",
+    "cleared": "Marked as cleared.",
+    "applied": "Applied.",
+    "sent": "Sent.",
+    "deposited": "Marked as deposited.",
+    "bounced": "Marked as bounced."
+  },
+  "howTo": {
+    "button": "How it works",
+    "in_your_books": "In your books:",
+    "tip": "Tip:",
+    "invoices": {
+      "title": "How invoices work",
+      "what": "An invoice records a sale and the amount the customer now owes you.",
+      "step1": "Tap New invoice and pick the customer.",
+      "step2": "Add the items or services, with quantity and price. Tax is added for you.",
+      "step3": "Save as draft while you are still checking it. A draft changes nothing in your books.",
+      "step4": "Confirm it when it is final. Then print or share it with the customer.",
+      "books": "Confirming adds the total to what the customer owes (receivables), records the sale as income, and records the tax you must pay to the government. Goods leave your stock, and their cost moves to cost of goods sold, so you can see your real profit.",
+      "tip": "Made a mistake on a confirmed invoice? Edit it, and StockBolt reverses the old entries and posts the new ones. To cancel a sale, void it or issue a credit note; never just delete it."
+    },
+    "receipts": {
+      "title": "How receipts work",
+      "what": "A receipt records money a customer paid you.",
+      "step1": "Tap New receipt and pick the customer.",
+      "step2": "Enter the amount and where the money went: cash or which bank.",
+      "step3": "Tick the invoices this payment settles.",
+      "step4": "Confirm it.",
+      "books": "Your cash or bank goes up and the customer owes you less. Money you didn't apply to any invoice is kept as a customer advance; you can apply it to a later invoice.",
+      "tip": "Paid by a cheque dated in the future? Record it as a post-dated cheque, so it counts only when it clears."
+    },
+    "credit_notes": {
+      "title": "How credit notes work",
+      "what": "A credit note undoes all or part of a sale: returned goods, a discount after the sale, or a price correction.",
+      "step1": "Open the invoice and choose Credit note, or tap New credit note and pick the invoice.",
+      "step2": "Enter the returned quantity or the amount to credit.",
+      "step3": "Choose whether the goods go back into stock.",
+      "step4": "Confirm it. Then reduce the invoice, or refund the customer.",
+      "books": "Income and the tax you owe go down, and the customer owes you less. Returned goods go back into stock at their cost.",
+      "tip": "Never edit an old invoice to record a return. A credit note keeps the history clear for audits and tax."
+    },
+    "grns": {
+      "title": "How goods receipts work",
+      "what": "A goods receipt (GRN) records stock that arrived from a supplier, before or without their bill.",
+      "step1": "Open the purchase order and choose Receive goods, or tap New goods receipt.",
+      "step2": "Check the quantities that actually arrived.",
+      "step3": "Confirm it. The stock can be sold right away.",
+      "step4": "When the supplier's bill arrives, make the bill from this receipt.",
+      "books": "Your stock goes up at cost. Until the bill comes, the amount waits in 'goods received, not billed'. Making the bill moves it to what you owe the supplier."
+    },
+    "bills": {
+      "title": "How bills work",
+      "what": "A bill records what you owe a supplier for goods or services.",
+      "step1": "Tap New bill and pick the supplier, or make it from a goods receipt.",
+      "step2": "Enter the items, or the expense account for services.",
+      "step3": "Check the tax, then confirm it.",
+      "step4": "Pay it later with a supplier payment.",
+      "books": "Stock or the expense goes up, the tax you paid is recorded so you can claim it back, and the amount owed to the supplier (payables) goes up.",
+      "tip": "Paid on the spot, with no bill to settle later? Use an expense instead."
+    },
+    "supplier_payments": {
+      "title": "How supplier payments work",
+      "what": "A supplier payment records money you paid a supplier.",
+      "step1": "Tap New payment and pick the supplier.",
+      "step2": "Enter the amount and which bank or cash it came from.",
+      "step3": "Tick the bills this payment settles, then confirm.",
+      "books": "Your bank or cash goes down and you owe the supplier less. Money paid before a bill exists is kept as a supplier advance and used against the next bill."
+    },
+    "debit_notes": {
+      "title": "How debit notes work",
+      "what": "A debit note reduces what you owe a supplier: goods sent back, or a price correction.",
+      "step1": "Open the bill and choose Debit note.",
+      "step2": "Enter the returned quantity or the amount.",
+      "step3": "Confirm it. Then reduce the bill, or ask the supplier for a refund.",
+      "books": "You owe the supplier less and the tax you can claim back goes down. Returned goods leave your stock at their cost."
+    },
+    "expenses": {
+      "title": "How expenses work",
+      "what": "An expense records a cost you paid on the spot: rent, fuel, electricity, small purchases.",
+      "step1": "Tap New expense.",
+      "step2": "Pick what it was for (the expense account) and enter the amount.",
+      "step3": "Choose the cash or bank account you paid from, and add the tax if there was any.",
+      "step4": "Save it and attach the receipt photo if you have one.",
+      "books": "The expense goes up, which lowers your profit, and your cash or bank goes down. Tax on the receipt is recorded so you can claim it back.",
+      "tip": "Not paid yet? Record a bill instead, so it shows as owed to the supplier."
+    },
+    "journals": {
+      "title": "How journal entries work",
+      "what": "A journal entry is a manual entry in your books, for corrections and adjustments. Sales, purchases, payments and stock post their own entries, so most businesses rarely need one.",
+      "step1": "Tap New journal entry and set the date.",
+      "step2": "Add at least two lines, each with an account and an amount.",
+      "step3": "Put each amount in Debit or Credit. The two totals must be equal.",
+      "step4": "Post it.",
+      "books": "Debit is where value goes to (an asset or expense grows). Credit is where it comes from (income, a liability, or an asset that shrinks). Because debits always equal credits, your books stay balanced.",
+      "tip": "Not sure which side? Ask your accountant before posting. A posted entry can be reversed but not deleted."
+    },
+    "chart_of_accounts": {
+      "title": "How the chart of accounts works",
+      "what": "The chart of accounts is the list of every place money is recorded. All your reports are built from it.",
+      "step1": "Assets: what you own (cash, bank, stock, what customers owe you).",
+      "step2": "Liabilities: what you owe (suppliers, tax, loans).",
+      "step3": "Equity: the owner's money and the profit kept in the business.",
+      "step4": "Income and expenses: what you earn and what you spend; together they make your profit.",
+      "books": "StockBolt already has the accounts a business needs. Add a sub-account when you want more detail, like one account per bank or per expense type.",
+      "tip": "Rename or deactivate an account instead of deleting it. Accounts that are already used keep your history."
+    },
+    "fixed_assets": {
+      "title": "How fixed assets work",
+      "what": "Fixed assets are things the business uses for years: vehicles, machines, computers, furniture.",
+      "step1": "Tap New asset and enter what you paid and when.",
+      "step2": "Choose how long it will last and the depreciation method.",
+      "step3": "Each month, tap Run depreciation.",
+      "step4": "When you sell or scrap it, record the disposal.",
+      "books": "The purchase is not an expense on the day you buy it. Depreciation spreads the cost over the asset's life, so each month carries its fair share and the asset's value goes down. Selling it records the gain or loss."
+    },
+    "amortization": {
+      "title": "How amortization works",
+      "what": "Amortization spreads an amount over several months, such as rent or insurance paid a year in advance, or income received before you earn it.",
+      "step1": "Add a schedule with the total, the account and the months it covers.",
+      "step2": "Each month, run amortization to post that month's share.",
+      "books": "A full year paid today is kept as prepaid, and one month at a time moves to expense. This keeps each month's profit fair instead of one big month."
+    },
+    "tax_return": {
+      "title": "How the tax return works",
+      "what": "The tax return shows the tax you collected on sales and the tax you paid on purchases for a period.",
+      "step1": "Pick the period.",
+      "step2": "Check the figures. Tap any line to see the documents behind it.",
+      "step3": "After the period ends, file it with the tax authority, then mark it as filed here with the reference.",
+      "books": "Tax on sales minus tax on purchases is what you pay. If you paid more than you collected, you can claim the difference back. Marking a return as filed locks that period, so the filed figures can't change.",
+      "tip": "Need to correct a filed period? Reopen it from the filing history, fix it, then file again."
+    },
+    "year_end_close": {
+      "title": "How the year-end close works",
+      "what": "Closing the year finishes a financial year once its figures are final.",
+      "step1": "Check your reports for the year: profit and loss, balance sheet, stock.",
+      "step2": "Pick the year and close it.",
+      "books": "The year's profit or loss moves into retained earnings, the income and expense accounts start the new year at zero, and the closed year is locked against changes."
+    },
+    "period_lock": {
+      "title": "How the period lock works",
+      "what": "The lock date stops anyone from adding or changing entries on or before that date.",
+      "step1": "Set the lock date after you have checked a month or filed a tax return.",
+      "step2": "To fix something older, an admin moves the date back, makes the fix, and locks again.",
+      "books": "Your reports and filed tax figures for locked months can no longer change by accident."
+    },
+    "bank_transfers": {
+      "title": "How bank transfers work",
+      "what": "A transfer moves money between your own accounts: from bank to cash, or between two banks.",
+      "step1": "Tap New transfer.",
+      "step2": "Choose the account the money leaves and the account it goes to.",
+      "step3": "Enter the amount and date, then save.",
+      "books": "One account goes down and the other goes up by the same amount. Your profit doesn't change, because the money never left the business.",
+      "tip": "Depositing the day's cash into the bank is a transfer, not income."
+    },
+    "reconciliation": {
+      "title": "How bank reconciliation works",
+      "what": "Reconciliation checks your records against the bank statement, so you know every amount is right.",
+      "step1": "Choose the bank account and the statement's end date and closing balance.",
+      "step2": "Tick each entry that also appears on the statement.",
+      "step3": "When the difference is zero, finish the reconciliation.",
+      "books": "Nothing is posted. If a difference remains, something is missing or wrong: often bank charges, interest or a payment you didn't record. Add it, and the difference closes."
+    },
+    "pdc_received": {
+      "title": "How cheques received work",
+      "what": "A post-dated cheque is one a customer gave you with a future date. It isn't money in the bank yet.",
+      "step1": "Record it from a receipt paid by cheque, with the cheque number and date.",
+      "step2": "On its date, mark it as deposited and choose the bank.",
+      "step3": "When the bank confirms, mark it cleared. If it is returned, mark it bounced.",
+      "books": "When you record it, the customer owes you less and the cheque is held as 'cheques in hand'. When it clears, the money reaches your bank. If it bounces, the amount is owed again as a bounced cheque."
+    },
+    "pdc_issued": {
+      "title": "How cheques issued work",
+      "what": "A post-dated cheque issued is one you gave a supplier with a future date.",
+      "step1": "Record it from a supplier payment made by cheque.",
+      "step2": "When the bank pays it, mark it cleared.",
+      "books": "When you record it, you owe the supplier less and the cheque waits as 'cheques payable'. Your bank goes down only when the cheque clears."
+    },
+    "adjustments": {
+      "title": "How stock adjustments work",
+      "what": "An adjustment corrects your stock when the shelf doesn't match the system: after a count, or for damage, loss or found items.",
+      "step1": "Tap New adjustment and choose the warehouse.",
+      "step2": "Add the items and the quantity to add or remove, with a reason.",
+      "step3": "Confirm it.",
+      "books": "Stock goes up or down at its average cost. The difference is recorded as a stock gain or a stock loss, which shows in your profit and loss."
+    },
+    "stock_transfers": {
+      "title": "How stock transfers work",
+      "what": "A transfer moves goods from one warehouse or shop to another.",
+      "step1": "Tap New transfer and choose the from and to warehouses.",
+      "step2": "Add the items and quantities, then confirm.",
+      "books": "Stock leaves one place and arrives in the other at the same cost. Your total stock value and your profit don't change."
+    },
+    "opening_balances": {
+      "title": "How opening balances work",
+      "what": "Opening balances are your starting figures when you move to StockBolt from another system or from paper.",
+      "step1": "Pick the start date, usually the first day of a month or year.",
+      "step2": "Enter what customers owed you and what you owed suppliers, invoice by invoice.",
+      "step3": "Enter your stock (quantity and cost), and your bank and cash balances.",
+      "step4": "Post them once you have checked everything.",
+      "books": "Each figure goes to its own account. The balancing amount goes to opening balance equity, so your first balance sheet balances.",
+      "tip": "Take the figures from your last balance sheet or trial balance so they match your accountant's."
+    }
   }
 }

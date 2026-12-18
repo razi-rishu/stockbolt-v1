@@ -18,6 +18,7 @@ import { useHideVoided, showsInList } from '@/hooks/use-hide-voided';
 import type { SalesQuoteRow, ContactRow } from '@/data/adapter';
 
 import { moneyFractionDigits } from '@/lib/money';
+import { LoadingSkeleton } from '@/ui/states';
 function fmt(n: number) {
   return n.toLocaleString('en-US', moneyFractionDigits());
 }
@@ -62,6 +63,7 @@ export default function QuotesPage() {
   const ordered = new Set(orders.filter(o => o.status !== 'void').map(o => o.source_quote_id));
   const quoteGate = useApprovalGate('sales_quote');
   const convertMutation = useMutation({
+    meta: { success: 'toastOk.converted' },
     mutationFn: (quote_id: string) => getAdapter().salesQuotes.convertToInvoice(quote_id),
     onSuccess: (inv) => {
       qc.invalidateQueries({ queryKey: ['sales_quotes', company_id] });
@@ -104,9 +106,9 @@ export default function QuotesPage() {
       </>}
     >
       {isLoading
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+        ? <LoadingSkeleton />
         : <OceanTable columns={columns} rows={quotes as SalesQuoteRow[]} keyFn={(q) => q.id} cardTitleKey="cust" sortId="quotes"
-            onRowClick={(q) => navigate(`/sales/quotes/${q.id}`)} rowMuted={(q) => q.status === 'void'} emptyMessage={t('sales.quotes_empty')} />}
+            onRowClick={(q) => navigate(`/sales/quotes/${q.id}`)} rowMuted={(q) => q.status === 'void'} emptyMessage={t('sales.quotes_empty')} emptyHint={t('emptyHint.quotes')} />}
     </OceanPage>
   );
 }

@@ -25,6 +25,7 @@ import { StartExitModal } from './employee-360/exit-window';
 import { fmtMoney } from './loan-helpers';
 import { useServiceLabel } from './use-service-label';
 import './employee-360/employee-360.css';
+import { LoadingSkeleton } from '@/ui/states';
 
 type Show = 'current' | 'leaving' | 'settled';
 interface Row { emp: EmployeeRow; exit: EmployeeExit | null }
@@ -118,10 +119,10 @@ export default function EndOfServicePage() {
           </select>
         </div>
         {emps.isLoading || exits.isLoading
-          ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+          ? <LoadingSkeleton />
           : <OceanTable columns={columns} rows={paginate(sorted.rows, page, PAGE_SIZE)} sort={sorted} keyFn={(r) => r.emp.id}
               onRowClick={(r) => (r.exit ? toExit(r.emp.id) : navigate(`/payroll/employees/${r.emp.id}`))} emptyMessage={t(`exitH6.empty_${show}`)} cardTitleKey="name" />}
-        {shown.length > PAGE_SIZE && <Pagination page={page} pageSize={PAGE_SIZE} total={shown.length} onChange={setPage} />}
+        {sorted.rows.length > PAGE_SIZE && <Pagination page={page} pageSize={PAGE_SIZE} total={sorted.rows.length} onChange={setPage} />}
         {canPay && <p className="sb-e360-muted" style={{ fontSize: 13 }}>{t('exitH6.page_hint')}</p>}
       </div>
       {open && !open.exit && (

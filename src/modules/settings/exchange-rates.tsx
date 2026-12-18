@@ -20,6 +20,7 @@ import { OceanPage, OceanTable } from '@/components/ocean-list';
 import { Save, Loader2 } from 'lucide-react';
 // Shared currency master list — also feeds the document currency dropdowns.
 import { ALL_CURRENCIES } from '@/lib/currencies';
+import { LoadingSkeleton } from '@/ui/states';
 
 export default function ExchangeRatesPage() {
   const company_id = useAuthStore(s => s.company_id);
@@ -61,6 +62,7 @@ export default function ExchangeRatesPage() {
   }, [rates]);
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       const ops = ALL_CURRENCIES
         .filter(c => c.code !== base)
@@ -135,7 +137,7 @@ export default function ExchangeRatesPage() {
       <p className="sb-info-note">{t('settingsPages.fx.note', { base })}</p>
 
       {isLoading
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+        ? <LoadingSkeleton />
         : <OceanTable columns={columns} rows={ALL_CURRENCIES} keyFn={(c) => c.code} rowActive={(c) => c.code === base} />}
     </OceanPage>
   );

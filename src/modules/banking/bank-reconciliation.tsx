@@ -114,6 +114,7 @@ export default function BankReconciliationPage() {
   }, [glLines, checked, stmtBalNum, broughtForward]);
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async (lock: boolean) => {
       if (!bankAccountId) throw new Error(t('brOcean.err_pick'));
       if (!statementDate) throw new Error(t('brOcean.err_date'));
@@ -143,6 +144,7 @@ export default function BankReconciliationPage() {
   });
 
   const deleteMutation = useMutation({
+    meta: { success: 'toastOk.deleted' },
     mutationFn: () => getAdapter().bankReconciliations.delete(editingReconId!),
     onSuccess: async () => {
       setEditingReconId(null);

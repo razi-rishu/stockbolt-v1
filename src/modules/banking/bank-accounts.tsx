@@ -80,6 +80,7 @@ export default function BankAccountsPage() {
   });
 
   const deleteMutation = useMutation({
+    meta: { success: 'toastOk.deleted' },
     mutationFn: async (id: string) => {
       await getAdapter().bankAccounts.remove(id);
     },
@@ -223,6 +224,7 @@ export default function BankAccountsPage() {
   }
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async (values: FormValues) => {
       const row = {
         company_id: company_id!,
@@ -518,7 +520,7 @@ export default function BankAccountsPage() {
         {isLoading
           ? <p className="sb-empty" style={{ margin: 0, textAlign: 'center' }}>{t('common.loading')}</p>
           : <>
-              <OceanTable
+              <OceanTable search={false}
                 columns={columns}
                 rows={visible} sortId="bank-accounts"
                 keyFn={(r) => r.id}

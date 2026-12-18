@@ -39,6 +39,7 @@ import { EmployeeImportModal } from './employee-import-modal';
 import './employee-360/employee-360.css';
 
 import { moneyFractionDigits } from '@/lib/money';
+import { LoadingSkeleton } from '@/ui/states';
 const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 const GCC = ['AE', 'SA', 'KW', 'BH', 'OM', 'QA'];
 
@@ -245,8 +246,8 @@ export default function EmployeesPage() {
         </div>
 
         {isLoading
-          ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-          : <OceanTable
+          ? <LoadingSkeleton />
+          : <OceanTable search={false}
               columns={columns} rows={pageRows} sort={sorted} keyFn={e => e.id} onRowClick={openProfile}
               rowMuted={e => !e.is_active} emptyMessage={filtered ? t('empDir.no_match') : t('payOcean.emp_empty')} cardTitleKey="name"
             />}
