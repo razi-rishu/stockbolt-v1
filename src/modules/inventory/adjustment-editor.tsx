@@ -26,6 +26,7 @@ import { NO_PACK, packInput, type PackLineInput } from '@/lib/packs';
 import type { ProductRow, WarehouseRow, AdjustmentItemInsert } from '@/data/adapter';
 
 import { moneyFractionDigits } from '@/lib/money';
+import { productOption } from '@/lib/product-option';
 const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 const REASONS = ['damage', 'shrinkage', 'theft', 'expiry', 'found', 'correction'];
@@ -120,7 +121,7 @@ export default function AdjustmentEditorPage() {
     { value: '', label: t('inventory.select_warehouse') },
     ...warehouses.map(w => ({ value: w.id, label: w.name })),
   ];
-  const productOpts = products.map(p => ({ value: p.id, label: `${p.sku} — ${p.name}` }));
+  const productOpts = products.map(p => productOption(p, ' — '));
   const reasonOpts = REASONS.map(r => ({ value: r, label: t(`inventory.reason_${r}`) }));
 
   // phase155 — counted in packs; the line keeps base units. Off: nothing runs.

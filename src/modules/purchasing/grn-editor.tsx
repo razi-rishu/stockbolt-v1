@@ -33,6 +33,7 @@ import { lineFactor, linePackFrom, linePackOf, NO_PACK, packColumn, packCost, pa
 import type { GoodsReceiptRow, GoodsReceiptItemRow, GoodsReceiptItemInsert, ContactRow, ProductRow, WarehouseRow, Company } from '@/data/adapter';
 
 import { moneyDp, moneyFractionDigits, moneyStep } from '@/lib/money';
+import { productOption } from '@/lib/product-option';
 interface LineRow extends LinePack {
   _key: string;
   /** Came from the purchase order: changing the unit keeps the same goods. */
@@ -304,7 +305,7 @@ export default function GRNEditorPage() {
   const canEdit = (isNew || existing?.status === 'draft') && !appr.pending;
   const supplierOpts = suppliers.map(s => ({ value: s.id, label: s.name }));
   const warehouseOpts = [{ value: '', label: t('purchasing.select_warehouse') }, ...warehouses.map(w => ({ value: w.id, label: w.name }))];
-  const productOpts = products.map(p => ({ value: p.id, label: `${p.sku}  ${p.name}` }));
+  const productOpts = products.map(p => productOption(p));
 
   // Phase 14.06 — view-mode renderer (Signature template).
   // Drafts open in the editable form (single Save posts them); only posted

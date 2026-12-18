@@ -46,6 +46,7 @@ import { lineFactor, linePackFrom, linePackOf, NO_PACK, packColumn, packCost, pa
 
 import { isSettled } from '@/lib/doc-actions';
 import { moneyDp, moneyEpsilon, moneyFractionDigits, moneyStep } from '@/lib/money';
+import { productOption } from '@/lib/product-option';
 // Phase 47 — an itemized landed-cost line (freight, customs, insurance…).
 interface LandedCostLine {
   _key: string;
@@ -716,7 +717,7 @@ export default function VendorBillEditorPage() {
   useShortcutAction('print', () => window.print(), !isNew && !!existing?.id);
 
   // supplierOpts removed — supplier picker uses ContactPicker (D3).
-  const productOpts = products.map(p => ({ value: p.id, label: `${p.sku}  ${p.name}` }));
+  const productOpts = products.map(p => productOption(p));
   const taxOpts = [
     { key: '__none__', value: '', label: t('sales.no_tax') },
     ...taxRates.map(r => ({ key: r.id, value: String(r.rate), label: `${r.name} (${r.rate}%)` })),

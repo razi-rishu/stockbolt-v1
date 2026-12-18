@@ -32,6 +32,7 @@ import { StatusBadge } from '@/ui/status-badge';
 import '@/styles/stockbolt-ocean-teal.css';
 
 import { moneyFractionDigits, roundMoneyPlain } from '@/lib/money';
+import { productOption } from '@/lib/product-option';
 interface Line { _key: string; kind: 'input' | 'waste'; product_id: string | null; quantity: string; count?: PackCount | null }
 const newLine = (kind: 'input' | 'waste'): Line => ({ _key: crypto.randomUUID(), kind, product_id: null, quantity: '' });
 const money = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
@@ -90,7 +91,7 @@ export default function RepackEditorPage() {
   // Only stocked goods without serial numbers can be repacked.
   const productOpts = products
     .filter((p) => (p as { type?: string }).type !== 'service' && !p.requires_serial && p.is_active)
-    .map((p) => ({ value: p.id, label: `${p.sku} — ${p.name}` }));
+    .map((p) => productOption(p, ' — '));
 
   // What is in this warehouse of everything used.
   const usedIds = [...new Set(lines.map((l) => l.product_id).filter(Boolean) as string[])];

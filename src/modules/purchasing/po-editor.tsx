@@ -39,6 +39,7 @@ import { packError } from '@/lib/pack-errors';
 import { linePackFrom, linePackOf, NO_PACK, packColumn, packCost, packInput, type LinePack, type ProductUnitRow } from '@/lib/packs';
 
 import { moneyDp, moneyFractionDigits, moneyStep } from '@/lib/money';
+import { productOption } from '@/lib/product-option';
 interface LineRow extends LinePack {
   _key: string;
   product_id: string | null;
@@ -366,7 +367,7 @@ export default function POEditorPage() {
   });
   const supplierOpts = suppliers.map(s => ({ value: s.id, label: s.name }));
   const warehouseOpts = [{ value: '', label: t('purchasing.select_warehouse') }, ...warehouses.map(w => ({ value: w.id, label: w.name }))];
-  const productOpts = products.map(p => ({ value: p.id, label: `${p.sku}  ${p.name}` }));
+  const productOpts = products.map(p => productOption(p));
   const taxOpts = [
     { key: '__none__', value: '', label: t('sales.no_tax') },
     ...taxRates.map(r => ({ key: r.id, value: String(r.rate), label: `${r.name} (${r.rate}%)` })),

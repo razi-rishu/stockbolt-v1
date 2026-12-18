@@ -23,6 +23,7 @@ import { PackCounter, type PackCount } from '@/components/packs/pack-count';
 import { usePackGate } from '@/components/packs/use-pack-gate';
 import { NO_PACK, packInput, type PackLineInput } from '@/lib/packs';
 import type { ProductRow, WarehouseRow, StockTransferItemInsert } from '@/data/adapter';
+import { productOption } from '@/lib/product-option';
 
 interface LineRow {
   _key: string;
@@ -111,7 +112,7 @@ export default function TransferEditorPage() {
     { value: '', label: t('inventory.select_warehouse') },
     ...warehouses.map(w => ({ value: w.id, label: w.name })),
   ];
-  const productOpts = products.map(p => ({ value: p.id, label: `${p.sku} — ${p.name}` }));
+  const productOpts = products.map(p => productOption(p, ' — '));
 
   // phase155 — counted in packs; the line keeps base units. Off: nothing runs.
   const packs = usePacks();

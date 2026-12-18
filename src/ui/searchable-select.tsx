@@ -34,6 +34,19 @@ import { AddNewButton } from './add-new-button';
 export interface SearchableSelectOption {
   value: string;
   label: string;
+  /** Also found by these (part numbers, barcode), not shown. */
+  keywords?: string[];
+}
+
+/** Part numbers are typed many ways: 4D0-411 327g = 4D0411327G. */
+const compact = (s: string) => s.toLowerCase().replace(/[\s\-./_]+/g, '');
+
+/** True when the typed text is in the option's label or one of its keywords. */
+export function optionMatches(o: SearchableSelectOption, query: string): boolean {
+  const q = query.toLowerCase().trim();
+  if (q === '' || o.label.toLowerCase().includes(q)) return true;
+  const qc = compact(query);
+  return qc !== '' && (compact(o.label).includes(qc) || (o.keywords ?? []).some((k) => compact(k).includes(qc)));
 }
 
 interface Props {
@@ -112,8 +125,7 @@ export function SearchableSelect({
   const selected = options.find((o) => o.value === value);
   const filtered = useMemo(() => {
     if (!query.trim()) return options;
-    const q = query.toLowerCase();
-    return options.filter((o) => o.label.toLowerCase().includes(q));
+    return options.filter((o) => optionMatches(o, query));
   }, [options, query]);
 
   // Keep highlight in range when filtered list changes

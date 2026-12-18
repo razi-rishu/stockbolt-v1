@@ -10,6 +10,7 @@ import type { usePacks } from '@/hooks/use-packs';
 import { moneyFractionDigits, moneyStep } from '@/lib/money';
 import { fmtQty, lineFactor, linePackFrom, NO_PACK, packPrice, type LinePack, type ProductUnitRow } from '@/lib/packs';
 import { SearchableSelect } from '@/ui/searchable-select';
+import { productOption } from '@/lib/product-option';
 
 export interface OrderLineRow extends LinePack {
   _key: string;
@@ -71,7 +72,7 @@ export function SalesOrderLines({ lines, onChange, products, taxRates, stdTaxRat
     const price = Number(byId(line.product_id)?.selling_price ?? 0);
     update(line._key, { ...linePackFrom(pack), unit_price: String(pack ? packPrice(pack, price) : price) });
   };
-  const options = products.map((p) => ({ value: p.id, label: `${p.sku}  ${p.name}` }));
+  const options = products.map((p) => productOption(p));
   const money = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
   return (
