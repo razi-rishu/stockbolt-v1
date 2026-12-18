@@ -19,8 +19,11 @@ interface NewItem {
 }
 
 const RELEASE: { date: string; items: NewItem[] } = {
-  date: '2026-12-17',
+  date: '2026-12-18',
   items: [
+    { key: 'part_search',    to: '/sales/invoices',             perm: 'sales.read' },
+    { key: 'list_search',    to: '/sales/invoices',             perm: 'sales.read' },
+    { key: 'how_it_works',   to: '/accounting/journal-entries', perm: 'accounting.read' },
     { key: 'new_look',       to: '/dashboard' },
     { key: 'part_rules',     to: '/settings/brands',            perm: 'inventory.write', part_rules: true },
     { key: 'end_of_service', to: '/payroll/end-of-service',     perm: 'hr.read' },

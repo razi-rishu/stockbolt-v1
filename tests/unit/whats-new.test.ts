@@ -25,7 +25,7 @@ describe("what's new", () => {
   it('hides part rules from other companies and other modules from those without them', () => {
     expect(keys({})).toContain('part_rules');
     expect(keys({ part_rules: false })).not.toContain('part_rules');
-    expect(keys({ role: null, permissions: ['sales.read'] })).toEqual(['new_look', 'sales_orders', 'email', 'two_step']);
+    expect(keys({ role: null, permissions: ['sales.read'] })).toEqual(['part_search', 'list_search', 'new_look', 'sales_orders', 'email', 'two_step']);
     expect(keys({ modules: [] })).toContain('two_step');
   });
   it('leaves the bell after 45 days', () => {

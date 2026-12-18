@@ -7514,7 +7514,13 @@
     "item_brand": "Brand on printed documents",
     "item_brand_text": "Turn on \"Item brand\" in your print template to show each item's brand.",
     "two_step": "Two-step sign-in",
-    "two_step_text": "Protect your own login with a code from an authenticator app. You choose whether to turn it on."
+    "two_step_text": "Protect your own login with a code from an authenticator app. You choose whether to turn it on.",
+    "part_search": "Find parts by any number",
+    "part_search_text": "In a document line, type the part number or any cross-reference number to pick the item. Spaces and dashes don't matter: 1K0-411-315-R finds 1K0411315R.",
+    "list_search": "Search inside each list",
+    "list_search_text": "Every list has its own search box above it. The search box at the top of the screen is gone.",
+    "how_it_works": "How it works",
+    "how_it_works_text": "Accounting screens such as journal entries, bank reconciliation and fixed assets have a How it works button that explains the steps in plain words."
   },
   "appLock": {
     "prompt_title": "Unlock StockBolt",
