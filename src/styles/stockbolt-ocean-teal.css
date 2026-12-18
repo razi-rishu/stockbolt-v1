@@ -929,6 +929,36 @@
   .sb-ocean .sb-otable-wrap { display: block; }
 }
 .sb-ocean .sb-ocard { padding: 0; overflow: hidden; }
+
+/* The list's own search box and sort, one row (2026-12-18). */
+.sb-ocean .sb-otools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
+.sb-ocean .sb-otools .sb-osearch { margin-top: 0; flex: 1 1 260px; max-width: 520px; min-height: 44px; box-shadow: none; }
+.sb-ocean .sb-otools .sb-osort { margin: 0 0 0 auto; }
+
+/* Phone app: two-line rows instead of cards (2026-12-18). */
+.sb-ocean .sb-orows { list-style: none; margin: 0; padding: 0; overflow: hidden; }
+.sb-ocean .sb-orow + .sb-orow { border-top: 1px solid var(--sb-border); }
+.sb-ocean .sb-orow.is-muted { opacity: .6; }
+.sb-ocean .sb-orow.is-active { background: var(--sb-primary-soft); }
+.sb-ocean .sb-orow-main { display: flex; align-items: center; gap: 10px; padding: 10px 14px; min-height: 60px; }
+.sb-ocean .sb-orow.is-link .sb-orow-main { cursor: pointer; }
+.sb-ocean .sb-orow.is-link .sb-orow-main:active { background: var(--sb-primary-soft); }
+.sb-ocean .sb-orow-main:focus-visible { outline: 2px solid var(--sb-primary); outline-offset: -2px; }
+.sb-ocean .sb-orow-lead { flex: none; }
+.sb-ocean .sb-orow-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.sb-ocean .sb-orow-line1 { display: flex; align-items: center; gap: 10px; min-width: 0; }
+/* Number and date come first and keep their width; status chips wrap below when they don't fit. */
+.sb-ocean .sb-orow-line2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.sb-ocean .sb-orow-title { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; color: var(--sb-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-ocean .sb-orow-title * { white-space: nowrap; }
+.sb-ocean .sb-orow-amount { flex: none; font-size: 15px; font-weight: 600; color: var(--sb-text); font-variant-numeric: tabular-nums; }
+.sb-ocean .sb-orow-meta { flex: 0 1 auto; min-width: 0; max-width: 100%; display: flex; gap: 6px; font-size: 13px; color: var(--sb-text-secondary); overflow: hidden; white-space: nowrap; }
+.sb-ocean .sb-orow-meta > .sb-orow-v { overflow: hidden; text-overflow: ellipsis; }
+.sb-ocean .sb-orow-meta > .sb-orow-v + .sb-orow-v::before { content: '\00B7'; margin-inline-end: 6px; }
+.sb-ocean .sb-orow-meta * { font-size: inherit !important; font-weight: 400 !important; color: inherit; }
+.sb-ocean .sb-orow-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-inline-start: auto; }
+.sb-ocean .sb-orow-foot .sb-ocard-slot:empty { display: none; }
+.sb-ocean .sb-orow-foot button:not(.sb-primary-btn):not(.sb-secondary-btn) { min-height: 32px; padding: 0 8px; font-size: 12px; }
 .sb-ocean .sb-ocard.is-muted { opacity: .6; }
 .sb-ocean .sb-ocard.is-active { border-color: var(--sb-primary); }
 .sb-ocean .sb-ocard-main { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; min-height: 56px; }
@@ -1124,7 +1154,7 @@
 @container (min-width: 600px) and (max-width: 819px) {
   .sb-ocean .sb-otable-host.is-wide > .sb-ocards { display: flex; }
   .sb-ocean .sb-otable-host.is-wide > .sb-otable-wrap { display: none; }
-  .sb-ocean .sb-otable-host.is-wide > .sb-osort { display: flex; }
+  .sb-ocean .sb-otable-host.is-wide .sb-osort { display: flex; }
 }
 
 /* ── List sorting (2026-12) ─────────────────────────────────────────────────
@@ -2813,3 +2843,44 @@
 .sb-ocean .sb-part-facts { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 6px 0 0; }
 .sb-ocean .sb-part-facts dt { font-size: 12px; color: var(--sb-text-secondary); }
 .sb-ocean .sb-part-facts dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+/* Phone rows: status chips at a size that fits beside the number and date. */
+.sb-ocean .sb-orow-foot .sb-ocard-slot { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.sb-ocean .sb-orow-foot .sb-ocard-slot > span { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.sb-ocean .sb-orow-foot [style*="999px"] { padding: 1px 6px !important; gap: 4px !important; font-size: 11px !important; line-height: 16px; }
+
+/* ── UI states (2026-12-18): skeleton, empty, error ───────────────────── */
+.sb-ocean .sb-skel { padding: 4px 0; overflow: hidden; }
+.sb-ocean .sb-skel-row { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; padding: 14px 16px; }
+.sb-ocean .sb-skel-row + .sb-skel-row { border-top: 1px solid var(--sb-border); }
+.sb-ocean .sb-skel-line { display: block; height: 12px; border-radius: 6px; background: var(--sb-primary-light); animation: sb-skel 1.4s ease-in-out infinite; }
+.sb-ocean .sb-skel-line.is-end { justify-self: end; min-width: 56px; }
+.sb-ocean .sb-skel-line.is-sub { grid-column: 1 / -1; height: 10px; opacity: .7; }
+@keyframes sb-skel { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+
+.sb-ocean .sb-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 32px 20px; }
+.sb-ocean .sb-state-icon { color: var(--sb-text-secondary); margin-bottom: 4px; }
+.sb-ocean .sb-state.is-error .sb-state-icon { color: var(--sb-danger); }
+.sb-ocean .sb-state-title { margin: 0; font-size: 15px; font-weight: 600; color: var(--sb-text); }
+.sb-ocean .sb-state-hint { margin: 0; max-width: 420px; font-size: 14px; color: var(--sb-text-secondary); }
+.sb-ocean .sb-state-detail { margin: 4px 0 0; max-width: 480px; font-size: 13px; color: var(--sb-text-secondary); overflow-wrap: anywhere; }
+.sb-ocean .sb-state-action { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .sb-ocean .sb-skel-line { animation: none; } }
+
+/* ── How it works (2026-12-18) ─────────────────────────────────────────── */
+.sb-ocean .sb-howto-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px;
+  border-radius: 999px; border: 1px solid var(--sb-border); background: var(--sb-surface);
+  color: var(--sb-text-secondary); font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+.sb-ocean .sb-howto-btn:hover, .sb-ocean .sb-howto-btn[aria-expanded="true"] { background: var(--sb-primary-soft); color: var(--sb-text); }
+.sb-ocean .sb-howto-btn:focus-visible { outline: 2px solid var(--sb-ring); outline-offset: 2px; }
+.sb-ocean .sb-howto {
+  margin-top: 14px; padding: 16px 18px; border-radius: 16px;
+  background: var(--sb-surface); border: 1px solid var(--sb-border); max-width: 760px;
+}
+.sb-ocean .sb-howto-title { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--sb-text); }
+.sb-ocean .sb-howto-what { margin: 0 0 10px; font-size: 14px; color: var(--sb-text); }
+.sb-ocean .sb-howto-steps { margin: 0 0 12px; padding-inline-start: 22px; font-size: 14px; color: var(--sb-text); display: grid; gap: 4px; list-style: decimal; }
+.sb-ocean .sb-howto-books { padding: 10px 12px; border-radius: 10px; background: var(--sb-primary-light); font-size: 14px; color: var(--sb-text); }
+.sb-ocean .sb-howto-books strong, .sb-ocean .sb-howto-tip strong { font-weight: 600; }
+.sb-ocean .sb-howto-tip { margin: 10px 0 0; font-size: 13px; color: var(--sb-text-secondary); }

@@ -15,6 +15,7 @@ import type { ProjectProfitabilityRow, ProjectRow } from '@/data/adapter';
 import { ProjectFormModal, PROJECT_STATUSES as STATUSES, PROJECT_STATUS_LABEL as STATUS_LABEL } from './project-form-modal';
 
 import { moneyFractionDigits } from '@/lib/money';
+import { LoadingSkeleton } from '@/ui/states';
 const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
 /**
@@ -81,6 +82,7 @@ export default function ProjectsListPage() {
   function openEdit(row: ProjectRow) { setEditing(row); setOpen(true); }
 
   const deleteMutation = useMutation({
+    meta: { success: 'toastOk.deleted' },
     mutationFn: (id: string) => getAdapter().projects.remove(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['projects', company_id] }),
   });
@@ -187,10 +189,10 @@ export default function ProjectsListPage() {
         {deleteMutation.error && <p className="sb-alert sb-alert-danger" role="alert">{t('projects.delete_blocked')}</p>}
 
         {isLoading
-          ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+          ? <LoadingSkeleton />
           : <OceanTable
               columns={columns} rows={visible} keyFn={p => p.id} sortId="projects" onRowClick={(p) => navigate(`/projects/${p.id}`)}
-              rowMuted={p => p.status === 'cancelled'} emptyMessage={t('projects.empty')} cardTitleKey="name"
+              rowMuted={p => p.status === 'cancelled'} emptyMessage={t('projects.empty')} emptyHint={t('emptyHint.projects')} cardTitleKey="name"
             />}
       </div>
 

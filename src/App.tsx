@@ -15,6 +15,8 @@ import { UnsavedNavGuard } from '@/components/unsaved-nav-guard';
 import { BackButtonHandler } from '@/navigation/BackButtonHandler';
 import { NativeBridge } from '@/native/NativeBridge';
 import { isAppShell, isNative } from '@/lib/platform';
+import { Toaster } from '@/components/toaster';
+import { OfflineBanner } from '@/components/offline-banner';
 import { UpdateBanner } from '@/components/update-banner';
 import { AppLayout } from '@/components/app-layout';
 import { ErrorBoundary } from '@/components/error-boundary';
@@ -282,6 +284,9 @@ function WithAppLayout() {
 function LandingGateway() {
   const user_id = useAuthStore((s) => s.user_id);
   if (user_id) return <Navigate to="/dashboard" replace />;
+  // The phone app is already chosen: no sales page, straight to Sign in.
+  // Sign in links to Create account, Terms and Privacy.
+  if (isAppShell()) return <Navigate to="/login" replace />;
   return <LandingPage />;
 }
 
@@ -298,6 +303,9 @@ function AppRoutes() {
       <CurrencyDisplaySync />
       {/* Dark mode: System / Light / Dark; public pages stay light. */}
       <ThemeController />
+      {/* UI states: save confirmations, load problems, offline notice. */}
+      <Toaster />
+      <OfflineBanner />
       {/* Android app only — hardware Back closes dialogs, then navigates back. */}
       {isNative() && <BackButtonHandler />}
       {isNative() && <NativeBridge />}

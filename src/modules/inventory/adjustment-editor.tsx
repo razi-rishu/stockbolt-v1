@@ -156,6 +156,7 @@ export default function AdjustmentEditorPage() {
   }
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       if (!warehouseId) throw new Error(t('inventory.error_warehouse_required'));
       const items = buildItems();
@@ -187,6 +188,7 @@ export default function AdjustmentEditorPage() {
   });
 
   const confirmMutation = useMutation({
+    meta: { success: 'toastOk.confirmed' },
     mutationFn: () => getAdapter().inventoryAdjustments.confirm(id!),
     onSuccess: async () => {
       await invalidateBooks();

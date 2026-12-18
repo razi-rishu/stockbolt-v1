@@ -403,6 +403,7 @@ export default function PaymentEditorPage() {
   // post leaves a saved draft; a new receipt routes to its record so a retry
   // updates+posts instead of duplicating.
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       const saved = await persistDraft();
       const pid = isNew ? saved.id : id!;
@@ -467,6 +468,7 @@ export default function PaymentEditorPage() {
 
 
   const deleteMutation = useMutation({
+    meta: { success: 'toastOk.deleted' },
     mutationFn: () => getAdapter().payments.deleteDraft(id!),
     onSuccess: async () => {
       setDeleteModal(false);
@@ -477,6 +479,7 @@ export default function PaymentEditorPage() {
   });
 
   const voidMutation = useMutation({
+    meta: { success: 'toastOk.voided' },
     mutationFn: () => getAdapter().payments.void(id!, voidReason || undefined),
     onSuccess: async () => {
       setVoidModal(false);
@@ -490,6 +493,7 @@ export default function PaymentEditorPage() {
   // Phase 18 — reverse a confirmed receipt's posting and reopen it as a draft,
   // then drop the user into the edit form to change + re-confirm.
   const reopenMutation = useMutation({
+    meta: { success: 'toastOk.reopened' },
     mutationFn: () => getAdapter().payments.reopen(id!),
     onSuccess: async () => {
       setReopenModal(false);
@@ -503,6 +507,7 @@ export default function PaymentEditorPage() {
   });
 
   const applyMutation = useMutation({
+    meta: { success: 'toastOk.applied' },
     mutationFn: () => getAdapter().payments.applyAdvance(id!, applyInvId, parseFloat(applyAmt)),
     onSuccess: async () => {
       setApplyModal(false);

@@ -23,7 +23,6 @@ import { useEnabledModules } from '@/hooks/use-enabled-modules';
 import { useInventorySettings } from '@/hooks/use-inventory-settings';
 import { inventoryLinkVisible } from '@/lib/inventory-settings';
 import { CompanyAvatar } from '@/components/company-avatar';
-import { useShortcutContext } from '@/keyboard/shortcut-registry';
 import { NotificationsBell } from '@/components/notifications-bell';
 import { BrandTile } from '@/components/brand-logo';
 import { useCompanyCountry, useCompanyCurrency, useProjectsEnabled } from '@/hooks/use-company-currency';
@@ -63,7 +62,6 @@ const ReceiptIcon    = () => icn(<><circle cx="12" cy="12" r="9" /><path d="M12 
 const PaymentIcon    = () => icn(<><rect x="2.5" y="6" width="19" height="13" rx="2" /><path d="M2.5 10h19M6.5 15h4" /></>);
 const ApprovalsIcon  = () => icn(<><path d="M9 11.5l2 2 4-4" /><path d="M12 3l7 3v5c0 4.4-3 8.3-7 9.5-4-1.2-7-5.1-7-9.5V6l7-3z" /></>);
 const SupportIcon    = () => icn(<><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3.5" /><path d="M5.6 5.6l3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9" /></>);
-const SearchIcon     = () => icn(<><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></>);
 const ChevronDownIcon = ({ className = '' }: { className?: string }) => (
   <svg viewBox="0 0 20 20" fill="currentColor" className={`h-3.5 w-3.5 shrink-0 transition-transform ${className}`}>
     <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 011.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clipRule="evenodd" />
@@ -561,23 +559,6 @@ function SidebarContent({
   );
 }
 
-// ── Search (opens the command palette) ──────────────────────────────────────
-function SearchButton() {
-  const { t } = useTranslation();
-  const { openPalette } = useShortcutContext();
-  return (
-    <button
-      type="button"
-      onClick={openPalette}
-      aria-label={t('navOcean.open_search')}
-      title={`${t('navOcean.search_ph')} (Ctrl + K)`}
-      className="sb-top-iconbtn"
-    >
-      <SearchIcon />
-    </button>
-  );
-}
-
 /** Closes a small top-bar menu on an outside click or Escape. */
 function useDismiss(open: boolean, close: () => void) {
   const ref = useRef<HTMLDivElement>(null);
@@ -794,7 +775,6 @@ export function AppLayout({ children }: AppLayoutProps) {
         </div>
 
         <div className="ms-auto flex shrink-0 items-center gap-1">
-          <SearchButton />
           <NotificationsBell />
           <UserMenu email={email} companyName={companyName} companySub={companySub} onSignOut={handleSignOut} />
         </div>

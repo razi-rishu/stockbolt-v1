@@ -17,6 +17,7 @@ import { FormErrorBanner } from '@/ui/form-error-banner';
 import { OceanPage } from '@/components/ocean-list';
 import { Plus, ChevronDown, ChevronRight, ArrowUp, ArrowDown, Pencil, Trash2, FolderPlus } from 'lucide-react';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
+import { LoadingSkeleton } from '@/ui/states';
 
 const schema = z.object({
   name:           z.string().min(1, 'Required'),
@@ -101,6 +102,7 @@ export default function CategoriesPage() {
   }
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async (values: FormValues) => {
       // Every field is sent, filled or not: leaving the empty ones out meant a
       // cleared icon, picture or description was never removed.
@@ -120,6 +122,7 @@ export default function CategoriesPage() {
   });
 
   const deleteMutation = useMutation({
+    meta: { success: 'toastOk.deleted' },
     mutationFn: (id: string) => getAdapter().categories.remove(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['categories', company_id] }),
   });
@@ -180,7 +183,7 @@ export default function CategoriesPage() {
       </>}
     >
       {isLoading ? (
-        <div className="sb-card sb-empty">{t('common.loading')}</div>
+        <LoadingSkeleton />
       ) : flat.length === 0 ? (
         <div className="sb-card sb-empty">{t('catalog.categories.empty')}</div>
       ) : (

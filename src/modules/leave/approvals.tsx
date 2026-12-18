@@ -14,6 +14,7 @@ import { Modal } from '@/ui/modal';
 import { Button } from '@/ui/button';
 import { EMPLOYEE_FILE_TYPES, type LeaveInboxRow, type TeamMember } from '@/data/adapter';
 import { fmtDays } from './leave-helpers';
+import { LoadingSkeleton } from '@/ui/states';
 
 type Act = 'approve' | 'reject' | 'return' | 'delegate';
 
@@ -43,7 +44,7 @@ export function ApprovalsTab({ isHr }: { isHr: boolean }) {
   });
 
   const rows = q.data ?? [];
-  if (q.isLoading) return <div className="sb-card sb-empty">{t('common.loading')}</div>;
+  if (q.isLoading) return <LoadingSkeleton />;
 
   return (
     <div className="flex flex-col gap-3" data-testid="leave-approvals">

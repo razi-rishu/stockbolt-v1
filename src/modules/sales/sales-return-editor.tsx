@@ -234,6 +234,7 @@ export default function SalesReturnEditorPage() {
   }
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       const items: SalesReturnItemInsert[] = lines.map(l => ({
         invoice_item_id:     l.invoice_item_id,   // R2b
@@ -317,6 +318,7 @@ export default function SalesReturnEditorPage() {
   // Phase 33 — confirm posts the return through the credit-note engine
   // (restock + credit the customer); void reverses it.
   const confirmMutation = useMutation({
+    meta: { success: 'toastOk.confirmed' },
     mutationFn: () => getAdapter().salesReturns.confirm(id!),
     onSuccess: async () => {
       await invalidateBooks();
@@ -326,6 +328,7 @@ export default function SalesReturnEditorPage() {
     },
   });
   const voidMutation = useMutation({
+    meta: { success: 'toastOk.voided' },
     mutationFn: () => getAdapter().salesReturns.void(id!),
     onSuccess: async () => {
       await invalidateBooks();
@@ -338,6 +341,7 @@ export default function SalesReturnEditorPage() {
   // payments follow: a draft has posted nothing, so it is removed outright
   // rather than leaving a void document nobody wanted a record of.
   const deleteMutation = useMutation({
+    meta: { success: 'toastOk.deleted' },
     mutationFn: () => getAdapter().salesReturns.deleteDraft(id!),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['sales_returns'] });
@@ -346,6 +350,7 @@ export default function SalesReturnEditorPage() {
   });
   // Phase 34 — Edit a confirmed return: void its credit note + reopen as a draft.
   const reopenMutation = useMutation({
+    meta: { success: 'toastOk.reopened' },
     mutationFn: () => getAdapter().salesReturns.reopen(id!),
     onSuccess: async () => {
       await invalidateBooks();

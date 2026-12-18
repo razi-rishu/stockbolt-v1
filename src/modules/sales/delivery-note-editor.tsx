@@ -27,6 +27,7 @@ import { BackButton } from '@/ui/back-button';
 import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';
 import { StatusBadge } from '@/ui/status-badge';
+import { LoadingSkeleton } from '@/ui/states';
 
 export default function DeliveryNotePage() {
   const { id } = useParams<{ id: string }>();
@@ -45,9 +46,9 @@ function DeliveryScreen({ id, order_param }: { id: string; order_param: string |
   const { data: orderItems } = useQuery({ queryKey: ['sales_order_items', order_id], queryFn: () => getAdapter().salesOrders.getItems(order_id!), enabled: !!order_id });
   const { data: progress } = useQuery({ queryKey: ['sales_order_progress', order_id], queryFn: () => getAdapter().salesOrders.progress(order_id!), enabled: !!order_id });
 
-  if (isLoading || orderLoading) return <div className="sb-ocean"><div className="sb-card sb-empty">{t('common.loading')}</div></div>;
+  if (isLoading || orderLoading) return <div className="sb-ocean"><LoadingSkeleton /></div>;
   if (!order || (!isNew && !note)) return <div className="sb-ocean"><div className="sb-card sb-empty">{t('orders.not_found')}</div></div>;
-  if (!orderItems || !progress || (!isNew && !items)) return <div className="sb-ocean"><div className="sb-card sb-empty">{t('common.loading')}</div></div>;
+  if (!orderItems || !progress || (!isNew && !items)) return <div className="sb-ocean"><LoadingSkeleton /></div>;
   return editing
     ? <DeliveryForm note={note ?? null} items={items ?? []} order={order} orderItems={orderItems} progress={progress} onDone={() => setEditing(false)} />
     : <DeliveryView note={note!} items={items ?? []} order={order} onEdit={() => setEditing(true)} />;

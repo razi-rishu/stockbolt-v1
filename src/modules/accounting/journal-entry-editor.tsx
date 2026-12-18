@@ -202,6 +202,7 @@ export default function JournalEntryEditorPage() {
     : [date];
 
   const postMutation = useMutation({
+    meta: { success: 'toastOk.posted' },
     mutationFn: async () => {
       const cleanLines = lines.map(({ _key: _k, ...l }) => ({
         ...l,

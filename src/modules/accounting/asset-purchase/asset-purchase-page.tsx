@@ -290,6 +290,7 @@ export default function AssetPurchasePage() {
   };
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       if (isRegister) { await registerOnly(); return null; }
       return persist();
@@ -303,6 +304,7 @@ export default function AssetPurchasePage() {
   });
 
   const postMutation = useMutation({
+    meta: { success: 'toastOk.posted' },
     mutationFn: async () => {
       const pid = await persist();
       if (gate.needs(totals.total)) return { pid, submit: true };
@@ -318,12 +320,14 @@ export default function AssetPurchasePage() {
   });
 
   const reopenMutation = useMutation({
+    meta: { success: 'toastOk.reopened' },
     mutationFn: () => getAdapter().fixedAssets.reopenPurchase(purchase!.id),
     onSuccess: async () => { setError(null); setLoadedId(null); await refresh(); },
     onError: (e: Error) => setError(e.message),
   });
 
   const deleteMutation = useMutation({
+    meta: { success: 'toastOk.deleted' },
     mutationFn: () => getAdapter().fixedAssets.deletePurchaseDraft(purchase!.id),
     onSuccess: async () => { setDirty(false); await refresh(); navigate('/accounting/fixed-assets'); },
     onError: (e: Error) => setError(e.message),

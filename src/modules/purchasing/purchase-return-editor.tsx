@@ -178,6 +178,7 @@ export default function PurchaseReturnEditorPage() {
   }
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       const number = await getAdapter().purchaseReturns.getNextNumber(company_id!);
       const items: PurchaseReturnItemInsert[] = lines.map(l => ({
@@ -206,6 +207,7 @@ export default function PurchaseReturnEditorPage() {
   });
 
   const confirmMutation = useMutation({
+    meta: { success: 'toastOk.confirmed' },
     mutationFn: () => getAdapter().purchaseReturns.confirm(id!),
     onSuccess: async () => {
       await invalidateBooks();
@@ -217,6 +219,7 @@ export default function PurchaseReturnEditorPage() {
 
   // Draft -> Delete, confirmed -> Void. Mirror of the sales side.
   const deleteMutation = useMutation({
+    meta: { success: 'toastOk.deleted' },
     mutationFn: () => getAdapter().purchaseReturns.deleteDraft(id!),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['purchase_returns'] });
@@ -225,6 +228,7 @@ export default function PurchaseReturnEditorPage() {
     onError: (e: Error) => setError(e.message),
   });
   const voidMutation = useMutation({
+    meta: { success: 'toastOk.voided' },
     mutationFn: (r: string) => getAdapter().purchaseReturns.void(id!, r),
     onSuccess: async () => {
       await invalidateBooks();
@@ -252,6 +256,7 @@ export default function PurchaseReturnEditorPage() {
         <div className="sb-doc-bar-actions">
           {isNew && (
             <Button onClick={() => saveMutation.mutate()} disabled={!canSave || overReturned}
+              disabledReason={overReturned ? t('uiState.locked_over_return') : undefined}
               loading={saveMutation.isPending}>
               {t('common.save')}
             </Button>

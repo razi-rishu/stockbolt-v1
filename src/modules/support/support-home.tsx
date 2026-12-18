@@ -16,6 +16,7 @@ import type { Column } from '@/ui/table';
 import type { SupportTicketRow } from '@/data/adapter';
 import { CATEGORIES, StatusPill, UnreadDot, fmtDateTime } from './labels';
 import '@/styles/stockbolt-ocean-teal.css';
+import { LoadingSkeleton } from '@/ui/states';
 
 export default function SupportHomePage() {
   const { t, i18n } = useTranslation();
@@ -88,7 +89,7 @@ export default function SupportHomePage() {
 
       <h2 className="sb-doc-card-title" style={{ margin: '20px 0 10px' }}>{t('support.my_requests')}</h2>
       {isLoading
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+        ? <LoadingSkeleton />
         : <OceanTable columns={columns} rows={mine} keyFn={(x) => x.id} sortId="support-tickets" onRowClick={(x) => navigate(`/support/tickets/${x.id}`)}
             emptyMessage={t('support.no_requests')} cardTitleKey="subject" />}
     </OceanPage>

@@ -286,6 +286,7 @@ export default function POEditorPage() {
   }
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       if (!header.supplier_id) throw new Error(t('purchasing.error_supplier_required'));
       const poNum = isNew ? await getAdapter().purchaseOrders.getNextNumber(company_id!) : existing!.po_number;
@@ -329,6 +330,7 @@ export default function POEditorPage() {
   // success the new bill takes over the screen so the user can fill
   // supplier_bill_number, due_date and warehouse before confirming.
   const convertToBillMutation = useMutation({
+    meta: { success: 'toastOk.converted' },
     mutationFn: () => getAdapter().purchaseOrders.convertToBill(id!),
     onSuccess: (bill) => {
       qc.invalidateQueries({ queryKey: ['vendor_bills',     company_id] });

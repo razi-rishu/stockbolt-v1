@@ -73,6 +73,7 @@ export default function PDCIssuedPage() {
   }
 
   const createMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: () => getAdapter().pdcCheques.create({
       type: 'issued', contact_id: contactId, cheque_number: chequeNumber,
       bank_name: bankName || undefined, amount: parseFloat(amount), currency,
@@ -85,12 +86,14 @@ export default function PDCIssuedPage() {
   });
 
   const clearMutation = useMutation({
+    meta: { success: 'toastOk.cleared' },
     mutationFn: () => getAdapter().pdcCheques.clear(clearPdcId!, clearAccountId || undefined),
     onSuccess: () => { invalidate(); setClearPdcId(null); setError(null); },
     onError: (e: Error) => { setError(e.message); setClearPdcId(null); },
   });
 
   const cancelMutation = useMutation({
+    meta: { success: 'toastOk.cancelled' },
     mutationFn: (pdc_id: string) => getAdapter().pdcCheques.cancel(pdc_id),
     onSuccess: () => { invalidate(); setError(null); },
     onError: (e: Error) => setError(e.message),
@@ -224,7 +227,7 @@ export default function PDCIssuedPage() {
             keyFn={(r) => r.id}
             cardTitleKey="number"
             rowMuted={(r) => r.status === 'cancelled'}
-            emptyMessage={t('banking.no_pdc_issued')}
+            emptyMessage={t('banking.no_pdc_issued')} emptyHint={t('emptyHint.pdc_issued')}
           />
         )}
       </div>

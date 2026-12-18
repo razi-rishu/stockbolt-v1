@@ -27,6 +27,7 @@ import type { PeriodPreset, SpineLine } from './components';
 import '@/styles/stockbolt-ocean-teal.css';
 
 import { moneyEpsilon } from '@/lib/money';
+import { LoadingSkeleton } from '@/ui/states';
 export interface OutstandingDoc {
   id: string;
   number: string;
@@ -193,7 +194,7 @@ export function StatementOcean(p: StatementOceanProps) {
 
       {/* ── Ledger / outstanding ───────────────────────────────────────── */}
       {p.loading ? (
-        <div className="sb-card sb-empty">{t('common.loading')}</div>
+        <LoadingSkeleton />
       ) : view === 'transactions' ? (
         <section className="sb-card sb-ledger" aria-label={t('statementView.transactions')}>
           <table className="sb-ledger-table">

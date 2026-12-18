@@ -27,6 +27,7 @@ import { accessLabel, useCompanyAccess } from './access-banner';
 
 import { moneyFractionDigits } from '@/lib/money';
 import { serverRefusalMessage } from '@/lib/server-refusals';
+import { LoadingSkeleton } from '@/ui/states';
 // English labels stay as the fallback; translated in the page by key.
 const STATUS_STYLE: Record<string, { label: string; tone: string }> = {
   trialing:        { label: 'Trial',          tone: '' },
@@ -261,7 +262,7 @@ export default function BillingPage() {
       {!canManage && <p className="sb-info-note">{t('serverRefusal.billing_admin')}</p>}
       {payError && <p className="sb-alert sb-alert-danger" role="alert">{payError}</p>}
 
-      {isLoading && <div className="sb-card sb-empty">{t('common.loading')}</div>}
+      {isLoading && <LoadingSkeleton />}
 
       {!isLoading && !sub && (
         <section className="sb-card">

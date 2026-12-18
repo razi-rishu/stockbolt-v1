@@ -21,6 +21,7 @@ import { ApprovalsTab } from './approvals';
 import { CalendarTab } from './calendar';
 import { HrRequestsTab } from './hr-requests';
 import './leave.css';
+import { LoadingSkeleton } from '@/ui/states';
 
 type Tab = 'mine' | 'approvals' | 'calendar' | 'all';
 
@@ -51,7 +52,7 @@ export default function LeavePage() {
           <Settings size={16} aria-hidden="true" /> {t('leave.settings_title')}
         </button>
       ) : undefined}>
-      {ctx.isLoading ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+      {ctx.isLoading ? <LoadingSkeleton />
         : !c ? <div className="sb-card sb-empty">{t('leave.unavailable')}</div>
         : tabs.length === 0 ? <div className="sb-card sb-empty">{t('leave.not_linked')}</div>
         : (

@@ -11,6 +11,7 @@ import { Plus } from 'lucide-react';
 import type { JournalEntryRow } from '@/data/adapter';
 
 import { moneyFractionDigits } from '@/lib/money';
+import { LoadingSkeleton } from '@/ui/states';
 function fmt(n: number) {
   return n.toLocaleString('en-US', moneyFractionDigits());
 }
@@ -101,9 +102,9 @@ export default function JournalEntriesPage() {
       }
     >
       {isLoading
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+        ? <LoadingSkeleton />
         : <OceanTable columns={columns} rows={filtered} keyFn={(je) => je.id} cardTitleKey="desc" sortId="journal-entries"
-            onRowClick={(je) => navigate(`/accounting/journal-entries/${je.id}`)} rowMuted={(je) => !!je.reversed_by_id} emptyMessage={emptyMessage} />}
+            onRowClick={(je) => navigate(`/accounting/journal-entries/${je.id}`)} rowMuted={(je) => !!je.reversed_by_id} emptyMessage={emptyMessage} emptyHint={t('emptyHint.journals')} />}
     </OceanPage>
   );
 }

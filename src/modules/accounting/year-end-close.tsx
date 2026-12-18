@@ -78,6 +78,7 @@ export default function YearEndClosePage() {
   });
 
   const reopenMutation = useMutation({
+    meta: { success: 'toastOk.reopened' },
     mutationFn: (fy: number) => getAdapter().accounting.reopenFiscalYear(fy),
     onSuccess: (res) => { setReopenResult(res); invalidateAll(); },
   });

@@ -99,7 +99,7 @@ export default function BankTransfersPage() {
           cardTitleKey="number"
           onRowClick={(r) => navigate(`/banking/transfers/${r.id}`)}
           rowMuted={(r) => r.status === 'void'}
-          emptyMessage={t('banking.no_transfers')}
+          emptyMessage={t('banking.no_transfers')} emptyHint={t('emptyHint.bank_transfers')}
         />
       )}
     </OceanPage>

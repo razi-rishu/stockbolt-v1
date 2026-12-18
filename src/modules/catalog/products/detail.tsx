@@ -213,6 +213,7 @@ export default function ProductDetailPage() {
   const { fields: attrFields } = useProductAttributeFields();   // phase203
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async (values: FormValues) => {
       const replacements = splitNumbers(values.replacement_numbers, values.oe_number);
       const row = {
@@ -259,6 +260,7 @@ export default function ProductDetailPage() {
   // Delete: only possible for never-used products (DB RESTRICT enforces it).
   // A product with transactions keeps its history — we offer Deactivate instead.
   const deleteMutation = useMutation({
+    meta: { success: 'toastOk.deleted' },
     mutationFn: () => getAdapter().products.remove(id!),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['products', company_id] });

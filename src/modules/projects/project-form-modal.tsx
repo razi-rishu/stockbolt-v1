@@ -92,6 +92,7 @@ export function ProjectFormModal({ open, onClose, editing, customers }: ProjectF
   }, [open, editing]);
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async (values: FormValues) => {
       // Empty strings are neither dates nor uuids — send NULL, or Postgres
       // rejects '' for a date column and for the contact foreign key.

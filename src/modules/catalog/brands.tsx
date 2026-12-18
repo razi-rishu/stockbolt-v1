@@ -21,6 +21,7 @@ import { FormErrorBanner } from '@/ui/form-error-banner';
 import { usePartRules } from '@/hooks/use-part-rules';
 import { BRAND_CODE_MAX, brandCode } from '@/lib/part-rules';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
+import { LoadingSkeleton } from '@/ui/states';
 
 const schema = z.object({
   name:         z.string().min(1, 'Required'),
@@ -79,6 +80,7 @@ export default function BrandsPage() {
   }
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async (values: FormValues) => {
       // Every field is sent, filled or not: leaving the empty ones out meant a
       // cleared country or website was never removed.
@@ -114,6 +116,7 @@ export default function BrandsPage() {
   }
 
   const deleteMutation = useMutation({
+    meta: { success: 'toastOk.deleted' },
     mutationFn: (id: string) => getAdapter().brands.remove(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['brands', company_id] }),
   });
@@ -227,8 +230,8 @@ export default function BrandsPage() {
       />
 
       {isLoading
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-        : <OceanTable columns={columns} rows={filtered} keyFn={(r) => r.id} emptyMessage={t('catalog.brands.empty')} sortId="brands" />
+        ? <LoadingSkeleton />
+        : <OceanTable search={false} columns={columns} rows={filtered} keyFn={(r) => r.id} emptyMessage={t('catalog.brands.empty')} sortId="brands" />
       }
 
       {/* Add / Edit modal */}

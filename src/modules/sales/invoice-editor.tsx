@@ -600,6 +600,7 @@ export default function InvoiceEditorPage() {
 
   // ── Mutations ────────────────────────────────────────────────────────────
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       if (!header.contact_id) throw new Error(t('sales.error_contact_required'));
       if (!header.salesperson_id) throw new Error('Salesperson is required');
@@ -694,6 +695,7 @@ export default function InvoiceEditorPage() {
   });
 
   const voidMutation = useMutation({
+    meta: { success: 'toastOk.voided' },
     mutationFn: () => getAdapter().invoices.void(id!, voidReason || undefined),
     onSuccess: async () => {
       setVoidModal(false);
@@ -705,6 +707,7 @@ export default function InvoiceEditorPage() {
   });
 
   const deleteMutation = useMutation({
+    meta: { success: 'toastOk.deleted' },
     mutationFn: () => getAdapter().invoices.deleteDraft(id!),
     onSuccess: async () => {
       setDeleteModal(false);
@@ -715,6 +718,7 @@ export default function InvoiceEditorPage() {
   });
 
   const editRepostMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       if (!header.salesperson_id) throw new Error('Salesperson is required');
       const resolvedWarehouseId = header.warehouse_id || (warehouses[0]?.id ?? null);
@@ -1054,7 +1058,7 @@ export default function InvoiceEditorPage() {
               <Button variant="ghost" size="sm" onClick={() => { if (confirmLeave()) navigate('/sales/invoices'); }}>
                 {t('common.cancel')}
               </Button>
-              <Button size="sm" onClick={askSave} disabled={packGate.loading || saveMutation.isPending || appr.pending}>
+              <Button size="sm" onClick={askSave} disabled={packGate.loading || saveMutation.isPending || appr.pending} disabledReason={appr.pending ? t('uiState.locked_approval') : undefined}>
                 {saveMutation.isPending ? t('common.saving') : gate.needs(roundedTotal) ? t('apprOcean.save_submit') : t('common.save')}
               </Button>
             </>
@@ -1065,7 +1069,7 @@ export default function InvoiceEditorPage() {
               <Button variant="ghost" size="sm" onClick={() => { if (editMode) { setEditMode(false); setError(null); } else if (confirmLeave()) navigate('/sales/invoices'); }}>
                 {t('common.cancel')}
               </Button>
-              <Button size="sm" onClick={askSave} disabled={packGate.loading || saveMutation.isPending || appr.pending}>
+              <Button size="sm" onClick={askSave} disabled={packGate.loading || saveMutation.isPending || appr.pending} disabledReason={appr.pending ? t('uiState.locked_approval') : undefined}>
                 {saveMutation.isPending ? t('common.saving') : gate.needs(roundedTotal) ? t('apprOcean.save_submit') : t('common.save')}
               </Button>
               {!editMode && (

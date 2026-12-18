@@ -17,6 +17,7 @@ import { OceanPage, OceanTable } from '@/components/ocean-list';
 import type { ContactRow, EInvoiceInboundDocument, EInvoiceInboundStatus } from '@/data/adapter';
 
 import { moneyFractionDigits } from '@/lib/money';
+import { LoadingSkeleton } from '@/ui/states';
 const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 const TABS: EInvoiceInboundStatus[] = ['received', 'recorded', 'ignored'];
 
@@ -75,7 +76,7 @@ export default function EInvoiceInboxPage() {
         </div>
       }>
       {isLoading
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+        ? <LoadingSkeleton />
         : <OceanTable columns={columns} rows={rows} keyFn={(d) => d.id} cardTitleKey="sup" sortId="einvoice-inbox"
             onRowClick={(d) => navigate(`/purchasing/einvoice-inbox/${d.id}`)}
             emptyMessage={t(`uaeEinv.inbox_empty.${tab}`)} />}

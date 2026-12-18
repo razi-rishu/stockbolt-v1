@@ -1,9 +1,16 @@
-import { forwardRef, type ButtonHTMLAttributes } from 'react';
+import { forwardRef, useId, type ButtonHTMLAttributes } from 'react';
+import { toast } from '@/store/toast';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
   size?: 'sm' | 'md' | 'lg';
   loading?: boolean;
+  /**
+   * Why the button is locked (UI states, 2026-12-18). Shown on hover, read by
+   * screen readers, and shown as a message when the locked button is tapped,
+   * so nobody is left guessing on a phone.
+   */
+  disabledReason?: string;
 }
 
 const base = 'inline-flex items-center justify-center gap-2 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50';
@@ -24,10 +31,13 @@ const sizes = {
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ variant = 'primary', size = 'md', loading, children, disabled, className = '', ...rest }, ref) => (
+  ({ variant = 'primary', size = 'md', loading, children, disabled, disabledReason, className = '', ...rest }, ref) => {
+    const reasonId = useId();
+    const btn = (
     <button
       ref={ref}
       disabled={disabled || loading}
+      aria-describedby={disabled && disabledReason ? reasonId : rest['aria-describedby']}
       className={`${base} ${variants[variant]} ${sizes[size]} ${className}`}
       {...rest}
     >
@@ -39,6 +49,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       )}
       {children}
     </button>
-  ),
+    );
+    if (!disabled || !disabledReason) return btn;
+    // A disabled button gets no clicks or hover, so the wrapper carries them.
+    return (
+      <span className="sb-locked-wrap" title={disabledReason} onClick={() => toast.info(disabledReason)}>
+        {btn}
+        <span id={reasonId} className="sr-only">{disabledReason}</span>
+      </span>
+    );
+  },
 );
 Button.displayName = 'Button';

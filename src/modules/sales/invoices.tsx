@@ -21,6 +21,8 @@ import { useState } from 'react';
 import type { InvoiceRow, ContactRow } from '@/data/adapter';
 
 import { moneyEpsilon, moneyFractionDigits } from '@/lib/money';
+import { LoadingSkeleton } from '@/ui/states';
+import { HowItWorksButton, HowItWorksPanel, useHowTo } from '@/components/how-it-works';
 function fmt(n: number) {
   return n.toLocaleString('en-US', moneyFractionDigits());
 }
@@ -70,6 +72,7 @@ function Kpi({ icon, label, value, sub, tone }: { icon: React.ReactNode; label: 
  */
 export default function InvoicesPage() {
   const { t } = useTranslation();
+  const howTo = useHowTo();
   const { company_id } = useAuthStore();
   const companyCurrency = useCompanyCurrency();
   const navigate = useNavigate();
@@ -175,12 +178,14 @@ export default function InvoicesPage() {
             <div className="sb-clist-count">{t('salesOcean.invoices_count', { count: filtered.length })}</div>
           </div>
           <div className="sb-actions" style={{ marginTop: 0 }}>
+            {howTo.topic && <HowItWorksButton open={howTo.open} onToggle={howTo.toggle} />}
             <button type="button" className="sb-primary-btn sb-btn-inline" onClick={() => navigate('/sales/invoices/new')}>
               <Plus size={18} aria-hidden="true" />{t('sales.new_invoice')}
             </button>
             <ModuleGear />
           </div>
         </div>
+        {howTo.open && howTo.topic && <HowItWorksPanel topic={howTo.topic} />}
         {!isLoading && allRows.length > 0 && (
           // One slim row of four figures (2026-12) — was two tall cards with
           // most of their width empty.
@@ -228,10 +233,10 @@ export default function InvoicesPage() {
             </div>
             {!selectedId ? (
               isLoading
-                ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-                : <OceanTable columns={columns} rows={sorted.rows} sort={sorted} keyFn={(i) => i.id} cardTitleKey="cust"
+                ? <LoadingSkeleton />
+                : <OceanTable search={false} columns={columns} rows={sorted.rows} sort={sorted} keyFn={(i) => i.id} cardTitleKey="cust"
                     onRowClick={(i) => navigate(`/sales/invoices/${i.id}`)} rowMuted={(i) => i.status === 'void'}
-                    emptyMessage={t('sales.invoices_empty')} />
+                    emptyMessage={t('sales.invoices_empty')} emptyHint={t('emptyHint.invoices')} />
             ) : (
             <div className="sb-card sb-inv-list is-narrow">
               {isLoading ? (

@@ -103,6 +103,7 @@ export default function TaxReturnPage() {
   });
 
   const reopenMutation = useMutation({
+    meta: { success: 'toastOk.reopened' },
     mutationFn: (id: string) => getAdapter().accounting.reopenTaxReturn(id),
     onSuccess: () => { setReopenDone(true); invalidateAll(); },
   });
@@ -181,7 +182,8 @@ export default function TaxReturnPage() {
                   className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-card px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-border-strong hover:text-ink-primary disabled:pointer-events-none disabled:opacity-50"
                 ><FileDown size={14} aria-hidden="true" /> {t('acctOcean.csv')}</button>
                 {canWrite && (
-                  <Button size="sm" onClick={() => { setFileResult(null); setReference(''); fileMutation.reset(); setShowFile(true); }} disabled={alreadyFiled || !periodEnded}>
+                  <Button size="sm" onClick={() => { setFileResult(null); setReference(''); fileMutation.reset(); setShowFile(true); }} disabled={alreadyFiled || !periodEnded}
+                    disabledReason={alreadyFiled ? t('accounting.tr_already_filed') : t('accounting.tr_not_ended')}>
                     <FileCheck2 size={15} aria-hidden="true" /> {t('accounting.tr_file_return')}
                   </Button>
                 )}

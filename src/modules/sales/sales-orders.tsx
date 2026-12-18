@@ -19,6 +19,7 @@ import { StatusBadge } from '@/ui/status-badge';
 import type { Column } from '@/ui/table';
 import { VoidedToggle } from '@/ui/voided-toggle';
 import { OrderStateBadge } from './order-status';
+import { LoadingSkeleton } from '@/ui/states';
 
 const fmt = (n: number) => n.toLocaleString('en-US', moneyFractionDigits());
 
@@ -79,9 +80,9 @@ export default function SalesOrdersPage() {
       </>}
     >
       {isLoading
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+        ? <LoadingSkeleton />
         : <OceanTable columns={columns} rows={orders} keyFn={(o) => o.id} cardTitleKey="cust" sortId="sales_orders"
-            onRowClick={(o) => navigate(`/sales/orders/${o.id}`)} rowMuted={(o) => o.status === 'void'} emptyMessage={t('orders.empty')} />}
+            onRowClick={(o) => navigate(`/sales/orders/${o.id}`)} rowMuted={(o) => o.status === 'void'} emptyMessage={t('orders.empty')} emptyHint={t('emptyHint.sales_orders')} />}
     </OceanPage>
   );
 }

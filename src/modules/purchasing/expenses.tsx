@@ -32,6 +32,7 @@ import { useHideVoided } from '@/hooks/use-hide-voided';
 import type { ExpenseRow, CoaRow } from '@/data/adapter';
 
 import { moneyFractionDigits } from '@/lib/money';
+import { LoadingSkeleton } from '@/ui/states';
 const fmt = (n: number) =>
   n.toLocaleString('en-US', moneyFractionDigits());
 
@@ -246,9 +247,9 @@ export default function ExpensesPage() {
         </div>
 
         {isLoading
-          ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+          ? <LoadingSkeleton />
           : <OceanTable columns={columns} rows={filtered} keyFn={(e) => e.id} cardTitleKey="desc" sortId="expenses"
-              onRowClick={(e) => navigate(`/purchasing/expenses/${e.id}`)} rowMuted={(e) => e.status === 'void'} emptyMessage={emptyMessage} />}
+              onRowClick={(e) => navigate(`/purchasing/expenses/${e.id}`)} rowMuted={(e) => e.status === 'void'} emptyMessage={emptyMessage} emptyHint={t('emptyHint.expenses')} />}
       </div>
     </OceanPage>
   );

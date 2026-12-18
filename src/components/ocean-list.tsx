@@ -13,6 +13,11 @@
  */
 import { ModuleGear } from '@/components/module-gear';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Search } from 'lucide-react';
+import { isAppShell } from '@/lib/platform';
+import { EmptyState, ErrorState, LoadingSkeleton } from '@/ui/states';
+import { HowItWorksButton, HowItWorksPanel, useHowTo } from '@/components/how-it-works';
 import type { Column } from '@/ui/table';
 import { ariaSort, useListSort, type ListSort } from '@/hooks/use-list-sort';
 import { SortHeader, SortSelect } from '@/ui/sort-select';
@@ -35,6 +40,7 @@ export interface OceanPageProps {
 }
 
 export function OceanPage({ title, subtitle, actions, below, children, testid, narrow, back }: OceanPageProps) {
+  const howTo = useHowTo();
   return (
     <div className={`sb-ocean sb-page sb-olist ${narrow ? 'sb-olist-narrow' : ''}`} data-testid={testid} style={{ paddingBottom: 48 }}>
       <div className="sb-hero">
@@ -44,8 +50,12 @@ export function OceanPage({ title, subtitle, actions, below, children, testid, n
             <h1 className="sb-title" style={{ marginTop: 0 }}>{title}</h1>
             {subtitle && <div className="sb-clist-count">{subtitle}</div>}
           </div>
-          <div className="sb-actions sb-olist-actions" style={{ marginTop: 0 }}>{actions}<ModuleGear /></div>
+          <div className="sb-actions sb-olist-actions" style={{ marginTop: 0 }}>
+            {howTo.topic && <HowItWorksButton open={howTo.open} onToggle={howTo.toggle} />}
+            {actions}<ModuleGear />
+          </div>
         </div>
+        {howTo.open && howTo.topic && <HowItWorksPanel topic={howTo.topic} />}
         {below}
       </div>
       <div className="sb-body">{children}</div>
@@ -75,6 +85,35 @@ export interface OceanTableProps<T> {
   sortId?: string;
   /** A `useListSort` result owned by the page (rows already sorted + paged). */
   sort?: ListSort<T>;
+  /**
+   * The list's own search box (on by default; it searches the whole list, also
+   * when the page pages it through `sort`). `false` for pages with their own
+   * search, or whose rows come from the server one page at a time.
+   */
+  search?: boolean;
+  /** Still loading: shows the skeleton in place of the rows. */
+  loading?: boolean;
+  /** Loading failed: says what went wrong and offers Try again (onRetry). */
+  error?: unknown;
+  onRetry?: () => void;
+  /** Empty list: what to do next ("Create your first quote to…"). */
+  emptyHint?: ReactNode;
+  /** Empty list: the button that does it (usually the page's New button). */
+  emptyAction?: ReactNode;
+}
+
+/** Shown once a list is longer than this (or while a search is typed). */
+const SEARCH_FROM_ROWS = 5;
+
+function ListSearch({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { t } = useTranslation();
+  return (
+    <label className="sb-search sb-osearch">
+      <Search size={18} className="sb-icon" aria-hidden="true" />
+      <span className="sr-only">{t('oceanList.search')}</span>
+      <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={t('oceanList.search')} />
+    </label>
+  );
 }
 
 /**
@@ -84,14 +123,30 @@ export interface OceanTableProps<T> {
  * other titled columns become label/value lines; remaining header-less
  * columns (badges, actions) form the foot.
  */
-export function OceanTable<T>({ columns, rows: inRows, keyFn, onRowClick, emptyMessage, rowMuted, rowActive, cardTitleKey, wide, sortId, sort: outer }: OceanTableProps<T>) {
+export function OceanTable<T>({ columns, rows: allRows, keyFn, onRowClick, emptyMessage, rowMuted, rowActive, cardTitleKey, wide, sortId, sort: outer, search, loading, error, onRetry, emptyHint, emptyAction }: OceanTableProps<T>) {
+  const { t } = useTranslation();
   // Always called (hook rules); inert when the page owns the sort or no id.
-  const own = useListSort(outer ? undefined : sortId, columns, inRows);
+  const own = useListSort(outer ? undefined : sortId, columns, allRows);
   const ls = outer ?? own;
-  const rows = outer ? inRows : own.rows;
+  const rows = outer ? allRows : own.rows;
   const sortableKeys = new Set(ls.options.map((o) => o.key));
+  const q = ls.query;
+  const showSearch = search !== false && (ls.total > SEARCH_FROM_ROWS || q !== '');
+  if (loading) return <LoadingSkeleton />;
+  if (error && ls.total === 0) return <ErrorState error={error} onRetry={onRetry} />;
+  if (ls.total === 0 && rows.length === 0) {
+    return emptyHint || emptyAction
+      ? <EmptyState title={emptyMessage} hint={emptyHint} action={emptyAction} />
+      : <div className="sb-card sb-empty">{emptyMessage}</div>;
+  }
+  const tools = (showSearch || ls.options.length > 0) && (
+    <div className="sb-otools">
+      {showSearch && <ListSearch value={q} onChange={ls.setQuery} />}
+      {ls.options.length > 0 && <div className="sb-osort"><SortSelect options={ls.options} sort={ls.sort} setSort={ls.setSort} /></div>}
+    </div>
+  );
   if (rows.length === 0) {
-    return <div className="sb-card sb-empty">{emptyMessage}</div>;
+    return <div className="sb-otable-host">{tools}<div className="sb-card sb-empty">{t('oceanList.no_match', { q: q.trim() })}</div></div>;
   }
   const firstTitled = Math.max(0, columns.findIndex((c) => c.header));
   const lead = columns.slice(0, firstTitled);
@@ -107,9 +162,12 @@ export function OceanTable<T>({ columns, rows: inRows, keyFn, onRowClick, emptyM
 
   return (
     <div className={`sb-otable-host ${wide ? 'is-wide' : ''}`}>
-      {ls.options.length > 0 && (
-        <div className="sb-osort"><SortSelect options={ls.options} sort={ls.sort} setSort={ls.setSort} /></div>
-      )}
+      {tools}
+      {/* Phone app: two lines per record, like a mail inbox. Lists with
+          input fields (wide) keep their cards. */}
+      {isAppShell() && !wide ? (
+        <PhoneRows rows={rows} keyFn={keyFn} title={title} lead={lead} kv={kv} foot={foot} cls={cls} onRowClick={onRowClick} keyOpen={keyOpen} />
+      ) : (<>
       {/* Narrow: one card per row. */}
       <ul className="sb-ocards">
         {rows.map((r) => (
@@ -171,6 +229,53 @@ export function OceanTable<T>({ columns, rows: inRows, keyFn, onRowClick, emptyM
           </tbody>
         </table>
       </div>
+      </>)}
     </div>
+  );
+}
+
+/**
+ * The phone app's list row. Line 1: the title and the amount (the first
+ * end-aligned column). Line 2: the next two values, then status chips and
+ * buttons. Labels are left out: the values speak for themselves.
+ */
+function PhoneRows<T>({ rows, keyFn, title, lead, kv, foot, cls, onRowClick, keyOpen }: {
+  rows: T[]; keyFn: (r: T) => string; title: Column<T>; lead: Column<T>[]; kv: Column<T>[]; foot: Column<T>[];
+  cls: (r: T) => string; onRowClick?: (r: T) => void; keyOpen: (r: T) => (e: React.KeyboardEvent) => void;
+}) {
+  const amount = kv.find((c) => c.align === 'end');
+  const meta = kv.filter((c) => c !== amount).slice(0, 2);
+  return (
+    <ul className="sb-orows sb-card">
+      {rows.map((r) => (
+        <li key={keyFn(r)} className={`sb-orow ${cls(r)}`}>
+          <div
+            className="sb-orow-main"
+            role={onRowClick ? 'button' : undefined}
+            tabIndex={onRowClick ? 0 : undefined}
+            onClick={onRowClick ? () => onRowClick(r) : undefined}
+            onKeyDown={keyOpen(r)}
+          >
+            {lead.map((c) => <span key={c.key} className="sb-orow-lead">{c.render(r)}</span>)}
+            <span className="sb-orow-body">
+              <span className="sb-orow-line1">
+                <span className="sb-orow-title">{title.render(r)}</span>
+                {amount && <span className="sb-orow-amount">{amount.render(r)}</span>}
+              </span>
+              <span className="sb-orow-line2">
+                <span className="sb-orow-meta">
+                  {meta.map((c) => <span key={c.key} className="sb-orow-v">{c.render(r)}</span>)}
+                </span>
+                {foot.length > 0 && (
+                  <span className="sb-orow-foot" onClick={(e) => e.stopPropagation()}>
+                    {foot.map((c) => <span key={c.key} className="sb-ocard-slot">{c.render(r)}</span>)}
+                  </span>
+                )}
+              </span>
+            </span>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -309,6 +309,7 @@ export default function DebitNoteEditorPage() {
   }
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       const header = {
         company_id:       company_id!,
@@ -362,6 +363,7 @@ export default function DebitNoteEditorPage() {
   });
 
   const voidMutation = useMutation({
+    meta: { success: 'toastOk.voided' },
     mutationFn: () => getAdapter().debitNotes.void(id!, voidReason || undefined),
     onSuccess: async () => {
       await invalidateBooks();
@@ -374,6 +376,7 @@ export default function DebitNoteEditorPage() {
 
   // Phase 34 — Edit a CONFIRMED note: reverse the posting + reopen as a draft.
   const reopenMutation = useMutation({
+    meta: { success: 'toastOk.reopened' },
     mutationFn: () => getAdapter().debitNotes.reopen(id!),
     onSuccess: async () => {
       await invalidateBooks();
@@ -487,7 +490,7 @@ export default function DebitNoteEditorPage() {
             <Button variant="secondary" onClick={() => setShowVoidDlg(true)}>{t('common.void')}</Button>
           )}
           {isDraft && (
-            <Button variant="primary" onClick={askSave} disabled={packGate.loading || saveMutation.isPending || appr.pending}>
+            <Button variant="primary" onClick={askSave} disabled={packGate.loading || saveMutation.isPending || appr.pending} disabledReason={appr.pending ? t('uiState.locked_approval') : undefined}>
               {saveMutation.isPending ? t('common.saving') : gate.needs(roundedTotal) ? t('apprOcean.save_submit') : t('common.save')}
             </Button>
           )}

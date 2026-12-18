@@ -114,6 +114,7 @@ import {
   BANK_PARENT_CODE_SET as BANK_PARENT_CODES,
   BANK_PARENT_CODES as BANK_CODE,
 } from '@/core/seeds/control-accounts';
+import { LoadingSkeleton } from '@/ui/states';
 
 export default function ChartOfAccountsPage() {
   const { t } = useTranslation();
@@ -293,6 +294,7 @@ export default function ChartOfAccountsPage() {
   }, [parentIsBankOrCash, inferredBankType, editing, setValue]);
 
   const createMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async (v: FormValues) => {
       const meta = FLAT_TYPES.find(t => t.value === v.flat_type)!;
       // For Equity, accept user's free-text sub_type; for everything else, use the flat-type's mapping.
@@ -548,7 +550,7 @@ export default function ChartOfAccountsPage() {
       {actionError && <p className="sb-alert sb-alert-danger" role="alert">{actionError}</p>}
 
       {isLoading ? (
-        <div className="sb-card sb-empty">{t('common.loading')}</div>
+        <LoadingSkeleton />
       ) : (
         FLAT_TYPES.map((ft) => (
           <section key={ft.value} className="sb-section-card">

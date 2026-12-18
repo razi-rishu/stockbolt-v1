@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import i18n from 'i18next';
+import { matchesQuery, rowSearchText } from '@/lib/list-search';
 
 /**
  * Sorting for list screens (2026-12). Lists already hold every row on the
@@ -40,7 +41,11 @@ export interface ListSort<T> {
   /** Header click: off → first direction → the other → off. */
   toggle: (key: string) => void;
   /** Columns that can be sorted, with their label and kind. */
-  options: { key: string; label: string; kind: SortKind }[];
+  options: { key: string; label: string; kind: SortKind }[];  /** The list's search box (2026-12-18): rows are matched before sorting and paging. */
+  query: string;
+  setQuery: (q: string) => void;
+  /** Rows before the search, so a list can tell "no data" from "no match". */
+  total: number;
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}/;
@@ -159,13 +164,24 @@ export function useListSort<T>(
     else setSort(null);
   }, [options, sort, setSort]);
 
-  const sorted = useMemo(() => {
-    if (!sort) return rows;
-    const col = sortable.find((c) => c.key === sort.key);
-    if (!col?.sortValue) return rows;
-    const kind = options.find((o) => o.key === sort.key)?.kind ?? 'text';
-    return sortRows(rows, col.sortValue, kind, sort.dir, i18n.language || 'en');
-  }, [rows, sort, sortable, options]);
+  const [query, setQ] = useState('');
+  const setQuery = useCallback((q: string) => { setQ(q); onSortChange?.(); }, [onSortChange]);
+  // Each row's text with every column's value (names looked up from maps).
+  const found = useMemo(() => {
+    if (!query.trim()) return rows;
+    return rows.filter((r) => matchesQuery(rowSearchText(r, columns.map((c) => {
+      const v = c.sortValue?.(r);
+      return typeof v === 'string' || typeof v === 'number' ? v : null;
+    })), query));
+  }, [rows, columns, query]);
 
-  return { rows: sorted, sort, setSort, toggle, options };
+  const sorted = useMemo(() => {
+    if (!sort) return found;
+    const col = sortable.find((c) => c.key === sort.key);
+    if (!col?.sortValue) return found;
+    const kind = options.find((o) => o.key === sort.key)?.kind ?? 'text';
+    return sortRows(found, col.sortValue, kind, sort.dir, i18n.language || 'en');
+  }, [found, sort, sortable, options]);
+
+  return { rows: sorted, sort, setSort, toggle, options, query, setQuery, total: rows.length };
 }

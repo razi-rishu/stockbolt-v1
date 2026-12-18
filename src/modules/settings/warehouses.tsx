@@ -17,6 +17,7 @@ import { FormErrorBanner } from '@/ui/form-error-banner';
 import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { ariaSort, useListSort, type SortableColumn } from '@/hooks/use-list-sort';
 import { SortHeader, SortSelect } from '@/ui/sort-select';
+import { LoadingSkeleton } from '@/ui/states';
 
 const schema = z.object({
   code:     z.string().min(1, 'Required'),
@@ -72,6 +73,7 @@ export default function WarehousesPage() {
   }
 
   const saveMutation = useMutation({
+    meta: { success: 'toastOk.saved' },
     mutationFn: async (values: FormValues) => {
       const row = { company_id: company_id!, ...values, name_ar: values.name_ar || null, address: values.address || null, city: values.city || null, phone: values.phone || null };
       if (editing) await getAdapter().warehouses.update(editing.id, row);
@@ -81,6 +83,7 @@ export default function WarehousesPage() {
   });
 
   const deleteMutation = useMutation({
+    meta: { success: 'toastOk.deleted' },
     mutationFn: (id: string) => getAdapter().warehouses.remove(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['warehouses', company_id] }),
   });
@@ -127,7 +130,7 @@ export default function WarehousesPage() {
 
       <div className="sb-body">
         {isLoading ? (
-          <div className="sb-card sb-empty">{t('common.loading')}</div>
+          <LoadingSkeleton />
         ) : warehouses.length === 0 ? (
           <div className="sb-card sb-empty">{t('settings.warehouses.empty')}</div>
         ) : (

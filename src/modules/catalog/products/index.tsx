@@ -15,6 +15,7 @@ import type { ProductRow } from '@/data/adapter';
 
 import { moneyDp } from '@/lib/money';
 import { useAutoPartsFields } from '@/hooks/use-auto-parts-fields';
+import { LoadingSkeleton } from '@/ui/states';
 // Quality tier pills — Ocean tones, same tiers as before.
 const QUALITY_TONE: Record<string, string> = {
   genuine: '', oem: 'sb-pill-good', premium: 'sb-pill-warn', economy: 'sb-pill-muted',
@@ -144,8 +145,8 @@ export default function ProductsListPage() {
       }
     >
       {loading
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
-        : <OceanTable columns={columns} rows={rows} keyFn={(r) => r.id} cardTitleKey="name" sortId="products"
+        ? <LoadingSkeleton />
+        : <OceanTable search={false} columns={columns} rows={rows} keyFn={(r) => r.id} cardTitleKey="name" sortId="products"
             onRowClick={(r) => navigate(`/products/${r.id}`)} rowMuted={(r) => !r.is_active}
             emptyMessage={search ? t('products.no_results') : t('products.empty')} />}
     </OceanPage>

@@ -14,6 +14,7 @@ import { PeriodPicker } from '@/ui/period-picker';
 import { VoidedToggle } from '@/ui/voided-toggle';
 import { useHideVoided, showsInList } from '@/hooks/use-hide-voided';
 import type { PurchaseReturnRow, VendorBillRow, ContactRow } from '@/data/adapter';
+import { LoadingSkeleton } from '@/ui/states';
 
 /**
  * R3b — Purchase Returns list. Mirror of the sales returns list.
@@ -90,7 +91,7 @@ export default function PurchaseReturnsPage() {
       </>}
     >
       {isLoading
-        ? <div className="sb-card sb-empty">{t('common.loading')}</div>
+        ? <LoadingSkeleton />
         : <OceanTable columns={columns} rows={returns} keyFn={(pr) => pr.id} cardTitleKey="sup" sortId="purchase-returns"
             onRowClick={(pr) => navigate(`/purchasing/returns/${pr.id}`)} rowMuted={(pr) => pr.status === 'void'} emptyMessage={t('returns.no_purchase_returns')} />}
     </OceanPage>
