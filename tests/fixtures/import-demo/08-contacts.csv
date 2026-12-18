@@ -1,0 +1,7 @@
+type,code,name,name_ar,tax_id,email,phone,mobile,currency,payment_terms_days,credit_limit,address_street,address_city,address_country,is_active
+customer,DM-C001,Demo Al Noor Garage,كراج النور,100123456700003,noor@example.com,+971 6 555 0101,+971 50 000 0101,,30,"25,000",Industrial Area 6,Sharjah,AE,yes
+supplier,DM-S001,Demo Gulf Lubricants Trading,الخليج للزيوت,,sales@example.com,,,AED,45,0,,Dubai,AE,yes
+both,DM-B001,Demo Emirates Auto Hub,,,,,,,15,10000,,Ajman,AE,yes
+Customer,,Demo Walk-in Fleet,,,,,,,,,,,AE,
+vendor,DM-X001,Demo Wrong Type,,,,,,,,,,,AE,yes
+customer,DM-C002,Demo Bad TRN Customer,,12345,,,,,thirty,,,,AE,yes

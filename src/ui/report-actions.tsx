@@ -38,7 +38,7 @@ export function ReportActions({ rows, headers, filename, disabled }: ReportActio
     if (noData) return;
     setExporting(true);
     try {
-      await downloadXLSX(rows, headers, `${filename}.xlsx`);
+      await downloadXLSX(rows, headers, `${filename}.xlsx`, { amounts: true });
     } finally {
       setExporting(false);
     }

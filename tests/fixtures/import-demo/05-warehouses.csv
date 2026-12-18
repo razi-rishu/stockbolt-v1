@@ -1,0 +1,4 @@
+code,name,name_ar,city,address,phone,is_default,is_active
+DMW-SHJ,Demo Sharjah Store,مخزن الشارقة,Sharjah,Industrial 10,+97165550000,no,yes
+DMW-RAK,Demo RAK Store,,Ras Al Khaimah,,,yes,yes
+,Demo No Code,,,,,no,yes

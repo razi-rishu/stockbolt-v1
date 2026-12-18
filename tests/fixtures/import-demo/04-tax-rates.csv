@@ -1,0 +1,3 @@
+name,rate,tax_type,is_active
+Demo Export 0%,0,zero_rated,yes
+Demo Bad,five,standard,yes

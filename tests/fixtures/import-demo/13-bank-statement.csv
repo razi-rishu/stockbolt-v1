@@ -1,0 +1,8 @@
+Emirates Demo Bank — Account statement
+Account: 1234567890,,,,
+
+Date,Narration,Ref,Debit,Credit,Balance
+01/12/2026,Opening balance,,,,"10,000.00"
+03/12/2026,POS settlement,PS-1,,"1,575.00","11,575.00"
+05/12/2026,DEWA bill,DW-77,420.00,,"11,155.00"
+09/12/2026,Bank charges,,26.25,,"11,128.75"

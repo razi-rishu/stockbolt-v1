@@ -190,9 +190,13 @@ export const openingBalancesAdapter: ModuleAdapter<
         await api.post(rows[i]);
         out.inserted++;
       } catch (e) {
+        const message = e instanceof Error ? e.message : 'Unknown error';
         out.errors.push({
           rowIndex: i,
-          message: e instanceof Error ? e.message : 'Unknown error',
+          // The document number is unique, so a file loaded twice stops here.
+          message: /already used/i.test(message)
+            ? `${rows[i].doc_number} is already in the books (was this file imported before?)`
+            : message,
         });
       }
     }

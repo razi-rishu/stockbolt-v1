@@ -12,6 +12,13 @@ import { assertNoError, isMissingRelation, listAllRows } from './shared';
 // ── Phase 2: Warehouses (management) ──────────────────────────────────
 export function warehousesApi(ctx: AdapterContext): DataAdapter['warehouses'] {
   const { client } = ctx;
+  // One default warehouse per company: choosing a new one releases the old.
+  // Ticking Default on a second warehouse (screen or import) left two.
+  async function onlyDefault(company_id: string, id: string) {
+    const { error } = await client.from('warehouses').update({ is_default: false })
+      .eq('company_id', company_id).eq('is_default', true).neq('id', id);
+    assertNoError(error, 'warehouses.default');
+  }
   return {
     async list(company_id): Promise<WarehouseRow[]> {
       const { data, error } = await client.from('warehouses').select('*').eq('company_id', company_id).order('name');
@@ -21,11 +28,13 @@ export function warehousesApi(ctx: AdapterContext): DataAdapter['warehouses'] {
     async create(row: WarehouseInsert): Promise<WarehouseRow> {
       const { data, error } = await client.from('warehouses').insert(row as Database['public']['Tables']['warehouses']['Insert']).select().single();
       assertNoError(error, 'warehouses.create');
+      if (data!.is_default) await onlyDefault(data!.company_id, data!.id);
       return data!;
     },
     async update(id, row) {
-      const { error } = await client.from('warehouses').update(row).eq('id', id);
+      const { data, error } = await client.from('warehouses').update(row).eq('id', id).select('company_id, is_default').single();
       assertNoError(error, 'warehouses.update');
+      if (data?.is_default) await onlyDefault(data.company_id, id);
     },
     async remove(id) {
       const { error } = await client.from('warehouses').delete().eq('id', id);

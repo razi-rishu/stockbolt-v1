@@ -1,0 +1,4 @@
+name,name_ar,parent,sort_order,is_active
+Demo Brakes Pads,فحمات,Demo Brakes,2,yes
+Demo Brakes,فرامل,,1,yes
+Demo Brake Discs,أقراص,Demo Brakes,3,yes
