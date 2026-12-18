@@ -485,7 +485,10 @@ export interface SpineLine {
   /** Drill-down (Document 7 — D4): raw doc type + source UUID. */
   ref_type?:    string;
   doc_id?:      string | null;
+  /** The internal journal number; shown on screen, never printed. */
   reference?:   string | null;
+  /** No source document: doc_number is the journal number, so it is not printed. */
+  journal_only?: boolean;
   /** Reference and note from the source document. */
   details?:     string | null;
   debit:        number;

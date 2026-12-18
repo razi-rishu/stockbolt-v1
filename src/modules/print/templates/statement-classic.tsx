@@ -4,6 +4,7 @@
 import type { Company, ContactRow, CustomerStatement, PrintConfig } from '@/data/adapter';
 import { PrintHeader, PrintFooter, fmt } from './_shared';
 import { getTaxLabels } from '@/lib/locale';
+import { customerFacingLines } from '@/lib/statement-lines';
 
 interface Props {
   company:     Company;
@@ -15,6 +16,8 @@ interface Props {
 export function StatementClassicTemplate({ company, printConfig, statement, contact }: Props) {
   const accentStyle = { color: printConfig.accent_color };
   const { registrationName } = getTaxLabels(company.country_code);
+  // What the customer receives: no edited/voided pairs, no internal advance moves.
+  const lines = customerFacingLines(statement.lines, statement.opening_balance);
 
   return (
     <div className="mx-auto max-w-[210mm] bg-white p-[14mm] font-sans text-[11pt] text-gray-900 print:p-0">
@@ -56,11 +59,12 @@ export function StatementClassicTemplate({ company, printConfig, statement, cont
           </tr>
         </thead>
         <tbody>
-          {statement.lines.map((line, i) => (
+          {lines.map((line, i) => (
             <tr key={i} className={i % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
               <td className="px-3 py-1.5">{line.date}</td>
               <td className="px-3 py-1.5 capitalize">{line.doc_type.replace(/_/g, ' ')}</td>
-              <td className="px-3 py-1.5">{line.doc_number}</td>
+              {/* The document's own number; the journal number is internal. */}
+              <td className="px-3 py-1.5">{line.document_number ?? ''}</td>
               <td className="px-3 py-1.5 text-right">{line.debit > 0 ? fmt(line.debit) : '—'}</td>
               <td className="px-3 py-1.5 text-right">{line.credit > 0 ? fmt(line.credit) : '—'}</td>
               <td className="px-3 py-1.5 text-right font-medium">{fmt(line.balance)}</td>
@@ -69,7 +73,7 @@ export function StatementClassicTemplate({ company, printConfig, statement, cont
         </tbody>
       </table>
 
-      {statement.lines.length === 0 && (
+      {lines.length === 0 && (
         <div className="py-6 text-center text-sm text-gray-400">No transactions in this period.</div>
       )}
 

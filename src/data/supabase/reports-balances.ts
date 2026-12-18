@@ -333,6 +333,9 @@ export function balancesReports(ctx: AdapterContext): Pick<DataAdapter['reports'
           date: row.date as string,
           doc_type: row.related_doc_type ?? 'je',
           doc_number: je?.entry_number ?? row.id,
+          document_number: row.related_doc_id
+            ? stmtDocs.get(docKey(row.related_doc_type ?? '', row.related_doc_id))?.number ?? null
+            : null,
           doc_id: row.related_doc_id ?? null,
           debit: Number(row.debit),
           credit: Number(row.credit),
@@ -530,6 +533,9 @@ export function balancesReports(ctx: AdapterContext): Pick<DataAdapter['reports'
           date: row.date as string,
           doc_type: row.related_doc_type ?? 'je',
           doc_number: je?.entry_number ?? row.id,
+          document_number: row.related_doc_id
+            ? stmtDocs.get(docKey(row.related_doc_type ?? '', row.related_doc_id))?.number ?? null
+            : null,
           doc_id: row.related_doc_id ?? null,
           debit: Number(row.debit),
           credit: Number(row.credit),
