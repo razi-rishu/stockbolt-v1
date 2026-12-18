@@ -16,7 +16,7 @@ import { askPhoneUnlock, phoneLockReady, shouldRelock, type UnlockResult } from 
 import { BrandTile } from '@/components/brand-logo';
 
 const btn = 'inline-flex min-h-[44px] items-center justify-center rounded-pill px-5 text-sm font-semibold';
-const primary = `${btn} bg-[var(--sb-primary-fill)] text-white`;
+const primary = `${btn} bg-[var(--sb-action-bg)] text-[var(--sb-action-text)]`;
 const quiet = `${btn} text-ink-secondary`;
 
 function useUnlock() {

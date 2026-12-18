@@ -15,10 +15,10 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const base = 'inline-flex items-center justify-center gap-2 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50';
 
-// Primary uses the fill token: white text passes 4.5:1 in light AND dark
-// (brand-600 is a light teal in dark mode — design review 2026-12).
+// Primary uses the action tokens: the filled accent with white text in light,
+// off-white with dark text in dark (2026-12-18).
 const variants = {
-  primary: 'bg-[var(--sb-primary-fill)] text-white hover:bg-[var(--sb-primary-fill-hover)] active:bg-brand-800',
+  primary: 'bg-[var(--sb-action-bg)] text-[var(--sb-action-text)] hover:bg-[var(--sb-action-bg-hover)]',
   secondary: 'border border-border-strong text-ink-primary bg-surface-card hover:bg-surface-subtle',
   ghost: 'text-ink-secondary hover:bg-surface-muted hover:text-ink-primary',
   danger: 'bg-danger-500 text-white hover:bg-danger-600',

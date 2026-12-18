@@ -189,30 +189,30 @@
     --c-brand-800: 245 245 241;
     --c-brand-900: 250 250 247;
     --c-surface-page: 17 17 16;
-    --c-surface-card: 27 27 25;
-    --c-surface-muted: 38 38 35;
-    --c-surface-subtle: 33 33 30;
-    --c-ink-primary: 240 240 235;
+    --c-surface-card: 28 28 26;
+    --c-surface-muted: 40 40 37;
+    --c-surface-subtle: 34 34 31;
+    --c-ink-primary: 236 236 230;
     --c-ink-secondary: 180 180 172;
     --c-ink-tertiary: 160 160 152;   /* was 113 135 142: 4.40:1 on card → 5.95:1 (2026-12) */
     --c-ink-inverse: 255 255 255;
-    --c-success-50: 15 42 28;
-    --c-success-500: 34 197 94;
-    --c-success-600: 74 222 128;
-    --c-danger-50: 58 23 23;
-    --c-danger-500: 239 68 68;
-    --c-danger-600: 248 113 113;
-    --c-warning-50: 51 38 15;
-    --c-warning-500: 245 158 11;
-    --c-warning-600: 251 191 36;
+    --c-success-50: 33 52 34;
+    --c-success-500: 63 185 80;
+    --c-success-600: 86 211 100;
+    --c-danger-50: 61 36 33;
+    --c-danger-500: 248 81 73;
+    --c-danger-600: 255 123 114;
+    --c-warning-50: 55 47 27;
+    --c-warning-500: 210 153 34;
+    --c-warning-600: 227 179 65;
     --c-kpi-mint: 18 48 42;
     --c-kpi-lavender: 38 38 35;
     --c-kpi-peach: 58 42 24;
     --c-kpi-rose: 54 32 44;
     --c-kpi-slate: 42 42 39;
     --c-kpi-sky: 23 42 61;
-    --c-border-subtle: 51 51 47;
-    --c-border-strong: 68 68 63;
+    --c-border-subtle: 54 54 50;
+    --c-border-strong: 74 74 68;
     --sb-primary: #E4E4DE;
     --sb-primary-hover: #F0F0EB;
     /* Filled behind white text: 8.9:1. The accent itself is near-white here. */
@@ -222,53 +222,53 @@
     --sb-primary-light: #33332F;
     --sb-primary-soft: #262623;
     --sb-background: #111110;
-    --sb-surface: #1B1B19;
-    --sb-text: #F0F0EB;
+    --sb-surface: #1C1C1A;
+    --sb-text: #ECECE6;
     --sb-text-secondary: #B4B4AC;
-    --sb-border: #33332F;
-    --sb-success: #4ADE80;
-    --sb-success-bg: #11301E;
-    --sb-danger: #F87171;
-    --sb-danger-bg: #3A1717;
-    --sb-warning: #FBBF24;
-    --glass-bg: #1B1B19;
-    --glass-border: #33332F;
-    --sb-warning-bg: #33260F;
+    --sb-border: #363632;
+    --sb-success: #56D364;
+    --sb-success-bg: #213422;
+    --sb-danger: #FF7B72;
+    --sb-danger-bg: #3D2421;
+    --sb-warning: #E3B341;
+    --glass-bg: #1C1C1A;
+    --glass-border: #363632;
+    --sb-warning-bg: #372F1B;
     /* status badges (src/ui/status-badge.tsx) */
     --st-neutral-bg: #2A2A27;
     --st-neutral-text: #B4B4AC;
     --st-neutral-border: #44443F;
     --st-neutral-dot: #8C8C84;
-    --st-success-bg: #0F2A1C;
-    --st-success-text: #86EFAC;
-    --st-success-border: #1E4D33;
-    --st-success-dot: #22C55E;
-    --st-warn-bg: #33260F;
-    --st-warn-text: #FCD34D;
-    --st-warn-border: #5C4415;
-    --st-warn-dot: #F59E0B;
-    --st-danger-bg: #3A1720;
-    --st-danger-text: #FDA4AF;
-    --st-danger-border: #5E2633;
-    --st-danger-dot: #F43F5E;
-    --st-info-bg: #172A3D;
-    --st-info-text: #93C5FD;
-    --st-info-border: #1E3A5F;
-    --st-info-dot: #3B82F6;
+    --st-success-bg: #213422;
+    --st-success-text: #56D364;
+    --st-success-border: #2A5B30;
+    --st-success-dot: #3FB950;
+    --st-warn-bg: #372F1B;
+    --st-warn-text: #E3B341;
+    --st-warn-border: #654E1D;
+    --st-warn-dot: #D29922;
+    --st-danger-bg: #3D2421;
+    --st-danger-text: #FF7B72;
+    --st-danger-border: #74312D;
+    --st-danger-dot: #F85149;
+    --st-info-bg: #25313C;
+    --st-info-text: #79C0FF;
+    --st-info-border: #345376;
+    --st-info-dot: #58A6FF;
     /* src/ui/theme.ts status and field colours */
-    --t-success-soft: #0F2A1C;
-    --t-success-border: #1E4D33;
-    --t-warn: #FBBF24;
-    --t-warn-soft: #33260F;
-    --t-warn-border: #5C4415;
-    --t-danger-soft: #3A1717;
-    --t-danger-border: #5E2626;
-    --t-info: #93C5FD;
-    --t-info-soft: #172A3D;
-    --t-info-border: #1E3A5F;
-    --t-purple: #C4B5FD;
-    --t-purple-soft: #2A2340;
-    --t-purple-border: #43386B;
+    --t-success-soft: #213422;
+    --t-success-border: #2A5B30;
+    --t-warn: #E3B341;
+    --t-warn-soft: #372F1B;
+    --t-warn-border: #654E1D;
+    --t-danger-soft: #3D2421;
+    --t-danger-border: #74312D;
+    --t-info: #79C0FF;
+    --t-info-soft: #25313C;
+    --t-info-border: #345376;
+    --t-purple: #D2A8FF;
+    --t-purple-soft: #30293B;
+    --t-purple-border: #523E72;
     --t-input-bg: #161614;
     --t-input-disabled-bg: #262623;
     --t-input-border: #44443F;
@@ -276,59 +276,59 @@
     --dk-bg-c4ede8: #2E2E2A;
     --dk-bg-cbd5dc: #2E2E2A;
     --dk-bg-cbd5e1: #2E2E2A;
-    --dk-bg-cdf3df: #1A3C32;
-    --dk-bg-e8faf0: #193C31;
-    --dk-bg-ecfdf3: #164030;
-    --dk-bg-ecfeff: #124247;
+    --dk-bg-cdf3df: #213422;
+    --dk-bg-e8faf0: #213422;
+    --dk-bg-ecfdf3: #213422;
+    --dk-bg-ecfeff: #203535;
     --dk-bg-eef2f5: #2E2E2A;
     --dk-bg-eef2f7: #2E2E2A;
-    --dk-bg-eff6ff: #122D47;
-    --dk-bg-f0fdf4: #163F2D;
+    --dk-bg-eff6ff: #25313C;
+    --dk-bg-f0fdf4: #213422;
     --dk-bg-f1f5f9: #2E2E2A;
     --dk-bg-f3f4f6: #262623;
     --dk-bg-f8fafc: #262623;
     --dk-bg-f8fbfc: #262623;
     --dk-bg-f9fafb: #262623;
-    --dk-bg-fef2f2: #381E21;
-    --dk-bg-fff7ed: #3A321E;
-    --dk-bg-fffbeb: #3A3C1E;
-    --dk-bg-fffbf2: #3A371E;
-    --dk-border-a5f3fc: #10707D;
-    --dk-border-abefc6: #1D6D43;
-    --dk-border-b8e9cf: #246649;
-    --dk-border-bbf7d0: #17723E;
-    --dk-border-bfdbfe: #0E427E;
+    --dk-bg-fef2f2: #3D2421;
+    --dk-bg-fff7ed: #39281C;
+    --dk-bg-fffbeb: #372F1B;
+    --dk-bg-fffbf2: #372F1B;
+    --dk-border-a5f3fc: #286062;
+    --dk-border-abefc6: #2A5B30;
+    --dk-border-b8e9cf: #2A5B30;
+    --dk-border-bbf7d0: #2A5B30;
+    --dk-border-bfdbfe: #345376;
     --dk-border-bfe9e4: #44443F;
     --dk-border-cbd5e1: #44443F;
     --dk-border-ccc: #44443F;
     --dk-border-e2e8f0: #44443F;
     --dk-border-e5e7eb: #44443F;
     --dk-border-f1f5f9: #44443F;
-    --dk-border-f59e0b: #735519;
-    --dk-border-fca5a5: #741618;
-    --dk-border-fcd9a3: #745318;
-    --dk-border-fde68a: #756717;
-    --dk-border-fecaca: #751517;
-    --dk-border-fecdd3: #751524;
-    --dk-border-fed7aa: #764C16;
+    --dk-border-f59e0b: #654E1D;
+    --dk-border-fca5a5: #74312D;
+    --dk-border-fcd9a3: #654E1D;
+    --dk-border-fde68a: #654E1D;
+    --dk-border-fecaca: #74312D;
+    --dk-border-fecdd3: #74312D;
+    --dk-border-fed7aa: #683C20;
     --dk-text-00675f: #F0F0EB;
     --dk-text-008f87: #F0F0EB;
-    --dk-text-067647: #7AF8C3;
-    --dk-text-0e7490: #7FDAF3;
+    --dk-text-067647: #56D364;
+    --dk-text-0e7490: #56D4DD;
     --dk-text-111827: #F0F0EB;
-    --dk-text-15803d: #87EBAC;
-    --dk-text-1d4ed8: #839FEE;
+    --dk-text-15803d: #56D364;
+    --dk-text-1d4ed8: #79C0FF;
     --dk-text-1e293b: #F0F0EB;
-    --dk-text-5b21b6: #AE88E9;
+    --dk-text-5b21b6: #D2A8FF;
     --dk-text-64748b: #B4B4AC;
     --dk-text-6b7280: #B4B4AC;
-    --dk-text-7f1d1d: #E58D8D;
-    --dk-text-8a5300: #FFC773;
-    --dk-text-92400e: #F3AB7F;
-    --dk-text-b45309: #F8B079;
-    --dk-text-b91c1c: #ED8585;
-    --dk-text-c2410c: #F79F7B;
-    --dk-text-dc2626: #EC8686;
+    --dk-text-7f1d1d: #FF7B72;
+    --dk-text-8a5300: #E3B341;
+    --dk-text-92400e: #FFA657;
+    --dk-text-b45309: #FFA657;
+    --dk-text-b91c1c: #FF7B72;
+    --dk-text-c2410c: #FFA657;
+    --dk-text-dc2626: #FF7B72;
     --sb-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.25);
     --glass-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
     --glass-shadow-hover: 0 3px 12px rgba(0, 0, 0, 0.4);
@@ -337,7 +337,7 @@
     --sb-on-fill: #DEDED8;
     --sb-tip-bg: #33332F;
     --sb-tn-count: #44443F;
-    --sb-bar: #1B1B19;
+    --sb-bar: #1C1C1A;
     --sb-bar-hover: #2E2E2A;
     --ch-1: #338CED;
     --ch-2: #E76624;
@@ -350,6 +350,12 @@
     --ch-rest: #77776F;
     --ch-grid: #33332F;
     --ch-axis: #B4B4AC;
+    /* Main action buttons (2026-12-18): off-white with dark text, the way
+       GitHub/Vercel/X handle a black brand in dark. A grey fill read as
+       switched off. Selected tabs and chips keep the grey fill. */
+    --sb-action-bg: #E6E6E0;
+    --sb-action-bg-hover: #FFFFFF;
+    --sb-action-text: #141413;
   }
 }
 
@@ -515,6 +521,9 @@
   --sb-primary-hover: #006A65;
   --sb-primary-fill: var(--sb-primary);
   --sb-primary-fill-hover: var(--sb-primary-hover);
+  --sb-action-bg: var(--sb-primary);
+  --sb-action-bg-hover: var(--sb-primary-hover);
+  --sb-action-text: #fff;
   --sb-primary-dark: #006A65;
   --sb-primary-light: #D7F4F1;
   --sb-primary-soft: #EFFAF8;
@@ -542,46 +551,56 @@
    used for error, warning and success boxes: tinted backgrounds and light
    text in dark mode. Generated from the classes the app uses (part 2). */
 @media screen {
-  html.dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.2); }
-  html.dark .bg-amber-50 { background-color: rgba(245, 158, 11, 0.14); }
-  html.dark .bg-blue-50 { background-color: rgba(59, 130, 246, 0.14); }
-  html.dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.2); }
-  html.dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.14); }
-  html.dark .bg-green-50 { background-color: rgba(34, 197, 94, 0.14); }
-  html.dark .bg-orange-50 { background-color: rgba(249, 115, 22, 0.14); }
-  html.dark .bg-purple-50 { background-color: rgba(168, 85, 247, 0.14); }
-  html.dark .bg-red-50 { background-color: rgba(239, 68, 68, 0.14); }
-  html.dark .border-amber-200 { border-color: rgba(245, 158, 11, 0.4); }
-  html.dark .border-amber-300 { border-color: rgba(245, 158, 11, 0.4); }
-  html.dark .border-blue-200 { border-color: rgba(59, 130, 246, 0.4); }
-  html.dark .border-emerald-200 { border-color: rgba(16, 185, 129, 0.4); }
-  html.dark .border-green-200 { border-color: rgba(34, 197, 94, 0.4); }
-  html.dark .border-red-200 { border-color: rgba(239, 68, 68, 0.4); }
-  html.dark .border-red-300 { border-color: rgba(239, 68, 68, 0.4); }
-  html.dark .border-red-400 { border-color: rgba(239, 68, 68, 0.4); }
-  html.dark .text-amber-600 { color: #fcd34d; }
-  html.dark .text-amber-700 { color: #fcd34d; }
-  html.dark .text-amber-800 { color: #fcd34d; }
-  html.dark .text-amber-900 { color: #fcd34d; }
-  html.dark .text-blue-700 { color: #93c5fd; }
-  html.dark .text-blue-800 { color: #93c5fd; }
-  html.dark .text-emerald-700 { color: #6ee7b7; }
-  html.dark .text-emerald-800 { color: #6ee7b7; }
-  html.dark .text-emerald-900 { color: #6ee7b7; }
-  html.dark .text-green-600 { color: #86efac; }
-  html.dark .text-green-700 { color: #86efac; }
-  html.dark .text-green-800 { color: #86efac; }
-  html.dark .text-orange-700 { color: #fdba74; }
-  html.dark .text-purple-700 { color: #d8b4fe; }
-  html.dark .text-red-600 { color: #fca5a5; }
-  html.dark .text-red-700 { color: #fca5a5; }
-  html.dark .text-red-800 { color: #fca5a5; }
-  html.dark .hover\:bg-blue-100:hover { background-color: rgba(59, 130, 246, 0.2); }
-  html.dark .hover\:bg-green-100:hover { background-color: rgba(34, 197, 94, 0.2); }
-  html.dark .hover\:bg-orange-100:hover { background-color: rgba(249, 115, 22, 0.2); }
-  html.dark .hover\:text-red-600:hover { color: #fca5a5; }
-  html.dark .hover\:text-red-700:hover { color: #fca5a5; }
-  html.dark .hover\:text-red-800:hover { color: #fca5a5; }
+  html.dark .bg-amber-100 { background-color: rgba(210, 153, 34, 0.2); }
+  html.dark .bg-amber-50 { background-color: rgba(210, 153, 34, 0.15); }
+  html.dark .bg-blue-50 { background-color: rgba(88, 166, 255, 0.15); }
+  html.dark .bg-emerald-100 { background-color: rgba(63, 185, 80, 0.2); }
+  html.dark .bg-emerald-50 { background-color: rgba(63, 185, 80, 0.15); }
+  html.dark .bg-green-50 { background-color: rgba(63, 185, 80, 0.15); }
+  html.dark .bg-orange-50 { background-color: rgba(219, 109, 40, 0.15); }
+  html.dark .bg-purple-50 { background-color: rgba(163, 113, 247, 0.15); }
+  html.dark .bg-red-50 { background-color: rgba(248, 81, 73, 0.15); }
+  html.dark .border-amber-200 { border-color: rgba(210, 153, 34, 0.4); }
+  html.dark .border-amber-300 { border-color: rgba(210, 153, 34, 0.4); }
+  html.dark .border-blue-200 { border-color: rgba(88, 166, 255, 0.4); }
+  html.dark .border-emerald-200 { border-color: rgba(63, 185, 80, 0.4); }
+  html.dark .border-green-200 { border-color: rgba(63, 185, 80, 0.4); }
+  html.dark .border-red-200 { border-color: rgba(248, 81, 73, 0.4); }
+  html.dark .border-red-300 { border-color: rgba(248, 81, 73, 0.4); }
+  html.dark .border-red-400 { border-color: rgba(248, 81, 73, 0.4); }
+  html.dark .text-amber-600 { color: #e3b341; }
+  html.dark .text-amber-700 { color: #e3b341; }
+  html.dark .text-amber-800 { color: #e3b341; }
+  html.dark .text-amber-900 { color: #e3b341; }
+  html.dark .text-blue-700 { color: #79c0ff; }
+  html.dark .text-blue-800 { color: #79c0ff; }
+  html.dark .text-emerald-700 { color: #56d364; }
+  html.dark .text-emerald-800 { color: #56d364; }
+  html.dark .text-emerald-900 { color: #56d364; }
+  html.dark .text-green-600 { color: #56d364; }
+  html.dark .text-green-700 { color: #56d364; }
+  html.dark .text-green-800 { color: #56d364; }
+  html.dark .text-orange-700 { color: #ffa657; }
+  html.dark .text-purple-700 { color: #d2a8ff; }
+  html.dark .text-red-600 { color: #ff7b72; }
+  html.dark .text-red-700 { color: #ff7b72; }
+  html.dark .text-red-800 { color: #ff7b72; }
+  html.dark .hover\:bg-blue-100:hover { background-color: rgba(88, 166, 255, 0.2); }
+  html.dark .hover\:bg-green-100:hover { background-color: rgba(63, 185, 80, 0.2); }
+  html.dark .hover\:bg-orange-100:hover { background-color: rgba(219, 109, 40, 0.2); }
+  html.dark .hover\:text-red-600:hover { color: #ff7b72; }
+  html.dark .hover\:text-red-700:hover { color: #ff7b72; }
+  html.dark .hover\:text-red-800:hover { color: #ff7b72; }
+  /* Filled status buttons keep white text: a fixed strong colour, never the
+     light text tone (hover:bg-danger-600 turned white-on-pink). */
+  html.dark .bg-danger-500, html.dark .bg-danger-600 { background-color: #DA3633; }
+  html.dark .hover\:bg-danger-600:hover { background-color: #B62324; }
+  html.dark .bg-success-600 { background-color: #238636; }
+  /* Hover on cards: a soft grey edge, not the near-white accent. */
+  html.dark .sb-ocean .sb-dash-kpi:hover,
+  html.dark .sb-ocean .sb-side-company:hover,
+  html.dark .sb-ocean .sb-period-trigger:hover,
+  html.dark .sb-ocean .sb-support-card:hover { border-color: #5A5A54; }
 }
 
 /* Chart tooltips (recharts writes their colours inline, hence !important). */

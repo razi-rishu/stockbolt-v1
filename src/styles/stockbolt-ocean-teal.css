@@ -10,6 +10,9 @@
   --sb-primary-hover: #006A65;
   --sb-primary-fill: var(--sb-primary);          /* filled teal behind white text; darker in dark mode */
   --sb-primary-fill-hover: var(--sb-primary-hover);
+  --sb-action-bg: var(--sb-primary-fill);        /* main buttons; off-white in dark */
+  --sb-action-bg-hover: var(--sb-primary-fill-hover);
+  --sb-action-text: #fff;
   --sb-primary-dark: #006A65;
   --sb-primary-light: #D7F4F1;
   --sb-primary-soft: #EFFAF8;
@@ -61,8 +64,8 @@
 }
 
 .sb-ocean .sb-primary-btn {
-  background: var(--sb-primary-fill);
-  color: #fff;
+  background: var(--sb-action-bg);
+  color: var(--sb-action-text);
   border: none;
   border-radius: 999px;
   padding: 11px 20px;
@@ -73,7 +76,7 @@
 }
 
 .sb-ocean .sb-primary-btn:hover {
-  background: var(--sb-primary-fill-hover);
+  background: var(--sb-action-bg-hover);
 }
 
 .sb-ocean .sb-secondary-btn {
@@ -880,7 +883,7 @@
 .sb-ocean .sb-btn-inline { display: inline-flex; align-items: center; gap: 8px; }
 .sb-ocean .sb-primary-btn:disabled,
 .sb-ocean .sb-secondary-btn:disabled { opacity: .5; cursor: not-allowed; }
-.sb-ocean .sb-primary-btn:disabled:hover { background: var(--sb-primary-fill); }
+.sb-ocean .sb-primary-btn:disabled:hover { background: var(--sb-action-bg); }
 .sb-ocean .sb-secondary-btn:disabled:hover { background: var(--sb-primary-soft); }
 .sb-ocean .sb-form-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
 @media (max-width: 480px) { .sb-ocean .sb-form-actions > button { flex: 1; } }
@@ -2319,8 +2322,8 @@
 .sb-ocean .sb-gc-input:disabled, .sb-ocean .sb-gc-select:disabled { opacity: .6; cursor: not-allowed; }
 .sb-ocean .sb-gc-select.is-sm { width: auto; max-width: 100%; height: 36px; padding: 0 12px; font-size: 13px; background-color: var(--sb-surface); }
 .sb-ocean .sb-gc-btn, .sb-ocean .sb-gc-ghost { display: inline-flex; align-items: center; justify-content: center; flex: none; height: 44px; padding: 0 18px; border-radius: 999px; font: inherit; font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
-.sb-ocean .sb-gc-btn { border: 0; background: var(--sb-primary-fill); color: #fff; }
-.sb-ocean .sb-gc-btn:hover:not(:disabled) { background: var(--sb-primary-fill-hover); }
+.sb-ocean .sb-gc-btn { border: 0; background: var(--sb-action-bg); color: var(--sb-action-text); }
+.sb-ocean .sb-gc-btn:hover:not(:disabled) { background: var(--sb-action-bg-hover); }
 .sb-ocean .sb-gc-ghost { border: 1px solid var(--sb-border); background: var(--sb-surface); color: var(--sb-text-secondary); }
 .sb-ocean .sb-gc-ghost:hover:not(:disabled) { border-color: var(--sb-primary-light); color: var(--sb-primary-dark); }
 .sb-ocean .sb-gc-btn.is-sm, .sb-ocean .sb-gc-ghost.is-sm { height: 34px; padding: 0 14px; font-size: 12.5px; }

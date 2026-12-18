@@ -343,16 +343,16 @@ a.text-blue-600.hover\:underline,
 
 /* Legacy "primary" buttons created with raw class strings (btn-primary CSS class) */
 .btn-primary {
-  background: var(--sb-primary-fill);
-  color: #fff;
-  border: 1px solid var(--sb-primary-fill);
+  background: var(--sb-action-bg);
+  color: var(--sb-action-text);
+  border: 1px solid var(--sb-action-bg);
   border-radius: 7px;
   font-weight: 600;
   font-size: 13px;
   transition: background-color .15s;
 }
 .btn-primary:hover:not(:disabled) {
-  background: var(--sb-primary-fill-hover);
+  background: var(--sb-action-bg-hover);
 }
 .btn-primary:disabled {
   opacity: 0.5;
@@ -658,7 +658,7 @@ html.app-shell .sb-review-card { inset-inline: 12px; width: auto; bottom: calc(8
 .sb-review-later, .sb-review-go { height: 36px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 500; cursor: pointer; }
 .sb-review-later { border: 1px solid var(--sb-border); background: var(--sb-surface); color: var(--sb-text); }
 .sb-review-later:hover { background: var(--sb-primary-soft); }
-.sb-review-go { border: 0; background: var(--sb-primary-fill); color: #fff; }
-.sb-review-go:hover { background: var(--sb-primary-fill-hover); }
+.sb-review-go { border: 0; background: var(--sb-action-bg); color: var(--sb-action-text); }
+.sb-review-go:hover { background: var(--sb-action-bg-hover); }
 .sb-review-close:focus-visible, .sb-review-later:focus-visible, .sb-review-go:focus-visible { outline: 2px solid var(--sb-ring); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .sb-review-card { animation: none; } }
