@@ -7520,7 +7520,9 @@
     "list_search": "Search inside each list",
     "list_search_text": "Every list has its own search box above it. The search box at the top of the screen is gone.",
     "how_it_works": "How it works",
-    "how_it_works_text": "Accounting screens such as journal entries, bank reconciliation and fixed assets have a How it works button that explains the steps in plain words."
+    "how_it_works_text": "Accounting screens such as journal entries, bank reconciliation and fixed assets have a How it works button that explains the steps in plain words.",
+    "dark_mode": "Easier on the eyes in dark mode",
+    "dark_mode_text": "Dark mode has softer colours, clearer main buttons and calmer warnings. Change it under your initials, or in Menu in the app."
   },
   "appLock": {
     "prompt_title": "Unlock StockBolt",

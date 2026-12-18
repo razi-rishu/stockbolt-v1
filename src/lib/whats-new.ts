@@ -23,6 +23,7 @@ const RELEASE: { date: string; items: NewItem[] } = {
   items: [
     { key: 'part_search',    to: '/sales/invoices',             perm: 'sales.read' },
     { key: 'list_search',    to: '/sales/invoices',             perm: 'sales.read' },
+    { key: 'dark_mode',      to: '/dashboard' },
     { key: 'how_it_works',   to: '/accounting/journal-entries', perm: 'accounting.read' },
     { key: 'new_look',       to: '/dashboard' },
     { key: 'part_rules',     to: '/settings/brands',            perm: 'inventory.write', part_rules: true },
