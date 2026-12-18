@@ -34,6 +34,7 @@ import { TopNav, type NavSection } from '@/components/top-nav';
 import { useEnglishOnlyWhenArabicDisabled } from '@/hooks/use-arabic-enabled';
 import { useHrContext } from '@/modules/leave/use-hr-context';
 import '@/styles/stockbolt-ocean-teal.css';
+import { openGoogleReview } from '@/lib/app-review';
 
 // ── Icons (18px stroke, Lucide-style) ───────────────────────────────────────
 const stroked = 'fill-none stroke-current';
@@ -628,6 +629,12 @@ function UserMenu({ email, companyName, companySub, onSignOut }: {
               >
                 {t('navOcean.system_health')}
               </Link>
+            </li>
+            <li>
+              {/* Google review (2026-12-18): the website's always-there way to leave one. */}
+              <button type="button" onClick={() => { setOpen(false); openGoogleReview(); }} className="sb-top-pop-item">
+                {t('appReview.rate_title')}
+              </button>
             </li>
             <li className="border-t border-border-subtle">
               <button

@@ -7795,5 +7795,14 @@
       "books": "Each figure goes to its own account. The balancing amount goes to opening balance equity, so your first balance sheet balances.",
       "tip": "Take the figures from your last balance sheet or trial balance so they match your accountant's."
     }
+  },
+  "appReview": {
+    "rate_title": "Rate StockBolt",
+    "rate_hint": "Tell others what you think on Google Play.",
+    "open_failed": "Couldn't open Google Play. Check your connection and try again.",
+    "card_title": "Enjoying StockBolt?",
+    "card_body": "A short review on Google helps other businesses find us. It takes a minute.",
+    "write_review": "Write a review",
+    "not_now": "Not now"
   }
 }

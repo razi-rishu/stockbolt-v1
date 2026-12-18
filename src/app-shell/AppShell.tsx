@@ -20,6 +20,8 @@ import { useTranslation } from 'react-i18next';
 import '@/styles/stockbolt-ocean-teal.css';
 import { ThemeOptions } from '@/components/theme/theme-switch';
 import { AppLockGate, AppLockSwitch } from '@/components/app-lock';
+import { RateAppRow } from '@/components/rate-app-row';
+import { isNative } from '@/lib/platform';
 
 export interface ShellNavItem { to: string; label: string }
 export interface ShellNavGroup { label?: string; items: ShellNavItem[] }
@@ -324,6 +326,12 @@ function MenuSheet({
         <div className="sb-menu-card mt-3 p-3">
           <AppLockSwitch />
         </div>
+
+        {isNative() && (
+          <div className="sb-menu-card mt-3 p-3">
+            <RateAppRow />
+          </div>
+        )}
 
         {/* Dark mode part 1 (2026-12-03): System / Light / Dark. */}
         <div className="sb-menu-card mt-3 p-3">

@@ -17,6 +17,7 @@ import { NativeBridge } from '@/native/NativeBridge';
 import { isAppShell, isNative } from '@/lib/platform';
 import { Toaster } from '@/components/toaster';
 import { OfflineBanner } from '@/components/offline-banner';
+import { ReviewCard } from '@/components/review-card';
 import { UpdateBanner } from '@/components/update-banner';
 import { AppLayout } from '@/components/app-layout';
 import { ErrorBoundary } from '@/components/error-boundary';
@@ -306,6 +307,7 @@ function AppRoutes() {
       {/* UI states: save confirmations, load problems, offline notice. */}
       <Toaster />
       <OfflineBanner />
+      <ReviewCard />
       {/* Android app only — hardware Back closes dialogs, then navigates back. */}
       {isNative() && <BackButtonHandler />}
       {isNative() && <NativeBridge />}

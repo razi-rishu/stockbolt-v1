@@ -638,3 +638,27 @@ html.app-shell .sb-offline { position: fixed; inset-inline: 0; }
 
 @media (prefers-reduced-motion: reduce) { .sb-toast { animation: none; } }
 .sb-locked-wrap { display: inline-flex; cursor: not-allowed; }
+
+/* ── Website review card (2026-12-18) ──────────────────────────────────── */
+.sb-review-card {
+  position: fixed; inset-inline-end: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 290;
+  width: min(360px, calc(100vw - 24px)); padding: 18px 18px 16px;
+  background: var(--sb-surface); color: var(--sb-text);
+  border: 1px solid var(--sb-border); border-radius: 16px; box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
+  animation: sb-toast-in .2s ease-out;
+}
+html.app-shell .sb-review-card { inset-inline: 12px; width: auto; bottom: calc(84px + env(safe-area-inset-bottom)); }
+.sb-review-close { position: absolute; top: 10px; inset-inline-end: 10px; display: inline-flex; padding: 4px; border: 0; border-radius: 999px; background: none; color: var(--sb-text-secondary); cursor: pointer; }
+.sb-review-close:hover { background: var(--sb-primary-soft); }
+.sb-review-stars { display: flex; gap: 2px; color: var(--sb-warning); margin-bottom: 8px; }
+.sb-review-stars svg { fill: currentColor; }
+.sb-review-title { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+.sb-review-body { margin: 0 0 14px; font-size: 14px; color: var(--sb-text-secondary); }
+.sb-review-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.sb-review-later, .sb-review-go { height: 36px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 500; cursor: pointer; }
+.sb-review-later { border: 1px solid var(--sb-border); background: var(--sb-surface); color: var(--sb-text); }
+.sb-review-later:hover { background: var(--sb-primary-soft); }
+.sb-review-go { border: 0; background: var(--sb-primary-fill); color: #fff; }
+.sb-review-go:hover { background: var(--sb-primary-fill-hover); }
+.sb-review-close:focus-visible, .sb-review-later:focus-visible, .sb-review-go:focus-visible { outline: 2px solid var(--sb-ring); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .sb-review-card { animation: none; } }

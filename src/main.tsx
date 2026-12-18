@@ -4,6 +4,7 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@ta
 import i18n from 'i18next';
 import { friendlyError } from './lib/error-message';
 import { toast } from './store/toast';
+import { noteGoodMoment } from './lib/app-review';
 import App from './App';
 import { setupI18n } from './i18n/config';
 import { installGlobalErrorHandlers } from './lib/error-reporting';
@@ -31,7 +32,12 @@ const queryClient = new QueryClient({
     },
   }),
   mutationCache: new MutationCache({
-    onSuccess: (_d, _v, _c, m) => { if (m.meta?.success) toast.success(i18n.t(m.meta.success)); },
+    onSuccess: (_d, _v, _c, m) => {
+      if (!m.meta?.success) return;
+      toast.success(i18n.t(m.meta.success));
+      // Finished work is a good moment to ask for a Play review (app only).
+      if (m.meta.success !== 'toastOk.deleted' && m.meta.success !== 'toastOk.voided') noteGoodMoment();
+    },
   }),
   defaultOptions: {
     queries: {
