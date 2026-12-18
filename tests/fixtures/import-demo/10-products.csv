@@ -1,0 +1,8 @@
+sku,name,name_ar,description,barcode,oe_number,no_part_number,replacement_numbers,country_of_origin,brand,category,unit,type,selling_price,tax_category,min_stock_level,is_active
+DM-OIL-5W30,Demo Mobil 5W-30 4L,زيت موبيل 5W-30,Fully synthetic,6291041500213,,yes,,UAE,Demo Mobil,Demo Brakes,CTN,goods,"1,250.50",standard,5,yes
+DM-PAD-01,Demo Brake Pad Front,فحمات أمامية,,,04465-33450,,"04465-33471, 04465-YZZ",Japan,Demo Denso,Demo Brakes Pads,PR,goods,185,standard,2,yes
+DM-SRV-FIT,Demo Fitting Labour,أجور تركيب,Per hour,,,yes,,,,,,service,75.00,standard,,yes
+00731,Demo Leading Zero SKU,,,00012345,,yes,,,,,PCS,goods,AED 12.75,standard,,no
+DM-BAD-1,Demo Unknown Brand,,,,,yes,,,NoSuchBrand,,,goods,10,standard,,yes
+DM-BAD-2,Demo Negative Price,,,,,yes,,,,,,goods,-5,standard,,yes
+,Demo No SKU,,,,,,,,,,,goods,1,standard,,yes

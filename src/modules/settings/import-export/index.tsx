@@ -92,7 +92,8 @@ const MODULES: Record<string, ModuleEntry> = {
     naturalKey: (r) => `code:${(r.code as string).toLowerCase()}`,
     // CoA stashes is_system so validate() can refuse to overwrite
     // protected rows during the apply step.
-    enrichExisting: (r) => ({ is_system: r.is_system === true }),
+    // ...and what the row holds, so an unchanged system row is simply skipped.
+    enrichExisting: (r) => ({ is_system: r.is_system === true, name: r.name, name_ar: r.name_ar, type: r.type, sub_type: r.sub_type, is_active: r.is_active }),
   },
   taxRates: {
     adapter: taxRatesAdapter,
@@ -285,7 +286,9 @@ export default function ImportExportHub() {
   // ── Apply ────────────────────────────────────────────────────────────────
   async function applyImport() {
     if (!entry || !adapter || !company_id) return;
-    const valid = previewRows.filter(p => p.ok).map(p => p.row);
+    // Where each valid row sits in the file, so errors name the file's row.
+    const fileRow = previewRows.flatMap((p, i) => (p.ok ? [i] : []));
+    const valid = fileRow.map(i => previewRows[i].row);
     if (valid.length === 0) return;
     setPosting(true);
     try {
@@ -296,7 +299,7 @@ export default function ImportExportHub() {
       }
       const ctx: ImportContext = { company_id, company_currency, existing: existingMap, lookups };
       const result = await adapter.apply(valid as unknown[], ctx, policy);
-      setApplyResult(result);
+      setApplyResult({ ...result, errors: result.errors.map(e => ({ ...e, rowIndex: fileRow[e.rowIndex] ?? e.rowIndex })) });
       setStep('done');
       // Invalidate the relevant caches so the list pages pick up new rows.
       await qc.invalidateQueries({ queryKey: ['products', company_id] });
@@ -538,7 +541,9 @@ export default function ImportExportHub() {
               )}
               <div className="sb-form-actions" style={{ justifyContent: 'flex-start', marginTop: 14 }}>
                 <button type="button" className="sb-secondary-btn" onClick={startOver}>{t('settingsPages.io.another')}</button>
-                <button type="button" className="sb-primary-btn sb-btn-inline" onClick={() => navigate('/catalog/products')}>{t('settingsPages.io.view_products')} <span className="sb-flip" aria-hidden="true">→</span></button>
+                {adapter.key === 'products' && (
+                  <button type="button" className="sb-primary-btn sb-btn-inline" onClick={() => navigate('/catalog/products')}>{t('settingsPages.io.view_products')} <span className="sb-flip" aria-hidden="true">→</span></button>
+                )}
               </div>
             </section>
           )}

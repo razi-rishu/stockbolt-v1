@@ -54,7 +54,7 @@ function parseBool(v: string | undefined, fallback: boolean): boolean {
   return fallback;
 }
 
-export const coaAdapter: ModuleAdapter<CoaRow, CoaInsert & { __existingId?: string; __isSystem?: boolean }> = {
+export const coaAdapter: ModuleAdapter<CoaRow, CoaInsert & { __existingId?: string; __isSystem?: boolean; __unchanged?: boolean }> = {
   key: 'coa', label: 'Chart of accounts', icon: '📒',
   description: 'GL accounts. System accounts are skipped on import (built-in RPCs reference them by code).',
   headers: [...HEADERS],
@@ -71,7 +71,7 @@ export const coaAdapter: ModuleAdapter<CoaRow, CoaInsert & { __existingId?: stri
     type:      flatStringFor(a),
     is_active: a.is_active ? 'yes' : 'no',
   }),
-  validate: (raw, ctx): ValidationResult<CoaInsert & { __existingId?: string; __isSystem?: boolean }> => {
+  validate: (raw, ctx): ValidationResult<CoaInsert & { __existingId?: string; __isSystem?: boolean; __unchanged?: boolean }> => {
     const errors: string[] = [];
     const code = (raw.code ?? '').trim();
     const name = (raw.name ?? '').trim();
@@ -85,17 +85,25 @@ export const coaAdapter: ModuleAdapter<CoaRow, CoaInsert & { __existingId?: stri
     }
     if (errors.length) return { ok: false, errors };
 
-    const existing = ctx.existing.get(`code:${code.toLowerCase()}`) as ({ id: string; is_system?: boolean } | undefined);
-    const row: CoaInsert & { __existingId?: string; __isSystem?: boolean } = {
+    const existing = ctx.existing.get(`code:${code.toLowerCase()}`) as ({
+      id: string; is_system?: boolean; name?: string; name_ar?: string | null; type?: string; sub_type?: string | null; is_active?: boolean;
+    } | undefined);
+    const name_ar = raw.name_ar?.trim() || null;
+    const is_active = parseBool(raw.is_active, true);
+    const row: CoaInsert & { __existingId?: string; __isSystem?: boolean; __unchanged?: boolean } = {
       company_id: ctx.company_id, code, name,
-      name_ar:   raw.name_ar?.trim() || null,
+      name_ar,
       type:      flat!.type,
       sub_type:  flat!.sub_type,
       parent_id: null,
-      is_active: parseBool(raw.is_active, true),
+      is_active,
       is_system: false,
       __existingId: existing?.id,
       __isSystem:   existing?.is_system,
+      // A file exported and loaded back holds every system account as it is.
+      __unchanged:  !!existing && existing.name === name && (existing.name_ar ?? null) === name_ar
+        // Compared as the export writes it: older rows (5900, no sub-type) have no exact pair.
+        && flatStringFor({ type: existing.type ?? '', sub_type: existing.sub_type ?? null }) === flatRaw && existing.is_active === is_active,
     };
     return { ok: true, row };
   },
@@ -103,8 +111,9 @@ export const coaAdapter: ModuleAdapter<CoaRow, CoaInsert & { __existingId?: stri
     const out: ApplyResult = { inserted: 0, updated: 0, skipped: 0, errors: [] };
     const api = getAdapter().coa;
     for (let i = 0; i < rows.length; i++) {
-      const { __existingId, __isSystem, ...insert } = rows[i];
+      const { __existingId, __isSystem, __unchanged, ...insert } = rows[i];
       try {
+        if (__isSystem && __unchanged) { out.skipped++; continue; }
         if (__isSystem) {
           // Always refuse to overwrite system accounts via import.
           out.skipped++;

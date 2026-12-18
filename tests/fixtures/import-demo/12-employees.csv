@@ -1,0 +1,4 @@
+code,name,name_ar,phone,email,designation,department,branch,warehouse,employment_type,joining_date,gender,nationality,basic_salary,housing_allowance,transport_allowance,other_allowance,manager_code
+DM-E01,Demo Khalid Rahman,خالد رحمن,+971501230001,khalid.demo@example.com,Branch Manager,Sales,,Main WH,permanent,2024-03-01,male,IN,9000,2500,800,0,
+DM-E02,Demo Fatima Noor,فاطمة نور,,,Accountant,Accounts,,,permanent,2025-07-15,female,AE,7000,1750,500,250,DM-E01
+DM-E03,Demo Joseph Mathew,,,,Storekeeper,Stores,,Abu Dhabi WH,contract,2026-02-01,male,PH,3500,0,300,0,DM-E01

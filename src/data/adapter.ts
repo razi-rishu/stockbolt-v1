@@ -1336,6 +1336,9 @@ export interface CustomerStatementLine {
   date: string;
   doc_type: string;
   doc_number: string;
+  /** The source document's own number (INV-…, PAY-…); null for a plain journal.
+   *  What a customer or supplier sees: doc_number is the internal journal number. */
+  document_number?: string | null;
   /** Source document UUID for drill-down (null for plain manual JEs). */
   doc_id?: string | null;
   debit: number;
@@ -2982,6 +2985,9 @@ export interface SupplierStatementLine {
   date: string;
   doc_type: string;
   doc_number: string;
+  /** The source document's own number (INV-…, PAY-…); null for a plain journal.
+   *  What a customer or supplier sees: doc_number is the internal journal number. */
+  document_number?: string | null;
   /** Source document UUID for drill-down (null for plain manual JEs). */
   doc_id?: string | null;
   debit: number;

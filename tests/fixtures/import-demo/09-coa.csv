@@ -1,0 +1,5 @@
+code,name,name_ar,type,is_active
+6955,Demo Trade Show Costs,مصاريف المعارض,indirect_expense,yes
+1755,Demo Workshop Tools,أدوات الورشة,fixed_asset,yes
+1200,Renamed Receivables,,current_asset,yes
+4955,Demo Bad Type,,revenue,yes

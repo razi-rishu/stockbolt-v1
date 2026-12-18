@@ -34,7 +34,10 @@ export default function SupplierStatementPage() {
 
   const columns: ReportColumn<Row>[] = [
     { key: 'date', header: t('reports.date'), cls: 'muted', cell: l => <Num>{l.date}</Num>, exp: l => l.date },
-    { key: 'doc', header: t('reports.document'), cell: l => <DocLink type={l.doc_type} id={l.doc_id ?? null} label={l.doc_number} status={l.is_reversed ? 'reversed' : 'active'} />, exp: l => l.doc_number },
+    { key: 'doc', header: t('reports.document'), cell: l => l.document_number
+      ? <DocLink type={l.doc_type} id={l.doc_id ?? null} label={l.document_number} status={l.is_reversed ? 'reversed' : 'active'} />
+      // A plain journal: its number is internal, so it is not printed.
+      : <span data-print-hide><DocLink type={l.doc_type} id={l.doc_id ?? null} label={l.doc_number} status={l.is_reversed ? 'reversed' : 'active'} /></span>, exp: l => l.document_number ?? '' },
     { key: 'details', header: t('reports.description'), cls: 'muted', cell: l => <span className="sb-rpt-clip" title={l.details ?? ''}>{l.details ?? '—'}</span>, exp: l => l.details ?? '' },
     { key: 'debit', header: t('reports.debit'), num: true, cell: l => dash(l.debit), exp: l => l.debit.toFixed(moneyDp()) },
     { key: 'credit', header: t('reports.credit'), num: true, cell: l => dash(l.credit), exp: l => l.credit.toFixed(moneyDp()) },

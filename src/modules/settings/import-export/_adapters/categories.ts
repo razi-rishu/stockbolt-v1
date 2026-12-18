@@ -89,7 +89,23 @@ export const categoriesAdapter: ModuleAdapter<
     const lk = ctx.lookups as unknown as CategoryLookups;
     for (const [k, c] of lk.byName.entries()) nameToId.set(k, c.id);
 
-    for (let i = 0; i < rows.length; i++) {
+    // Parents first, whatever the order in the file: a row whose parent is
+    // another row of this file waits until that row is saved. A sub-category
+    // above its parent used to be dropped.
+    let pending = rows.map((_, i) => i);
+    while (pending.length > 0) {
+      const waiting = new Set(pending.map((i) => rows[i].name.toLowerCase()));
+      const ready = pending.filter((i) => {
+        const parent = rows[i].__parentName?.toLowerCase();
+        return !parent || rows[i].parent_id || nameToId.has(parent) || !waiting.has(parent) || parent === rows[i].name.toLowerCase();
+      });
+      // Nothing can move (a loop of parents): save the rest and let them report.
+      const batch = ready.length > 0 ? ready : pending;
+      for (const i of batch) await saveOne(i);
+      pending = pending.filter((i) => !batch.includes(i));
+    }
+
+    async function saveOne(i: number) {
       const r = rows[i];
       const { __existingId, __parentName, ...insert } = r;
 
@@ -97,17 +113,17 @@ export const categoriesAdapter: ModuleAdapter<
       // parents created earlier in the loop).
       if (__parentName && !insert.parent_id) {
         const id = nameToId.get(__parentName.toLowerCase());
-        if (id) insert.parent_id = id;
+        if (id && __parentName.toLowerCase() !== insert.name.toLowerCase()) insert.parent_id = id;
         else {
-          out.errors.push({ rowIndex: i, message: `parent "${__parentName}" not found — put parent rows BEFORE their children in the file` });
-          continue;
+          out.errors.push({ rowIndex: i, message: `parent "${__parentName}" not found` });
+          return;
         }
       }
 
       try {
         if (__existingId) {
-          if (policy === 'skip')  { out.skipped++; continue; }
-          if (policy === 'error') { out.errors.push({ rowIndex: i, message: `Category "${insert.name}" already exists` }); continue; }
+          if (policy === 'skip')  { out.skipped++; return; }
+          if (policy === 'error') { out.errors.push({ rowIndex: i, message: `Category "${insert.name}" already exists` }); return; }
           const { company_id: _c, ...update } = insert;
           void _c;
           await api.update(__existingId, update);

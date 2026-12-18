@@ -218,8 +218,9 @@ export function StatementOcean(p: StatementOceanProps) {
                   <td className="sb-ledger-date"><bdi dir="ltr">{formatDate(l.date)}</bdi></td>
                   <td>
                     <span className="sb-ledger-type">{l.doc_type}</span>{' '}
-                    <span className="sb-ledger-doc"><DocLink type={l.ref_type} id={l.doc_id ?? null} label={l.doc_number} /></span>
-                    {l.reference && <span className="sb-ledger-ref"> · {l.reference}</span>}
+                    <span className={`sb-ledger-doc${l.journal_only ? ' print:hidden' : ''}`}><DocLink type={l.ref_type} id={l.doc_id ?? null} label={l.doc_number} /></span>
+                    {/* The journal number is for the accountant; a printed statement goes to the customer. */}
+                    {l.reference && <span className="sb-ledger-ref print:hidden"> · {l.reference}</span>}
                     {l.details && <div className="sb-ledger-ref sb-ledger-details">{l.details}</div>}
                   </td>
                   <td className="sb-num">{amountOf(l) > 0 ? num(amountOf(l)) : <span className="sb-dash">—</span>}</td>

@@ -1,0 +1,8 @@
+type,contact,doc_number,date,due_date,amount,currency,notes
+ar_owed,DM-C001,OLD-INV-9001,2026-10-15,2026-11-14,"2,450.75",,from Tally
+ap_owed,Demo Gulf Lubricants Trading,OLD-BILL-552,2026-09-30,2026-10-30,8800,AED,
+customer_credit,DM-B001,OLD-CR-12,2026-11-01,,300,,advance on file
+vendor_credit,DM-B001,OLD-DN-7,2026-11-01,,150.5,,
+ap_owed,DM-C001,OLD-BAD-1,2026-11-01,,100,,
+ar_owed,DM-C001,OLD-BAD-2,2027-01-01,,100,,
+ar_owed,DM-C001,OLD-BAD-3,15/10/2026,,0,,

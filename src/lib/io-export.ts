@@ -67,47 +67,91 @@ async function getXlsx() {
   return import('xlsx');
 }
 
+/** A cell as the import should read it: its real value, not how Excel shows
+ *  it. A General column shows a 13-digit barcode as 6.29104E+12 and a date
+ *  as 15/10/2026; reading the shown text corrupted barcodes and tax numbers
+ *  and refused every Excel date (2026-12-18). */
+export function cellText(cell: XlsxCell | undefined, isDate: (fmt: string) => boolean,
+  dateCode: (v: number) => { y: number; m: number; d: number } | null): string {
+  if (!cell || cell.v == null) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const iso = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
+  if (cell.v instanceof Date) return iso(cell.v.getFullYear(), cell.v.getMonth() + 1, cell.v.getDate());
+  if (cell.t === 'n' && typeof cell.v === 'number') {
+    const fmt = String(cell.z ?? '');
+    if (cell.z != null && isDate(fmt)) {
+      const d = dateCode(cell.v);
+      if (d) return iso(d.y, d.m, d.d);
+    }
+    // 5% is stored as 0.05; the files ask for 5.
+    const v = fmt.includes('%') ? cell.v * 100 : cell.v;
+    return String(Number(v.toPrecision(15)));
+  }
+  if (cell.t === 'e') return '';
+  return String(cell.v).trim();
+}
+
+/** The parts of a SheetJS cell the reader uses. */
+export interface XlsxCell { t: string; v?: unknown; z?: unknown }
+
 export async function parseXLSX(buffer: ArrayBuffer): Promise<ParseResult> {
   const XLSX = await getXlsx();
-  const wb = XLSX.read(buffer, { type: 'array' });
+  // cellNF keeps each cell's number format, which tells dates apart from numbers.
+  const wb = XLSX.read(buffer, { type: 'array', cellNF: true });
   const sheetName = wb.SheetNames[0];
   if (!sheetName) {
     return { rows: [], headers: [], errors: ['Workbook has no sheets'] };
   }
   const sheet = wb.Sheets[sheetName];
-  // Use sheet_to_json with header:1 so we get raw 2D array and can derive
-  // headers explicitly — gives us the same shape as the CSV path.
-  const matrix: unknown[][] = XLSX.utils.sheet_to_json(sheet, {
-    header: 1,
-    raw: false,        // get strings, not Date objects or numbers
-    blankrows: false,
-    defval: '',
-  });
+  const ref = sheet?.['!ref'];
+  if (!sheet || !ref) return { rows: [], headers: [], errors: ['Sheet is empty'] };
+  const range = XLSX.utils.decode_range(ref);
+  const isDate = (fmt: string) => XLSX.SSF.is_date(fmt);
+  const dateCode = (v: number) => { const d = XLSX.SSF.parse_date_code(v); return d ? { y: d.y, m: d.m, d: d.d } : null; };
+  // Same shape as the CSV path: a grid of strings, blank lines dropped.
+  const matrix: string[][] = [];
+  for (let r = range.s.r; r <= range.e.r; r++) {
+    const line: string[] = [];
+    for (let c = range.s.c; c <= range.e.c; c++) {
+      line.push(cellText(sheet[XLSX.utils.encode_cell({ r, c })] as XlsxCell | undefined, isDate, dateCode));
+    }
+    if (line.some((v) => v !== '')) matrix.push(line);
+  }
   if (matrix.length === 0) {
     return { rows: [], headers: [], errors: ['Sheet is empty'] };
   }
-  const headers = (matrix[0] ?? []).map(h => String(h ?? '').trim());
+  const headers = (matrix[0] ?? []).map(h => h.trim());
   const rows: RawRow[] = matrix.slice(1).map(line => {
     const row: RawRow = {};
     for (let i = 0; i < headers.length; i++) {
-      const v = line[i];
-      row[headers[i]] = v == null ? '' : String(v).trim();
+      if (headers[i] === '') continue;
+      row[headers[i]] = line[i] ?? '';
     }
     return row;
   });
   return { rows, headers, errors: [] };
 }
 
+/** An amount a report wrote as text ("6010.50", "-290.00"). Codes, SKUs and
+ *  barcodes have no decimal point, so they stay text. */
+const AMOUNT_TEXT = /^-?(0|[1-9]\d*)\.\d+$/;
+
 export async function stringifyXLSX(
   rows: Record<string, unknown>[],
   headers: string[],
+  opts: { amounts?: boolean } = {},
 ): Promise<ArrayBuffer> {
   const XLSX = await getXlsx();
-  // Build worksheet from explicit header order so columns line up even
-  // when individual rows omit a field.
+  // Reports hand amounts over as text; as text Excel cannot add them up.
+  // With `amounts`, they become numbers that keep their own decimals.
+  const cell = (v: unknown) => {
+    if (!opts.amounts || typeof v !== 'string' || !AMOUNT_TEXT.test(v)) return v ?? '';
+    const dp = v.length - v.indexOf('.') - 1;
+    return { t: 'n', v: Number(v), z: `#,##0.${'0'.repeat(dp)}` };
+  };
   const aoa: unknown[][] = [
     headers,
-    ...rows.map(r => headers.map(h => r[h] ?? '')),
+    ...rows.map(r => headers.map(h => cell(r[h]))),
   ];
   const sheet = XLSX.utils.aoa_to_sheet(aoa);
   const wb = XLSX.utils.book_new();
@@ -188,14 +232,18 @@ export function downloadBlob(data: BlobPart, filename: string, mime: string) {
 
 /** Trigger a CSV download with a standard filename + content type. */
 export function downloadCSV(rows: Record<string, unknown>[], headers: string[], filename: string) {
-  downloadBlob(stringifyCSV(rows, headers), filename, 'text/csv;charset=utf-8');
+  // The byte-order mark tells Excel the file is UTF-8. Without it Excel on
+  // Windows shows Arabic names as garbage, and saving the file keeps them so.
+  // The import side strips it (parseCSV trims the first heading).
+  downloadBlob('\uFEFF' + stringifyCSV(rows, headers), filename, 'text/csv;charset=utf-8');
 }
 
 /** Trigger an XLSX download. Lazy-loads the SheetJS module. */
 export async function downloadXLSX(
   rows: Record<string, unknown>[], headers: string[], filename: string,
+  opts: { amounts?: boolean } = {},
 ) {
-  const buf = await stringifyXLSX(rows, headers);
+  const buf = await stringifyXLSX(rows, headers, opts);
   downloadBlob(buf, filename, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 }
 

@@ -292,10 +292,11 @@ export default function SupplierDetailPage() {
     return {
       date:       l.date,
       doc_type:   sourceLabel(l.source_type, l.doc_type, l.account_code),
-      doc_number: (l.doc_id && docNumberById[l.doc_id]) || l.doc_number,
+      doc_number: (l.doc_id && docNumberById[l.doc_id]) || l.document_number || l.doc_number,
       ref_type:   l.doc_type,
       doc_id:     l.doc_id ?? null,
-      reference:  l.doc_id && docNumberById[l.doc_id] ? l.doc_number : null,
+      reference:  (l.doc_id && docNumberById[l.doc_id]) || l.document_number ? l.doc_number : null,
+      journal_only: !((l.doc_id && docNumberById[l.doc_id]) || l.document_number),
             details:    l.details ?? null,
       debit:      l.debit,
       credit:     l.credit,
