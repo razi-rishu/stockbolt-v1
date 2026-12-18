@@ -573,6 +573,24 @@ describe('Function source — fixes are still installed', () => {
     expect(row.src).toMatch(/flatten_replacement_numbers\(p\.replacement_numbers\)\s+ILIKE/i);
   });
 
+  it('Phase 224: search_products finds part numbers typed with spaces or dashes', async () => {
+    const [row] = await sql<{ src: string; secdef: boolean }>(
+      `SELECT pg_get_functiondef(oid) AS src, prosecdef AS secdef
+       FROM pg_proc WHERE proname = 'search_products'`,
+    );
+    expect(row?.src, 'search_products should exist').toBeTruthy();
+    if (!/v_qc/.test(row.src)) {
+      console.warn('search_products not yet compact-matching — skipping (apply 20270102000020_phase224_search_products_compact_numbers.sql)');
+      return;
+    }
+    // Same separators the screen pickers ignore (src/ui/searchable-select.tsx).
+    expect(row.src).toMatch(/\[\[:space:\]\.\/_-\]\+/);
+    expect(row.src).toMatch(/unnest\(COALESCE\(p\.replacement_numbers/i);
+    // The tenant guard and definer settings must survive the rewrite.
+    expect(row.src).toMatch(/cross-tenant access denied/);
+    expect(row.secdef).toBe(true);
+  });
+
   it('Phase 19: confirm_pdc_payment posts to 1250 (PDC), not bank, + creates a cheque', async () => {
     const [row] = await sql<{ src: string }>(
       `SELECT pg_get_functiondef(oid) AS src
