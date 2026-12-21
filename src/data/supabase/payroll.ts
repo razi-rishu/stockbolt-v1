@@ -48,7 +48,7 @@ export function payrollApi(ctx: AdapterContext): DataAdapter['payroll'] {
     async updateRun(id, items, notes) {
       // Guard client-side; the RPCs guard server-side too.
       const { data: run } = await client.from('payroll_runs').select('status, company_id').eq('id', id).single();
-      if (run?.status !== 'draft') throw new Error('Only draft payroll runs can be edited');
+      if (run?.status !== 'draft') throw new SupabaseDataError('Only draft payroll runs can be edited');
       // phase167 — update lines in place (one row per employee per run) so the
       // branch, the builder's breakdown and the component lines stay with them.
       // Only removed employees' lines are deleted.
@@ -70,7 +70,7 @@ export function payrollApi(ctx: AdapterContext): DataAdapter['payroll'] {
     },
     async removeRun(id) {
       const { data: run } = await client.from('payroll_runs').select('status').eq('id', id).single();
-      if (run?.status !== 'draft') throw new Error('Only draft payroll runs can be deleted');
+      if (run?.status !== 'draft') throw new SupabaseDataError('Only draft payroll runs can be deleted');
       const { error } = await client.from('payroll_runs').delete().eq('id', id);
       assertNoError(error, 'payroll.removeRun');
     },
@@ -379,7 +379,7 @@ export function payrollApi(ctx: AdapterContext): DataAdapter['payroll'] {
     },
     async removeLeaveSalary(id) {
       const { data: row } = await client.from('leave_salary_payments').select('status').eq('id', id).single();
-      if (row?.status === 'paid') throw new Error('Paid leave salary cannot be deleted');
+      if (row?.status === 'paid') throw new SupabaseDataError('Paid leave salary cannot be deleted');
       const { error } = await client.from('leave_salary_payments').delete().eq('id', id);
       assertNoError(error, 'payroll.removeLeaveSalary');
     },

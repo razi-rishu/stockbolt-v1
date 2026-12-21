@@ -5,6 +5,7 @@
  * Rules apply to runs built or confirmed after saving; confirmed runs never
  * change.
  */
+import { rawMessage } from '@/lib/plain-error';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -163,7 +164,7 @@ function ComponentModal({ row, onClose }: { row: Partial<SalaryComponent>; onClo
       kind: r.kind, calc: r.calc, prorate: !!r.prorate, is_active: r.is_active !== false, sort_order: r.sort_order ?? 0,
     }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['salary-components'] }); onClose(); },
-    onError: (e: Error) => setErr(/duplicate|unique/i.test(e.message) ? t('payH3.code_used') : e.message),
+    onError: (e: Error) => setErr(/duplicate|unique/i.test(rawMessage(e)) ? t('payH3.code_used') : e.message),
   });
   return (
     <Modal open onClose={onClose} title={row.id ? t('payH3.edit_component') : t('payH3.add_component')}>

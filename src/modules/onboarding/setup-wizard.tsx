@@ -1,3 +1,4 @@
+import { rawMessage } from '@/lib/plain-error';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
@@ -316,7 +317,7 @@ export default function SetupWizardPage() {
 
       await enterApp(company_id);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
+      const msg = rawMessage(err);
       // phase111 — the session belongs to an Auth account that was deleted:
       // nothing was created. Sign out so the next sign-in gets a fresh session.
       if (msg.includes('account_not_found')) {

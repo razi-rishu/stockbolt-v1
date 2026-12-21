@@ -1,3 +1,4 @@
+import { emptyField, negativeField } from '@/lib/plain-error';
 import { useState, useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Modal } from '@/ui/modal';
@@ -103,9 +104,9 @@ export function ContactQuickCreate({
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      if (!name.trim()) throw new Error('Name is required');
+      if (!name.trim()) throw new Error(emptyField('name'));
       const limit = parseFloat(creditLimit) || 0;
-      if (limit < 0) throw new Error('Credit limit cannot be negative');
+      if (limit < 0) throw new Error(negativeField('credit_limit'));
 
       const row = {
         company_id:   company_id!,

@@ -199,7 +199,7 @@ export default function POSScreen() {
   // ── Sale mutation ─────────────────────────────────────────────────────────────
   const saleMutation = useMutation({
     mutationFn: ({ method }: { method: PaymentMethod }) => {
-      if (!session) throw new Error('No active session');
+      if (!session) throw new Error(t('plainErr.not_opened'));
       if (method === 'credit' && !customerId) throw new Error(t('pos.error_customer_required'));
       const defaultRate = taxRates[0]?.rate ?? 0;
       const items = cart.map(c => ({

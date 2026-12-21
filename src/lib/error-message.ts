@@ -15,11 +15,17 @@ export interface FriendlyError {
   detail?: string;
 }
 
-interface Errish { message?: unknown; code?: unknown; status?: unknown; name?: unknown }
+interface Errish { raw?: unknown; kind?: unknown; message?: unknown; code?: unknown; status?: unknown; name?: unknown }
 
 export function friendlyError(err: unknown, online = typeof navigator === 'undefined' || navigator.onLine !== false): FriendlyError {
   const e = (err && typeof err === 'object' ? err : { message: String(err ?? '') }) as Errish;
   const msg = typeof e.message === 'string' ? e.message : '';
+  // A database error already carries its plain sentence: only name the kind.
+  if (typeof e.raw === 'string' && online) {
+    if (e.kind === 'network') return { what: 'uiState.err_network', fix: 'uiState.fix_network' };
+    if (e.kind === 'unknown') return { what: 'uiState.err_unknown', fix: 'uiState.fix_unknown' };
+    return { what: 'uiState.err_reason', fix: 'uiState.fix_reason', detail: msg };
+  }
   const code = typeof e.code === 'string' ? e.code : '';
   const status = typeof e.status === 'number' ? e.status : 0;
 

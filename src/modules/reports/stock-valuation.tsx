@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/plain-error';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getAdapter } from '@/data/index';
@@ -49,7 +50,7 @@ export default function StockValuationPage() {
       </>}
     >
       {isFetching && !sv && <ReportCard><ReportMessage>{t('common.loading')}</ReportMessage></ReportCard>}
-      {error && <ReportCard><ReportMessage tone="bad">{String(error)}</ReportMessage></ReportCard>}
+      {error && <ReportCard><ReportMessage tone="bad">{errorText(error)}</ReportMessage></ReportCard>}
       {sv && lines.length === 0 && <ReportCard><ReportMessage>{t('reports.no_stock')}</ReportMessage></ReportCard>}
 
       {sv && lines.length > 0 && (

@@ -1,3 +1,4 @@
+import { rawMessage } from '@/lib/plain-error';
 import { UntaxedNote } from '@/components/untaxed-note';
 import { useMemo, useState } from 'react';
 import { ccy as ccyLabel } from '@/lib/currency-display';
@@ -432,11 +433,11 @@ function StatusPill({ status, t }: { status: string; t: (k: string) => string })
 }
 
 function friendlyError(err: unknown, t: (k: string) => string): string {
-  const msg = err instanceof Error ? err.message : String(err);
+  const msg = rawMessage(err);
   if (/permission|not authorized|insufficient|42501/i.test(msg)) return t('acctOcean.tr_err_permission');
   if (/does not exist|schema cache|PGRST202|could not find/i.test(msg)) return t('acctOcean.tr_err_missing');
   if (/already filed/i.test(msg)) return t('acctOcean.tr_err_already');
   if (/has not ended/i.test(msg)) return t('acctOcean.tr_err_not_ended');
   if (/reverse order|later tax periods/i.test(msg)) return t('acctOcean.tr_err_order');
-  return msg.replace(/^accounting\.\w+:\s*/, '');
+  return err instanceof Error ? err.message : msg;
 }

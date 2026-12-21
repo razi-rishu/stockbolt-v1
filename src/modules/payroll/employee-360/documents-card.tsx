@@ -4,6 +4,7 @@
  * private 'employee-files' bucket (phase163). Visa and labour card are GCC
  * documents; India companies see ID and passport only.
  */
+import { rawMessage } from '@/lib/plain-error';
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -46,7 +47,7 @@ export function DocumentsCard({ draft, set, idLabel, gcc, employeeId, companyId,
   const upload = useMutation({
     mutationFn: (f: File) => getAdapter().employees.uploadDocument(companyId, employeeId!, docType, f),
     onSuccess: () => { setErr(null); void refresh(); },
-    onError: (e: Error) => setErr(e.message === 'employee_file_type' ? t('emp360.file_type') : e.message === 'employee_file_size' ? t('emp360.file_size') : e.message),
+    onError: (e: Error) => setErr(rawMessage(e) === 'employee_file_type' ? t('emp360.file_type') : rawMessage(e) === 'employee_file_size' ? t('emp360.file_size') : e.message),
   });
   const remove = useMutation({
     mutationFn: (d: EmployeeDocumentRow) => getAdapter().employees.removeDocument(d),

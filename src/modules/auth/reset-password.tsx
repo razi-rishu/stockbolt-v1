@@ -14,7 +14,7 @@ import { SecondStep } from './second-step';
 
 const schema = z
   .object({
-    password: z.string().min(8, 'Password must be at least 8 characters'),
+    password: z.string().min(8),
     confirm_password: z.string(),
   })
   .refine((d) => d.password === d.confirm_password, {

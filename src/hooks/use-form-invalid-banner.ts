@@ -30,6 +30,7 @@
  *   - Console log lets us catch the class of bug (e.g. an optional field
  *     defaulted to undefined breaking z.string()) during code review.
  */
+import { fieldLabel } from '@/lib/plain-error';
 import { useCallback, useState } from 'react';
 import type { FieldErrors, FieldValues } from 'react-hook-form';
 import i18n from 'i18next';
@@ -57,29 +58,37 @@ export function useFormInvalidBanner(componentName: string): UseFormInvalidBanne
   return { onInvalid, bannerMessage, clearBanner };
 }
 
-/** Walks the FieldErrors tree and returns the first human-readable message,
- *  falling back to a generic prompt. Exported separately so non-React code
- *  (or tests) can use it without spinning up a hook. */
+/** The first thing to correct, naming the box the way the screen does.
+ *  Exported separately so non-React code (or tests) can use it. */
 export function firstFormError(errors: FieldErrors<FieldValues>): string {
-  for (const key of Object.keys(errors)) {
-    const e = errors[key] as { message?: string; type?: string } | undefined;
-    if (e?.message) {
-      // Prefix with the field name so the operator knows where to look.
-      const fieldLabel = humanizeFieldName(key);
-      // Some schemas store a translation key as the message (e.g.
-      // 'msme.udyam_invalid', 'uaeEinv.peppol_invalid'): show the sentence.
-      const message = i18n.isInitialized && i18n.exists(e.message) ? i18n.t(e.message) : e.message;
-      return `${fieldLabel}: ${message}`;
-    }
-  }
-  return 'Please re-check the form — one or more fields look invalid.';
+  return find(errors, []) ?? i18n.t('plainErr.form');
 }
 
-/** Turn `bank_account_name_ar` into `Bank account name ar`. Cheap heuristic
- *  good enough for an error banner; per-field labels remain the source of
- *  truth in the actual UI. */
+/** Looks inside line lists too: 'Line 2 · Quantity: …'. */
+function find(node: unknown, path: string[]): string | null {
+  if (!node || typeof node !== 'object') return null;
+  const e = node as { message?: unknown };
+  if (typeof e.message === 'string' && e.message) {
+    // Some schemas store a translation key as the message (e.g.
+    // 'msme.udyam_invalid', 'uaeEinv.peppol_invalid'): show the sentence.
+    const message = i18n.isInitialized && i18n.exists(e.message) ? i18n.t(e.message) : e.message;
+    const name = path.filter((p) => p !== 'root').at(-1);
+    const row = path.find((p) => /^\d+$/.test(p));
+    const line = row === undefined ? '' : `${i18n.t('plainErr.line', { n: Number(row) + 1 })} · `;
+    const label = name && !/^\d+$/.test(name) ? fieldLabel(name) ?? humanizeFieldName(name) : '';
+    return label ? `${line}${label}: ${message}` : `${line}${message}`;
+  }
+  for (const key of Object.keys(node)) {
+    if (key === 'ref' || key === 'types') continue;
+    const hit = find((node as Record<string, unknown>)[key], [...path, key]);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+/** Turn `bank_account_name_ar` into `Bank account name ar`: only for a field
+ *  with no name in plainErr.field yet. */
 function humanizeFieldName(snake: string): string {
-  if (!snake) return 'Field';
   return snake
     .replace(/_/g, ' ')
     .replace(/^\w/, (c) => c.toUpperCase());

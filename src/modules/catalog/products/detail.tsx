@@ -1,3 +1,4 @@
+import { rawMessage } from '@/lib/plain-error';
 import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -39,8 +40,8 @@ import { omanReasonCodes } from '@/lib/einvoice/pint-om';
 
 import { moneyDp, moneyStep } from '@/lib/money';
 const schema = z.object({
-  sku:                z.string().min(1, 'Required'),
-  name:               z.string().min(1, 'Required'),
+  sku:                z.string().min(1),
+  name:               z.string().min(1),
   name_ar:            z.string(),
   description:        z.string(),
   description_ar:     z.string(),
@@ -267,7 +268,7 @@ export default function ProductDetailPage() {
       navigate('/products');
     },
     onError: async (e: Error) => {
-      if (String(e.message).includes('PRODUCT_IN_USE')) {
+      if (rawMessage(e).includes('PRODUCT_IN_USE')) {
         if (window.confirm(t('products.in_use_deactivate'))) {
           await getAdapter().products.update(id!, { is_active: false });
           qc.invalidateQueries({ queryKey: ['products', company_id] });

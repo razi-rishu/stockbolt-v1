@@ -9,6 +9,7 @@
  * Declining records a decline and nothing else: the account and records stay,
  * and logout, support, export and the deletion request remain available.
  */
+import { rawMessage } from '@/lib/plain-error';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
@@ -68,7 +69,7 @@ export function AgreementScreen() {
       navigate(window.location.pathname === '/legal/accept' ? '/dashboard' : window.location.pathname, { replace: true });
     },
     onError: (e: Error) => {
-      setError(/stale_document/.test(e.message) ? t('legal.err_stale') : t('legal.err_save'));
+      setError(/stale_document/.test(rawMessage(e)) ? t('legal.err_stale') : t('legal.err_save'));
       void refetch();
     },
   });

@@ -82,8 +82,8 @@ function classifyAccount(a: { type: string; sub_type: string | null }): FlatType
 const FLAT_VALUES = FLAT_TYPES.map(t => t.value) as [FlatType, ...FlatType[]];
 
 const schema = z.object({
-  code:      z.string().min(1, 'Required'),
-  name:      z.string().min(1, 'Required'),
+  code:      z.string().min(1),
+  name:      z.string().min(1),
   name_ar:   z.string(),
   flat_type: z.enum(FLAT_VALUES),
   // sub_type field is only used for Asset/Liability/Equity free-text tagging

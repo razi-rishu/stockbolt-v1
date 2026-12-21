@@ -8,6 +8,7 @@ import type {
 } from '../adapter';
 import type { AdapterContext } from './context';
 import { SupabaseDataError, assertNoError } from './shared';
+import { plainError } from '@/lib/plain-error';
 
 class SupabaseAuthError extends Error {
   constructor(message: string) { super(message); this.name = 'SupabaseAuthError'; }
@@ -35,13 +36,13 @@ export function authApi(ctx: AdapterContext): DataAdapter['auth'] {
           ...(full_name ? { data: { first_name, last_name, full_name } } : {}),
         },
       });
-      if (error) throw new SupabaseAuthError(error.message);
+      if (error) throw new SupabaseAuthError(plainError(error.message).text);
       if (!data.user) throw new SupabaseAuthError('signUp returned no user');
       return { user_id: data.user.id };
     },
     async signIn({ email, password }) {
       const { data, error } = await client.auth.signInWithPassword({ email, password });
-      if (error) throw new SupabaseAuthError(error.message);
+      if (error) throw new SupabaseAuthError(plainError(error.message).text);
       if (!data.user) throw new SupabaseAuthError('signIn returned no user');
       return { user_id: data.user.id };
     },
@@ -62,11 +63,11 @@ export function authApi(ctx: AdapterContext): DataAdapter['auth'] {
         provider,
         options: { redirectTo: `${window.location.origin}/auth/callback` },
       });
-      if (error) throw new SupabaseAuthError(error.message);
+      if (error) throw new SupabaseAuthError(plainError(error.message).text);
     },
     async signOut() {
       const { error } = await client.auth.signOut();
-      if (error) throw new SupabaseAuthError(error.message);
+      if (error) throw new SupabaseAuthError(plainError(error.message).text);
     },
     async getCurrentUserId() {
       const { data } = await client.auth.getUser();
@@ -92,20 +93,20 @@ export function authApi(ctx: AdapterContext): DataAdapter['auth'] {
       const { error } = await client.auth.resetPasswordForEmail(email, {
         redirectTo: `${authRedirectOrigin()}/reset-password`,
       });
-      if (error) throw new SupabaseAuthError(error.message);
+      if (error) throw new SupabaseAuthError(plainError(error.message).text);
     },
     async updatePassword(password) {
       const { error } = await client.auth.updateUser({ password });
-      if (error) throw new SupabaseAuthError(error.message);
+      if (error) throw new SupabaseAuthError(plainError(error.message).text);
     },
     async secondStepDue() {
       const { data, error } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
-      if (error) throw new SupabaseAuthError(error.message);
+      if (error) throw new SupabaseAuthError(plainError(error.message).text);
       return data.currentLevel === 'aal1' && data.nextLevel === 'aal2';
     },
     async passSecondStep(code) {
       const { data, error } = await client.auth.mfa.listFactors();
-      if (error) throw new SupabaseAuthError(error.message);
+      if (error) throw new SupabaseAuthError(plainError(error.message).text);
       // The user need not say which authenticator the code came from.
       let refused: string | null = null;
       for (const f of data.totp) {
@@ -117,13 +118,13 @@ export function authApi(ctx: AdapterContext): DataAdapter['auth'] {
     },
     async listAuthenticators() {
       const { data, error } = await client.auth.mfa.listFactors();
-      if (error) throw new SupabaseAuthError(error.message);
+      if (error) throw new SupabaseAuthError(plainError(error.message).text);
       return data.totp.map((f) => ({ id: f.id, name: f.friendly_name ?? '', created_at: f.created_at }));
     },
     async startAuthenticator(name) {
       // A setup that was left halfway would keep its name and block a new one.
       const { data: list, error: lErr } = await client.auth.mfa.listFactors();
-      if (lErr) throw new SupabaseAuthError(lErr.message);
+      if (lErr) throw new SupabaseAuthError(plainError(lErr.message).text);
       for (const f of list.all) if (f.status === 'unverified') await client.auth.mfa.unenroll({ factorId: f.id });
       const { data, error } = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: name, issuer: 'StockBolt' });
       if (error) throw new SupabaseAuthError(authCode(error));

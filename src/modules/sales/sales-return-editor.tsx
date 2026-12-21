@@ -259,10 +259,10 @@ export default function SalesReturnEditorPage() {
       // because the row had not arrived yet is exactly the old bug.
       if (!isNew) {
         if (!existing) {
-          throw new Error('The return is still loading. Try again in a moment.');
+          throw new Error(t('plainErr.still_loading'));
         }
         if (existing.status !== 'draft') {
-          throw new Error('Only draft returns can be edited. Re-open a confirmed return first.');
+          throw new Error(t('plainErr.need_draft'));
         }
         await getAdapter().salesReturns.update(existing.id, {
           invoice_id: invoiceId,

@@ -1,3 +1,4 @@
+import { rawMessage } from '@/lib/plain-error';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -36,14 +37,14 @@ function SectionHead({ icon, title, hint }: { icon: React.ReactNode; title: stri
 
 // Defaults live in useForm defaultValues; schema only validates.
 const schema = z.object({
-  name:              z.string().min(2, 'Required'),
+  name:              z.string().min(2),
   name_ar:           z.string(),
   address:           z.string(),
   address_ar:        z.string(),
   city:              z.string(),
   state:             z.string(),
   phone:             z.string(),
-  email:             z.string().email('Invalid email').or(z.literal('')),
+  email:             z.string().email().or(z.literal('')),
   is_tax_registered: z.boolean(),
   tax_id:            z.string(),
   prices_inclusive_of_tax: z.boolean(),
@@ -480,8 +481,8 @@ export default function CompanySettingsPage() {
           {saveMutation.error && (
             <p className="sb-alert sb-alert-danger" role="alert">
               {saveMutation.error instanceof Error
-                ? (parseTaxRegistrationServerError(saveMutation.error.message)
-                    ? t(taxRegistrationErrorKey(country, parseTaxRegistrationServerError(saveMutation.error.message)!))
+                ? (parseTaxRegistrationServerError(rawMessage(saveMutation.error))
+                    ? t(taxRegistrationErrorKey(country, parseTaxRegistrationServerError(rawMessage(saveMutation.error))!))
                     : saveMutation.error.message)
                 : t('common.error')}
             </p>

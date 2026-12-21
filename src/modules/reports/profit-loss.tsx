@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/plain-error';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -129,7 +130,7 @@ export default function ProfitLossPage() {
       {(isLoading || (cmp.compareOn && pl && !comparative && !error)) && (
         <ReportCard><ReportMessage>{t('common.loading')}</ReportMessage></ReportCard>
       )}
-      {error && <ReportCard><ReportMessage tone="bad">{String(error)}</ReportMessage></ReportCard>}
+      {error && <ReportCard><ReportMessage tone="bad">{errorText(error)}</ReportMessage></ReportCard>}
 
       {!cmp.compareOn && pl && (() => {
         // NULL sub_type defaults to 'direct' (matches adapter) so legacy

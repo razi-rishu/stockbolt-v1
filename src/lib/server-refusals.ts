@@ -6,6 +6,7 @@
  * translated sentence for the code in any other language.
  */
 import i18next from 'i18next';
+import { rawMessage } from './plain-error';
 
 export const REFUSAL_CODES = [
   'posted_doc', 'settle', 'bill_dup', 'total_lines', 'journal', 'period_lock', 'edit_conflict', 'tax_return', 'second_step', 'credit_limit', 'stock_gone', 'sales_order', 'billing_admin',
@@ -23,7 +24,7 @@ export function parseRefusal(raw: string): { code: RefusalCode; sentence: string
 }
 
 /** The database wants the authenticator code first (phase216). */
-export const isSecondStepError = (e: unknown): boolean => e instanceof Error && parseRefusal(e.message)?.code === 'second_step';
+export const isSecondStepError = (e: unknown): boolean => parseRefusal(rawMessage(e))?.code === 'second_step';
 
 /** The message to show instead of `raw`, or null to keep `raw`. */
 export function serverRefusalMessage(raw: string): string | null {

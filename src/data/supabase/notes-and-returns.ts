@@ -8,7 +8,7 @@ import type {
   SalesReturnItemInsert, SalesReturnItemRow, SalesReturnRow, SalesReturnUpdate,
 } from '../adapter';
 import type { AdapterContext } from './context';
-import { assertNoError, listAllRows } from './shared';
+import { SupabaseDataError, assertNoError, listAllRows } from './shared';
 
 // ── Phase 9: Credit Notes ─────────────────────────────────────────────────
 export function creditNotesApi(ctx: AdapterContext): DataAdapter['creditNotes'] {
@@ -221,7 +221,7 @@ export function salesReturnsApi(ctx: AdapterContext): DataAdapter['salesReturns'
         .select('status').eq('id', id).single();
       assertNoError(sErr, 'salesReturns.update status');
       if ((cur as { status?: string } | null)?.status !== 'draft') {
-        throw new Error('Only draft sales returns can be edited. Re-open a confirmed return first.');
+        throw new SupabaseDataError('Only draft sales returns can be edited. Re-open a confirmed return first.');
       }
       // The status filter repeats the check inside the write itself, so a
       // return confirmed between the read and the update is not overwritten.
@@ -260,7 +260,7 @@ export function salesReturnsApi(ctx: AdapterContext): DataAdapter['salesReturns'
         .from('sales_returns').select('status').eq('id', id).single();
       assertNoError(fErr, 'salesReturns.deleteDraft fetch');
       if ((row as { status?: string } | null)?.status !== 'draft') {
-        throw new Error('Only draft returns can be deleted. Void a confirmed return instead.');
+        throw new SupabaseDataError('Only draft returns can be deleted. Void a confirmed return instead.');
       }
       const { error: itErr } = await client
         .from('sales_return_items').delete().eq('sales_return_id', id);
@@ -306,7 +306,7 @@ export function purchaseReturnsApi(ctx: AdapterContext): DataAdapter['purchaseRe
         .select('status').eq('id', id).single();
       assertNoError(fErr as Error | null, 'purchaseReturns.deleteDraft fetch');
       if ((row as { status?: string } | null)?.status !== 'draft') {
-        throw new Error('Only draft returns can be deleted. Void a confirmed return instead.');
+        throw new SupabaseDataError('Only draft returns can be deleted. Void a confirmed return instead.');
       }
       const { error: itErr } = await client.from('purchase_return_items')
         .delete().eq('purchase_return_id', id);

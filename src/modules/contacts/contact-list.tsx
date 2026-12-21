@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/plain-error';
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -42,10 +43,10 @@ const GEO_COUNTRIES: { code: string; label: string }[] = [
 ];
 
 const schema = z.object({
-  name:                 z.string().min(1, 'Required'),
+  name:                 z.string().min(1),
   name_ar:              z.string(),
   type:                 z.enum(['customer', 'supplier', 'both']),
-  email:                z.string().email('Invalid email').or(z.literal('')),
+  email:                z.string().email().or(z.literal('')),
   phone:                z.string(),
   mobile:               z.string(),
   currency:             z.string().min(3),
@@ -571,7 +572,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
             </div>
           </div>
 
-          {saveMutation.error && <p className="text-xs text-danger-500">{String(saveMutation.error)}</p>}
+          {saveMutation.error && <p className="text-xs text-danger-500">{errorText(saveMutation.error)}</p>}
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="secondary" onClick={() => setOpen(false)}>{t('common.cancel')}</Button>
             <Button type="submit" loading={isSubmitting}>{t('common.save')}</Button>

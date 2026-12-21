@@ -1,8 +1,9 @@
 /** The database's pack refusals (phase155) in the user's language. */
 import type { TFunction } from 'i18next';
+import { rawMessage } from './plain-error';
 
 export function packError(t: TFunction, e: unknown): string {
-  const msg = e instanceof Error ? e.message : String(e);
+  const msg = rawMessage(e);
   if (/app_update_required/.test(msg)) return t('packs.e_update');
   if (/packs_off/.test(msg)) return t('packs.e_off');
   if (/pack_locked/.test(msg)) return t('packs.e_locked');
@@ -14,12 +15,12 @@ export function packError(t: TFunction, e: unknown): string {
   if (/whole_units_only/.test(msg)) return t('packs.e_whole');
   if (/pack_too_small/.test(msg)) return t('packs.e_small');
   if (/pack_invalid/.test(msg)) return t('packs.e_invalid');
-  return msg;
+  return e instanceof Error ? e.message : String(e);
 }
 
 /** The database's repack refusals (phase157). */
 export function repackError(t: TFunction, e: unknown): string {
-  const msg = e instanceof Error ? e.message : String(e);
+  const msg = rawMessage(e);
   const detail = msg.slice(msg.indexOf(': ', msg.indexOf('repack_')) + 2);
   if (/repack_off/.test(msg)) return t('repack.off');
   if (/repack_not_enough/.test(msg)) return t('repack.e_not_enough', { detail });

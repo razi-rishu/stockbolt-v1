@@ -7,6 +7,7 @@
  * Days and balance come from the database as the dates change; the server
  * repeats every check on save.
  */
+import { rawMessage } from '@/lib/plain-error';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -71,7 +72,7 @@ export function RequestModal({ mode, employeeId, types, employees = [], edit, on
       for (const k of ['my-leave', 'leave-inbox', 'leave-requests', 'leave-calendar', 'hr-context', 'leave-balance']) qc.invalidateQueries({ queryKey: [k] });
       onClose();
     },
-    onError: (e: Error) => setErr(e.message === 'employee_file_type' ? t('emp360.file_type') : e.message === 'employee_file_size' ? t('emp360.file_size') : e.message),
+    onError: (e: Error) => setErr(rawMessage(e) === 'employee_file_type' ? t('emp360.file_type') : rawMessage(e) === 'employee_file_size' ? t('emp360.file_size') : e.message),
   });
 
   function pick(e: React.ChangeEvent<HTMLInputElement>) {

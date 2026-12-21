@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/plain-error';
 import { useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -26,7 +27,7 @@ export const PROJECT_STATUS_LABEL: Record<ProjectStatus, string> = {
 };
 
 const schema = z.object({
-  name:              z.string().min(1, 'Required'),
+  name:              z.string().min(1),
   name_ar:           z.string(),
   contact_id:        z.string(),
   status:            z.enum(['planned', 'active', 'completed', 'cancelled']),
@@ -175,7 +176,7 @@ export function ProjectFormModal({ open, onClose, editing, customers }: ProjectF
         <Textarea label={t('projects.notes')} rows={2} {...register('notes')} />
 
         {saveMutation.error && (
-          <p className="sb-alert sb-alert-danger" role="alert">{String(saveMutation.error)}</p>
+          <p className="sb-alert sb-alert-danger" role="alert">{errorText(saveMutation.error)}</p>
         )}
 
         <div className="flex justify-end gap-3 pt-2">

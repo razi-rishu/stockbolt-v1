@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/plain-error';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -25,8 +26,8 @@ import { LoadingSkeleton } from '@/ui/states';
 const decimalsOf = (u: UnitRow) => unitAllowsDecimals(u as UnitRow & { allows_decimals?: boolean | null });
 
 const schema = z.object({
-  code:    z.string().min(1, 'Required'),
-  name:    z.string().min(1, 'Required'),
+  code:    z.string().min(1),
+  name:    z.string().min(1),
   name_ar: z.string(),
   allows_decimals: z.boolean(),
 });
@@ -120,7 +121,7 @@ export default function UnitsOfMeasurePage() {
               <span className="sb-check-text">{t('packs.decimals')}<span className="sb-form-hint">{t('packs.decimals_hint')}</span></span>
             </label>
           )}
-          {saveMutation.error && <p className="text-xs text-danger-500">{String(saveMutation.error)}</p>}
+          {saveMutation.error && <p className="text-xs text-danger-500">{errorText(saveMutation.error)}</p>}
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="secondary" onClick={() => setOpen(false)}>{t('common.cancel')}</Button>
             <Button type="submit" loading={isSubmitting}>{t('common.save')}</Button>

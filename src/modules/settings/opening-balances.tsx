@@ -209,6 +209,7 @@ function VoidableStockRow({
   };
   onVoided: () => void;
 }) {
+  const { t } = useTranslation();
   const [voiding, setVoiding] = useState(false);
   const [error,   setError]   = useState<string | null>(null);
 
@@ -224,7 +225,7 @@ function VoidableStockRow({
       await getAdapter().stockLedger.voidOpeningStock(row.stock_ledger_id);
       onVoided();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Void failed');
+      setError(e instanceof Error ? e.message : t('plainErr.unknown'));
     } finally {
       setVoiding(false);
     }
@@ -421,7 +422,7 @@ export default function OpeningBalancesPage() {
           });
           updateInvRow(r._key, { status: 'done' });
         } catch (e) {
-          const msg = e instanceof Error ? e.message : 'Failed';
+          const msg = e instanceof Error ? e.message : t('plainErr.unknown');
           updateInvRow(r._key, { status: 'error', error: msg });
           setInvError(`Row failed: ${msg}. Earlier rows are saved. Fix and retry.`);
           setInvPosting(false);
@@ -540,7 +541,7 @@ export default function OpeningBalancesPage() {
   const [voidingId, setVoidingId] = useState<string | null>(null);
   async function voidRow(p: OpeningBalanceListed) {
     if (!p.void_doc_type) {
-      setTopError('Cannot void this row (no doc-type tag). Reload and retry.');
+      setTopError(t('plainErr.reload_row'));
       return;
     }
     const label = p.contact_name || p.account_name || p.doc_number;
@@ -569,7 +570,7 @@ export default function OpeningBalancesPage() {
         qc.invalidateQueries({ queryKey: ['balance_sheet'] }),
       ]);
     } catch (e) {
-      setTopError(`Void failed: ${e instanceof Error ? e.message : 'Unknown error'}`);
+      setTopError(t('plainErr.void_failed', { why: e instanceof Error ? e.message : '' }));
     } finally {
       setVoidingId(null);
     }
@@ -861,9 +862,9 @@ export default function OpeningBalancesPage() {
           await adapter.openingBalances.post(input);
           setRows(prev => prev.map(x => x._key === r._key ? { ...x, status: 'done' } : x));
         } catch (e) {
-          const msg = e instanceof Error ? e.message : 'Failed';
+          const msg = e instanceof Error ? e.message : t('plainErr.unknown');
           setRows(prev => prev.map(x => x._key === r._key ? { ...x, status: 'error', error: msg } : x));
-          setTopError(`Row "${r.doc_number || '(empty)'}" failed: ${msg}. Earlier rows are saved. Fix this row and re-Post.`);
+          setTopError(t('plainErr.row_failed', { row: r.doc_number || '—', why: msg }));
           setPosting(false);
           await qc.invalidateQueries({ queryKey: ['opening_balances_posted', company_id] });
           await qc.invalidateQueries({ queryKey: ['ob_3010_balance', company_id] });
@@ -899,12 +900,12 @@ export default function OpeningBalancesPage() {
           }
           setGlRows(prev => prev.map(x => x._key === r._key ? { ...x, status: 'done' } : x));
         } catch (e) {
-          const msg = e instanceof Error ? e.message : 'Failed';
+          const msg = e instanceof Error ? e.message : t('plainErr.unknown');
           setGlRows(prev => prev.map(x => x._key === r._key ? { ...x, status: 'error', error: msg } : x));
           const label = r.target === 'bank'
             ? (banks.find(b => b.id === r.bank_account_id)?.name ?? '?')
             : (() => { const a = coaById[r.account_id]; return `${a?.code ?? '?'} ${a?.name ?? ''}`; })();
-          setTopError(`GL row "${label}" failed: ${msg}. Earlier rows are saved. Fix and re-Post.`);
+          setTopError(t('plainErr.row_failed', { row: label, why: msg }));
           setPosting(false);
           await qc.invalidateQueries({ queryKey: ['opening_balances_posted', company_id] });
           await qc.invalidateQueries({ queryKey: ['ob_3010_balance', company_id] });

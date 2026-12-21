@@ -31,10 +31,10 @@ import {
 
 const schema = z
   .object({
-    first_name: z.string().min(1, 'First name is required'),
-    last_name: z.string().min(1, 'Last name is required'),
+    first_name: z.string().min(1),
+    last_name: z.string().min(1),
     email: z.string().email(),
-    password: z.string().min(8, 'Password must be at least 8 characters'),
+    password: z.string().min(8),
     confirm_password: z.string(),
     agree: z.boolean().refine((v) => v, 'Please accept the terms to continue'),
   })

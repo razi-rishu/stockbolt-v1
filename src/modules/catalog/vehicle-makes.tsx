@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/plain-error';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -626,7 +627,7 @@ export default function VehicleMakesPage() {
               {t('catalog.vehicles.import_done', { rows: importResult.rows, makes: importResult.makes_created, models: importResult.models_created, gens: importResult.generations_created, variants: importResult.variants_created })}
             </div>
           )}
-          {importMut.error && <p className="text-xs text-danger-500">{String(importMut.error)}</p>}
+          {importMut.error && <p className="text-xs text-danger-500">{errorText(importMut.error)}</p>}
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="secondary" onClick={() => setImportOpen(false)}>{t('common.cancel')}</Button>
             <Button loading={importMut.isPending} disabled={importRows.length === 0} onClick={() => importMut.mutate()}>{t('catalog.vehicles.import_cta', { n: importRows.length })}</Button>

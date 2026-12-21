@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/plain-error';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +21,7 @@ import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { LoadingSkeleton } from '@/ui/states';
 
 const schema = z.object({
-  name:           z.string().min(1, 'Required'),
+  name:           z.string().min(1),
   name_ar:        z.string(),
   markup_percent: z.string(),
   is_default:     z.boolean(),
@@ -117,7 +118,7 @@ export default function PriceLevelsPage() {
             <input type="checkbox" className="h-4 w-4 rounded border-border-strong text-brand-500" {...register('is_default')} />
             <span className="text-sm text-ink-primary">{t('settings.price_levels.set_default')}</span>
           </label>
-          {saveMutation.error && <p className="text-xs text-danger-500">{String(saveMutation.error)}</p>}
+          {saveMutation.error && <p className="text-xs text-danger-500">{errorText(saveMutation.error)}</p>}
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="secondary" onClick={() => setOpen(false)}>{t('common.cancel')}</Button>
             <Button type="submit" loading={isSubmitting}>{t('common.save')}</Button>

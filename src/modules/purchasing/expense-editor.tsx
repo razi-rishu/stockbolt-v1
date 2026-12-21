@@ -22,6 +22,7 @@
  * Saving is unchanged: header + items in one RPC (saveWithItems), then
  * confirm_expense posts it — or it goes for approval when a rule applies.
  */
+import { rawMessage } from '@/lib/plain-error';
 import { ApprovalPanel } from '@/components/approvals/approval-panel';
 import { useApprovalGate, useDocApproval } from '@/components/approvals/use-approval';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -409,7 +410,7 @@ export default function ExpenseEditorPage() {
         });
       } catch (e) {
         // phase204 — a line already on an invoice cannot be replaced.
-        if (/source_expense_item/i.test((e as Error).message)) throw new Error(t('expOcean.err_charged'));
+        if (/source_expense_item/i.test(rawMessage(e))) throw new Error(t('expOcean.err_charged'));
         throw e;
       }
       // phase145 — needs approval: keep it a draft and send it to an approver.

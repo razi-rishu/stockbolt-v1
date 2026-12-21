@@ -13,6 +13,7 @@
  *
  * Ocean Teal layout (2026-11): look only, same data and actions.
  */
+import { errorText } from '@/lib/plain-error';
 import { useState, useEffect } from 'react';
 import { ccy as ccyLabel } from '@/lib/currency-display';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -39,7 +40,7 @@ import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 
 import { moneyFractionDigits, moneyStep } from '@/lib/money';
 const schema = z.object({
-  name:           z.string().min(1, 'Required'),
+  name:           z.string().min(1),
   name_ar:        z.string(),
   account_type:   z.enum(['bank', 'cash']),
   bank_name:      z.string(),
@@ -48,7 +49,7 @@ const schema = z.object({
   swift_code:     z.string(),
   branch:         z.string(),
   currency:       z.string().min(3, 'e.g. AED'),
-  coa_account_id: z.string().min(1, 'Required'),
+  coa_account_id: z.string().min(1),
   opening_balance: z.coerce.number().min(0),
   is_default:     z.boolean(),
   is_active:      z.boolean(),
@@ -670,7 +671,7 @@ export default function BankAccountsPage() {
           </div>
 
           {saveMutation.error && (
-            <p className="sb-alert sb-alert-danger">{String(saveMutation.error)}</p>
+            <p className="sb-alert sb-alert-danger">{errorText(saveMutation.error)}</p>
           )}
 
           <div className="flex justify-end gap-3 pt-2">

@@ -5,6 +5,7 @@
  * turns a scheme on and ticks it on each employee. Payroll then takes the
  * employee share off net pay and books the employer share (Dr 6110 / Cr 2370).
  */
+import { rawMessage } from '@/lib/plain-error';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -109,7 +110,7 @@ function SchemeModal({ row, onClose }: { row: Partial<SocialScheme>; onClose: ()
       source_note: f.source_note.trim() || null, sort_order: row.sort_order ?? 50,
     }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['social-schemes'] }); onClose(); },
-    onError: (e: Error) => setErr(/duplicate|unique/i.test(e.message) ? t('payH3.code_used') : e.message),
+    onError: (e: Error) => setErr(/duplicate|unique/i.test(rawMessage(e)) ? t('payH3.code_used') : e.message),
   });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   return (

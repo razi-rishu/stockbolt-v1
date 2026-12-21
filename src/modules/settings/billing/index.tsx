@@ -10,6 +10,7 @@
  * Safe before the M1/M3 migrations: subscription null → friendly empty state;
  * payment history empty; subscribing shows the server's "not configured" error.
  */
+import { errorText } from '@/lib/plain-error';
 import { useEffect, useState } from 'react';
 import { ccy as ccyLabel } from '@/lib/currency-display';
 import { useSearchParams } from 'react-router-dom';
@@ -380,7 +381,7 @@ export default function BillingPage() {
                 {t(`${B}save_address`)}
               </button>
               {saved && <span className="sb-pill sb-pill-good" role="status">{t('common.saved')}</span>}
-              {saveAddr.error && <span className="sb-alert sb-alert-danger" role="alert">{String(saveAddr.error)}</span>}
+              {saveAddr.error && <span className="sb-alert sb-alert-danger" role="alert">{errorText(saveAddr.error)}</span>}
             </div>
           </section>
 

@@ -2,6 +2,7 @@
  * Leave settings — public holidays for a year, company-wide or for one
  * branch. Holidays are not counted as leave days unless a policy says so.
  */
+import { rawMessage } from '@/lib/plain-error';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +24,7 @@ export function HolidaysCard({ branches, canWrite }: { branches: BranchRow[]; ca
   const add = useMutation({
     mutationFn: () => getAdapter().leave.addHoliday({ company_id: company_id!, date, name: name.trim(), branch_id: branch || null }),
     onSuccess: () => { setDate(''); setName(''); setErr(null); done(); },
-    onError: (e: Error) => setErr(/duplicate|unique/i.test(e.message) ? t('leave.holiday_dup') : e.message),
+    onError: (e: Error) => setErr(/duplicate|unique/i.test(rawMessage(e)) ? t('leave.holiday_dup') : e.message),
   });
   const del = useMutation({ mutationFn: (id: string) => getAdapter().leave.deleteHoliday(id), onSuccess: done, onError: (e: Error) => setErr(e.message) });
   const bName = (id: string | null) => (id ? branches.find((b) => b.id === id)?.name ?? '—' : t('leave.all_company'));

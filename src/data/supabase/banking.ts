@@ -6,7 +6,7 @@ import type {
 } from '../adapter';
 import { docDetailsText, docKey, loadDocInfo } from '../doc-details';
 import type { AdapterContext } from './context';
-import { assertNoError, listAllRows } from './shared';
+import { SupabaseDataError, assertNoError, listAllRows } from './shared';
 import { fetchAllPages } from '@/lib/paging';
 
 export function bankAccountsApi(ctx: AdapterContext): DataAdapter['bankAccounts'] {
@@ -242,7 +242,7 @@ export function bankReconciliationsApi(ctx: AdapterContext): DataAdapter['bankRe
         .select('coa_account_id').eq('id', bank_account_id).single();
       assertNoError(baErr as Error | null, 'bankReconciliations.listGlLines/bank lookup');
       const coa = (ba as { coa_account_id: string } | null)?.coa_account_id;
-      if (!coa) throw new Error('Bank account has no GL account mapped');
+      if (!coa) throw new SupabaseDataError('Bank account has no GL account mapped');
 
       // Step 2: every line on that account up to the statement date. Paged:
       // a busy account passes 1,000 lines and the rest went missing silently.

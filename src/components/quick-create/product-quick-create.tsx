@@ -1,3 +1,4 @@
+import { emptyField, negativeField } from '@/lib/plain-error';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Modal } from '@/ui/modal';
@@ -119,7 +120,7 @@ export function ProductQuickCreate({
 
   const createBrandMutation = useMutation({
     mutationFn: async () => {
-      if (!newBrandName.trim()) throw new Error('Brand name required');
+      if (!newBrandName.trim()) throw new Error(emptyField('brand_id'));
       if (partRules && !brandCode(newBrandCode)) throw new Error(t('partRules.code_required'));
       if (brandCode(newBrandCode).length > BRAND_CODE_MAX) throw new Error(t('partRules.code_hint'));
       return getAdapter().brands.create({
@@ -139,12 +140,12 @@ export function ProductQuickCreate({
       setShowNewBrand(false);
       setNewBrandName('');
     },
-    onError: (e: Error) => setError(`Brand: ${e.message}`),
+    onError: (e: Error) => setError(e.message),
   });
 
   const createCategoryMutation = useMutation({
     mutationFn: async () => {
-      if (!newCategoryName.trim()) throw new Error('Category name required');
+      if (!newCategoryName.trim()) throw new Error(emptyField('category_id'));
       return getAdapter().categories.create({
         company_id: company_id!,
         parent_id:  null,
@@ -160,15 +161,15 @@ export function ProductQuickCreate({
       setShowNewCategory(false);
       setNewCategoryName('');
     },
-    onError: (e: Error) => setError(`Category: ${e.message}`),
+    onError: (e: Error) => setError(e.message),
   });
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      if (!sku.trim())  throw new Error('SKU is required');
-      if (!name.trim()) throw new Error('Name is required');
+      if (!sku.trim())  throw new Error(emptyField('sku'));
+      if (!name.trim()) throw new Error(emptyField('name'));
       const price = parseFloat(sellingPrice) || 0;
-      if (price < 0) throw new Error('Selling price cannot be negative');
+      if (price < 0) throw new Error(negativeField('selling_price'));
 
       const row = {
         company_id:     company_id!,

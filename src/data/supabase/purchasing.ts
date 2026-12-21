@@ -7,7 +7,7 @@ import type {
   VendorBillItemRow, VendorBillRow, VendorPaymentConfirmResult,
 } from '../adapter';
 import type { AdapterContext } from './context';
-import { assertNoError, listAllRows } from './shared';
+import { SupabaseDataError, assertNoError, listAllRows } from './shared';
 
 // ── Purchase Orders ───────────────────────────────────────────────────────
 export function purchaseOrdersApi(ctx: AdapterContext): DataAdapter['purchaseOrders'] {
@@ -72,9 +72,9 @@ export function purchaseOrdersApi(ctx: AdapterContext): DataAdapter['purchaseOrd
       const { data: po, error: poErr } = await client
         .from('purchase_orders').select('*').eq('id', po_id).single();
       assertNoError(poErr, 'purchaseOrders.convertToBill fetch PO');
-      if (!po) throw new Error('Purchase order not found');
+      if (!po) throw new SupabaseDataError('Purchase order not found');
       if (po.status === 'received') {
-        throw new Error('These goods are already received. Create the bill from the goods receipt, so the stock is not counted twice.');
+        throw new SupabaseDataError('These goods are already received. Create the bill from the goods receipt, so the stock is not counted twice.');
       }
       if (po.status === 'closed' || po.status === 'void') {
         throw new Error(`Cannot convert a ${po.status} purchase order to a bill.`);
@@ -299,7 +299,7 @@ export function vendorBillsApi(ctx: AdapterContext): DataAdapter['vendorBills'] 
       const { data: bill, error: fErr } = await client.from('vendor_bills').select('status').eq('id', bill_id).single();
       assertNoError(fErr, 'vendorBills.deleteDraft fetch');
       if ((bill as { status?: string } | null)?.status !== 'draft') {
-        throw new Error('Only draft bills can be deleted. Re-open a confirmed bill to a draft first.');
+        throw new SupabaseDataError('Only draft bills can be deleted. Re-open a confirmed bill to a draft first.');
       }
       // A refused delete must stop here: inserting anyway would double the lines.
       const { error: dErr } = await client.from('vendor_bill_items').delete().eq('bill_id', bill_id);

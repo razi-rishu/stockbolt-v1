@@ -13,6 +13,7 @@
  * Team functions (phase144, admins only). No ledger posting here; final
  * settlement keeps its own posting (Dr 2360 / Cr bank).
  */
+import { rawMessage } from '@/lib/plain-error';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -174,8 +175,8 @@ export default function Employee360Page() {
       else if (emp?.photo_path) await getAdapter().employees.removePhoto(emp.id, emp.photo_path);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['employee'] }),
-    onError: (e: Error) => setError(e.message === 'employee_file_type' ? t('emp360.photo_type')
-      : e.message === 'employee_file_size' ? t('emp360.file_size') : e.message),
+    onError: (e: Error) => setError(rawMessage(e) === 'employee_file_type' ? t('emp360.photo_type')
+      : rawMessage(e) === 'employee_file_size' ? t('emp360.file_size') : e.message),
   });
 
   const connections = useMemo(() => (draft ? buildConnections(t, draft, refs, emp?.id ?? null, canManage, gcc, canPay) : []),

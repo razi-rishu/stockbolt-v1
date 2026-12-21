@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from 'i18next';
 import { friendlyError } from './lib/error-message';
+import { makePlain } from './lib/plain-error';
 import { toast } from './store/toast';
 import { noteGoodMoment } from './lib/app-review';
 import App from './App';
@@ -26,12 +27,15 @@ const queryClient = new QueryClient({
   // Offline is the offline bar's job, and a refetch failure keeps the old data.
   queryCache: new QueryCache({
     onError: (err, query) => {
+      makePlain(err);
       if (query.meta?.quiet || !navigator.onLine) return;
       const f = friendlyError(err);
       toast.error(`${i18n.t(f.what)} ${i18n.t(f.fix)}`, f.detail);
     },
   }),
   mutationCache: new MutationCache({
+    // Runs before the screen's own onError, so the screen gets plain words.
+    onError: (err) => makePlain(err),
     onSuccess: (_d, _v, _c, m) => {
       if (!m.meta?.success) return;
       toast.success(i18n.t(m.meta.success));

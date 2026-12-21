@@ -1,3 +1,4 @@
+import { emptyField } from '@/lib/plain-error';
 import { fmtQty, fmtQty2 } from '@/lib/packs';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ApprovalPanel } from '@/components/approvals/approval-panel';
@@ -603,12 +604,12 @@ export default function InvoiceEditorPage() {
     meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
       if (!header.contact_id) throw new Error(t('sales.error_contact_required'));
-      if (!header.salesperson_id) throw new Error('Salesperson is required');
+      if (!header.salesperson_id) throw new Error(emptyField('salesperson_id'));
       if (lines.length === 0) throw new Error(t('sales.error_no_lines'));
       // Auto-resolve warehouse: use the one in header, fall back to first available.
       const resolvedWarehouseId = header.warehouse_id || (warehouses[0]?.id ?? null);
       if (lines.some(l => l.product_id) && !resolvedWarehouseId)
-        throw new Error('No warehouse found. Please create a warehouse in Settings first.');
+        throw new Error(t('plainErr.no_warehouse'));
 
       const row = {
         company_id:      company_id!,
@@ -720,7 +721,7 @@ export default function InvoiceEditorPage() {
   const editRepostMutation = useMutation({
     meta: { success: 'toastOk.saved' },
     mutationFn: async () => {
-      if (!header.salesperson_id) throw new Error('Salesperson is required');
+      if (!header.salesperson_id) throw new Error(emptyField('salesperson_id'));
       const resolvedWarehouseId = header.warehouse_id || (warehouses[0]?.id ?? null);
       const row = {
         company_id:      company_id!,

@@ -1,4 +1,5 @@
 /** phase133 — shared labels and badges for the Help & Support screens. */
+import { rawMessage } from '@/lib/plain-error';
 import { useTranslation } from 'react-i18next';
 import { LifeBuoy, Bug, Lightbulb, MessageSquare } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -31,7 +32,7 @@ export function UnreadDot({ label }: { label: string }) {
 
 /** Map a server error ('support: rate_limited', …) to a translated message. */
 export function supportErrorText(t: (k: string) => string, e: unknown): string {
-  const msg = e instanceof Error ? e.message : String(e ?? '');
+  const msg = rawMessage(e);
   const m = /support: ([a-z_]+)/.exec(msg);
   const known = ['rate_limited', 'ticket_closed', 'invalid_input', 'file_type', 'file_size', 'too_many_files',
     'file_missing', 'file_mismatch', 'status_not_allowed', 'operators_only'];

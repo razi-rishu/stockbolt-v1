@@ -5,6 +5,7 @@
  * one item per active employee from their salary structure, then opens
  * the run editor for adjustments (overtime / bonus / deductions / loans).
  */
+import { rawMessage } from '@/lib/plain-error';
 import { useState } from 'react';
 import { formatDate } from '@/lib/locale';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -105,7 +106,7 @@ export default function PayrollRunsPage() {
       navigate(`/payroll/runs/${run.id}`);
     },
     onError: (e: Error) => {
-      setError(/duplicate|unique/i.test(e.message)
+      setError(/duplicate|unique/i.test(rawMessage(e))
         ? t('payOcean.err_run_exists', { period: `${monthName(month)} ${year}` })
         : e.message);
     },

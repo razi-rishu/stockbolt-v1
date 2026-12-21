@@ -2,6 +2,7 @@
  * ErrorBoundary — catches runtime React errors and shows a fallback UI.
  * Wraps the entire app so an uncaught error in one module doesn't blank the screen.
  */
+import i18next from 'i18next';
 import { Component, type ReactNode, type ErrorInfo } from 'react';
 import { reportError } from '@/lib/error-reporting';
 
@@ -49,13 +50,13 @@ export class ErrorBoundary extends Component<Props, State> {
             </svg>
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-ink-primary">Something went wrong</h2>
+            <h2 className="text-lg font-semibold text-ink-primary">{i18next.t('plainErr.crash_title')}</h2>
             <p className="mt-1 text-sm text-ink-secondary">
-              An unexpected error occurred. Try refreshing or go back to the dashboard.
+              {i18next.t('plainErr.crash_body')}
             </p>
             {this.state.error && (
-              <details className="mt-3 text-left">
-                <summary className="cursor-pointer text-xs text-ink-tertiary">Error details</summary>
+              <details className="mt-3 text-start">
+                <summary className="cursor-pointer text-xs text-ink-tertiary">{i18next.t('plainErr.crash_details')}</summary>
                 <pre className="mt-2 max-h-40 overflow-auto rounded border border-border-subtle bg-surface-muted p-3 text-xs text-red-700">
                   {this.state.error.message}
                 </pre>
@@ -67,13 +68,13 @@ export class ErrorBoundary extends Component<Props, State> {
               onClick={this.handleReset}
               className="rounded-lg border border-border-strong px-4 py-2 text-sm font-medium text-ink-secondary hover:bg-surface-muted"
             >
-              Try again
+              {i18next.t('uiState.try_again')}
             </button>
             <a
               href="/dashboard"
               className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
             >
-              Go to Dashboard
+              {i18next.t('plainErr.crash_home')}
             </a>
           </div>
         </div>

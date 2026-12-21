@@ -3,6 +3,7 @@
  * Shown only while the company has packs on. A unit exists only with its
  * value, and the value is locked once a document has used it.
  */
+import { rawMessage } from '@/lib/plain-error';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -77,7 +78,7 @@ export function ProductPacksCard({ product }: { product: ProductRow }) {
   const remove = useMutation({
     mutationFn: (id: string) => getAdapter().productUnits.remove(id),
     onSuccess: refresh,
-    onError: (e) => window.alert(/violates foreign key/i.test(String(e)) ? t('packs.in_use') : packError(t, e)),
+    onError: (e) => window.alert(/violates foreign key/i.test(rawMessage(e)) ? t('packs.in_use') : packError(t, e)),
   });
 
   if (!inv.packs_enabled || (product as { type?: string }).type === 'service' || product.requires_serial) return null;

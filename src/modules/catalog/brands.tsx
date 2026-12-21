@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/plain-error';
 import { useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -24,7 +25,7 @@ import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { LoadingSkeleton } from '@/ui/states';
 
 const schema = z.object({
-  name:         z.string().min(1, 'Required'),
+  name:         z.string().min(1),
   name_ar:      z.string(),
   sku_code:     z.string(),
   country:      z.string(),
@@ -249,7 +250,7 @@ export default function BrandsPage() {
           </div>
           <Input label={t('catalog.brands.website')} placeholder="https://" {...register('website')} />
           <Textarea label={t('catalog.brands.description')} rows={2} {...register('description')} />
-          {saveMutation.error && <p className="text-xs text-danger-500">{String(saveMutation.error)}</p>}
+          {saveMutation.error && <p className="text-xs text-danger-500">{errorText(saveMutation.error)}</p>}
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="secondary" onClick={() => setOpen(false)}>{t('common.cancel')}</Button>
             <Button type="submit" loading={isSubmitting}>{t('common.save')}</Button>
@@ -264,7 +265,7 @@ export default function BrandsPage() {
           <Select label={t('catalog.brands.merge_dup')} options={brandOptions} value={dupId} onChange={(e) => setDupId(e.target.value)} />
           <p className="rounded-card border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">{t('catalog.brands.merge_warn')}</p>
           {keepId && dupId && keepId === dupId && <p className="text-xs text-danger-500">{t('catalog.brands.merge_same')}</p>}
-          {mergeMutation.error && <p className="text-xs text-danger-500">{String(mergeMutation.error)}</p>}
+          {mergeMutation.error && <p className="text-xs text-danger-500">{errorText(mergeMutation.error)}</p>}
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="secondary" onClick={() => setMergeOpen(false)}>{t('common.cancel')}</Button>
             <Button variant="danger" loading={mergeMutation.isPending} disabled={!keepId || !dupId || keepId === dupId} onClick={() => mergeMutation.mutate()}>{t('catalog.brands.merge_cta')}</Button>

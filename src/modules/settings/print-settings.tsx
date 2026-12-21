@@ -10,6 +10,7 @@
  * default → company default → classic fallback. If the Phase 15 migration
  * hasn't run, the page shows a notice and disables editing.
  */
+import { rawMessage } from '@/lib/plain-error';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getAdapter } from '@/data/index';
@@ -131,9 +132,9 @@ export default function PrintSettingsPage() {
     } catch (e) {
       // Only a genuinely missing table means the migration is absent; any other
       // failure is shown as it is.
-      const msg = e instanceof Error ? e.message : String(e);
+      const msg = rawMessage(e);
       if (/print_templates/.test(msg) && /does not exist|schema cache/i.test(msg)) setNeedsMigration(true);
-      else setError(msg);
+      else setError(e instanceof Error ? e.message : msg);
     }
   }, [company_id, adapter]);
 
@@ -150,8 +151,8 @@ export default function PrintSettingsPage() {
 
   async function handleLetterheadUpload(file: File | null) {
     if (!file || !company_id) return;
-    if (!/^image\/(png|jpe?g)$/.test(file.type)) { setError('Letterhead must be a PNG or JPG image.'); return; }
-    if (file.size > 5 * 1024 * 1024) { setError('Letterhead image must be 5 MB or smaller.'); return; }
+    if (!/^image\/(png|jpe?g)$/.test(file.type)) { setError(t('plainErr.image_type')); return; }
+    if (file.size > 5 * 1024 * 1024) { setError(t('plainErr.file_big')); return; }
     setUploadingLh(true); setError(null);
     try {
       const url = await adapter.printTemplates.uploadLetterhead(company_id, file);
@@ -162,8 +163,8 @@ export default function PrintSettingsPage() {
 
   async function handleHeroUpload(file: File | null) {
     if (!file || !company_id) return;
-    if (!/^image\/(png|jpe?g)$/.test(file.type)) { setError('Header photo must be a PNG or JPG image.'); return; }
-    if (file.size > 5 * 1024 * 1024) { setError('Header photo must be 5 MB or smaller.'); return; }
+    if (!/^image\/(png|jpe?g)$/.test(file.type)) { setError(t('plainErr.image_type')); return; }
+    if (file.size > 5 * 1024 * 1024) { setError(t('plainErr.file_big')); return; }
     setUploadingHero(true); setError(null);
     try {
       const url = await adapter.printTemplates.uploadLetterhead(company_id, file);

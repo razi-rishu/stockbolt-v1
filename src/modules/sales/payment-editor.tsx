@@ -303,7 +303,7 @@ export default function PaymentEditorPage() {
       if (!header.contact_id) throw new Error(t('payments.error_contact_required'));
       if (!header.amount || isNaN(parseFloat(header.amount))) throw new Error(t('payments.error_amount_required'));
       if (parseFloat(header.amount) <= 0) throw new Error(t('rcptOcean.err_amount'));
-      if (!header.bank_account_id) throw new Error('Bank / cash account is required — every receipt must hit a real GL account');
+      if (!header.bank_account_id) throw new Error(t('plainErr.pick_bank'));
 
       // Build allocations from the panel inputs — for both new payments
       // and existing drafts that are still in against_invoice mode.

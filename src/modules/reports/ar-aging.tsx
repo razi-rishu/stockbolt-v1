@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/plain-error';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getAdapter } from '@/data/index';
@@ -71,7 +72,7 @@ export default function ARAgingPage() {
       </>}
     >
       {isLoading && <ReportCard><ReportMessage>{t('common.loading')}</ReportMessage></ReportCard>}
-      {error && <ReportCard><ReportMessage tone="bad">{String(error)}</ReportMessage></ReportCard>}
+      {error && <ReportCard><ReportMessage tone="bad">{errorText(error)}</ReportMessage></ReportCard>}
 
       {ar && buckets.length === 0 && <ReportCard><ReportMessage>{t('reports.no_outstanding')}</ReportMessage></ReportCard>}
 

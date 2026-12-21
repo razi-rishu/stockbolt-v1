@@ -363,7 +363,7 @@ export function invoicesApi(ctx: AdapterContext): DataAdapter['invoices'] {
       const { data: inv, error: fErr } = await client.from('invoices').select('status').eq('id', invoice_id).single();
       assertNoError(fErr, 'invoices.deleteDraft fetch');
       if ((inv as { status?: string } | null)?.status !== 'draft') {
-        throw new Error('Only draft invoices can be deleted. Void a confirmed invoice instead.');
+        throw new SupabaseDataError('Only draft invoices can be deleted. Void a confirmed invoice instead.');
       }
       const { error: itErr } = await client.from('invoice_items').delete().eq('invoice_id', invoice_id);
       assertNoError(itErr, 'invoices.deleteDraft items');
@@ -543,7 +543,7 @@ export function paymentsApi(ctx: AdapterContext): DataAdapter['payments'] {
       const { data: p, error: fErr } = await client.from('payments').select('status').eq('id', payment_id).single();
       assertNoError(fErr, 'payments.deleteDraft fetch');
       if ((p as { status?: string } | null)?.status !== 'draft') {
-        throw new Error('Only draft payments can be deleted. Void a confirmed payment instead.');
+        throw new SupabaseDataError('Only draft payments can be deleted. Void a confirmed payment instead.');
       }
       await client.from('payment_allocations').delete().eq('payment_id', payment_id);
       const { error } = await client.from('payments').delete().eq('id', payment_id).eq('status', 'draft');

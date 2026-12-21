@@ -1,3 +1,4 @@
+import { rawMessage } from '@/lib/plain-error';
 import { useState } from 'react';
 import { ccy as ccyLabel } from '@/lib/currency-display';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -443,8 +444,8 @@ function explain(
 }
 
 function friendlyError(err: unknown, t: (k: string) => string): string {
-  const msg = err instanceof Error ? err.message : String(err);
+  const msg = rawMessage(err);
   if (/permission|not authorized|insufficient|42501/i.test(msg)) return t('acctOcean.yec_err_permission');
   if (/does not exist|schema cache|PGRST202|could not find/i.test(msg)) return t('acctOcean.yec_err_missing');
-  return msg.replace(/^accounting\.\w+:\s*/, '');
+  return err instanceof Error ? err.message : msg;
 }

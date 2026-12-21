@@ -4,6 +4,7 @@
  * Selling without stock is the existing company setting (also on the company
  * profile), not a copy of it.
  */
+import { rawMessage } from '@/lib/plain-error';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -163,7 +164,7 @@ export default function InventorySettingsPage() {
       </section>
 
       {!canEdit && <p className="sb-info-note">{t('inventorySettings.read_only')}</p>}
-      {save.error && <p className="sb-alert sb-alert-danger" role="alert">{/packs_in_use/.test(String(save.error)) ? t('inventorySettings.packs_in_use') : save.error instanceof Error ? save.error.message : String(save.error)}</p>}
+      {save.error && <p className="sb-alert sb-alert-danger" role="alert">{/packs_in_use/.test(rawMessage(save.error)) ? t('inventorySettings.packs_in_use') : save.error instanceof Error ? save.error.message : String(save.error)}</p>}
       {saved && <p className="sb-alert sb-alert-good" role="status">{t('common.saved')}</p>}
       {canEdit && (
         <div className="sb-form-actions">

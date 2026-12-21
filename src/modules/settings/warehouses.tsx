@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/plain-error';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -20,8 +21,8 @@ import { SortHeader, SortSelect } from '@/ui/sort-select';
 import { LoadingSkeleton } from '@/ui/states';
 
 const schema = z.object({
-  code:     z.string().min(1, 'Required'),
-  name:     z.string().min(1, 'Required'),
+  code:     z.string().min(1),
+  name:     z.string().min(1),
   name_ar:  z.string(),
   address:  z.string(),
   city:     z.string(),
@@ -216,7 +217,7 @@ export default function WarehousesPage() {
               <span className="sb-check-text">{t('common.active')}</span>
             </label>
           </div>
-          {saveMutation.error && <p className="sb-alert sb-alert-danger" role="alert">{String(saveMutation.error)}</p>}
+          {saveMutation.error && <p className="sb-alert sb-alert-danger" role="alert">{errorText(saveMutation.error)}</p>}
           <div className="sb-form-actions">
             <button type="button" className="sb-secondary-btn" onClick={() => setOpen(false)}>{t('common.cancel')}</button>
             <button type="submit" className="sb-primary-btn sb-btn-inline" disabled={isSubmitting}>

@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/plain-error';
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +21,7 @@ import { useArabicEnabled } from '@/hooks/use-arabic-enabled';
 import { LoadingSkeleton } from '@/ui/states';
 
 const schema = z.object({
-  name:           z.string().min(1, 'Required'),
+  name:           z.string().min(1),
   name_ar:        z.string(),
   parent_id:      z.string().nullable(),
   icon:           z.string(),
@@ -250,7 +251,7 @@ export default function CategoriesPage() {
             <input type="checkbox" {...register('is_active')} />
             <span className="sb-check-text">{t('catalog.categories.active')}</span>
           </label>
-          {saveMutation.error && <p className="text-xs text-danger-500">{String(saveMutation.error)}</p>}
+          {saveMutation.error && <p className="text-xs text-danger-500">{errorText(saveMutation.error)}</p>}
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="secondary" onClick={() => setOpen(false)}>{t('common.cancel')}</Button>
             <Button type="submit" loading={isSubmitting}>{t('common.save')}</Button>

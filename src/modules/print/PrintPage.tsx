@@ -8,6 +8,7 @@
  * renders the template, and shows floating Print / Close buttons
  * (hidden on actual print via [data-print-hide]).
  */
+import { errorText } from '@/lib/plain-error';
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { getAdapter } from '@/data/index';
@@ -285,7 +286,7 @@ export default function PrintPage() {
 
         setState(s => ({ ...s, ...patch, loading: false }));
       } catch (err) {
-        setState(s => ({ ...s, loading: false, error: String(err) }));
+        setState(s => ({ ...s, loading: false, error: errorText(err) }));
       }
     }
 

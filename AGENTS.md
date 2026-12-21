@@ -528,6 +528,7 @@ Some tables have additional policies (e.g., audit_logs is INSERT-only via SECURI
 
 - Every async function in `src/core/` has explicit error handling.
 - User-facing errors are translated and surfaced via toast or inline form errors.
+- **Write errors for a shop owner, not a developer** (2026-12-21): say what is wrong, name the box or document as the screen does, and say where to fix it ("Open Settings → Period lock"). No function, table or column names, ids or codes. Database errors become `SupabaseDataError`, which puts them in plain words through `src/lib/plain-error.ts` (texts in `plainErr`, en + ar); add a rule there for a new cause. Show a caught error with `errorText(e)`, never `String(e)`. Code that looks for a marker reads `rawMessage(e)`.
 - Engine-level errors (mapping violation, unbalanced JE) are typed exceptions, not generic Errors.
 - Never swallow errors silently. If you catch an error, you log it OR surface it OR rethrow.
 

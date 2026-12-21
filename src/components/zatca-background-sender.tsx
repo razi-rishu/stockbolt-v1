@@ -7,6 +7,7 @@
  *    or ZATCA could not be reached) is sent on load and every 15 minutes, one
  *    document at a time. Refused documents are left for a person to fix.
  */
+import { rawMessage } from '@/lib/plain-error';
 import { useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getAdapter } from '@/data/index';
@@ -63,7 +64,7 @@ export function ZatcaBackgroundSender() {
             await getAdapter().zatca.send(p.kind === 'invoice' ? { invoice_id: p.id } : { credit_note_id: p.id });
           } catch (e) {
             // Offline or not connected: stop this round, try again later.
-            if (/unreachable|not_connected|forbidden/i.test(e instanceof Error ? e.message : '')) break;
+            if (/unreachable|not_connected|forbidden/i.test(rawMessage(e))) break;
           }
           qc.invalidateQueries({ queryKey: ['zatca_doc', p.kind, p.id] });
         }

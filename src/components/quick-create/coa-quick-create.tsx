@@ -19,6 +19,7 @@
  *   - Arabic name (rarely needed for quick-create — edit later)
  *   - is_system flag (server-only)
  */
+import { emptyField } from '@/lib/plain-error';
 import { useState, useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Modal } from '@/ui/modal';
@@ -114,10 +115,10 @@ export function CoaQuickCreate({
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      if (!code.trim()) throw new Error('Code is required (e.g. 6500)');
-      if (!name.trim()) throw new Error('Name is required');
+      if (!code.trim()) throw new Error(emptyField('code'));
+      if (!name.trim()) throw new Error(emptyField('name'));
       const p = TYPE_PRESETS.find(t => t.value === preset);
-      if (!p) throw new Error('Pick an account type');
+      if (!p) throw new Error(emptyField('account_type'));
       const row: CoaInsert = {
         company_id: company_id!,
         code: code.trim(),

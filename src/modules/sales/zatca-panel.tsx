@@ -8,6 +8,7 @@
  * the correction is a credit note. A refused document is unlocked: fix it and
  * send again (that makes a new document in the chain).
  */
+import { rawMessage } from '@/lib/plain-error';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -28,9 +29,9 @@ function riyadhDate(ts: string): string {
 
 /** 'zatca:not_connected' etc. → translated text; anything else as it is. */
 function zatcaSendErrorText(t: (k: string, o?: Record<string, unknown>) => string, e: unknown): string {
-  const msg = e instanceof Error ? e.message : String(e ?? '');
+  const msg = rawMessage(e);
   const m = /zatca:([a-z_:]+)/.exec(msg);
-  return m ? t(`zatcaSend.err.${m[1].replace(/:/g, '_')}`, { defaultValue: t('zatcaSend.err.failed_server') }) : msg;
+  return m ? t(`zatcaSend.err.${m[1].replace(/:/g, '_')}`, { defaultValue: t('zatcaSend.err.failed_server') }) : e instanceof Error ? e.message : msg;
 }
 
 function Pill({ state }: { state: ZatcaDocumentState }) {
