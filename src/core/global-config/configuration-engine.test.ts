@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ACTIVITY_COUNT, BUSINESS_ACTIVITIES, COUNTRY_PACKS, INDUSTRY_FAMILIES, MODULES, MODULE_KEYS, WIZARD_STEPS,
   TAXONOMY_VERSION, activitiesOf, choicesFrom, droppedModules, buildConfiguration, dependencyClosure, effectiveConfiguration, getCountryPack, legacyConfiguration, toStoredConfiguration,
-  recommendModules, resolveModules, validateActivities,
+  modulesForCountry, recommendModules, resolveModules, validateActivities,
 } from './index';
 
 const keysOf = (recs: { module: string }[]) => recs.map((r) => r.module);
@@ -199,6 +199,21 @@ describe('buildConfiguration (wizard step 7)', () => {
     expect(c.valid).toBe(true);
     expect(c.issues.map((i) => i.code)).toEqual(['essential_module']);
     expect(c.primary_activity_key).toBe('pharmacy');
+  });
+
+  // 2026-12-21: a new Qatar company could never be created after one tap on
+  // Tax Returns — the refused switch looked off but still blocked activation.
+  it('a switch the country does not have never blocks creating the company', () => {
+    const none = { AE: ['tds'], SA: ['tds', 'e_invoicing'], KW: ['tax_returns', 'tds', 'e_invoicing'], BH: ['tds', 'e_invoicing'],
+      OM: ['tds', 'e_invoicing'], QA: ['tax_returns', 'tds', 'e_invoicing'], IN: [] };
+    for (const [country_code, missing] of Object.entries(none)) {
+      const c = buildConfiguration({ country_code, activities: { activity_keys: ['consulting'] }, modules: { enable: [...MODULE_KEYS] } });
+      expect(c.valid, country_code).toBe(true);
+      for (const m of missing) expect(c.modules, country_code).not.toContain(m);
+      expect(() => toStoredConfiguration(c)).not.toThrow();
+      // The screens list exactly what can be switched on.
+      expect([...modulesForCountry(country_code)].sort(), country_code).toEqual([...c.modules].sort());
+    }
   });
 
   it('an unsupported country builds a preview but cannot be activated', () => {

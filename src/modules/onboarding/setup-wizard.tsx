@@ -13,6 +13,7 @@ import { runOnboarding, type WizardData } from '@/core/onboarding';
 import { LanguageToggle } from '@/components/language-toggle';
 import { BrandLogo } from '@/components/brand-logo';
 import { isAppShell } from '@/lib/platform';
+import { friendlyText } from '@/lib/error-message';
 import { GLOBAL_ONBOARDING, useGlobalOnboarding } from './global-config/onboarding-steps';
 import { AccountingStep } from './global-config/accounting-step';
 import { useSetupDraft } from './global-config/use-setup-draft';
@@ -60,6 +61,12 @@ type FormValues = z.infer<typeof schema>;
 // The draft restores only these: anything else in a stored draft is ignored.
 const FORM_KEYS: (keyof FormValues)[] = ['company_name', 'company_name_ar', 'address', 'country_code',
   'fiscal_year_start_month', 'is_tax_registered', 'tax_id', 'load_sample_data'];
+
+// Named in the message when a field stops the setup.
+const FIELD_LABEL: Partial<Record<keyof FormValues, string>> = {
+  company_name: 'wizOcean.f_company_name', country_code: 'wizOcean.f_country',
+  fiscal_year_start_month: 'wizOcean.f_fy_start', tax_id: 'wizOcean.f_tax_id',
+};
 
 // Global v1 — with VITE_GLOBAL_ONBOARDING on, the seven-step Smart Hybrid
 // wizard: activities, modules, accounting (Phase 3) and branches (Phase 6)
@@ -209,8 +216,13 @@ export default function SetupWizardPage() {
   // Phase 14.13i — surface zod failures instead of silent no-op.
   function onInvalid(formErrors: Record<string, unknown>) {
     console.warn('[setup-wizard] submit blocked by validation:', formErrors);
-    const first = Object.values(formErrors).find(Boolean) as { message?: string } | undefined;
-    setError(first?.message ? fieldError(first.message) ?? first.message : t('wizOcean.err_invalid'));
+    // Name the field and open its step: on Review the field itself isn't visible.
+    const [field, first] = (Object.entries(formErrors).find(([, e]) => e) ?? []) as [keyof FormValues | undefined, { message?: string } | undefined];
+    const label = field && FIELD_LABEL[field];
+    const why = first?.message ? fieldError(first.message) ?? first.message : t('wizOcean.err_invalid');
+    setError(label ? `${t(label)}: ${why}` : why);
+    const at = STEP_KEYS.findIndex((k) => field && stepFields[k].includes(field));
+    if (at >= 0) setStep(at);
   }
 
   // The company exists but its business choices are not saved yet. Never go on
@@ -259,8 +271,11 @@ export default function SetupWizardPage() {
       await goNext();
       return;
     }
-    if (GLOBAL_ONBOARDING && !globalSetup.config.valid) {
-      setError(t('global_config.onboarding.invalid'));
+    const blocked = GLOBAL_ONBOARDING ? globalSetup.blocker() : null;
+    if (blocked) {
+      // Say exactly what is wrong, on the step where it can be fixed.
+      setError(t('global_config.onboarding.invalid', { reasons: blocked.reasons }));
+      setStep(STEP_KEYS.indexOf(blocked.step));
       return;
     }
     setSubmitting(true);
@@ -345,7 +360,8 @@ export default function SetupWizardPage() {
           // fall through to show error below
         }
       }
-      setError(msg || t('wizard.error.generic'));
+      console.error('[setup-wizard] company not created:', err);
+      setError(friendlyText(t, err));
       setSubmitting(false);
     }
   }
@@ -554,6 +570,7 @@ export default function SetupWizardPage() {
               {unsavedCompany && (
                 <div className="sb-alert sb-alert-warn sb-wiz-unsaved" role="alert" data-testid="wizard-choices-unsaved">
                   <strong>{t('wizOcean.unsaved_title')}</strong>
+                  {globalSetup.saveError && <span>{globalSetup.saveError}</span>}
                   <span>{t('wizOcean.unsaved_body')}</span>
                   <button type="button" className="sb-wiz-skip" disabled={submitting} onClick={() => enterApp(unsavedCompany)}>
                     {t('wizOcean.unsaved_continue')}

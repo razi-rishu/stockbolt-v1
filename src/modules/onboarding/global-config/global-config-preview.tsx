@@ -78,7 +78,7 @@ export default function GlobalConfigPreviewPage() {
         </Card>
         <Card padding="sm">
           <h2 className="mb-2 font-semibold text-ink-primary">{t('global_config.step5', { count: config.modules.length })}</h2>
-          <ModulePanel recommendations={config.recommendations} enabled={config.modules} rejected={config.issues} onToggle={toggleModule} />
+          <ModulePanel country_code={country} recommendations={config.recommendations} enabled={config.modules} rejected={config.issues} onToggle={toggleModule} />
         </Card>
       </div>
 

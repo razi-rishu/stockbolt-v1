@@ -2472,8 +2472,7 @@
       "modules_title": "Modules",
       "modules_heading": "Choose your\nmodules",
       "modules_sub": "Recommended for your activities and country. Switch any optional module on or off.",
-      "need_activity": "Choose at least one business activity.",
-      "invalid": "This configuration can't be activated yet. Review the issues on the Modules step.",
+      "invalid": "Your company can't be created yet. {{reasons}}",
       "review_activities": "Business activities",
       "review_modules": "Modules"
     },

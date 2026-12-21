@@ -17,10 +17,12 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getAdapter } from '@/data/index';
 import {
-  buildConfiguration, getActivity, getModule, isModuleKey, toStoredConfiguration, validateActivities, type ModuleKey,
+  blockingIssues, buildConfiguration, getActivity, getModule, isModuleKey, toStoredConfiguration, validateActivities, type ModuleKey,
 } from '@/core/global-config';
 import { ActivityPicker } from './activity-picker';
 import { ModulePanel } from './module-panel';
+import { issueText } from './labels';
+import { friendlyText } from '@/lib/error-message';
 import { BranchesOnboardingForm, branchCodeFrom, type BranchesDraft } from './branches-step';
 
 export { GLOBAL_ONBOARDING } from '@/core/global-config/flag';
@@ -54,17 +56,33 @@ export function useGlobalOnboarding(country_code: string) {
 
   /** The message that keeps the user on the activities step, or '' when it may continue. */
   const activitiesError = () =>
-    validateActivities({ activity_keys: activityKeys, primary_activity_key: primary || undefined }).length > 0
-      ? t('global_config.onboarding.need_activity') : '';
+    validateActivities({ activity_keys: activityKeys, primary_activity_key: primary || undefined })
+      .map((i) => issueText(t, ar, i)).join(' ');
+
+  /** Why the company can't be created, and the step where it is fixed. Null when it can. */
+  const blocker = (): { reasons: string; step: 'country' | 'activities' | 'modules' } | null => {
+    const issues = blockingIssues(config.issues);
+    if (issues.length === 0) return null;
+    const code = issues[0].code;
+    return {
+      reasons: issues.map((i) => issueText(t, ar, i)).join(' '),
+      step: code === 'country_not_activatable' ? 'country' : code === 'unknown_module' ? 'modules' : 'activities',
+    };
+  };
+
+  // The server's reason when saving the choices failed, shown on the retry notice.
+  const [saveError, setSaveError] = useState('');
 
   /** Save after the company exists. Never throws: the company is usable without it. */
   const saveAfterCreate = async (): Promise<boolean> => {
     try {
       await getAdapter().companyConfiguration.save(toStoredConfiguration(config));
+      setSaveError('');
       return true;
     } catch (err) {
       // The company stays a legacy company (every module on) until saved again.
       console.error('[setup-wizard] company created; business configuration not saved:', err);
+      setSaveError(friendlyText(t, err));
       return false;
     }
   };
@@ -115,6 +133,8 @@ export function useGlobalOnboarding(country_code: string) {
   return {
     config,
     activitiesError,
+    blocker,
+    saveError,
     saveAfterCreate,
     applyBranches,
     snapshot,
@@ -127,7 +147,7 @@ export function useGlobalOnboarding(country_code: string) {
       <ActivityPicker selected={activityKeys} primary={primary} onToggle={toggleActivity} onPrimary={setPrimary} />
     ),
     modulesStep: (
-      <ModulePanel recommendations={config.recommendations} enabled={config.modules} rejected={config.issues} onToggle={toggleModule} />
+      <ModulePanel country_code={country_code} recommendations={config.recommendations} enabled={config.modules} rejected={config.issues} onToggle={toggleModule} />
     ),
     summary: {
       activities: activityKeys.map((k) => { const a = getActivity(k); return a ? (ar ? a.name_ar : a.name) : k; }).join(', '),

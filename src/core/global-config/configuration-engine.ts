@@ -121,6 +121,25 @@ export function resolveModules(recommended: ModuleKey[], choices: ModuleChoices,
   return { enabled, added_dependencies, rejected };
 }
 
+/**
+ * A refused module switch changes nothing (`enabled` already leaves the module
+ * out or on), so it is a note, not a blocker. `not_available_in_country` used
+ * to block: one tap on Tax Returns in Qatar stopped the sign-up for good,
+ * because the refused switch still looked off (2026-12-21).
+ */
+const REFUSED_SWITCH: readonly ConfigIssueCode[] = ['required_by', 'essential_module', 'not_available_in_country'];
+
+/** The issues that stop a configuration from being activated. */
+export function blockingIssues(issues: ConfigIssue[]): ConfigIssue[] {
+  return issues.filter((i) => !REFUSED_SWITCH.includes(i.code));
+}
+
+/** The modules a company in this country can switch on. The screens list only these. */
+export function modulesForCountry(country_code: string): ModuleKey[] {
+  const pack = getCountryPack(country_code);
+  return MODULE_KEYS.filter((k) => countryAllowsModule(pack, k, getModule(k).countries));
+}
+
 export interface ConfigurationInput {
   country_code: string;
   activities: ActivitySelection;
@@ -151,7 +170,6 @@ export function buildConfiguration(input: ConfigurationInput): GlobalConfigurati
   const resolved = resolveModules(recommendations.map((r) => r.module), input.modules ?? {}, pack.code);
   issues.push(...resolved.rejected);
   const families = [...new Set(known.map((k) => getActivity(k)!.family))];
-  const hardErrors = issues.filter((i) => i.code !== 'required_by' && i.code !== 'essential_module');
   return {
     legal_entity_mode: 'single',
     country: { code: pack.code, currency: pack.currency, compliance: pack.compliance, tax_system: pack.tax_system,
@@ -162,7 +180,7 @@ export function buildConfiguration(input: ConfigurationInput): GlobalConfigurati
     modules: resolved.enabled,
     recommendations,
     issues,
-    valid: hardErrors.length === 0,
+    valid: blockingIssues(issues).length === 0,
   };
 }
 

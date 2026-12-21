@@ -41,3 +41,9 @@ export function friendlyError(err: unknown, online = typeof navigator === 'undef
   if (status >= 500 || /timeout|timed out/i.test(msg)) return { what: 'uiState.err_server', fix: 'uiState.fix_server' };
   return { what: 'uiState.err_unknown', fix: 'uiState.fix_unknown', detail: msg || undefined };
 }
+
+/** friendlyError() as one line: what went wrong, what to do, and the exact reason when known. */
+export function friendlyText(t: (key: string) => string, err: unknown): string {
+  const f = friendlyError(err);
+  return [t(f.what), t(f.fix), f.detail].filter(Boolean).join(' ');
+}

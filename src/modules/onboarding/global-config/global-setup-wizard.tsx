@@ -243,7 +243,7 @@ export default function GlobalSetupWizardPage() {
         {/* phase143 — Currency & display (code / symbol), saved on its own. */}
         {key === 'accounting_setup' && <CurrencyDisplaySettings key={company.id} company={company} canWrite={canWrite} />}
         {key === 'taxation_compliance' && <TaxStep pack={pack} />}
-        {key === 'module_configuration' && <ModulePanel recommendations={config.recommendations} enabled={config.modules} rejected={config.issues} onToggle={toggleModule} />}
+        {key === 'module_configuration' && <ModulePanel country_code={country} recommendations={config.recommendations} enabled={config.modules} rejected={config.issues} onToggle={toggleModule} />}
         {key === 'branches_team' && (
           <BranchesManager company_id={company.id} canSettings={canWrite} canUsers={canUsers}
             showWarehouses={config.modules.includes('inventory')} />

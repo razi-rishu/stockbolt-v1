@@ -3,21 +3,24 @@
  * Shows why each module is recommended and why a switch was refused.
  */
 import { useTranslation } from 'react-i18next';
-import { MODULES, getActivity, getModule, isModuleKey, type ConfigIssue, type ModuleKey, type Recommendation } from '@/core/global-config';
+import { MODULES, getActivity, getModule, isModuleKey, modulesForCountry, type ConfigIssue, type ModuleKey, type Recommendation } from '@/core/global-config';
 import { ISSUE_KEY } from './labels';
 
 interface ModulePanelProps {
+  /** Only modules this country has are listed. */
+  country_code: string;
   recommendations: Recommendation[];
   enabled: ModuleKey[];
   rejected: ConfigIssue[];
   onToggle: (key: ModuleKey, on: boolean) => void;
 }
 
-export function ModulePanel({ recommendations, enabled, rejected, onToggle }: ModulePanelProps) {
+export function ModulePanel({ country_code, recommendations, enabled, rejected, onToggle }: ModulePanelProps) {
   const { t, i18n } = useTranslation();
   const ar = i18n.language === 'ar';
   // Issue details name a module key (required_by) or a country code: show the module's own name.
   const moduleName = (d?: string) => (d && isModuleKey(d) ? getModule(d)[ar ? 'name_ar' : 'name'] : d ?? '');
+  const available = modulesForCountry(country_code);
   const reasonsFor = (k: ModuleKey) => recommendations.find((r) => r.module === k)?.reasons ?? [];
   const reasonLabel = (r: string) => {
     if (r === 'essential') return t('global_config.reason_essential');
@@ -29,7 +32,7 @@ export function ModulePanel({ recommendations, enabled, rejected, onToggle }: Mo
   // Ocean Teal (UI v1.1): look only — the switch is still the same checkbox.
   return (
     <div className="sb-gc-mods">
-      {MODULES.map((m) => {
+      {MODULES.filter((m) => available.includes(m.key)).map((m) => {
         const on = enabled.includes(m.key);
         const reasons = reasonsFor(m.key);
         const refusal = rejected.find((i) => i.subject === m.key);

@@ -5,7 +5,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import { getModule, type CountryPack, type GlobalConfiguration, type ModuleKey } from '@/core/global-config';
-import { COMPLIANCE_KEY, ISSUE_KEY } from './labels';
+import { COMPLIANCE_KEY, issueText } from './labels';
 
 // Ocean Teal (UI v1.1): look only.
 const COMPLIANCE_TONE = { statutory: 'is-success', generic: 'is-danger' } as Record<string, string>;
@@ -56,7 +56,7 @@ export function ReviewStep({ config, dropped, saving, saved, error, canWrite, on
       </p>
       {config.issues.length > 0 && (
         <ul className="sb-gc-issues">
-          {config.issues.map((i, n) => <li key={n}>{t(ISSUE_KEY[i.code], { detail: i.detail ?? i.subject })}</li>)}
+          {config.issues.map((i, n) => <li key={n}>{issueText(t, i18n.language === 'ar', i)}</li>)}
         </ul>
       )}
       <div className="sb-gc-field">
