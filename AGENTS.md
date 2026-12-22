@@ -143,7 +143,7 @@ stockbolt/
 └── AGENTS.md                      ← Symlink or copy of docs/AGENTS.md
 ```
 
-Added 2026-12-22 for the move from Vercel to Cloudflare (a Worker that also serves the website): `api/` (the server handlers, unchanged), `api/_worker.ts` (the Worker: `/api/*` runs each handler through `api/_lib/fetch-adapter.ts`, listed in `api/_lib/routes.ts`; everything else is `dist/`), `wrangler.toml` and `public/_headers` (Cloudflare's settings; keep `_headers` equal to `vercel.json` while both hosts exist).
+Hosting (2026-12-22, Vercel retired): one Cloudflare Worker serves the website and the server functions. `api/` holds the server handlers; `api/_worker.ts` is the Worker (`/api/*` runs each handler through `api/_lib/fetch-adapter.ts`, listed in `api/_lib/routes.ts`; everything else is `dist/`; its `scheduled()` runs the nightly ZATCA retry); `wrangler.toml` and `public/_headers` are Cloudflare's settings (headers, CSP, cron). Pushing `main` deploys.
 
 **Do not create new top-level folders without updating this section first.**
 
@@ -684,7 +684,7 @@ The codebase supports two deployment modes (see Doc 1):
 
 - `VITE_DEPLOYMENT_MODE=cloud`
 - Backend: Supabase (Postgres + Auth + Storage + RLS)
-- Frontend: Vercel
+- Frontend and server functions: one Cloudflare Worker (`wrangler.toml`), built and deployed by Cloudflare on every push to `main`
 - Multi-tenant: many companies on shared infrastructure
 
 ### Self-Hosted Mode

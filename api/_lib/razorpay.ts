@@ -1,7 +1,7 @@
 /**
- * Razorpay helpers for the Vercel serverless functions (phase139).
+ * Razorpay helpers for the server functions (phase139).
  *
- * Secrets come ONLY from env vars (Vercel project settings):
+ * Secrets come ONLY from env vars (Cloudflare Worker settings):
  *   RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET   — API keys (rzp_test_… / rzp_live_…)
  *   RAZORPAY_WEBHOOK_SECRET                — the secret typed when the webhook
  *                                            was created in the Razorpay dashboard

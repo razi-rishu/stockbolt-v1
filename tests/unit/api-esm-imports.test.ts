@@ -1,5 +1,5 @@
 /**
- * Vercel functions (api/) run as native Node ESM because package.json has
+ * The server functions (api/) run as native Node ESM because package.json has
  * "type": "module". Node ESM does not guess file extensions, so a relative
  * import without ".js" crashes the function before its handler runs
  * (FUNCTION_INVOCATION_FAILED, HTTP 500). That is how every Razorpay and

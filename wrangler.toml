@@ -18,5 +18,9 @@ not_found_handling = "single-page-application"
 # /api/* goes to the Worker even when a file could match.
 run_worker_first = ["/api/*"]
 
+# The nightly ZATCA retry (21:00 UTC), api/_worker.ts scheduled().
+[triggers]
+crons = ["0 21 * * *"]
+
 [observability]
 enabled = true

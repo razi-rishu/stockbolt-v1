@@ -1,7 +1,7 @@
 /**
- * PayPal REST helpers for the Vercel serverless functions (SaaS M3).
+ * PayPal REST helpers for the server functions (SaaS M3).
  *
- * Secrets come ONLY from env vars (Vercel project settings):
+ * Secrets come ONLY from env vars (Cloudflare Worker settings):
  *   PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_MODE (sandbox|live),
  *   PAYPAL_WEBHOOK_ID (for signature verification).
  * No card data ever touches this code — PayPal hosts the payment sheet.

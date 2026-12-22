@@ -1,5 +1,5 @@
-# Cloudflare Pages response headers: the same as vercel.json "headers" (2026-12-22).
-# Keep the two in step while both hosts exist (tests/unit/cloudflare-routes.test.ts).
+# The website's response headers, served by Cloudflare (2026-12-22).
+# tests/unit/content-security-policy.test.ts checks the CSP; vite preview uses them too.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 

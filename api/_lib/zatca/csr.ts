@@ -1,7 +1,7 @@
 /**
  * ZATCA phase 2, part Z3 — the signing key and the certificate request (CSR).
  *
- * Plain Node crypto plus a small DER writer, so it runs on Vercel without the
+ * Plain JavaScript (ec.ts) plus a small DER writer, so it runs on the server without the
  * openssl program. The CSR has the shape ZATCA asks for (and that openssl
  * makes from ZATCA's template; tests compare the two byte for byte):
  *   subject  CN = device name, OU = branch, O = taxpayer name, C = SA

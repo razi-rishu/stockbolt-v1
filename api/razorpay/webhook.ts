@@ -22,7 +22,7 @@
 import { dayOf, readRawBody, verifyRazorpayWebhook } from '../_lib/razorpay.js';
 import { getAdminClient } from '../_lib/supa.js';
 
-// Razorpay signs the exact bytes it sent: Vercel must not parse the body.
+// Razorpay signs the exact bytes it sent: the body must not be parsed.
 export const config = { api: { bodyParser: false } };
 
 interface RzpSubscription {

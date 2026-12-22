@@ -18,13 +18,14 @@ function versionFile(): Plugin {
   };
 }
 
-/** `vite preview` answers with the live site's headers (vercel.json), so the
- *  browser tests run under the real Content-Security-Policy. The one addition
- *  is this computer's own test database. */
+/** `vite preview` answers with the live site's headers (public/_headers, the
+ *  "/*" block Cloudflare serves), so the browser tests run under the real
+ *  Content-Security-Policy. The one addition is this computer's own test database. */
 function liveHeaders(): Record<string, string> {
-  const { headers } = JSON.parse(readFileSync(path.resolve(__dirname, 'vercel.json'), 'utf8')) as
-    { headers: { source: string; headers: { key: string; value: string }[] }[] };
-  const site = headers.find((h) => h.source === '/(.*)')?.headers ?? [];
+  const text = readFileSync(path.resolve(__dirname, 'public/_headers'), 'utf8');
+  const block = text.split(/\r?\n(?=\S)/).find((b) => b.trimStart().startsWith('/*')) ?? '';
+  const site = block.split(/\r?\n/).slice(1).map((l) => l.trim()).filter(Boolean)
+    .map((l) => { const i = l.indexOf(':'); return { key: l.slice(0, i).trim(), value: l.slice(i + 1).trim() }; });
   return Object.fromEntries(site
     .filter((h) => h.key !== 'Strict-Transport-Security')   // localhost has no https
     .map((h) => [h.key, h.value.replace("connect-src 'self'", "connect-src 'self' http://127.0.0.1:* http://localhost:*")]));

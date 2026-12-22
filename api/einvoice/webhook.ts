@@ -16,7 +16,7 @@ import { createHash } from 'crypto';
 import { getProvider } from '../_lib/einvoice/provider.js';
 import { readInboundUbl } from '../_lib/einvoice/read-ubl.js';
 
-// Providers sign the exact bytes they sent: Vercel must not parse the body.
+// Providers sign the exact bytes they sent: the body must not be parsed.
 export const config = { api: { bodyParser: false } };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

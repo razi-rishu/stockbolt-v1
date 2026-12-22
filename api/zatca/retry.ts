@@ -1,6 +1,6 @@
 /**
  * GET /api/zatca/retry   (ZATCA Z4, phase196) — the daily backstop.
- * Called by Vercel Cron with Authorization: Bearer <CRON_SECRET>. Sends
+ * Called nightly by the Worker's cron (api/_worker.ts) with Authorization: Bearer <CRON_SECRET>. Sends
  * again every document still in flight for companies that chose automatic
  * retries (zatca_retry_queue). The app also retries while it is open; this
  * catches the rest, so B2C documents still reach ZATCA within 24 hours.

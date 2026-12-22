@@ -21,7 +21,7 @@
  * - The seed is one transaction: any failed assertion rolls everything back.
  *
  * Nothing runs it automatically: it is not called by build, prepare, the
- * pre-commit hook, CI, Vercel or `supabase db reset` (config.toml seeds only
+ * pre-commit hook, CI, the Cloudflare build or `supabase db reset` (config.toml seeds only
  * ./seed.sql). tests/unit/staging-seed.test.ts checks all of that.
  */
 import { spawnSync } from 'node:child_process';

@@ -30,7 +30,7 @@ export default async function handler(req: any, res: any) {
     const otp = String(req.body?.otp ?? '').trim();
     if (!['sandbox', 'simulation', 'production'].includes(environment)) return res.status(400).json({ error: 'zatca:bad_environment' });
     // ZATCA's developer sandbox hands out fake certificates: never on the live site.
-    if (environment === 'sandbox' && process.env.VERCEL_ENV === 'production') return res.status(400).json({ error: 'zatca:bad_environment' });
+    if (environment === 'sandbox' && process.env.APP_ENV === 'production') return res.status(400).json({ error: 'zatca:bad_environment' });
     if (!/^\d{6}$/.test(otp)) return res.status(400).json({ error: 'zatca:otp_invalid' });
 
     const { data: begin, error: bErr } = await userClient(authorization).rpc('zatca_begin_onboarding', { p_environment: environment });

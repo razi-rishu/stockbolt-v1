@@ -1,7 +1,7 @@
 /**
- * Cloudflare Pages runs the unchanged Vercel handlers (2026-12-22): every
- * api/ route is wired, the headers match vercel.json, and the adapter gives
- * handlers what Node/Vercel gave them.
+ * The Cloudflare Worker runs the api/ handlers (2026-12-22): every api/ route
+ * is wired, the site headers are there, and the adapter gives handlers what
+ * a Node (req, res) server gave them.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { createHmac } from 'node:crypto';
@@ -20,10 +20,10 @@ describe('Cloudflare wiring', () => {
     const entry = readFileSync('api/_lib/routes.ts', 'utf8');
     for (const r of routes('api')) expect(entry, r).toContain(`'${r}': () => import('../${r}.js')`);
   });
-  it('_headers says what vercel.json says', () => {
-    const v = JSON.parse(readFileSync('vercel.json', 'utf8')) as { headers: { headers: { key: string; value: string }[] }[] };
+  it('_headers keeps the security headers and the long cache on built files', () => {
     const h = readFileSync('public/_headers', 'utf8');
-    for (const block of v.headers) for (const x of block.headers) expect(h).toContain(`${x.key}: ${x.value}`);
+    for (const k of ['X-Content-Type-Options: nosniff', 'X-Frame-Options: DENY', 'Strict-Transport-Security:', 'Permissions-Policy:', 'Referrer-Policy:', 'Content-Security-Policy:', 'Cache-Control: public, max-age=31536000, immutable'])
+      expect(h).toContain(k);
   });
 });
 

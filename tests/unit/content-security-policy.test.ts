@@ -7,8 +7,10 @@ import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
-const vercel = JSON.parse(readFileSync('vercel.json', 'utf8')) as { headers: { source: string; headers: { key: string; value: string }[] }[] };
-const site = vercel.headers.find((h) => h.source === '/(.*)')!.headers;
+// The live site's headers: the "/*" block of public/_headers (Cloudflare, 2026-12-22).
+const block = readFileSync('public/_headers', 'utf8').split(/\r?\n(?=\S)/).find((b) => b.trimStart().startsWith('/*'))!;
+const site = block.split(/\r?\n/).slice(1).map((l) => l.trim()).filter(Boolean)
+  .map((l) => { const i = l.indexOf(':'); return { key: l.slice(0, i).trim(), value: l.slice(i + 1).trim() }; });
 const value = site.find((h) => h.key === 'Content-Security-Policy')?.value ?? '';
 const policy = Object.fromEntries(value.split(';').map((d) => { const [name, ...rest] = d.trim().split(/\s+/); return [name, rest]; })) as Record<string, string[]>;
 
@@ -19,8 +21,8 @@ describe('Content-Security-Policy', () => {
   });
 
   it('allows exactly the inline scripts that are in index.html', () => {
-    // Vercel builds from the repo's LF copy. Edit the theme script and this
-    // fails: put the printed hash in vercel.json, or dark mode flashes white.
+    // Cloudflare builds from the repo's LF copy. Edit the theme script and this
+    // fails: put the printed hash in public/_headers, or dark mode flashes white.
     const html = readFileSync('index.html', 'utf8').replace(/\r\n/g, '\n');
     const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]!).digest('base64')}'`);
     expect(inline.length).toBeGreaterThan(0);

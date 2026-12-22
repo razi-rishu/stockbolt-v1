@@ -1,9 +1,8 @@
 /**
- * The Cloudflare Worker (2026-12-22): /api/* runs the unchanged Vercel
- * handlers through runNodeHandler; everything else is the website from
- * dist/ (wrangler.toml [assets], with public/_headers and the
- * single-page-app fallback). Vercel ignores this file: its name starts
- * with an underscore.
+ * The Cloudflare Worker (2026-12-22): /api/* runs the (req, res) handlers in
+ * api/ through runNodeHandler; everything else is the website from dist/
+ * (wrangler.toml [assets], with public/_headers and the single-page-app
+ * fallback). Nightly, it resends ZATCA invoices that failed to send.
  */
 import { runNodeHandler } from './_lib/fetch-adapter.js';
 import { ROUTES } from './_lib/routes.js';
@@ -25,8 +24,9 @@ async function api(request: Request, path: string): Promise<Response> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    // www is the one address (canonical, sitemap, Supabase redirects); the
-    // bare domain moves there, as Vercel did.
+    // www is the one address (canonical, sitemap, Supabase redirects). Pages
+    // on the bare domain are redirected by a Cloudflare Redirect Rule before
+    // they reach here; this covers /api on it.
     if (url.hostname === 'stockbolt.online') {
       url.hostname = 'www.stockbolt.online';
       return Response.redirect(url.toString(), 301);
@@ -34,5 +34,13 @@ export default {
     const { pathname } = url;
     if (pathname.startsWith('/api/')) return api(request, pathname.slice('/api/'.length).replace(/\/+$/, ''));
     return env.ASSETS.fetch(request);
+  },
+
+  /** wrangler.toml [triggers]: the nightly ZATCA retry, with the same password check as a call from outside. */
+  async scheduled(): Promise<void> {
+    const res = await api(new Request('https://www.stockbolt.online/api/zatca/retry', {
+      headers: { authorization: `Bearer ${process.env.CRON_SECRET ?? ''}` },
+    }), 'zatca/retry');
+    console.log('[zatca retry]', res.status, await res.text());
   },
 };

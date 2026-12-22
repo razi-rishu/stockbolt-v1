@@ -2,7 +2,7 @@
  * Billing & Subscription — SaaS M2 portal, made LIVE in M3 (PayPal).
  *
  * Reads the tenant's subscription via get_my_subscription(). Subscribe buttons
- * call our Vercel function (/api/paypal/create-subscription) with the caller's
+ * call our server function (/api/paypal/create-subscription) with the caller's
  * Supabase access token and redirect to PayPal approval; activation only
  * happens when PayPal's webhook confirms (server-controlled state). Cancel
  * goes through /api/paypal/cancel-subscription the same way.
@@ -71,7 +71,7 @@ const ADDR_FIELDS: { key: keyof BillingAddressRow; label: string }[] = [
   { key: 'email',        label: 'Email' },
 ];
 
-/** Call a Vercel billing function with the caller's Supabase access token. */
+/** Call a server billing function with the caller's Supabase access token. */
 // Razorpay Checkout (phase139): loaded only when someone subscribes.
 interface RazorpayCheckout { open: () => void; on: (e: string, cb: (r: unknown) => void) => void }
 type RazorpayCtor = new (options: Record<string, unknown>) => RazorpayCheckout;

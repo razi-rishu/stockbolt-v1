@@ -1,7 +1,7 @@
 /**
- * Supabase service-role client + caller auth for the Vercel functions (SaaS M3).
+ * Supabase service-role client + caller auth for the server functions (SaaS M3).
  *
- * SUPABASE_SERVICE_ROLE_KEY must ONLY exist in Vercel env (server side) —
+ * SUPABASE_SERVICE_ROLE_KEY must ONLY exist in the Cloudflare Worker's secrets (server side) —
  * never in client code or the DB. The caller's identity is proven by their
  * Supabase access token (Authorization: Bearer <jwt>), which we verify with
  * auth.getUser() before doing anything on their behalf.

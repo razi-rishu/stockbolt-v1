@@ -679,7 +679,7 @@ The codebase supports two deployment modes (see Doc 1):
 
 - `VITE_DEPLOYMENT_MODE=cloud`
 - Backend: Supabase (Postgres + Auth + Storage + RLS)
-- Frontend: Vercel
+- Frontend and server functions: one Cloudflare Worker (`wrangler.toml`), built and deployed by Cloudflare on every push to `main`
 - Multi-tenant: many companies on shared infrastructure
 
 ### Self-Hosted Mode

@@ -55,7 +55,7 @@ async function makeTenant(name: string): Promise<Tenant> {
   };
 }
 
-/** Enough of a Vercel response for the handlers in api/. */
+/** Enough of a Node-style response for the handlers in api/. */
 function fakeRes() {
   const r = {
     code: 0, body: null as any, headers: {} as Record<string, string>,   // eslint-disable-line @typescript-eslint/no-explicit-any

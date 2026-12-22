@@ -1,5 +1,5 @@
 /**
- * Shared bits for the Vercel functions called from the website and the
+ * Shared bits for the server functions called from the website and the
  * Android app: CORS for our own origins, and a Supabase client that acts as
  * the signed-in user (so the database applies their rights and company).
  */

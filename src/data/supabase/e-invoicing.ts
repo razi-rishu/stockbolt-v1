@@ -81,7 +81,7 @@ export function eInvoicesApi(ctx: AdapterContext): DataAdapter['eInvoices'] {
     },
 
     // ── phase174 — send through the company's provider ───────────────────
-    // A Vercel function (api/einvoice/send) does the sending: it holds the
+    // A server function (api/einvoice/send) does the sending: it holds the
     // server key and reads the provider key from Vault. The app runs at
     // https://localhost on Android, so it calls the website by full address.
     async send(document_id): Promise<EInvoiceSendResult> {
@@ -216,7 +216,7 @@ export function ewayBillsApi(ctx: AdapterContext): DataAdapter['ewayBills'] {
 
 // ── phase195 — ZATCA (Saudi) onboarding ──────────────────────────────
 // The device row is readable without its Vault ids (column grants);
-// onboarding runs in a Vercel function (api/zatca/onboard), which makes
+// onboarding runs in a server function (api/zatca/onboard), which makes
 // the signing key and talks to ZATCA.
 export function zatcaApi(ctx: AdapterContext): DataAdapter['zatca'] {
   const { client } = ctx;

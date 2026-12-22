@@ -149,7 +149,7 @@ describe('nothing runs the seed automatically', () => {
       expect(cmd, name).not.toMatch(RUNS_SEED);
     }
   });
-  it.each(['.husky/pre-commit', '.github/workflows/ci.yml', 'vercel.json'])('%s never mentions it', (f) => {
+  it.each(['.husky/pre-commit', '.github/workflows/ci.yml', 'public/_headers', 'wrangler.toml'])('%s never mentions it', (f) => {
     expect(read(f)).not.toMatch(RUNS_SEED);
   });
   it('supabase db reset seeds only ./seed.sql, never the staging file or a glob', () => {

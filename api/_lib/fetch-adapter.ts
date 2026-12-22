@@ -1,9 +1,8 @@
 /**
- * Runs a Vercel-style handler `(req, res)` on Cloudflare Pages Functions,
- * which speak the web Fetch API (Request in, Response out). 2026-12-22.
+ * Runs a Node-style handler `(req, res)` in the Cloudflare Worker, which
+ * speaks the web Fetch API (Request in, Response out). 2026-12-22.
  *
- * The handlers in api/ stay exactly as they are, so the same code serves
- * Vercel and Cloudflare during the move and either can be switched back to.
+ * The handlers in api/ were written for Vercel and kept as they are.
  * Only what our handlers use is provided: req.method / headers / query /
  * body / raw-body iteration, and res.status / setHeader / json / send / end.
  */
@@ -16,7 +15,7 @@ export interface HandlerModule {
   config?: { api?: { bodyParser?: boolean } };
 }
 
-/** Vercel parses JSON and form bodies; anything else stays text. */
+/** JSON and form bodies are parsed (as the handlers expect); anything else stays text. */
 function parseBody(text: string, type: string): unknown {
   if (!text) return undefined;
   if (type.includes('application/json')) {
