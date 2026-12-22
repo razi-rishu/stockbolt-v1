@@ -2,7 +2,7 @@
 # server programs under /api/ run the Vercel handlers in api/ (api/_worker.ts).
 # Secrets (Supabase, Razorpay, CRON_SECRET…) are set in the Cloudflare
 # dashboard, never here.
-name = "stockbolt"
+name = "stockbolt-v1"
 main = "api/_worker.ts"
 compatibility_date = "2025-09-01"
 # Node's Buffer, crypto and process.env, which the api/ handlers use.
