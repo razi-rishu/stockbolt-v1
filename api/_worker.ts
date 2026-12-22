@@ -24,7 +24,14 @@ async function api(request: Request, path: string): Promise<Response> {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const { pathname } = new URL(request.url);
+    const url = new URL(request.url);
+    // www is the one address (canonical, sitemap, Supabase redirects); the
+    // bare domain moves there, as Vercel did.
+    if (url.hostname === 'stockbolt.online') {
+      url.hostname = 'www.stockbolt.online';
+      return Response.redirect(url.toString(), 301);
+    }
+    const { pathname } = url;
     if (pathname.startsWith('/api/')) return api(request, pathname.slice('/api/'.length).replace(/\/+$/, ''));
     return env.ASSETS.fetch(request);
   },

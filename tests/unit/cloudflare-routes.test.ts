@@ -56,3 +56,14 @@ describe('runNodeHandler', () => {
     expect(await res.text()).toBe('');
   });
 });
+
+describe('the Worker', () => {
+  it('sends the bare domain to www, keeping the page and query', async () => {
+    const worker = (await import('../../api/_worker')).default;
+    const env = { ASSETS: { fetch: async () => new Response('site') } };
+    const r = await worker.fetch(new Request('https://stockbolt.online/reports/by-location?x=1'), env);
+    expect(r.status).toBe(301);
+    expect(r.headers.get('location')).toBe('https://www.stockbolt.online/reports/by-location?x=1');
+    expect(await (await worker.fetch(new Request('https://www.stockbolt.online/'), env)).text()).toBe('site');
+  });
+});
