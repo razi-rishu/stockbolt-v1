@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { getAdapter } from '@/data/index';
-import { getRegionLabel } from '@/lib/locale';
+import { countryName, regionWord } from '@/lib/location-report';
 import { useAuthStore } from '@/store/auth';
 import { useQuery as useCompanyQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -32,15 +32,7 @@ import { moneyStep } from '@/lib/money';
 const PAGE_SIZE = 50;
 
 // Phase 16 — countries StockBolt localises geography for (GCC + India).
-const GEO_COUNTRIES: { code: string; label: string }[] = [
-  { code: 'AE', label: 'United Arab Emirates' },
-  { code: 'SA', label: 'Saudi Arabia' },
-  { code: 'QA', label: 'Qatar' },
-  { code: 'OM', label: 'Oman' },
-  { code: 'BH', label: 'Bahrain' },
-  { code: 'KW', label: 'Kuwait' },
-  { code: 'IN', label: 'India' },
-];
+const GEO_COUNTRIES = ['AE', 'SA', 'QA', 'OM', 'BH', 'KW', 'IN'];
 
 const schema = z.object({
   name:                 z.string().min(1),
@@ -75,6 +67,7 @@ const schema = z.object({
   address_country:      z.string(),
   country_code:         z.string(),   // Phase 16 — structured geography
   region_id:            z.string(),
+  area_id:              z.string(),
   contact_person_name:  z.string(),
   contact_person_phone: z.string(),
   credit_limit:         z.coerce.number().min(0),
@@ -91,7 +84,7 @@ interface ContactListPageProps {
 }
 
 export function ContactListPage({ defaultType, singularKey }: ContactListPageProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const arabicOn = useArabicEnabled();   // India companies: English only
   const { company_id } = useAuthStore();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -128,7 +121,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
   const { onInvalid, bannerMessage, clearBanner } = useFormInvalidBanner('contact-list');
   const { register, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } = useForm<z.input<typeof schema>, unknown, FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, om_zone_code: '', pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', msme_category: '', udyam_number: '', address_street: '', address_city: '', address_postal: '', pin_code: '', address_building_number: '', address_district: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' },
+    defaultValues: { name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, om_zone_code: '', pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', msme_category: '', udyam_number: '', address_street: '', address_city: '', address_postal: '', pin_code: '', address_building_number: '', address_district: '', address_country: '', country_code: '', region_id: '', area_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' },
   });
   // Watched so the warning appears as the number is typed, not only on save.
   // Identifier fields only: the name is deliberately absent.
@@ -151,8 +144,21 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
     queryFn: () => getAdapter().geography.listRegions(company_id!, watchCountry),
     enabled: !!company_id && !!watchCountry,
   });
+  const watchRegion = watch('region_id');
+  const { data: areas = [], refetch: refetchAreas } = useQuery({
+    queryKey: ['areas', company_id, watchRegion],
+    queryFn: () => getAdapter().geography.listAreas(company_id!, watchRegion),
+    enabled: !!company_id && !!watchRegion,
+  });
+  async function addAreaInline() {
+    const name = window.prompt(t('loc.new_prompt', { what: t('loc.area') }));
+    if (!name?.trim() || !company_id || !watchRegion) return;
+    const created = await getAdapter().geography.createArea(company_id, { region_id: watchRegion, area_name: name.trim() });
+    await refetchAreas();
+    setValue('area_id', created.id);
+  }
   async function addRegionInline() {
-    const name = window.prompt(`New ${getRegionLabel(watchCountry)} name:`);
+    const name = window.prompt(t('loc.new_prompt', { what: regionWord(t, watchCountry) }));
     if (!name?.trim() || !company_id) return;
     const created = await getAdapter().geography.createRegion(company_id, { country_code: watchCountry, region_name: name.trim() });
     await refetchRegions();
@@ -161,7 +167,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
 
   function openAdd() {
     setEditing(null);
-    reset({ name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, om_zone_code: '', pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', msme_category: '', udyam_number: '', address_street: '', address_city: '', address_postal: '', pin_code: '', address_building_number: '', address_district: '', address_country: '', country_code: '', region_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' });
+    reset({ name: '', name_ar: '', type: defaultType, email: '', phone: '', mobile: '', currency: defaultCurrency, tax_id: '', buyer_type: 'registered', place_of_supply_code: '', peppol_endpoint_id: '', emirate_code: '', is_free_zone: false, om_zone_code: '', pan: '', tds_section_code: '', tds_deductee_type: 'other', lower_deduction_rate: '', msme_category: '', udyam_number: '', address_street: '', address_city: '', address_postal: '', pin_code: '', address_building_number: '', address_district: '', address_country: '', country_code: '', region_id: '', area_id: '', contact_person_name: '', contact_person_phone: '', credit_limit: 0, payment_terms_days: 0, payable_account_code: '2100', notes: '' });
     setOpen(true);
   }
 
@@ -184,6 +190,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
       address_postal: row.address_postal ?? '', pin_code: row.address_postal ?? '', address_building_number: row.address_building_number ?? '', address_district: row.address_district ?? '',
       country_code: row.country_code ?? (row.address_country && row.address_country.length === 2 ? row.address_country.toUpperCase() : ''),
       region_id: row.region_id ?? '',
+      area_id: row.area_id ?? '',
       contact_person_name: row.contact_person_name ?? '', contact_person_phone: row.contact_person_phone ?? '',
       credit_limit: row.credit_limit, payment_terms_days: row.payment_terms_days,
       payable_account_code: row.payable_account_code ?? '2100', notes: row.notes ?? '',
@@ -238,7 +245,7 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
         }),
         address_street: values.address_street || null, address_city: values.address_city || null,
         address_country: values.country_code || values.address_country || null,
-        country_code: values.country_code || null, region_id: values.region_id || null,
+        country_code: values.country_code || null, region_id: values.region_id || null, area_id: values.region_id ? values.area_id || null : null,
         billing_address_ar: null,
         contact_person_name: values.contact_person_name || null, contact_person_phone: values.contact_person_phone || null,
         contact_person_email: null,
@@ -527,30 +534,43 @@ export function ContactListPage({ defaultType, singularKey }: ContactListPagePro
               )}
             </div>
             {companyCountry === 'SA' && <p className="mt-2 text-xs text-ink-tertiary">{t('zatca.customer_address_hint')}</p>}
-            {/* Phase 16 — structured Country → Region for geographic sales analysis */}
-            <div className="mt-4 grid grid-cols-2 gap-4">
+            {/* Phase 16 — Country → Region → Area, for the location report */}
+            <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-xs font-medium text-ink-secondary">Country</label>
+                <label className="mb-1 block text-xs font-medium text-ink-secondary">{t('loc.country')}</label>
                 <select
-                  className="h-9 w-full rounded-input border border-border-subtle bg-surface-input px-2 text-sm text-ink-primary focus:outline-none focus:ring-1 focus:ring-brand-500"
+                  className="h-9 w-full rounded-input border border-border-subtle bg-surface-input px-2 text-sm text-ink-primary focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:opacity-50"
                   {...register('country_code')}
-                  onChange={(e) => { setValue('country_code', e.target.value); setValue('region_id', ''); }}
+                  onChange={(e) => { setValue('country_code', e.target.value); setValue('region_id', ''); setValue('area_id', ''); }}
                 >
-                  <option value="">Select country…</option>
-                  {GEO_COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.label}</option>)}
+                  <option value="">{t('loc.pick')}</option>
+                  {GEO_COUNTRIES.map(c => <option key={c} value={c}>{countryName(c, i18n.language)}</option>)}
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-ink-secondary">{getRegionLabel(watchCountry)}</label>
+                <label className="mb-1 block text-xs font-medium text-ink-secondary">{regionWord(t, watchCountry)}</label>
                 <select
                   className="h-9 w-full rounded-input border border-border-subtle bg-surface-input px-2 text-sm text-ink-primary focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:opacity-50"
                   value={watch('region_id')}
                   disabled={!watchCountry}
-                  onChange={(e) => { if (e.target.value === '__new__') addRegionInline(); else setValue('region_id', e.target.value); }}
+                  onChange={(e) => { setValue('area_id', ''); if (e.target.value === '__new__') addRegionInline(); else setValue('region_id', e.target.value); }}
                 >
-                  <option value="">{watchCountry ? `Select ${getRegionLabel(watchCountry).toLowerCase()}…` : 'Pick a country first'}</option>
-                  {regions.map(r => <option key={r.id} value={r.id}>{r.region_name}{r.is_system ? '' : ' (custom)'}</option>)}
-                  {watchCountry && <option value="__new__">+ Add new {getRegionLabel(watchCountry).toLowerCase()}…</option>}
+                  <option value="">{t('loc.pick')}</option>
+                  {regions.map(r => <option key={r.id} value={r.id}>{r.region_name}</option>)}
+                  {watchCountry && <option value="__new__">{t('loc.add_new')}</option>}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-ink-secondary">{t('loc.area')}</label>
+                <select
+                  className="h-9 w-full rounded-input border border-border-subtle bg-surface-input px-2 text-sm text-ink-primary focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:opacity-50"
+                  value={watch('area_id')}
+                  disabled={!watchRegion}
+                  onChange={(e) => { if (e.target.value === '__new__') addAreaInline(); else setValue('area_id', e.target.value); }}
+                >
+                  <option value="">{t('loc.pick')}</option>
+                  {areas.map(a => <option key={a.id} value={a.id}>{a.area_name}</option>)}
+                  {watchRegion && <option value="__new__">{t('loc.add_new')}</option>}
                 </select>
               </div>
             </div>

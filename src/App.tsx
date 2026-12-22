@@ -233,6 +233,7 @@ const SalesByVehiclePage              = lazy(() => import('@/modules/reports/sal
 const SalesBySalespersonPage          = lazy(() => import('@/modules/reports/sales-by-salesperson'));
 const SalesTrendPage                  = lazy(() => import('@/modules/reports/sales-trend'));
 const PurchasesBySupplierPage         = lazy(() => import('@/modules/reports/purchases-by-supplier'));
+const ByLocationPage                  = lazy(() => import('@/modules/reports/sales-purchases-by-location'));
 const PurchasesByProductPage          = lazy(() => import('@/modules/reports/purchases-by-product'));
 const OutstandingPOsPage              = lazy(() => import('@/modules/reports/outstanding-pos'));
 const VATReturnPage                   = lazy(() => import('@/modules/reports/vat-return'));
@@ -598,6 +599,7 @@ function AppRoutes() {
               <Route path="/reports/sales-by-salesperson"       element={<SalesBySalespersonPage />} />
               <Route path="/reports/sales-trend"                element={<SalesTrendPage />} />
               <Route path="/reports/purchases-by-supplier"      element={<PurchasesBySupplierPage />} />
+              <Route path="/reports/by-location"                element={<ByLocationPage />} />
               <Route path="/reports/purchases-by-product"       element={<PurchasesByProductPage />} />
               <Route path="/reports/outstanding-pos"            element={<OutstandingPOsPage />} />
               <Route path="/reports/vat-return"                 element={<VATReturnPage />} />

@@ -598,6 +598,20 @@ Visualized as a bar/line chart on the dashboard.
 
 ---
 
+## C9. Sales & Purchases by Location (added 2026-12-22)
+
+**Purpose:** Where sales come from and where purchases go: by country, region (emirate / state), area or city. One screen with a Sales | Purchases switch (`/reports/by-location`, `?view=purchases`).
+
+**Data:** the per-contact figures of C1 Sales by Customer and D1 Purchases by Supplier, regrouped by the contact's address (`contacts.country_code`, `region_id`, `area_id`, `address_city`). No query of its own, so its totals always equal C1 and D1.
+
+**Behaviour:**
+- Pressing a row opens it: country → region → area → the contacts. A breadcrumb leads back.
+- Contacts with no value at the chosen level sit in "No … set", with a link to Contacts; POS sales with no customer sit in "Walk-in". Both are listed last.
+- The address is the contact's **current** one: a customer who moves takes past documents with them. Storing the address on each document would need a Doc 2 change.
+- Columns: place, documents, contacts, net amount (before tax, returns taken off), share; sales also show gross profit.
+
+---
+
 # PART D — PURCHASE REPORTS
 
 ## D1. Purchases by Supplier

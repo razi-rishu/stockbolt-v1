@@ -156,6 +156,37 @@ export function geographyApi(ctx: AdapterContext): DataAdapter['geography'] {
       assertNoError(error, 'geography.createRegion');
       return data as Region;
     },
+    async listAreas(company_id, region_id) {
+      const { data, error } = await db.from('geographic_areas')
+        .select('*')
+        .eq('region_id', region_id)
+        .eq('is_active', true)
+        .or(`company_id.is.null,company_id.eq.${company_id}`)
+        .order('area_name', { ascending: true });
+      assertNoError(error, 'geography.listAreas');
+      return (data ?? []) as import('../adapter').GeographicArea[];
+    },
+    async createArea(company_id, input) {
+      const { data, error } = await db.from('geographic_areas')
+        .insert({ company_id, region_id: input.region_id, area_name: input.area_name, is_system: false })
+        .select('*').single();
+      assertNoError(error, 'geography.createArea');
+      return data as import('../adapter').GeographicArea;
+    },
+    async contactPlaces(company_id) {
+      type Row = { id: string; name: string; country_code: string | null; address_country: string | null; address_city: string | null;
+        region_id: string | null; area_id: string | null; geographic_regions: { region_name: string } | null; geographic_areas: { area_name: string } | null };
+      const rows = await listAllRows<Row>('geography.contactPlaces', () => db.from('contacts')
+        .select('id, name, country_code, address_country, address_city, region_id, area_id, geographic_regions(region_name), geographic_areas(area_name)')
+        .eq('company_id', company_id) as never);
+      return rows.map((r) => ({
+        id: r.id, name: r.name,
+        // Older contacts kept the country only as text ('AE' or 'United Arab Emirates').
+        country_code: r.country_code || (r.address_country && r.address_country.length === 2 ? r.address_country.toUpperCase() : null),
+        address_city: r.address_city, region_id: r.region_id, region_name: r.geographic_regions?.region_name ?? null,
+        area_id: r.area_id, area_name: r.geographic_areas?.area_name ?? null,
+      }));
+    },
   };
 }
 

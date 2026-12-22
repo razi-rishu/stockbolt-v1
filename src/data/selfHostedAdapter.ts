@@ -100,6 +100,9 @@ export function createSelfHostedAdapter(): DataAdapter {
     geography: {
       listRegions: () => notImplemented('geography.listRegions'),
       createRegion: () => notImplemented('geography.createRegion'),
+      listAreas: () => notImplemented('geography.listAreas'),
+      createArea: () => notImplemented('geography.createArea'),
+      contactPlaces: () => notImplemented('geography.contactPlaces'),
     },
     exchangeRates: {
       list: () => notImplemented('exchangeRates.list'),

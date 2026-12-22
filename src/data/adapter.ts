@@ -672,6 +672,20 @@ export interface GeographyAPI {
   listRegions(company_id: string, country_code: string): Promise<GeographicRegion[]>;
   /** Create a tenant region (is_system=false). */
   createRegion(company_id: string, input: { country_code: string; region_name: string; region_type?: string }): Promise<GeographicRegion>;
+  /** System + this company's areas inside a region (active only, name-sorted). */
+  listAreas(company_id: string, region_id: string): Promise<GeographicArea[]>;
+  /** Create a tenant area inside a region. */
+  createArea(company_id: string, input: { region_id: string; area_name: string }): Promise<GeographicArea>;
+  /** Where every contact is (country, region, area, city): the location report groups by it. */
+  contactPlaces(company_id: string): Promise<import('@/lib/location-report').ContactPlace[]>;
+}
+export interface GeographicArea {
+  id:         string;
+  company_id: string | null;
+  region_id:  string;
+  area_name:  string;
+  is_system:  boolean;
+  is_active:  boolean;
 }
 
 // ── Exchange Rates API (Phase 17 — multi-currency foundation) ──────────────

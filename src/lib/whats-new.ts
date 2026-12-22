@@ -19,8 +19,10 @@ interface NewItem {
 }
 
 const RELEASE: { date: string; items: NewItem[] } = {
-  date: '2026-12-18',
+  date: '2026-12-22',
   items: [
+    { key: 'by_location',    to: '/reports/by-location',        perm: 'reports.read' },
+    { key: 'clear_errors',   to: '/dashboard' },
     { key: 'part_search',    to: '/sales/invoices',             perm: 'sales.read' },
     { key: 'list_search',    to: '/sales/invoices',             perm: 'sales.read' },
     { key: 'dark_mode',      to: '/dashboard' },
