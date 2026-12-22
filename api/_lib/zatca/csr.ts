@@ -13,7 +13,8 @@
  *            registeredAddress, businessCategory
  * Key: ECDSA secp256k1. Signature: ecdsa-with-SHA256.
  */
-import { createPrivateKey, createPublicKey, createSign, generateKeyPairSync } from 'node:crypto';
+// Plain-JavaScript secp256k1 (ec.ts): Cloudflare's runtime cannot do it with Node crypto.
+import { newSecp256k1Pem, publicKeySpki, signSha256 } from './ec.js';
 
 export type ZatcaEnvironment = 'sandbox' | 'simulation' | 'production';
 
@@ -102,15 +103,12 @@ function pem(label: string, der: Buffer): string {
 
 /** A signed CSR (PEM) for the given private key. */
 export function buildZatcaCsr(info: ZatcaCsrInfo, private_key_pem: string): string {
-  const priv = createPrivateKey(private_key_pem);
-  const spki = createPublicKey(priv).export({ type: 'spki', format: 'der' }) as Buffer;
-  const reqInfo = csrInfoDer(info, spki);
-  const signature = createSign('sha256').update(reqInfo).sign(priv);
+  const reqInfo = csrInfoDer(info, publicKeySpki(private_key_pem));
+  const signature = signSha256(reqInfo, private_key_pem);
   return pem('CERTIFICATE REQUEST', seq(reqInfo, seq(oid(OID.ecdsaSha256)), bitString(signature)));
 }
 
 /** A new secp256k1 signing key, PEM (SEC1 "EC PRIVATE KEY"). */
 export function newZatcaKey(): string {
-  const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'secp256k1' });
-  return privateKey.export({ type: 'sec1', format: 'pem' }) as string;
+  return newSecp256k1Pem();
 }

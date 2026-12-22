@@ -21,7 +21,9 @@
  * no errors or warnings; a changed signature or amount is refused. Two fixes
  * came from it: QR tag 3 has no "Z", and tag 4 is the amount due.
  */
-import { createHash, createSign, X509Certificate } from 'node:crypto';
+import { createHash } from 'node:crypto';
+// Plain-JavaScript secp256k1 and certificate reading (ec.ts): Cloudflare's runtime cannot do them with Node crypto.
+import { readCertificate, signSha256 } from './ec.js';
 import { zatcaInvoiceHash } from '../../../src/lib/einvoice/zatca.js';
 
 /** SignedProperties as hashed. Exact text; do not reformat. */
@@ -83,21 +85,19 @@ export interface CertificateInfo { hash: string; issuer: string; serial_number: 
 export function certificateInfo(certificate: string): CertificateInfo {
   const b64 = cleanCertificate(certificate);
   const der = Buffer.from(b64, 'base64');
-  const x509 = new X509Certificate(der);
+  const x509 = readCertificate(der);
   return {
     hash: hexDigestBase64(b64),
     issuer: x509.issuer.split('\n').reverse().join(', '),
-    serial_number: BigInt(`0x${x509.serialNumber}`).toString(10),
-    public_key: x509.publicKey.export({ type: 'spki', format: 'der' }) as Buffer,
+    serial_number: BigInt(`0x${x509.serial_hex}`).toString(10),
+    public_key: x509.public_key_spki,
     signature: certificateSignatureBytes(der),
   };
 }
 
 /** ECDSA over the raw invoice-hash bytes; DER, base64. */
 export function signInvoiceHash(invoice_hash: string, private_key_pem: string): string {
-  const s = createSign('sha256');
-  s.update(Buffer.from(invoice_hash, 'base64'));
-  return s.sign(private_key_pem).toString('base64');
+  return signSha256(Buffer.from(invoice_hash, 'base64'), private_key_pem).toString('base64');
 }
 
 function tlv(tag: number, value: Buffer): Buffer {

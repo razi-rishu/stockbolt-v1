@@ -9,7 +9,7 @@ import globals from 'globals';
 
 export default [
   // Build output, other branches' checkouts and the generated types are not ours to lint.
-  { ignores: ['dist', 'node_modules', '.claude', 'android', 'review-landing', 'src/types/database.ts'] },
+  { ignores: ['dist', '.wrangler', 'node_modules', '.claude', 'android', 'review-landing', 'src/types/database.ts'] },
   {
     files: ['**/*.{ts,tsx}'],
     languageOptions: {

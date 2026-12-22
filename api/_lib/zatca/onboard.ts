@@ -12,7 +12,8 @@
  * documents, sent only to ZATCA's compliance endpoint and never recorded.
  * The same steps passed ZATCA's developer sandbox on 2026-12-11.
  */
-import { createPrivateKey, createPublicKey, randomUUID, X509Certificate } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
+import { publicKeySpki, readCertificate } from './ec.js';
 import { buildZatcaCsr, newZatcaKey, type ZatcaEnvironment } from './csr.js';
 import { ZatcaApi, type ZatcaInvoiceResult } from './api.js';
 import { signZatcaXml } from './sign.js';
@@ -110,15 +111,13 @@ function checkResult(kind: ZatcaKind, doc_type: ZatcaDocType, r: ZatcaInvoiceRes
 
 /** Certificate expiry as ISO text, or null when it cannot be read. */
 export function certificateExpiry(certificate_b64: string): string | null {
-  try { return new Date(new X509Certificate(Buffer.from(certificate_b64, 'base64')).validTo).toISOString(); } catch { return null; }
+  try { return readCertificate(Buffer.from(certificate_b64, 'base64')).valid_to.toISOString(); } catch { return null; }
 }
 
 /** True when the certificate's public key is the one belonging to this private key. */
 export function certificateMatchesKey(certificate_b64: string, private_key_pem: string): boolean {
   try {
-    const cert = new X509Certificate(Buffer.from(certificate_b64, 'base64')).publicKey.export({ type: 'spki', format: 'der' }) as Buffer;
-    const ours = createPublicKey(createPrivateKey(private_key_pem)).export({ type: 'spki', format: 'der' }) as Buffer;
-    return cert.equals(ours);
+    return readCertificate(Buffer.from(certificate_b64, 'base64')).public_key_spki.equals(publicKeySpki(private_key_pem));
   } catch { return false; }
 }
 

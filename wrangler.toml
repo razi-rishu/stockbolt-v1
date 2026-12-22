@@ -1,0 +1,9 @@
+# Cloudflare Pages (2026-12-22). The website is the Vite build in dist/; the
+# server programs are functions/api, which run the Vercel handlers in api/.
+# Secrets (Supabase, Razorpay, CRON_SECRET…) are set in the Cloudflare
+# dashboard, never here.
+name = "stockbolt"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-09-01"
+# Node's Buffer, crypto and process.env, which the api/ handlers use.
+compatibility_flags = ["nodejs_compat"]
