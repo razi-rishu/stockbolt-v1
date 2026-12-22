@@ -10,14 +10,15 @@ import { runNodeHandler } from '../../api/_lib/fetch-adapter';
 
 const routes = (dir: string): string[] => readdirSync(dir).flatMap((n) => {
   const p = `${dir}/${n}`;
-  if (statSync(p).isDirectory()) return n === '_lib' ? [] : routes(p);
+  if (n.startsWith('_')) return [];   // _lib and _worker.ts are not routes
+  if (statSync(p).isDirectory()) return routes(p);
   return p.endsWith('.ts') ? [p.slice('api/'.length, -3)] : [];
 });
 
 describe('Cloudflare wiring', () => {
   it('every api/ handler has a route', () => {
-    const entry = readFileSync('functions/api/[[path]].ts', 'utf8');
-    for (const r of routes('api')) expect(entry, r).toContain(`'${r}': () => import('../../api/${r}.js')`);
+    const entry = readFileSync('api/_lib/routes.ts', 'utf8');
+    for (const r of routes('api')) expect(entry, r).toContain(`'${r}': () => import('../${r}.js')`);
   });
   it('_headers says what vercel.json says', () => {
     const v = JSON.parse(readFileSync('vercel.json', 'utf8')) as { headers: { headers: { key: string; value: string }[] }[] };

@@ -143,7 +143,7 @@ stockbolt/
 └── AGENTS.md                      ← Symlink or copy of docs/AGENTS.md
 ```
 
-Added 2026-12-22 for the move from Vercel to Cloudflare Pages: `api/` (the server handlers, unchanged), `functions/api/[[path]].ts` (Cloudflare's entry, runs each `api/` handler through `api/_lib/fetch-adapter.ts`), `wrangler.toml` and `public/_headers` (Cloudflare's settings; keep `_headers` equal to `vercel.json` while both hosts exist).
+Added 2026-12-22 for the move from Vercel to Cloudflare (a Worker that also serves the website): `api/` (the server handlers, unchanged), `api/_worker.ts` (the Worker: `/api/*` runs each handler through `api/_lib/fetch-adapter.ts`, listed in `api/_lib/routes.ts`; everything else is `dist/`), `wrangler.toml` and `public/_headers` (Cloudflare's settings; keep `_headers` equal to `vercel.json` while both hosts exist).
 
 **Do not create new top-level folders without updating this section first.**
 

@@ -1,9 +1,22 @@
-# Cloudflare Pages (2026-12-22). The website is the Vite build in dist/; the
-# server programs are functions/api, which run the Vercel handlers in api/.
+# Cloudflare Worker (2026-12-22). The website is the Vite build in dist/; the
+# server programs under /api/ run the Vercel handlers in api/ (api/_worker.ts).
 # Secrets (Supabase, Razorpay, CRON_SECRET…) are set in the Cloudflare
 # dashboard, never here.
 name = "stockbolt"
-pages_build_output_dir = "dist"
+main = "api/_worker.ts"
 compatibility_date = "2025-09-01"
 # Node's Buffer, crypto and process.env, which the api/ handlers use.
 compatibility_flags = ["nodejs_compat"]
+# Keep the variables set in the dashboard when a new version is deployed.
+keep_vars = true
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+# Any page address opens the app (the old Vercel rewrite to index.html).
+not_found_handling = "single-page-application"
+# /api/* goes to the Worker even when a file could match.
+run_worker_first = ["/api/*"]
+
+[observability]
+enabled = true
