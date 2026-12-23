@@ -290,17 +290,23 @@
   .lp-card:hover, .lp-btn-primary:hover, .lp-btn-white:hover, .lp-mode-shot.is-dark { transform: none; }
 }
 
-/* ── Sign-in / sign-up side panel ────────────────────────────────────────── */
-.sb-auth-page { background: #EAF4F3; }
-.sb-auth-panel {
-  background:
-    #EFFAF8;
+/* ── Sign-in / sign-up pages ─────────────────────────────────────────────
+   Black on warm grey like the landing page (2026-12-23, was teal). The page
+   behind the card is warm grey; the side panel is the landing page's subtle
+   surface; the accent word is plain ink, underlined in the sales blue. */
+.sb-auth-page { background: var(--lp-muted-bg, #EDEDE8); }
+.sb-auth-panel { background: rgb(var(--c-surface-subtle)); border-inline-end: 1px solid rgb(var(--c-border-subtle)); }
+.sb-auth-panel .sb-auth-accent {
+  color: rgb(var(--c-ink-primary));
+  text-decoration: underline;
+  text-decoration-color: #257DE0;
+  text-decoration-thickness: 4px;
+  text-underline-offset: 6px;
 }
-.sb-auth-panel .sb-auth-accent { color: #008F87; }
-.sb-auth-panel .sb-auth-feature-icon { color: #008F87; border: 1px solid #D7F4F1; }
-.sb-auth-link { color: #00776F !important; }
-/* Inside the Android app the sign-in screens wear the app's look (theme-tokens.css). */
-html.sb-mono .sb-auth-page { background: var(--sb-background); }
-html.sb-mono .sb-auth-link { color: var(--auth-link) !important; }
-.sb-auth-shot { border-radius: 16px; overflow: hidden; border: 1px solid #D7E8EA; box-shadow: 0 30px 60px -28px rgba(0, 97, 92, .45); background: #fff; }
+.sb-auth-panel .sb-auth-feature-icon { color: rgb(var(--c-ink-primary)); border: 1px solid rgb(var(--c-border-subtle)); }
+.sb-auth-link { color: var(--auth-link) !important; }
+.sb-auth-card { box-shadow: 0 2px 6px rgba(20, 20, 19, .05), 0 40px 80px -36px rgba(20, 20, 19, .30); }
+/* Inside the Android app, dark mode: the app's own background. */
+html.dark .sb-auth-page { background: var(--sb-background); }
+.sb-auth-shot { border-radius: 16px; overflow: hidden; border: 1px solid rgb(var(--c-border-subtle)); box-shadow: 0 30px 60px -28px rgba(20, 20, 19, .35); background: rgb(var(--c-surface-card)); }
 .sb-auth-shot img { display: block; width: 100%; height: auto; }

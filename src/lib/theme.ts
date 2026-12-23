@@ -31,14 +31,20 @@ export const LIGHT_ONLY_PREFIXES = [
 ];
 
 /**
- * Sign-in pages that, inside the Android app, wear the app's own black look and
- * follow light/dark (2026-12-23). On the website they stay teal and light.
+ * The sign-in pages. They wear the black look everywhere (website too since
+ * 2026-12-23, to match the black landing page). Inside the Android app they
+ * also follow light/dark; on the website they stay light.
  */
 export const APP_AUTH_PREFIXES = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/auth/'];
 
 export function isLightOnlyPath(path: string, inApp = false): boolean {
   if (inApp && APP_AUTH_PREFIXES.some(p => path.startsWith(p))) return false;
   return LIGHT_ONLY_EXACT.includes(path) || LIGHT_ONLY_PREFIXES.some(p => path.startsWith(p));
+}
+
+/** Black look (`.sb-mono`): app pages, and the sign-in pages on the website too. */
+export function usesBlackLook(path: string, inApp = false): boolean {
+  return !isLightOnlyPath(path, inApp) || APP_AUTH_PREFIXES.some(p => path.startsWith(p));
 }
 
 export function readThemePref(): ThemePref {
@@ -71,14 +77,15 @@ export function resolveTheme(pref: ThemePref, path: string, inApp = false): Them
 
 /**
  * Paints the page in the given theme (class, data attribute, browser bar colour).
- * App pages also get `.sb-mono`, the black palette; public and print pages keep teal.
+ * App and sign-in pages also get `.sb-mono`, the black palette; the other
+ * public pages (legal, setup) and print pages keep teal.
  */
 export function applyTheme(theme: Theme, path: string, inApp = false): void {
   const root = document.documentElement;
   root.classList.toggle('dark', theme === 'dark');
   root.dataset.theme = theme;
-  const isApp = !isLightOnlyPath(path, inApp);
-  root.classList.toggle('sb-mono', isApp);
+  const black = usesBlackLook(path, inApp);
+  root.classList.toggle('sb-mono', black);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', theme === 'dark' ? '#111110' : isApp ? '#FFFFFF' : '#008F87');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#111110' : black ? '#FFFFFF' : '#008F87');
 }

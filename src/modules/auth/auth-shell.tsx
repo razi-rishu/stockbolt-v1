@@ -2,16 +2,15 @@ import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LanguageToggle } from '@/components/language-toggle';
-import { BrandMark, BrandTile } from '@/components/brand-logo';
-import { isAppShell } from '@/lib/platform';
+import { BrandTile } from '@/components/brand-logo';
 import '@/modules/marketing/landing/landing.css';
 
 /**
  * Shared split-panel shell for the auth pages (2026-07 redesign).
  *
- * Left: website panel — logo (links home), two-line headline with a teal
+ * Left: website panel — logo (links home), two-line headline with an underlined
  * accent, feature bullets and a real StockBolt screen. Hidden below `lg`.
- * Restyled 2026-11 to match the Ocean Teal website; the forms, Google
+ * Black on warm grey since 2026-12-23, like the landing page; the forms, Google
  * sign-in and every auth call are unchanged.
  * Right: the form panel — language toggle + account-switch link on top,
  * centred column (max 420px) that renders the page's form as children.
@@ -160,8 +159,8 @@ export function AuthShell({ marketing, topQuestion, topLinkLabel, topLinkTo, chi
     <div className="sb-auth-page flex min-h-screen items-center justify-center p-3 sm:p-6">
       {/* grid-cols-[minmax(0,1fr)] below lg: the single column is the screen
           width, not the width of its widest row (which ran off a phone). */}
-      <div className="grid w-full max-w-[1240px] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[24px] bg-[var(--auth-card)] shadow-[0_24px_64px_-16px_rgba(0,97,92,0.20)] lg:min-h-[680px] lg:grid-cols-[46%_54%]">
-        {/* ── Left: website panel (Ocean Teal, matches stockbolt.online) ── */}
+      <div className="grid w-full max-w-[1240px] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[24px] sb-auth-card bg-[var(--auth-card)] lg:min-h-[680px] lg:grid-cols-[46%_54%]">
+        {/* ── Left: website panel (black on warm grey, matches the landing page) ── */}
         <div className="sb-auth-panel relative hidden flex-col overflow-hidden p-10 lg:flex">
           <Link to="/" aria-label={t('landing.auth.back_home')} className="self-start">
             <WebsiteLogo />
@@ -180,7 +179,7 @@ export function AuthShell({ marketing, topQuestion, topLinkLabel, topLinkTo, chi
           <div className="mt-9 flex flex-col gap-5">
             {marketing.features.map((f) => (
               <div key={f.title} className="flex items-center gap-4">
-                <div className="sb-auth-feature-icon flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white shadow-card">
+                <div className="sb-auth-feature-icon flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-surface-card shadow-card">
                   {f.icon}
                 </div>
                 <div>
@@ -193,7 +192,7 @@ export function AuthShell({ marketing, topQuestion, topLinkLabel, topLinkTo, chi
 
           {/* A real StockBolt screen (demo company), not a mock-up. */}
           <div className="sb-auth-shot mt-10" dir="ltr">
-            <img src="/landing/app-dashboard.webp" width={1600} height={922} alt={t('landing.hero.shot_alt')} loading="lazy" decoding="async" />
+            <img src="/landing/web-dashboard.webp" width={1600} height={1000} alt={t('landing.hero.shot_alt')} loading="lazy" decoding="async" />
           </div>
         </div>
 
@@ -221,12 +220,12 @@ export function AuthShell({ marketing, topQuestion, topLinkLabel, topLinkTo, chi
   );
 }
 
-/** The website's teal mark + wordmark (the app itself keeps the orange mark). */
+/** The black logo tile and wordmark, as on the landing page and in the app. */
 function WebsiteLogo() {
   return (
     <span className="inline-flex items-center gap-2.5" dir="ltr">
-      {isAppShell() ? <BrandTile size={36} tone="ink" /> : <BrandMark size={36} color="#008F87" />}
-      <span className="text-[16px] font-semibold leading-none text-ink-primary">STOCKBOLT</span>
+      <BrandTile size={36} tone="ink" />
+      <span className="text-[17px] font-semibold leading-none text-ink-primary">StockBolt</span>
     </span>
   );
 }

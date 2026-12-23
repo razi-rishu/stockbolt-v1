@@ -1,15 +1,12 @@
 import { useState } from 'react';
 import { recordSignupAcceptance } from '@/modules/legal/record-signup-acceptance';
 import { LegalLink } from '@/components/legal-link';
-import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useTranslation } from 'react-i18next';
 import { getAdapter } from '@/data/index';
 import { useAuthStore } from '@/store/auth';
-import { Button } from '@/ui/button';
-import { Card } from '@/ui/card';
 import { useFormInvalidBanner } from '@/hooks/use-form-invalid-banner';
 import { FormErrorBanner } from '@/ui/form-error-banner';
 import {
@@ -20,14 +17,11 @@ import {
   OrDivider,
   PasswordToggle,
   SafeNote,
-  IconBolt,
-  IconShield,
-  IconChart,
   IconMail,
   IconLock,
   IconUser,
-  type AuthMarketing,
 } from './auth-shell';
+import { SignupSentPanel, signupMarketing } from './signup-sent';
 
 const schema = z
   .object({
@@ -64,10 +58,9 @@ const STRENGTH = [
 
 export default function RegisterPage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const { set_session } = useAuthStore();
   const [serverError, setServerError] = useState('');
-  const [emailSent, setEmailSent] = useState(false);
+  const [sentTo, setSentTo] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -101,7 +94,7 @@ export default function RegisterPage() {
       // phase135 — the ticked Terms box is recorded on the server when a
       // session exists now; otherwise the agreement screen asks at first sign-in.
       await recordSignupAcceptance();
-      setEmailSent(true);
+      setSentTo(values.email);
     } catch (err) {
       setServerError(err instanceof Error ? err.message : t('auth.error.generic'));
     }
@@ -119,37 +112,7 @@ export default function RegisterPage() {
     }
   }
 
-  if (emailSent) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#ECEEF9] p-4">
-        <Card className="w-full max-w-sm text-center" padding="lg">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-success-50">
-            <svg viewBox="0 0 24 24" fill="none" className="h-8 w-8 text-success-500" stroke="currentColor" strokeWidth="2">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-            </svg>
-          </div>
-          <h2 className="mb-2 text-xl font-semibold text-ink-primary">{t('auth.register.check_email')}</h2>
-          <p className="text-sm text-ink-secondary">{t('auth.register.verify_prompt')}</p>
-          <Button variant="secondary" className="mt-6 w-full" onClick={() => navigate('/login')}>
-            {t('auth.register.go_to_login')}
-          </Button>
-        </Card>
-      </div>
-    );
-  }
-
-  const marketing: AuthMarketing = {
-    line1: t('landing.auth.line1'),
-    line2_pre: t('landing.auth.line2_pre'),
-    line2_accent: t('landing.auth.line2_accent'),
-    line2_post: t('landing.auth.line2_post'),
-    subtitle: t('landing.auth.register_sub'),
-    features: [
-      { icon: <IconBolt />, title: t('landing.auth.f1_title'), caption: t('landing.auth.f1_caption') },
-      { icon: <IconShield />, title: t('landing.auth.f2_title'), caption: t('landing.auth.f2_caption') },
-      { icon: <IconChart />, title: t('landing.auth.f3_title'), caption: t('landing.auth.f3_caption') },
-    ],
-  };
+  const marketing = signupMarketing(t);
 
   return (
     <AuthShell
@@ -158,6 +121,7 @@ export default function RegisterPage() {
       topLinkLabel={t('auth.register.signin_link')}
       topLinkTo="/login"
     >
+      {sentTo ? <SignupSentPanel email={sentTo} onChangeEmail={() => setSentTo('')} /> : (<>
       <h2 className="text-center text-[26px] font-semibold tracking-tight text-ink-primary">
         {t('auth.register.title')}
       </h2>
@@ -268,6 +232,7 @@ export default function RegisterPage() {
 
         <SafeNote text={t('auth.safe_note')} />
       </div>
+      </>)}
     </AuthShell>
   );
 }

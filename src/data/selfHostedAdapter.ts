@@ -65,6 +65,7 @@ export function createSelfHostedAdapter(): DataAdapter {
       getSession: () => notImplemented('auth.getSession'),
       onAuthStateChange: () => notImplemented('auth.onAuthStateChange'),
       sendPasswordResetEmail: () => notImplemented('auth.sendPasswordResetEmail'),
+      resendSignupEmail: () => notImplemented('auth.resendSignupEmail'),
       updatePassword: () => notImplemented('auth.updatePassword'),
       secondStepDue: () => notImplemented('auth.secondStepDue'),
       passSecondStep: () => notImplemented('auth.passSecondStep'),

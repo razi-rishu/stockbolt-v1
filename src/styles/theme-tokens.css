@@ -631,16 +631,17 @@
   html.dark .sb-ring-track { stroke: var(--sb-border); }
 }
 
-/* Sign-in screens (2026-12-23): teal on the website; inside the Android app
-   (html.sb-mono, see src/lib/theme.ts APP_AUTH_PREFIXES) the app's own black,
-   in light and dark. Fills sit behind --auth-on-fill text. */
+/* Sign-in screens: black on warm grey, on the website and in the Android app
+   (2026-12-23, was teal on the website). They carry html.sb-mono (see
+   src/lib/theme.ts usesBlackLook); in the app they also follow dark mode.
+   Fills sit behind --auth-on-fill text. */
 :root {
-  --auth-fill: #008F87;
-  --auth-fill-hover: #00776F;
-  --auth-fill-active: #00615C;
+  --auth-fill: #141413;
+  --auth-fill-hover: #33332F;
+  --auth-fill-active: #33332F;
   --auth-on-fill: #FFFFFF;
-  --auth-link: #008F87;
-  --auth-ring: #33A9A2;
+  --auth-link: #141413;
+  --auth-ring: #141413;
   --auth-card: #FFFFFF;
 }
 html.sb-mono {

@@ -609,9 +609,34 @@
       "submit": "Set new password"
     },
     "verification": {
-      "title": "Email verified",
-      "description": "Your email has been confirmed. You can now sign in.",
-      "continue": "Continue to StockBolt"
+      "title": "You're all set",
+      "description": "Your email is confirmed and your StockBolt account is ready.",
+      "continue": "Set up my business",
+      "checking": "Confirming your email…",
+      "eyebrow": "Email confirmed",
+      "signin_body": "Your email is confirmed. Sign in to start using StockBolt.",
+      "next1": "Tell us about your business: country, currency and tax.",
+      "next2": "Add your products and customers, or import them.",
+      "next3": "Send your first invoice.",
+      "expired_title": "This link has expired",
+      "expired_body": "Confirmation links work once and only for a short time. Enter your email and we'll send you a new one.",
+      "send_new": "Send a new link",
+      "already": "Already confirmed?"
+    },
+    "signup_sent": {
+      "eyebrow": "Account created",
+      "title": "Check your inbox",
+      "body": "We've sent a confirmation link to",
+      "step1": "Open the email from StockBolt.",
+      "step2": "Press “Confirm my email”.",
+      "step3": "Set up your business in a few short steps.",
+      "open_inbox": "Open {{name}}",
+      "resend": "Send the email again",
+      "resend_in": "Send again in {{s}} s",
+      "resent": "A new link is on its way. Only the newest link works.",
+      "spam_tip": "Can't find it? Check your spam or promotions folder. It can take a minute to arrive.",
+      "wrong_email": "Wrong email address?",
+      "change_email": "Sign up again"
     }
   },
   "wizard": {

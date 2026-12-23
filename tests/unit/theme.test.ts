@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { APP_AUTH_PREFIXES, LIGHT_ONLY_EXACT, LIGHT_ONLY_PREFIXES, isLightOnlyPath } from '@/lib/theme';
+import { APP_AUTH_PREFIXES, LIGHT_ONLY_EXACT, LIGHT_ONLY_PREFIXES, isLightOnlyPath, usesBlackLook } from '@/lib/theme';
 
 const html = readFileSync('index.html', 'utf8');
 const tokens = readFileSync('src/styles/theme-tokens.css', 'utf8');
@@ -31,6 +31,19 @@ describe('light-only pages', () => {
       expect(isLightOnlyPath(p, true), p).toBe(false);
     for (const p of ['/', '/terms', '/privacy', '/setup', '/print/invoice/1'])
       expect(isLightOnlyPath(p, true), p).toBe(true);
+  });
+
+  it('sign-in pages are black on the website and in the app; legal, setup and print keep teal', () => {
+    for (const p of ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/auth/callback']) {
+      expect(usesBlackLook(p), p).toBe(true);
+      expect(usesBlackLook(p, true), p).toBe(true);
+      expect(isLightOnlyPath(p), `${p} stays light on the website`).toBe(true);
+    }
+    for (const p of ['/terms', '/privacy', '/setup', '/print/invoice/1', '/invite/abc'])
+      expect(usesBlackLook(p), p).toBe(false);
+    expect(usesBlackLook('/dashboard')).toBe(true);
+    // index.html's first-paint script makes the same choice.
+    expect(html).toContain("if (!light || appAuth.some(function (x) { return p.indexOf(x) === 0; })) document.documentElement.classList.add('sb-mono');");
   });
 
   it('keeps public and print pages light, app pages themed', () => {
@@ -66,7 +79,6 @@ describe('colour tokens', () => {
     const left = [...valuesIn(root)].filter(([k, v]) => teal.test(v) && !monoVars.has(k)).map(([k]) => k);
     expect(left).toEqual([]);
     expect([...monoVars.values()].filter(v => teal.test(v))).toEqual([]);
-    expect(html).toContain("if (!light) document.documentElement.classList.add('sb-mono')");
   });
 
   it('dark colours apply on screen only, so printing stays light', () => {

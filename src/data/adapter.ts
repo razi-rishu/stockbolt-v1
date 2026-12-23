@@ -216,6 +216,8 @@ export interface AuthAPI {
     callback: (event: 'SIGNED_IN' | 'SIGNED_OUT', user_id: string | null) => void,
   ): () => void;
   sendPasswordResetEmail(email: string): Promise<void>;
+  /** Sends the sign-up confirmation email again (link expired, or it never arrived). */
+  resendSignupEmail(email: string): Promise<void>;
   updatePassword(password: string): Promise<void>;
   // phase216 — two-step sign-in. The database refuses a password-only session
   // of a user who has an authenticator; these are the screens' side of it.

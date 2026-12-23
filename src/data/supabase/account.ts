@@ -95,6 +95,14 @@ export function authApi(ctx: AdapterContext): DataAdapter['auth'] {
       });
       if (error) throw new SupabaseAuthError(plainError(error.message).text);
     },
+    async resendSignupEmail(email) {
+      const { error } = await client.auth.resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: `${authRedirectOrigin()}/verify-email` },
+      });
+      if (error) throw new SupabaseAuthError(plainError(error.message).text);
+    },
     async updatePassword(password) {
       const { error } = await client.auth.updateUser({ password });
       if (error) throw new SupabaseAuthError(plainError(error.message).text);
