@@ -6,6 +6,7 @@
  *   PAYPAL_WEBHOOK_ID (for signature verification).
  * No card data ever touches this code — PayPal hosts the payment sheet.
  */
+import { OUTSIDE_CALL_TIMEOUT_MS } from './http.js';
 
 const MODE = process.env.PAYPAL_MODE === 'live' ? 'live' : 'sandbox';
 export const PAYPAL_BASE =
@@ -25,6 +26,7 @@ export async function getPayPalToken(): Promise<string> {
       'Content-Type': 'application/x-www-form-urlencoded',
     },
     body: 'grant_type=client_credentials',
+    signal: AbortSignal.timeout(OUTSIDE_CALL_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`PayPal token failed: ${res.status} ${await res.text()}`);
   const json = (await res.json()) as { access_token: string; expires_in: number };
@@ -41,6 +43,7 @@ export async function paypalFetch(path: string, init?: { method?: string; body?:
       'Content-Type': 'application/json',
     },
     body: init?.body != null ? JSON.stringify(init.body) : undefined,
+    signal: AbortSignal.timeout(OUTSIDE_CALL_TIMEOUT_MS),
   });
   const text = await res.text();
   const json = text ? JSON.parse(text) : null;

@@ -10,6 +10,7 @@ import type {
 import type { PartMatch } from '@/lib/part-rules';
 import type { AdapterContext } from './context';
 import { SupabaseDataError, assertNoError, isMissingRelation, listAllRows } from './shared';
+import { toWebp } from '@/lib/image-webp';
 
 export function categoriesApi(ctx: AdapterContext): DataAdapter['categories'] {
   const { client } = ctx;
@@ -408,7 +409,8 @@ export function productsApi(ctx: AdapterContext): DataAdapter['products'] {
         assertNoError(error, 'products.remove');
       }
     },
-    async uploadImage(company_id, product_id, file) {
+    async uploadImage(company_id, product_id, original) {
+      const file = await toWebp(original);
       const ext = file.name.split('.').pop() ?? 'jpg';
       const path = `${company_id}/${product_id}/${Date.now()}.${ext}`;
       const { error } = await client.storage.from('products').upload(path, file, { upsert: false, contentType: file.type });

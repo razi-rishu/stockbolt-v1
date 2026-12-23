@@ -5,12 +5,21 @@
  */
 import { createClient } from '@supabase/supabase-js';
 
+// Our website and the Android app (Capacitor 8 serves it from https://localhost;
+// capacitor:// is older builds). Plain http://localhost (a developer's machine)
+// is let in only when the Worker is started with ALLOW_LOCAL_ORIGINS=1, never
+// on the live site (pre-launch check, 2026-12-23).
 const ALLOWED_ORIGINS = new Set([
   'https://www.stockbolt.online', 'https://stockbolt.online',
-  'https://localhost', 'capacitor://localhost', 'http://localhost',
+  'https://localhost', 'capacitor://localhost',
 ]);
 
-export const isOwnOrigin = (origin: string): boolean => ALLOWED_ORIGINS.has(origin) || /^http:\/\/localhost:\d+$/.test(origin);
+export const isOwnOrigin = (origin: string): boolean =>
+  ALLOWED_ORIGINS.has(origin)
+  || (process.env.ALLOW_LOCAL_ORIGINS === '1' && /^http:\/\/localhost(:\d+)?$/.test(origin));
+
+/** Calls to outside services give up after this long, so a slow provider cannot hold a request open. */
+export const OUTSIDE_CALL_TIMEOUT_MS = 20_000;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function cors(req: any, res: any) {

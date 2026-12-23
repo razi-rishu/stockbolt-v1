@@ -9,6 +9,7 @@
  * returned (base64 of the certificate's base64), password = its secret.
  */
 import type { ZatcaEnvironment } from './csr.js';
+import { OUTSIDE_CALL_TIMEOUT_MS } from '../http.js';
 
 export const ZATCA_BASE_URL: Record<ZatcaEnvironment, string> = {
   sandbox: 'https://gw-fatoora.zatca.gov.sa/e-invoicing/developer-portal',
@@ -49,8 +50,12 @@ export class ZatcaApiError extends Error {
 type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body: string }) =>
   Promise<{ status: number; text(): Promise<string> }>;
 
+const timedFetch: FetchLike = (url, init) =>
+  fetch(url, { ...init, signal: AbortSignal.timeout(OUTSIDE_CALL_TIMEOUT_MS) }) as unknown as ReturnType<FetchLike>;
+
 export class ZatcaApi {
-  constructor(private env: ZatcaEnvironment, private doFetch: FetchLike = fetch as unknown as FetchLike) {}
+  // The real call gives up after OUTSIDE_CALL_TIMEOUT_MS: a slow ZATCA must not hold the request open.
+  constructor(private env: ZatcaEnvironment, private doFetch: FetchLike = timedFetch) {}
 
   private async post(path: string, body: unknown, headers: Record<string, string>): Promise<{ status: number; body: unknown }> {
     const res = await this.doFetch(`${ZATCA_BASE_URL[this.env]}${path}`, {

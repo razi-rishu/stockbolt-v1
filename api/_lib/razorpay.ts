@@ -8,6 +8,7 @@
  * No card data ever touches this code: Razorpay Checkout collects it.
  */
 import { createHmac, timingSafeEqual } from 'crypto';
+import { OUTSIDE_CALL_TIMEOUT_MS } from './http.js';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 const BASE = 'https://api.razorpay.com/v1';
@@ -29,6 +30,7 @@ export async function razorpayFetch(path: string, opts: { method?: string; body?
       'Content-Type': 'application/json',
     },
     body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+    signal: AbortSignal.timeout(OUTSIDE_CALL_TIMEOUT_MS),
   });
   const text = await res.text();
   const json = text ? JSON.parse(text) : {};

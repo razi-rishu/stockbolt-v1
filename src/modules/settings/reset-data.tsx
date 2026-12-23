@@ -63,13 +63,10 @@ export default function ResetDataPage() {
 
   const resetMutation = useMutation({
     mutationFn: async () => {
-      console.log('[reset] calling reset_company_data', { company_id, expressMode });
       const data = await getAdapter().admin.resetCompanyData(company_id!, effectiveConfirmation);
-      console.log('[reset] RPC returned', data);
       return data;
     },
     onSuccess: (data) => {
-      console.log('[reset] success — setting result', data);
       setResult(data);
       setError(null);
       qc.clear(); // invalidate everything — most data we cached is gone
@@ -87,7 +84,6 @@ export default function ResetDataPage() {
           if (k && k.startsWith('recent_')) toDrop.push(k);
         }
         for (const k of toDrop) localStorage.removeItem(k);
-        if (toDrop.length > 0) console.log('[reset] cleared', toDrop.length, 'recent_* localStorage keys');
       } catch {
         // localStorage can throw (Safari private mode, quota, etc.) — non-fatal.
       }
@@ -99,7 +95,6 @@ export default function ResetDataPage() {
   });
 
   function onConfirmReset() {
-    console.log('[reset] click reset button', { canConfirm, isAdmin, role, expected, typed, expressMode });
     if (!canConfirm) {
       console.warn('[reset] aborted — canConfirm is false');
       return;
@@ -109,7 +104,6 @@ export default function ResetDataPage() {
       ' ' + t('settingsPages.reset.confirm_body', { name: expected })
     );
     if (!ok) {
-      console.log('[reset] aborted — user clicked Cancel on browser dialog');
       return;
     }
     setError(null);

@@ -206,6 +206,6 @@ export default async function handler(req: any, res: any) {
     const msg = e instanceof Error ? e.message : String(e);
     await supa.from('webhook_logs').update({ error: msg }).eq('id', logRow.id);
     // 500 → Razorpay retries later (the event stays logged but unprocessed).
-    return res.status(500).json({ error: msg });
+    return res.status(500).json({ error: 'Webhook processing failed' });
   }
 }
