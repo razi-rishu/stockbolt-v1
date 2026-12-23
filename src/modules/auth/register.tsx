@@ -247,13 +247,13 @@ export default function RegisterPage() {
 
           <div className="flex flex-col gap-1">
             <label className="flex cursor-pointer select-none items-start gap-2 text-sm text-ink-primary">
-              <input type="checkbox" className="mt-0.5 h-4 w-4 rounded accent-[#008F87]" {...register('agree')} />
+              <input type="checkbox" className="mt-0.5 h-4 w-4 rounded accent-[var(--auth-fill)]" {...register('agree')} />
               <span>
                 {t('auth.register.agree_pre')}{' '}
                 {/* phase135 — real links to the full documents (they open beside the form). */}
-                <LegalLink to="/terms" className="font-medium text-[#008F87] underline">{t('auth.register.terms')}</LegalLink>{' '}
+                <LegalLink to="/terms" className="font-medium text-[var(--auth-link)] underline">{t('auth.register.terms')}</LegalLink>{' '}
                 {t('auth.register.and')}{' '}
-                <LegalLink to="/privacy" className="font-medium text-[#008F87] underline">{t('auth.register.privacy')}</LegalLink>
+                <LegalLink to="/privacy" className="font-medium text-[var(--auth-link)] underline">{t('auth.register.privacy')}</LegalLink>
               </span>
             </label>
             {errors.agree && <p className="text-xs text-danger-600">{errors.agree.message}</p>}

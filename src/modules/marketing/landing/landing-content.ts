@@ -16,20 +16,22 @@ import {
 import type { ModuleKey } from '@/core/global-config/module-registry';
 import type { IndustryFamilyKey } from '@/core/global-config/industry-taxonomy';
 
-export interface LandingFeature { key: string; icon: LucideIcon; module: ModuleKey | null }
+/** `tone` = the app's dashboard colour for that area (data-tone in landing.css). */
+export type LandingTone = 'sales' | 'buy' | 'stock' | 'cash' | 'pay' | 'violet';
+export interface LandingFeature { key: string; icon: LucideIcon; module: ModuleKey | null; tone: LandingTone }
 
 /** i18n: landing.features.<key>_title / <key>_text */
 export const FEATURES: LandingFeature[] = [
-  { key: 'sales',      icon: FileText,          module: 'sales' },
-  { key: 'purchasing', icon: ShoppingCart,      module: 'purchasing' },
-  { key: 'expenses',   icon: Receipt,           module: 'expenses' },
-  { key: 'inventory',  icon: Boxes,             module: 'inventory' },
-  { key: 'banking',    icon: Landmark,          module: 'banking' },
-  { key: 'accounting', icon: BarChart3,         module: 'accounting' },
-  { key: 'contacts',   icon: Users,             module: 'contacts' },
-  { key: 'payments',   icon: HandCoins,         module: null },   // part of sales + purchasing
-  { key: 'projects',   icon: FolderKanban,      module: 'projects' },
-  { key: 'config',     icon: SlidersHorizontal, module: null },   // the Global setup itself
+  { key: 'sales',      icon: FileText,          module: 'sales', tone: 'sales' },
+  { key: 'purchasing', icon: ShoppingCart,      module: 'purchasing', tone: 'buy' },
+  { key: 'expenses',   icon: Receipt,           module: 'expenses', tone: 'buy' },
+  { key: 'inventory',  icon: Boxes,             module: 'inventory', tone: 'stock' },
+  { key: 'banking',    icon: Landmark,          module: 'banking', tone: 'cash' },
+  { key: 'accounting', icon: BarChart3,         module: 'accounting', tone: 'violet' },
+  { key: 'contacts',   icon: Users,             module: 'contacts', tone: 'pay' },
+  { key: 'payments',   icon: HandCoins,         module: null, tone: 'cash' },   // part of sales + purchasing
+  { key: 'projects',   icon: FolderKanban,      module: 'projects', tone: 'sales' },
+  { key: 'config',     icon: SlidersHorizontal, module: null, tone: 'violet' },   // the Global setup itself
 ];
 
 /** Further shipped modules shown as chips, named from the module registry. */
@@ -48,10 +50,13 @@ export const FEATURED_FAMILIES: { key: IndustryFamilyKey; icon: LucideIcon }[] =
   { key: 'logistics_transport',   icon: Truck },
 ];
 
-/** Real screenshots from a local demo company (public/landing). Sizes avoid layout shift. */
+/**
+ * Real screenshots of today's app (black look), captured from the demo company
+ * "Lumen Trading Co." on local staging. Sizes avoid layout shift.
+ */
 export const SHOTS = {
-  dashboard:  { src: '/landing/app-dashboard.webp',           w: 1600, h: 922 },
-  phone:      { src: '/landing/app-dashboard-phone.webp',     w: 520,  h: 1000 },
-  invoices:   { src: '/landing/app-invoices.webp',            w: 1400, h: 700 },
-  activities: { src: '/landing/app-business-activities.webp', w: 1100, h: 568 },
+  dashboard:     { src: '/landing/web-dashboard.webp',      w: 1600, h: 1000 },
+  dashboardDark: { src: '/landing/web-dashboard-dark.webp', w: 1600, h: 1000 },
+  phone:         { src: '/landing/web-phone.webp',          w: 600,  h: 1140 },
+  invoices:      { src: '/landing/web-invoices.webp',       w: 1400, h: 875 },
 } as const;

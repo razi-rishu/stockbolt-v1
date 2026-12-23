@@ -36,6 +36,7 @@ const AgreementPage      = lazy(() => import('@/modules/legal/agreement-screen')
 
 // Auth routes
 const LoginPage          = lazy(() => import('@/modules/auth/login'));
+const AppWelcomePage     = lazy(() => import('@/modules/auth/app-welcome'));
 const RegisterPage       = lazy(() => import('@/modules/auth/register'));
 const ForgotPasswordPage = lazy(() => import('@/modules/auth/forgot-password'));
 const ResetPasswordPage  = lazy(() => import('@/modules/auth/reset-password'));
@@ -286,9 +287,9 @@ function WithAppLayout() {
 function LandingGateway() {
   const user_id = useAuthStore((s) => s.user_id);
   if (user_id) return <Navigate to="/dashboard" replace />;
-  // The phone app is already chosen: no sales page, straight to Sign in.
-  // Sign in links to Create account, Terms and Privacy.
-  if (isAppShell()) return <Navigate to="/login" replace />;
+  // The phone app is already chosen: no sales page. A short welcome with
+  // Sign in and Create account instead (2026-12-23).
+  if (isAppShell()) return <Navigate to="/welcome" replace />;
   return <LandingPage />;
 }
 
@@ -316,6 +317,7 @@ function AppRoutes() {
         {/* ── Public auth routes ───────────────────────────────────── */}
         {/* Global v1 preview: registered only by the Vite dev server (import.meta.env.DEV). */}
         {GlobalConfigPreviewPage && <Route path="/dev/global-config" element={<GlobalConfigPreviewPage />} />}
+        <Route path="/welcome"          element={<AppWelcomePage />} />
         <Route path="/login"            element={<LoginPage />} />
         <Route path="/register"         element={<RegisterPage />} />
         <Route path="/forgot-password"  element={<ForgotPasswordPage />} />

@@ -2,7 +2,8 @@ import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LanguageToggle } from '@/components/language-toggle';
-import { BrandMark } from '@/components/brand-logo';
+import { BrandMark, BrandTile } from '@/components/brand-logo';
+import { isAppShell } from '@/lib/platform';
 import '@/modules/marketing/landing/landing.css';
 
 /**
@@ -159,7 +160,7 @@ export function AuthShell({ marketing, topQuestion, topLinkLabel, topLinkTo, chi
     <div className="sb-auth-page flex min-h-screen items-center justify-center p-3 sm:p-6">
       {/* grid-cols-[minmax(0,1fr)] below lg: the single column is the screen
           width, not the width of its widest row (which ran off a phone). */}
-      <div className="grid w-full max-w-[1240px] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[24px] bg-white shadow-[0_24px_64px_-16px_rgba(0,97,92,0.20)] lg:min-h-[680px] lg:grid-cols-[46%_54%]">
+      <div className="grid w-full max-w-[1240px] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[24px] bg-[var(--auth-card)] shadow-[0_24px_64px_-16px_rgba(0,97,92,0.20)] lg:min-h-[680px] lg:grid-cols-[46%_54%]">
         {/* ── Left: website panel (Ocean Teal, matches stockbolt.online) ── */}
         <div className="sb-auth-panel relative hidden flex-col overflow-hidden p-10 lg:flex">
           <Link to="/" aria-label={t('landing.auth.back_home')} className="self-start">
@@ -224,7 +225,7 @@ export function AuthShell({ marketing, topQuestion, topLinkLabel, topLinkTo, chi
 function WebsiteLogo() {
   return (
     <span className="inline-flex items-center gap-2.5" dir="ltr">
-      <BrandMark size={36} color="#008F87" />
+      {isAppShell() ? <BrandTile size={36} tone="ink" /> : <BrandMark size={36} color="#008F87" />}
       <span className="text-[16px] font-semibold leading-none text-ink-primary">STOCKBOLT</span>
     </span>
   );
@@ -252,7 +253,7 @@ export const AuthField = forwardRef<HTMLInputElement, AuthFieldProps>(
           <input
             ref={ref}
             id={inputId}
-            className={`h-11 w-full rounded-xl border bg-white ps-10 text-sm text-ink-primary outline-none transition-[border-color,box-shadow] placeholder:text-ink-tertiary focus:border-[#33A9A2] focus:ring-4 focus:ring-[#008F87]/10 ${
+            className={`h-11 w-full rounded-xl border bg-[var(--auth-card)] ps-10 text-sm text-ink-primary outline-none transition-[border-color,box-shadow] placeholder:text-ink-tertiary focus:border-[var(--auth-ring)] focus:ring-4 focus:ring-[color-mix(in_srgb,var(--auth-ring)_12%,transparent)] ${
               trailing ? 'pe-11' : 'pe-3'
             } ${error ? 'border-danger-500' : 'border-border-subtle'} ${className}`}
             {...rest}
@@ -286,9 +287,9 @@ export function GoogleButton({ label, onClick, loading }: { label: string; onCli
       type="button"
       onClick={onClick}
       disabled={loading}
-      className="flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-border-subtle bg-white text-sm font-semibold text-ink-primary transition-colors hover:bg-surface-subtle disabled:pointer-events-none disabled:opacity-60"
+      className="flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-border-subtle bg-[var(--auth-card)] text-sm font-semibold text-ink-primary transition-colors hover:bg-surface-subtle disabled:pointer-events-none disabled:opacity-60"
     >
-      {loading ? <Spinner className="h-5 w-5 text-[#008F87]" /> : <GoogleG />}
+      {loading ? <Spinner className="h-5 w-5 text-[var(--auth-link)]" /> : <GoogleG />}
       {label}
     </button>
   );
@@ -309,7 +310,7 @@ export function AuthSubmitButton({ children, loading }: { children: ReactNode; l
     <button
       type="submit"
       disabled={loading}
-      className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#008F87] text-sm font-semibold text-white shadow-[0_10px_22px_-8px_rgba(0,143,135,0.6)] transition-colors hover:bg-[#00776F] active:bg-[#00615C] disabled:pointer-events-none disabled:opacity-60"
+      className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--auth-fill)] text-sm font-semibold text-[var(--auth-on-fill)] shadow-card transition-colors hover:bg-[var(--auth-fill-hover)] active:bg-[var(--auth-fill-active)] disabled:pointer-events-none disabled:opacity-60"
     >
       {loading && <Spinner />}
       {children}

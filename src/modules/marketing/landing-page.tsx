@@ -1,5 +1,6 @@
 /**
- * StockBolt public website (2026-11 redesign, Ocean Teal).
+ * StockBolt public website (2026-12-23 redesign: the app's black on warm
+ * grey, with the dashboard's colours as the only colour).
  *
  * Public page at `/` (anonymous visitors) and `/landing`. Positions StockBolt
  * as accounting and business management for startups and small businesses
@@ -14,8 +15,8 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LandingHeader } from './landing/landing-header';
 import { LandingHero } from './landing/landing-hero';
-import { LandingMission, LandingFeatures } from './landing/landing-story';
-import { LandingIndustries, LandingHow, LandingWhy } from './landing/landing-industries';
+import { LandingFacts, LandingFeatures, LandingModes } from './landing/landing-story';
+import { LandingIndustries, LandingHow } from './landing/landing-industries';
 import { LandingFree, LandingFaq, LandingFinalCta, LandingFooter } from './landing/landing-closing';
 import './landing/landing.css';
 
@@ -49,11 +50,11 @@ export default function LandingPage() {
       <LandingHeader />
       <main id="main">
         <LandingHero />
-        <LandingMission />
+        <LandingFacts />
         <LandingFeatures />
+        <LandingModes />
         <LandingIndustries />
         <LandingHow />
-        <LandingWhy />
         <LandingFree />
         <LandingFaq />
         <LandingFinalCta />

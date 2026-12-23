@@ -630,3 +630,25 @@
   /* The empty track behind the dashboard ring charts. */
   html.dark .sb-ring-track { stroke: var(--sb-border); }
 }
+
+/* Sign-in screens (2026-12-23): teal on the website; inside the Android app
+   (html.sb-mono, see src/lib/theme.ts APP_AUTH_PREFIXES) the app's own black,
+   in light and dark. Fills sit behind --auth-on-fill text. */
+:root {
+  --auth-fill: #008F87;
+  --auth-fill-hover: #00776F;
+  --auth-fill-active: #00615C;
+  --auth-on-fill: #FFFFFF;
+  --auth-link: #008F87;
+  --auth-ring: #33A9A2;
+  --auth-card: #FFFFFF;
+}
+html.sb-mono {
+  --auth-fill: var(--sb-action-bg);
+  --auth-fill-hover: var(--sb-action-bg-hover);
+  --auth-fill-active: var(--sb-action-bg-hover);
+  --auth-on-fill: var(--sb-action-text);
+  --auth-link: var(--sb-primary);
+  --auth-ring: var(--sb-primary);
+  --auth-card: var(--sb-surface);
+}

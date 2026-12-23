@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { LIGHT_ONLY_EXACT, LIGHT_ONLY_PREFIXES, isLightOnlyPath } from '@/lib/theme';
+import { APP_AUTH_PREFIXES, LIGHT_ONLY_EXACT, LIGHT_ONLY_PREFIXES, isLightOnlyPath } from '@/lib/theme';
 
 const html = readFileSync('index.html', 'utf8');
 const tokens = readFileSync('src/styles/theme-tokens.css', 'utf8');
@@ -23,6 +23,14 @@ describe('light-only pages', () => {
   it('index.html and src/lib/theme.ts list the same pages', () => {
     expect(listIn('exact')).toEqual(LIGHT_ONLY_EXACT);
     expect(listIn('prefixes')).toEqual(LIGHT_ONLY_PREFIXES);
+    expect(listIn('appAuth')).toEqual(APP_AUTH_PREFIXES);
+  });
+
+  it('inside the app, sign-in pages follow the app look; the rest stays as on the web', () => {
+    for (const p of ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/auth/callback'])
+      expect(isLightOnlyPath(p, true), p).toBe(false);
+    for (const p of ['/', '/terms', '/privacy', '/setup', '/print/invoice/1'])
+      expect(isLightOnlyPath(p, true), p).toBe(true);
   });
 
   it('keeps public and print pages light, app pages themed', () => {

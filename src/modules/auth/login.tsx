@@ -162,11 +162,11 @@ export default function LoginPage() {
                 type="checkbox"
                 checked={remember}
                 onChange={(e) => setRemember(e.target.checked)}
-                className="h-4 w-4 rounded accent-[#008F87]"
+                className="h-4 w-4 rounded accent-[var(--auth-fill)]"
               />
               {t('auth.login.remember_me')}
             </label>
-            <Link to="/forgot-password" className="font-medium text-[#008F87] hover:underline">
+            <Link to="/forgot-password" className="font-medium text-[var(--auth-link)] hover:underline">
               {t('auth.login.forgot_password')}
             </Link>
           </div>

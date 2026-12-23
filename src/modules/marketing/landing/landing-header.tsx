@@ -13,7 +13,7 @@ const LINKS = [
   { href: '#features', key: 'features' },
   { href: '#how-it-works', key: 'how' },
   { href: '#industries', key: 'industries' },
-  { href: '#why', key: 'why' },
+  { href: '#pricing', key: 'pricing' },
 ] as const;
 
 export function LandingHeader() {

@@ -1,14 +1,12 @@
 /**
  * Small shared pieces for the public website: the reveal-on-scroll wrapper
- * (off when the visitor prefers reduced motion), the brand row and the
+ * (off when the visitor prefers reduced motion), the brand row (the app's
+ * black logo tile, as on the app screens) and the
  * section heading.
  */
 import type { CSSProperties, ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { BrandMark } from '@/components/brand-logo';
-
-/** Brand teal used for the mark on the website (the app keeps orange). */
-export const LP_MARK = '#008F87';
+import { BrandTile } from '@/components/brand-logo';
 
 export function Reveal({ children, delay = 0, className, style }: {
   children: ReactNode; delay?: number; className?: string; style?: CSSProperties;
@@ -32,8 +30,8 @@ export function Reveal({ children, delay = 0, className, style }: {
 export function BrandRow({ size = 30 }: { size?: number }) {
   return (
     <span className="lp-brand" dir="ltr">
-      <BrandMark size={size} color={LP_MARK} />
-      <span className="lp-brand-word">STOCKBOLT</span>
+      <BrandTile size={size} tone="ink" />
+      <span className="lp-brand-word">StockBolt</span>
     </span>
   );
 }

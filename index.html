@@ -47,7 +47,11 @@
           var p = location.pathname;
           var exact = ['/', '/contact'];
           var prefixes = ['/landing', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/auth/', '/invite/', '/accept-invite', '/setup', '/legal/', '/terms', '/privacy', '/delete-account', '/refund-policy', '/dev/', '/print/', '/print-templates'];
-          var light = exact.indexOf(p) >= 0 || prefixes.some(function (x) { return p.indexOf(x) === 0; });
+          var appAuth = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/auth/'];
+          var C = window.Capacitor;
+          var inApp = !!(C && C.isNativePlatform && C.isNativePlatform());
+          var light = !(inApp && appAuth.some(function (x) { return p.indexOf(x) === 0; }))
+            && (exact.indexOf(p) >= 0 || prefixes.some(function (x) { return p.indexOf(x) === 0; }));
           var pref = null;
           try { pref = localStorage.getItem('sb-theme'); } catch (e) {}
           var dark = !light && (pref === 'dark' || (pref !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches));

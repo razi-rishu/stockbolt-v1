@@ -1769,7 +1769,7 @@
   },
   "duplicates": {
     "warning_title": "Already in use",
-    "warning_hint": "You can still save \u2014 this is a heads-up, not a rule. Check it is not the same record under a different name.",
+    "warning_hint": "You can still save — this is a heads-up, not a rule. Check it is not the same record under a different name.",
     "blocked_title": "This will be refused",
     "blocked_hint": "A SKU has to be unique. Change it, or edit the existing product instead.",
     "field": {
@@ -1783,15 +1783,15 @@
   },
   "backup": {
     "title": "Download my data",
-    "blurb": "Every record this company owns \u2014 all {{count}} tables, including invoices, payments, the ledger and stock history \u2014 in one file.",
+    "blurb": "Every record this company owns — all {{count}} tables, including invoices, payments, the ledger and stock history — in one file.",
     "download_json": "Download (JSON)",
     "download_xlsx": "Download (Excel)",
-    "working": "Preparing\u2026",
-    "reading": "Reading {{table}} \u2014 {{n}} of {{total}}",
-    "done": "Done \u2014 {{rows}} rows across {{tables}} tables.",
-    "truncated": "INCOMPLETE: these tables hit the row limit and are missing data \u2014 {{tables}}. Tell your administrator before relying on this file.",
+    "working": "Preparing…",
+    "reading": "Reading {{table}} — {{n}} of {{total}}",
+    "done": "Done — {{rows}} rows across {{tables}} tables.",
+    "truncated": "INCOMPLETE: these tables hit the row limit and are missing data — {{tables}}. Tell your administrator before relying on this file.",
     "failed": "Could not read: {{tables}}. Everything else is included.",
-    "not_a_restore": "This is a copy for your records, your accountant, or moving to another system. It is not a restore file \u2014 putting transactions back requires re-posting them, not re-inserting them."
+    "not_a_restore": "This is a copy for your records, your accountant, or moving to another system. It is not a restore file — putting transactions back requires re-posting them, not re-inserting them."
   },
   "projects": {
     "title": "Projects",
@@ -1875,7 +1875,6 @@
     "void_transfer": "Void transfer",
     "transfer_confirmed": "Transfer confirmed and GL posted.",
     "error_transfer_invalid": "Please fill all required fields and ensure from/to accounts differ.",
-
     "expenses_title": "Expenses",
     "expenses_desc": "Record direct business expenses.",
     "new_expense": "New expense",
@@ -1891,7 +1890,6 @@
     "void_reason": "Void reason",
     "void_confirm_text": "This will reverse all GL entries. This action cannot be undone.",
     "error_expense_invalid": "Description, expense account, paid-from account, and amount are required.",
-
     "pdc_received_title": "PDC Received",
     "pdc_received_desc": "Post-dated cheques received from customers.",
     "pdc_issued_title": "PDC Issued",
@@ -1932,7 +1930,6 @@
     "mark_cleared": "Mark as Cleared",
     "record_pdc": "Record PDC",
     "record_pdc_issued": "Record issued PDC",
-
     "description": "Description",
     "reference": "Reference",
     "amount_net": "Amount (net)",
@@ -2401,8 +2398,57 @@
     "dismiss": "Dismiss"
   },
   "global_config": {
-    "branch_access": {"explain": "Restricted users only see the documents, stock and warehouses of the branches ticked for them, and cannot open company-wide financial reports. Unrestricted users and admins see the whole company. Nothing is enforced until the switch below is on.", "enforce": "Enforce branch restrictions", "enforce_on": "On", "enforce_off": "Off", "enforce_confirm": "Turn on branch restrictions? Restricted users will immediately lose access to other branches and to company-wide financial reports.", "admin_only": "Only an admin can change branch access or this switch.", "access": "Branch access", "unrestricted": "Unrestricted", "restricted": "Restricted", "admin_always": "Admin: always unrestricted", "zero_branches": "Restricted with no branch ticked: this user sees no branch documents.", "report_title": "Not available for your branch access", "report_body": "Company-wide financial reports, the general ledger and banking are not available to branch-restricted users. Ask an admin if you need them."},
-    "legal": {"title": "Legal structure", "intro": "Optional. How the business is registered. StockBolt checks the format of Indian CIN and LLPIN numbers only; other registration numbers are stored as entered.", "legal_form": "Legal form", "choose": "Not specified", "legal_name": "Registered legal name", "reg_cin": "Corporate Identification Number (CIN)", "reg_llpin": "LLP Identification Number (LLPIN)", "reg_trade_licence": "Trade licence / commercial registration no.", "reg_registration": "Registration number", "registration_authority": "Registered with (authority)", "incorporation_date": "Date of registration", "save": "Save legal details", "cancel": "Discard", "saved": "Saved", "read_only": "Only users who can change settings can edit these details.", "err_cin_format": "A CIN has 21 characters, e.g. U72900KL2019PTC012345.", "err_llpin_format": "An LLPIN looks like AAB-1234.", "err_too_long": "Too long.", "err_bad_date": "Enter a valid date.", "err_unknown_form": "Choose a legal form from the list.", "form_sole_proprietorship": "Sole proprietorship", "form_partnership": "Partnership", "form_llp": "Limited liability partnership (LLP)", "form_private_limited": "Private limited company", "form_public_limited": "Public limited company", "form_one_person_company": "One person company", "form_llc": "Limited liability company (LLC)", "form_free_zone_entity": "Free zone entity", "form_branch_of_foreign_company": "Branch of a foreign company", "form_civil_company": "Civil company", "form_joint_stock_company": "Joint stock company", "form_nonprofit": "Non-profit organisation", "form_government": "Government entity", "form_other": "Other"},
+    "branch_access": {
+      "explain": "Restricted users only see the documents, stock and warehouses of the branches ticked for them, and cannot open company-wide financial reports. Unrestricted users and admins see the whole company. Nothing is enforced until the switch below is on.",
+      "enforce": "Enforce branch restrictions",
+      "enforce_on": "On",
+      "enforce_off": "Off",
+      "enforce_confirm": "Turn on branch restrictions? Restricted users will immediately lose access to other branches and to company-wide financial reports.",
+      "admin_only": "Only an admin can change branch access or this switch.",
+      "access": "Branch access",
+      "unrestricted": "Unrestricted",
+      "restricted": "Restricted",
+      "admin_always": "Admin: always unrestricted",
+      "zero_branches": "Restricted with no branch ticked: this user sees no branch documents.",
+      "report_title": "Not available for your branch access",
+      "report_body": "Company-wide financial reports, the general ledger and banking are not available to branch-restricted users. Ask an admin if you need them."
+    },
+    "legal": {
+      "title": "Legal structure",
+      "intro": "Optional. How the business is registered. StockBolt checks the format of Indian CIN and LLPIN numbers only; other registration numbers are stored as entered.",
+      "legal_form": "Legal form",
+      "choose": "Not specified",
+      "legal_name": "Registered legal name",
+      "reg_cin": "Corporate Identification Number (CIN)",
+      "reg_llpin": "LLP Identification Number (LLPIN)",
+      "reg_trade_licence": "Trade licence / commercial registration no.",
+      "reg_registration": "Registration number",
+      "registration_authority": "Registered with (authority)",
+      "incorporation_date": "Date of registration",
+      "save": "Save legal details",
+      "cancel": "Discard",
+      "saved": "Saved",
+      "read_only": "Only users who can change settings can edit these details.",
+      "err_cin_format": "A CIN has 21 characters, e.g. U72900KL2019PTC012345.",
+      "err_llpin_format": "An LLPIN looks like AAB-1234.",
+      "err_too_long": "Too long.",
+      "err_bad_date": "Enter a valid date.",
+      "err_unknown_form": "Choose a legal form from the list.",
+      "form_sole_proprietorship": "Sole proprietorship",
+      "form_partnership": "Partnership",
+      "form_llp": "Limited liability partnership (LLP)",
+      "form_private_limited": "Private limited company",
+      "form_public_limited": "Public limited company",
+      "form_one_person_company": "One person company",
+      "form_llc": "Limited liability company (LLC)",
+      "form_free_zone_entity": "Free zone entity",
+      "form_branch_of_foreign_company": "Branch of a foreign company",
+      "form_civil_company": "Civil company",
+      "form_joint_stock_company": "Joint stock company",
+      "form_nonprofit": "Non-profit organisation",
+      "form_government": "Government entity",
+      "form_other": "Other"
+    },
     "accounting": {
       "title": "Accounting setup",
       "base_currency": "Base currency",
@@ -2438,13 +2484,19 @@
       "warehouse_branch": "Branch",
       "users": "Users",
       "user_branches": "Assigned branches",
-      "role": { "admin": "Admin", "accountant": "Accountant", "sales": "Salesperson", "counter": "Counter / Cashier", "viewer": "Viewer", "hr": "HR officer" },
+      "role": {
+        "admin": "Admin",
+        "accountant": "Accountant",
+        "sales": "Salesperson",
+        "counter": "Counter / Cashier",
+        "viewer": "Viewer",
+        "hr": "HR officer"
+      },
       "saved": "Saved",
       "not_restricted": "Branch assignments are recorded for each user. They don't limit access yet: every user keeps company-wide access until branch restriction is enabled.",
       "invite": "Invite people in Settings → Users & Roles.",
       "need_settings": "You need settings permission to change branches and warehouses.",
       "need_users": "You need user-management permission to change assignments.",
-      "saved": "Saved",
       "code_hint": "Capitals and numbers, e.g. DXB",
       "remove": "Remove"
     },
@@ -2727,8 +2779,14 @@
         "title": "Sign-in security",
         "desc": "Two-step sign-in for your own login, with an authenticator app."
       },
-      "einvoicing": {"title": "E-invoicing", "desc": "UAE e-invoicing: deadlines, readiness, service provider and what still needs sending."},
-      "zatca": {"title": "ZATCA e-invoicing", "desc": "Connect to ZATCA (Fatoora) for Saudi phase 2 e-invoicing."},
+      "einvoicing": {
+        "title": "E-invoicing",
+        "desc": "UAE e-invoicing: deadlines, readiness, service provider and what still needs sending."
+      },
+      "zatca": {
+        "title": "ZATCA e-invoicing",
+        "desc": "Connect to ZATCA (Fatoora) for Saudi phase 2 e-invoicing."
+      },
       "company": {
         "title": "Company profile",
         "desc": "Name, logo, tax number, currency and fiscal year start."
@@ -3124,7 +3182,14 @@
       "share_more": "More…",
       "share_subject": "Join {{company}} on StockBolt",
       "share_message": "You're invited to join {{company}} on StockBolt as {{role}}. Open this link to join: {{link}}",
-      "sys": {"admin": "Admin", "accountant": "Accountant", "sales": "Salesperson", "counter": "Counter / Cashier", "viewer": "Viewer", "hr": "HR officer"},
+      "sys": {
+        "admin": "Admin",
+        "accountant": "Accountant",
+        "sales": "Salesperson",
+        "counter": "Counter / Cashier",
+        "viewer": "Viewer",
+        "hr": "HR officer"
+      },
       "subtitle": "Invite teammates, assign roles, and define what each role can access.",
       "invited": "Invitation created for {{email}}. Ask them to sign up with this email.",
       "invite_title": "Invite a teammate",
@@ -3225,7 +3290,13 @@
     },
     "coa": {
       "transactions": "Transactions",
-      "sub": {"current": "Current", "fixed": "Fixed", "long_term": "Long-term", "direct": "Direct", "indirect": "Indirect"},
+      "sub": {
+        "current": "Current",
+        "fixed": "Fixed",
+        "long_term": "Long-term",
+        "direct": "Direct",
+        "indirect": "Indirect"
+      },
       "show_inactive": "Show inactive",
       "activate": "Activate",
       "deactivate": "Deactivate",
@@ -4266,21 +4337,21 @@
       "features": "Features",
       "how": "How it works",
       "industries": "Industries",
-      "why": "Why StockBolt",
       "sign_in": "Sign in",
       "get_started": "Get started free",
       "open_menu": "Open menu",
       "close_menu": "Close menu",
       "home": "StockBolt home",
-      "primary": "Main"
+      "primary": "Main",
+      "pricing": "Pricing"
     },
     "hero": {
-      "kicker": "Built for ambitious businesses.",
-      "title_1": "Your Business Deserves Better Tools.",
-      "title_2": "Not Bigger Bills.",
-      "lead": "Manage invoices, expenses, purchases, inventory and accounts in one powerful workspace. Start building your business with StockBolt.",
+      "kicker": "Accounting and stock for small businesses",
+      "title_1": "Your business deserves better tools.",
+      "title_2": "Not bigger bills.",
+      "lead": "Invoices, purchases, stock, expenses and accounts in one place, on your computer and on your phone. Made for shops, traders, workshops and service firms in the Gulf and India.",
       "cta_primary": "Get started free",
-      "cta_secondary": "Explore features",
+      "cta_secondary": "See how it works",
       "point_1": "12 months free",
       "point_2": "No card to sign up",
       "point_3": "Every module included",
@@ -4288,23 +4359,9 @@
       "phone_alt": "StockBolt dashboard on a phone screen",
       "caption": "Real StockBolt screens, shown with a demo company and sample data."
     },
-    "mission": {
-      "kicker": "Our mission",
-      "title": "Starting a Business Is Hard. Managing It Shouldn't Be.",
-      "p1": "Most businesses start small: a little capital, a lot of determination, and records kept in a notebook, a spreadsheet or a chat thread. Proper accounting software often feels like something for later, once there is money to spare.",
-      "p2": "StockBolt exists so that later can be now. You get organized books, professional invoices and a clear picture of your money from your very first sale, without the software bill becoming another obstacle.",
-      "from": "From",
-      "to": "To",
-      "pair_1_from": "Paper registers and notebooks",
-      "pair_1_to": "Records you can search and print",
-      "pair_2_from": "Spreadsheets spread across files",
-      "pair_2_to": "One workspace for every transaction",
-      "pair_3_from": "Guessing what you are owed",
-      "pair_3_to": "Receivables and payables at a glance"
-    },
     "features": {
       "kicker": "Features",
-      "title": "Everything You Need to Run Your Business.",
+      "title": "Everything you need to run your business.",
       "lead": "The essentials of a growing business, connected so every sale, purchase and payment lands in the right place in your books.",
       "sales_title": "Sales & invoicing",
       "sales_text": "Quotes, invoices and credit notes with your logo, ready to print or save as PDF.",
@@ -4335,16 +4392,27 @@
     },
     "industries": {
       "kicker": "Industries",
-      "title": "One Platform. Different Businesses.",
+      "title": "One platform. Many kinds of business.",
       "lead": "During setup you choose what your business does, from one activity to several. StockBolt then recommends the modules that fit, and you can switch any optional module on or off later.",
       "activities": "Activities: {{count}}",
       "more": "Plus {{count}} more industry groups",
       "shot_alt": "StockBolt setup step where a company ticks its business activities by industry group",
-      "caption": "The business-activities step of StockBolt's guided setup."
+      "caption": "The business-activities step of StockBolt's guided setup.",
+      "lines": {
+        "trading_commerce": "Stock across warehouses, purchase orders, a till for the counter and deals in other currencies.",
+        "automotive": "Part numbers, cross-references and vehicle fit, with stock, sales and workshop jobs.",
+        "professional_services": "Quotes and invoices for your services, with revenue, cost and margin per client project.",
+        "events_entertainment": "Each event as a project with its own costs, revenue and margin, plus your equipment stock.",
+        "food_hospitality": "Till sales at the counter, stock by kilo or pack, and catering jobs costed one by one.",
+        "construction": "Cost and revenue per project, supplier bills, site materials and equipment.",
+        "technology_it": "Service invoices, project margins and prepaid costs spread over the months they cover.",
+        "manufacturing": "Stock in boxes, kilos or packs at average cost, machines as fixed assets, jobs by project.",
+        "logistics_transport": "Vehicles as fixed assets with depreciation, costs by job and invoices in other currencies."
+      }
     },
     "how": {
       "kicker": "How it works",
-      "title": "Get Organized in Three Simple Steps.",
+      "title": "Get organised in three steps.",
       "step": "Step {{n}}",
       "s1_title": "Create your account",
       "s1_text": "Sign up with your email or your Google account. No card needed.",
@@ -4353,25 +4421,9 @@
       "s3_title": "Start managing your business",
       "s3_text": "Add customers and products, send your first invoice and record expenses. Your books update as you go."
     },
-    "why": {
-      "kicker": "Why StockBolt",
-      "title": "Built for Your First Sale. Ready for Your Next Milestone.",
-      "w1_title": "An accessible start",
-      "w1_text": "Your first 12 months are free, with every module included.",
-      "w2_title": "One place for your records",
-      "w2_text": "Sales, purchases, expenses, stock and bank in one connected set of books.",
-      "w3_title": "Designed for different industries",
-      "w3_text": "From trading and retail to services, construction and events.",
-      "w4_title": "Clean and easy to use",
-      "w4_text": "Clear screens, plain language and English and Arabic interfaces.",
-      "w5_title": "On the web and on your phone",
-      "w5_text": "Works in any modern browser, on desktop or mobile. Our Android app is coming to Google Play.",
-      "w6_title": "Grows with your business",
-      "w6_text": "Turn on more modules and invite your team with roles and permissions when you are ready."
-    },
     "free": {
       "kicker": "Free access",
-      "title": "Start Managing Your Business Without a Big Software Bill.",
+      "title": "Start without a big software bill.",
       "text": "Every new company gets its first 12 months of StockBolt free, with every module included and no card needed to sign up.",
       "b1": "12 months free for every new company",
       "b2": "Every module included",
@@ -4401,7 +4453,7 @@
       "a8": "StockBolt sets up tax for companies in the UAE, Saudi Arabia, Bahrain, Oman, Kuwait, Qatar and India: tax rates, tax on documents and tax reports such as the VAT return, plus GST and TDS for India. This is accounting configuration, not a certified filing or e-invoicing service. You remain responsible for your filings, so please confirm requirements with your tax advisor."
     },
     "cta": {
-      "title": "Your Business Journey Starts Here.",
+      "title": "Your business journey starts here.",
       "text": "From your first invoice to your growing operations, keep your business organized with StockBolt.",
       "button": "Get started free"
     },
@@ -4437,6 +4489,25 @@
       "f3_title": "Made for many industries",
       "f3_caption": "Setup recommends the modules you need",
       "back_home": "Back to stockbolt.online"
+    },
+    "facts": {
+      "label": "StockBolt in numbers",
+      "industries": "industry groups in setup",
+      "countries": "countries with tax set up",
+      "languages": "languages, English and Arabic",
+      "free": "months free for every new company"
+    },
+    "modes": {
+      "kicker": "Web and phone",
+      "title": "Light or dark, at the desk or the counter.",
+      "text": "Choose light, dark or follow your device. Every screen also works in a phone browser, so you can bill a customer or check stock wherever you are.",
+      "light": "Light",
+      "dark": "Dark",
+      "light_alt": "StockBolt dashboard in the light look",
+      "dark_alt": "StockBolt dashboard in the dark look",
+      "p1": "Same books on every device",
+      "p2": "Arabic screens read right to left",
+      "p3": "Only your team sees your company's books"
     }
   },
   "vatForm": {
@@ -6929,10 +7000,25 @@
     "no_peppol_hint": "This business customer has no Peppol ID, so e-invoices cannot be sent to them.",
     "inbox_title": "E-invoice inbox",
     "inbox_desc": "Supplier e-invoices received through your service provider. Open one to turn it into a bill.",
-    "inbox_tabs": {"received": "To do", "recorded": "Recorded", "ignored": "Set aside"},
-    "inbox_empty": {"received": "Nothing waiting. Supplier e-invoices appear here when your provider receives them.", "recorded": "No recorded e-invoices yet.", "ignored": "Nothing set aside."},
-    "inbox_kinds": {"invoice": "Supplier invoice", "credit_note": "Supplier credit note"},
-    "inbox_status": {"received": "Waiting to be recorded", "recorded": "Recorded", "ignored": "Set aside"},
+    "inbox_tabs": {
+      "received": "To do",
+      "recorded": "Recorded",
+      "ignored": "Set aside"
+    },
+    "inbox_empty": {
+      "received": "Nothing waiting. Supplier e-invoices appear here when your provider receives them.",
+      "recorded": "No recorded e-invoices yet.",
+      "ignored": "Nothing set aside."
+    },
+    "inbox_kinds": {
+      "invoice": "Supplier invoice",
+      "credit_note": "Supplier credit note"
+    },
+    "inbox_status": {
+      "received": "Waiting to be recorded",
+      "recorded": "Recorded",
+      "ignored": "Set aside"
+    },
     "inbox_number": "Supplier's number",
     "inbox_kind": "Type",
     "inbox_total": "Total",
@@ -8169,5 +8255,14 @@
     "card_body": "A short review on Google helps other businesses find us. It takes a minute.",
     "write_review": "Write a review",
     "not_now": "Not now"
+  },
+  "appWelcome": {
+    "title": "Run your business from your phone",
+    "line": "Stock, sales, purchases and accounts in one place, the same as on the website.",
+    "point_sales": "Sell, bill and get paid on the spot",
+    "point_sync": "Always in step with your team on the web",
+    "point_safe": "Only your team sees your company's books",
+    "sign_in": "Sign in",
+    "create": "Create account"
   }
 }

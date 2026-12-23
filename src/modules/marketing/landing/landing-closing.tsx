@@ -16,7 +16,7 @@ import { BrandRow, Reveal, SectionHead } from './landing-parts';
 export function LandingFree() {
   const { t } = useTranslation();
   return (
-    <section className="lp-section" aria-labelledby="lp-free-title" style={{ paddingTop: 0 }}>
+    <section id="pricing" className="lp-section" aria-labelledby="lp-free-title">
       <div className="lp-wrap">
         <Reveal className="lp-free">
           <div>

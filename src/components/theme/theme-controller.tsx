@@ -8,6 +8,7 @@ import { useLocation } from 'react-router-dom';
 import { useThemeStore } from '@/store/theme';
 import { applyTheme, resolveTheme, systemPrefersDark } from '@/lib/theme';
 import { syncStatusBar } from '@/lib/native-status-bar';
+import { isAppShell } from '@/lib/platform';
 
 export function ThemeController(): null {
   const pref = useThemeStore((s) => s.pref);
@@ -23,8 +24,9 @@ export function ThemeController(): null {
   }, []);
 
   useEffect(() => {
-    const theme = resolveTheme(pref, pathname);
-    applyTheme(theme, pathname);
+    const inApp = isAppShell();
+    const theme = resolveTheme(pref, pathname, inApp);
+    applyTheme(theme, pathname, inApp);
     void syncStatusBar(theme); // Android app: clock and battery icons follow the theme
   }, [pref, pathname, systemDark]);
 
