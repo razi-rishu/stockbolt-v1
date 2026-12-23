@@ -387,6 +387,8 @@ export function invoicesApi(ctx: AdapterContext): DataAdapter['invoices'] {
         .eq('company_id', company_id)
         .eq('contact_id', contact_id)
         .eq('status', 'confirmed')
+        // phase225 — cash and card sales at the till were paid there.
+        .not('sale_channel', 'in', '(pos_cash,pos_card)')
         .order('date', { ascending: true });
       assertNoError(invErr, 'invoices.listOpenForContact invoices');
 
@@ -570,6 +572,17 @@ export function paymentsApi(ctx: AdapterContext): DataAdapter['payments'] {
       const map: Record<string, number> = {};
       for (const a of data) {
         map[a.doc_id] = (map[a.doc_id] ?? 0) + Number(a.amount_applied) + Number(a.discount_amount ?? 0);
+      }
+      // phase225 — a cash or card sale at the till was paid there, with no
+      // receipt behind it (Doc 3 A2/A3): it shows as paid in full.
+      if (doc_type === 'invoice') {
+        const till = await listAllRows<{ id: string; total_amount: number }>(
+          'payments.getAppliedMap till', () => client
+            .from('invoices')
+            .select('id, total_amount')
+            .eq('company_id', company_id)
+            .in('sale_channel', ['pos_cash', 'pos_card']));
+        for (const i of till) map[i.id] = Number(i.total_amount);
       }
       return map;
     },

@@ -227,6 +227,8 @@ Dr  1100 Cash in Hand              [grand_total]
 
 **Notes:**
 - AR is **not touched** — money was received at point of sale.
+- So the sale is **paid in full** without any receipt behind it (phase225): AR aging, statements of what is owed, the B1 check and "Record payment" all leave out `sale_channel IN ('pos_cash','pos_card')`, and a receipt can't be applied to one. Same for A3.
+- No customer picked → the company's walk-in customer (`contacts.is_walk_in`, made by the till the first time). A credit sale (A4) needs a named customer, never the walk-in one.
 - The invoice is created with `sale_channel='pos_cash'`, `pos_session_id` set, and `status='confirmed'` immediately.
 - A receipt prints automatically.
 - The cash drawer's running total (per `pos_session`) updates based on this posting.

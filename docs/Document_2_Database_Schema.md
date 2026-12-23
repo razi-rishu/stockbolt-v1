@@ -380,6 +380,7 @@ One table for both customers and suppliers (many businesses are both).
 | payment_terms_days | int DEFAULT 0 | 0 = COD, 30 = Net 30 |
 | default_price_level_id | UUID FK → price_levels | |
 | is_active | bool DEFAULT true | |
+| is_walk_in | bool NOT NULL DEFAULT false | phase225: the company's walk-in customer. At most one per company (unique partial index `contacts_one_walk_in`). The till makes it on the first cash or card sale with no customer picked; it can't buy on credit |
 | notes | text | |
 | created_at, updated_at | | |
 

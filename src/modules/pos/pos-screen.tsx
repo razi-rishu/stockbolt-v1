@@ -358,9 +358,11 @@ export default function POSScreen() {
   const roundingStep = useCompanyRoundingStep();
   const { round_off: roundOff, rounded_total: roundedTotal } = applyRoundOff(totals.total_amount, roundingStep);
 
+  // phase225 — no customer picked = the walk-in customer, made by the server
+  // on the first such sale; it is never offered as a pick (credit needs a name).
   const customerOpts = [
-    { value: '', label: t('pos.select_customer') },
-    ...customers.map(c => ({ value: c.id, label: c.name })),
+    { value: '', label: t('pos.walk_in_customer') },
+    ...customers.filter(c => !c.is_walk_in).map(c => ({ value: c.id, label: c.name })),
   ];
 
   if (sessionLoading) {

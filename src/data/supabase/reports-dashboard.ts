@@ -204,7 +204,9 @@ export function dashboardReports(ctx: AdapterContext): Pick<DataAdapter['reports
           client.from('stock_ledger').select('product_id, warehouse_id, direction, quantity, products(min_stock_level)').eq('company_id', company_id).order('seq' as never).range(f, t) as never,
         assertNoError).then((data) => ({ data, error: null })),
 
-        client.from('invoices').select('id, total_amount').eq('company_id', company_id).eq('status', 'confirmed').lt('due_date', today).limit(500),
+        client.from('invoices').select('id, total_amount').eq('company_id', company_id).eq('status', 'confirmed')
+          // phase225 — cash and card sales at the till were paid there.
+          .not('sale_channel', 'in', '(pos_cash,pos_card)').lt('due_date', today).limit(500),
 
         // Recent inventory: latest 5 active products + a unit code (best-effort)
         client.from('products').select('id, name, oe_number, sku, unit_id, units_of_measure(code)')

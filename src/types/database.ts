@@ -1526,6 +1526,7 @@ export type Database = {
           id: string;
           is_active: boolean;
           is_free_zone: boolean;
+          is_walk_in: boolean;
           lower_deduction_rate: number | null;
           mobile: string | null;
           msme_category: string | null;
@@ -1574,6 +1575,7 @@ export type Database = {
           id?: string;
           is_active?: boolean;
           is_free_zone?: boolean;
+          is_walk_in?: boolean;
           lower_deduction_rate?: number | null;
           mobile?: string | null;
           msme_category?: string | null;
@@ -1621,6 +1623,7 @@ export type Database = {
           id?: string;
           is_active?: boolean;
           is_free_zone?: boolean;
+          is_walk_in?: boolean;
           lower_deduction_rate?: number | null;
           mobile?: string | null;
           msme_category?: string | null;

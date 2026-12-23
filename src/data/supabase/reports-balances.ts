@@ -66,6 +66,8 @@ export function balancesReports(ctx: AdapterContext): Pick<DataAdapter['reports'
       const invs = await fetchAllPages<InvRow>('reports.getARAgingReport invoices', (f, t) => rest('invoices')
         .select('id, invoice_number, contact_id, due_date, total_amount, contacts(name)')
         .eq('company_id', company_id).eq('status', 'confirmed').lte('date', as_of_date)
+        // phase225 — cash and card sales at the till were paid there (Doc 3 A2/A3).
+        .not('sale_channel', 'in', '(pos_cash,pos_card)')
         .order('id').range(f, t), assertNoError);
       const allocs = await fetchAllPages<{ doc_id: string; amount_applied: number; discount_amount: number | null }>(
         'reports.getARAgingReport allocs', (f, t) => rest('payment_allocations')
