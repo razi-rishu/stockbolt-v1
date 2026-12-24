@@ -19,8 +19,9 @@ interface NewItem {
 }
 
 const RELEASE: { date: string; items: NewItem[] } = {
-  date: '2026-12-23',
+  date: '2026-12-24',
   items: [
+    { key: 'apply_credit',   to: '/sales/payments',             perm: 'sales.read' },
     { key: 'till',           to: '/pos',                        perm: 'sales.write' },
     { key: 'by_location',    to: '/reports/by-location',        perm: 'reports.read' },
     { key: 'clear_errors',   to: '/dashboard' },

@@ -7599,6 +7599,8 @@
     "hint": "Enter each item with its opening quantity and unit cost. Each row sets the item's stock and cost, and posts a journal entry (Dr 1300 Inventory / Cr 3200 Owner's Equity). An item can be entered once; if it already has stock movements, use an inventory adjustment. For many items, use Upload CSV."
   },
   "whatsNew": {
+    "apply_credit": "Apply credit to many documents",
+    "apply_credit_text": "Use all of a customer's or supplier's advances on several invoices or bills at once, with the full amount or your own amount on each.",
     "new_look": "New look and menu",
     "new_look_text": "StockBolt is now black and warm grey. On a computer the menu is at the top: pick a section to see its pages, and find the rest under More. Language and appearance are under your initials. Printed documents have not changed.",
     "title": "What's new in StockBolt",
