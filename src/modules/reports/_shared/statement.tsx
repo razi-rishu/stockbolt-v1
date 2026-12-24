@@ -120,9 +120,9 @@ export function StmtAccount({ code, name, prefix, onOpen, onToggle, expanded, ch
           {onToggle && <span className="chev"><ChevronRight size={13} aria-hidden="true" /></span>}
           {onToggle && onOpen ? (
             <button type="button" className="code" title={openTitle} onClick={(e) => { e.stopPropagation(); onOpen(code); }}>{code}</button>
-          ) : (
+          ) : code ? (
             <span className="code">{code}</span>
-          )}
+          ) : null}
           <span>{prefix && <span className="muted">{prefix} </span>}{name}</span>
         </span>
       </td>

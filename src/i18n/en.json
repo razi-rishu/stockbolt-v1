@@ -1245,6 +1245,7 @@
     "tb_empty": "No GL activity for this period",
     "tb_unbalanced": "Warning: trial balance does not balance.",
     "pl_title": "Profit & loss",
+    "bs_current_earnings": "Current period earnings",
     "bs_title": "Balance sheet",
     "ar_aging_title": "AR Aging",
     "stock_valuation_title": "Stock valuation",

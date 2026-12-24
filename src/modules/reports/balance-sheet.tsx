@@ -19,6 +19,11 @@ import type { BalanceSheetLine, ControlAccountContactLine, Company } from '@/dat
 import { CONTROL_ACCOUNTS } from './_shared/control-account-drilldown';
 
 import { moneyDp } from '@/lib/money';
+
+/** The period's profit line (reports-financial.ts) is not a real account:
+ *  it has no code to show and no ledger to open. */
+const CPE_CODE = '__CPE__';
+const isEarnings = (code: string) => code === CPE_CODE;
 /**
  * Per-contact drill-down adapted for the 2-column Balance Sheet shape
  * (label, balance). Same data source as the shared component used by TB,
@@ -70,12 +75,15 @@ function BSRow({
   onToggle: () => void;
   onNavigate?: (code: string) => void;
 }) {
+  const { t } = useTranslation();
   const isControl = CONTROL_ACCOUNTS.has(line.account_code);
+  const earnings = isEarnings(line.account_code);
   return (
     <>
       <StmtAccount
-        code={line.account_code} name={line.account_name}
-        onOpen={onNavigate} onToggle={isControl ? onToggle : undefined} expanded={expanded}
+        code={earnings ? '' : line.account_code}
+        name={earnings ? t('reports.bs_current_earnings') : line.account_name}
+        onOpen={earnings ? undefined : onNavigate} onToggle={isControl ? onToggle : undefined} expanded={expanded}
       >
         <Amount>{fmtParen(line.balance)}</Amount>
       </StmtAccount>
@@ -181,7 +189,7 @@ export default function BalanceSheetPage() {
     : l.account_type === 'liability' ? (l.sub_type === 'long_term' ? S.ltLiab : S.curLiab)
     : S.equity;
   const exportRows: Record<string, unknown>[] = (bs?.lines ?? []).map((l: BalanceSheetLine) => ({
-    [H.section]: secOf(l), [H.code]: l.account_code, [H.account]: l.account_name, [H.balance]: l.balance.toFixed(moneyDp()),
+    [H.section]: secOf(l), [H.code]: isEarnings(l.account_code) ? '' : l.account_code, [H.account]: isEarnings(l.account_code) ? t('reports.bs_current_earnings') : l.account_name, [H.balance]: l.balance.toFixed(moneyDp()),
   }));
   const exportHeaders = [H.section, H.code, H.account, H.balance];
 
@@ -191,7 +199,7 @@ export default function BalanceSheetPage() {
   let exportName = `balance-sheet-${asOf}`;
   if (comparative) {
     finalRows = comparative.lines.map((l) => ({
-      [H.section]: secOf(l), [H.code]: l.account_code, [H.account]: l.account_name,
+      [H.section]: secOf(l), [H.code]: isEarnings(l.account_code) ? '' : l.account_code, [H.account]: isEarnings(l.account_code) ? t('reports.bs_current_earnings') : l.account_name,
       [H.current]: l.current.toFixed(moneyDp()), [H.previous]: l.previous.toFixed(moneyDp()),
       [H.variance]: l.variance.toFixed(moneyDp()), [H.varPct]: formatVariancePct(l.current, l.previous),
     }));
@@ -312,7 +320,7 @@ export default function BalanceSheetPage() {
         const ltLiab = c.lines.filter(l => l.account_type === 'liability' && l.sub_type === 'long_term');
         const equity = c.lines.filter(l => l.account_type === 'equity');
         const rows = (ls: typeof c.lines) => ls.map(l => (
-          <ComparativeAccountRow key={l.account_code} code={l.account_code} name={l.account_name} v={l} onNavigate={openLedger} />
+          <ComparativeAccountRow key={l.account_code} code={isEarnings(l.account_code) ? '' : l.account_code} name={isEarnings(l.account_code) ? t('reports.bs_current_earnings') : l.account_name} v={l} onNavigate={isEarnings(l.account_code) ? undefined : openLedger} />
         ));
         const empty = (label: string) => <StmtEmpty label={label} cols={5} />;
         const leValue = makeValue(c.total_liabilities.current + c.total_equity.current, c.total_liabilities.previous + c.total_equity.previous);
