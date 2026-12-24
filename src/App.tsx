@@ -152,6 +152,7 @@ const EInvoiceInboxPage       = lazy(() => import('@/modules/purchasing/einvoice
 const EInvoiceInboxDetailPage = lazy(() => import('@/modules/purchasing/einvoice-inbox-detail'));
 const VendorPaymentsPage     = lazy(() => import('@/modules/purchasing/vendor-payments'));
 const VendorPaymentEditorPage = lazy(() => import('@/modules/purchasing/vendor-payment-editor'));
+const ApplyCreditPage    = lazy(() => import('@/modules/contacts/apply-credit-page'));   // phase227
 // Phase 13.02 — multi-line expenses under Purchasing
 const PurchasingExpensesPage      = lazy(() => import('@/modules/purchasing/expenses'));
 const PurchasingExpenseEditorPage = lazy(() => import('@/modules/purchasing/expense-editor'));
@@ -482,6 +483,7 @@ function AppRoutes() {
               <Route path="/sales/deliveries"                   element={<DeliveryNotesPage />} />
               <Route path="/sales/payments/:id"                 element={<PaymentEditorPage />} />
               <Route path="/sales/payments"                     element={<PaymentsPage />} />
+              <Route path="/sales/apply-credit/:contactId"      element={<ApplyCreditPage />} />
 
               {/* Customer / Supplier detail */}
               <Route path="/contacts/customers/:id"             element={<CustomerDetailPage />} />
@@ -498,6 +500,7 @@ function AppRoutes() {
               <Route path="/purchasing/einvoice-inbox"          element={<EInvoiceInboxPage />} />
               <Route path="/purchasing/payments/:id"            element={<VendorPaymentEditorPage />} />
               <Route path="/purchasing/payments"                element={<VendorPaymentsPage />} />
+              <Route path="/purchasing/apply-credit/:contactId" element={<ApplyCreditPage />} />
               {/* Phase 13.02 — multi-line expenses under Purchasing */}
               <Route path="/purchasing/expenses/:id"            element={<PurchasingExpenseEditorPage />} />
               <Route path="/purchasing/expenses"                element={<PurchasingExpensesPage />} />

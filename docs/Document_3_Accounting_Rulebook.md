@@ -338,6 +338,8 @@ Dr  2400 Customer Advances        [amount_applied]
 - No bank/cash account touched — this is a contra entry.
 - The original receipt that created the advance is unchanged.
 - A `payment_allocations` row is created linking the advance to the invoice.
+- Dated today, and refused when today is in a locked period.
+- Apply credit page (phase227): the customer's credit can settle many invoices in one step (`apply_customer_credits`). It draws on the advances oldest first and posts one entry like the one above per advance and invoice pair. All of it goes through, or none of it does. Refund receipts are never used as credit.
 
 ---
 
@@ -763,6 +765,10 @@ Dr  1400 Vendor Advances          [amount]
 Dr  2100 Accounts Payable         [amount_applied]
     Cr  1400 Vendor Advances            [amount_applied]
 ```
+
+**Notes:**
+- Dated today and refused in a locked period, the same as A6 (phase227; before that it used the bill's date and had no period-lock check).
+- Apply credit page (phase227): many bills in one step (`apply_vendor_credits`), oldest advance first, all or nothing, one entry per advance and bill pair.
 
 ---
 

@@ -241,8 +241,8 @@ export function CustomerOverviewOcean(p: CustomerOverviewOceanProps) {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {applyTarget && hasOpenInvoice && (
                 <button type="button" className="sb-primary-btn" style={{ background: 'var(--sb-success)' }}
-                  onClick={() => navigate(`/sales/payments/${applyTarget.id}?apply=1`)}
-                  title={`${t('customer360.apply_credit')} — ${applyTarget.payment_number}`}>
+                  onClick={() => navigate(`/sales/apply-credit/${applyTarget.contact_id}`)}
+                  title={t('applyCredit.sources_hint')}>
                   {t('customer360.apply_credit')}
                 </button>
               )}

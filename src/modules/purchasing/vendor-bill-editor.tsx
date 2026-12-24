@@ -818,6 +818,7 @@ export default function VendorBillEditorPage() {
             {existing.status === 'confirmed' && (
               <ApplyAdvanceButton
                 side="vendor"
+                docId={existing.id}
                 contactId={existing.supplier_id}
                 outstanding={Number(existing.total_amount ?? 0) - (appliedMap[existing.id] ?? 0) - (tdsMap[existing.id] ?? 0)}
               />

@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { ApprovalPanel } from '@/components/approvals/approval-panel';
 import { useApprovalGate, useDocApproval } from '@/components/approvals/use-approval';
-import { ccy as ccyLabel } from '@/lib/currency-display';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -159,9 +158,6 @@ export default function PaymentEditorPage() {
     reference: '',
     notes: '',
   });
-  const [applyInvId, setApplyInvId] = useState('');
-  const [applyAmt, setApplyAmt] = useState('');
-  const [applyModal, setApplyModal] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [deleteModal, setDeleteModal] = useState(false);
@@ -178,14 +174,13 @@ export default function PaymentEditorPage() {
   const [chequeDueDate, setChequeDueDate] = useState('');
   const confirmLeave = useUnsavedChangesGuard(dirty);
 
-  // Phase 14.08 — auto-open the apply-advance modal when the user
-  // arrives from the customer-detail "Apply credit" CTA. Only fires
-  // once after the existing payment has loaded and is confirmed.
+  // phase227 — old ?apply=1 links open the Apply credit page with this
+  // receipt's credit ticked.
   useEffect(() => {
     if (autoApply && existing?.status === 'confirmed') {
-      setApplyModal(true);
+      navigate(`/sales/apply-credit/${existing.contact_id}?payment=${existing.id}`, { replace: true });
     }
-  }, [autoApply, existing?.status]);
+  }, [autoApply, existing?.status, existing?.contact_id, existing?.id, navigate]);
 
   // New payment opened from a saved invoice — pre-select that customer.
   useEffect(() => {
@@ -506,18 +501,6 @@ export default function PaymentEditorPage() {
     onError: (e: Error) => { setReopenModal(false); setError(e.message); },
   });
 
-  const applyMutation = useMutation({
-    meta: { success: 'toastOk.applied' },
-    mutationFn: () => getAdapter().payments.applyAdvance(id!, applyInvId, parseFloat(applyAmt)),
-    onSuccess: async () => {
-      setApplyModal(false);
-      setApplyInvId('');
-      setApplyAmt('');
-      await invalidateBooks();
-      qc.invalidateQueries({ queryKey: ['payment', id] });
-    },
-    onError: (e: Error) => { setApplyModal(false); setError(e.message); },
-  });
 
   const status = existing?.status ?? 'draft';
   const isConfirmed = status === 'confirmed';
@@ -591,20 +574,6 @@ export default function PaymentEditorPage() {
     { value: 'advance',         label: t('payments.advance') },
     { value: 'on_account',      label: t('payments.on_account') },
   ];
-  // Phase 14.08b — show OUTSTANDING (what's left to pay), not gross total,
-  // and skip invoices with nothing left to collect. The label flips to the
-  // outstanding number so the user picks based on what's actually owed.
-  const applyTargets = openInvoices
-    .filter(inv => inv.contact_id === header.contact_id)
-    .filter(inv => inv.outstanding > moneyEpsilon());
-  const invoiceOpts = [
-    { value: '', label: t('payments.select_invoice') },
-    ...applyTargets.map(inv => ({
-      value: inv.id,
-      label: t('rcptOcean.inv_option', { no: inv.invoice_number, amount: `${ccyLabel(inv.currency)} ${fmt(inv.outstanding)}` }),
-    })),
-  ];
-
   // Phase 14.08b — available credit on THIS payment. This is the chunk the
   // user can still allocate from the source advance: payment.amount minus
   // everything that's already been applied to other invoices.
@@ -613,10 +582,6 @@ export default function PaymentEditorPage() {
     0,
   );
   const availableCredit = Math.max(0, Number(existing?.amount ?? 0) - alreadyApplied);
-  const selectedInvoice = applyTargets.find(inv => inv.id === applyInvId);
-  const suggestedApply = selectedInvoice
-    ? Math.min(availableCredit, selectedInvoice.outstanding)
-    : 0;
 
   // Sample-style status pill helper
   const pill = (text: string, tone: string) => <span className={`sb-pill ${tone}`} style={{ marginTop: 0 }}>{text}</span>;
@@ -661,8 +626,8 @@ export default function PaymentEditorPage() {
             {/* Only when there's unallocated credit left to apply. A fully
                 against-invoice receipt has none, so the button is hidden. */}
             {isConfirmed && availableCredit > moneyEpsilon() && (
-              <Button size="sm" onClick={() => setApplyModal(true)}>
-                {t('payments.apply_advance')}
+              <Button size="sm" onClick={() => navigate(`/sales/apply-credit/${existing!.contact_id}?payment=${existing!.id}`)}>
+                {t('customer360.apply_credit')}
               </Button>
             )}
             {existing?.id && (
@@ -748,8 +713,8 @@ export default function PaymentEditorPage() {
             </Button>
           )}
           {isConfirmed && availableCredit > moneyEpsilon() && (
-            <Button variant="ghost" size="sm" onClick={() => setApplyModal(true)}>
-              {t('payments.apply_advance')}
+            <Button variant="ghost" size="sm" onClick={() => navigate(`/sales/apply-credit/${existing!.contact_id}?payment=${existing!.id}`)}>
+              {t('customer360.apply_credit')}
             </Button>
           )}
           {isConfirmed && !isReconciled && !approvalLocked && (
@@ -1049,150 +1014,6 @@ export default function PaymentEditorPage() {
 
       {dangerModalsEl}
 
-      {/* Apply advance modal — Phase 14.08b: shows the available credit on
-           this payment, the outstanding on the chosen invoice, and pre-fills
-           the amount field with min(available, outstanding) so the operator
-           almost never has to type. */}
-      <Modal open={applyModal} onClose={() => setApplyModal(false)} title={t('payments.apply_advance')}>
-        <div className="sb-ocean sb-form sb-modal-form">
-          {/* Available credit panel — the missing context the user needed. */}
-          <div style={{
-            display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px',
-            padding: '12px 14px',
-            background: 'var(--sb-primary-soft)',
-            border: '1px solid var(--sb-primary-light)',
-            borderRadius: 'var(--sb-radius-md)',
-          }}>
-            <div>
-              <div style={{ fontSize: '10.5px', fontWeight: 600, color: 'var(--sb-success)', letterSpacing: 0 }}>
-                {t('rcptOcean.available_credit')}
-              </div>
-              <div style={{ marginTop: '2px', fontSize: '17px', fontWeight: 600, color: 'var(--sb-success)', fontVariantNumeric: 'tabular-nums' }}>
-                {ccyLabel(header.currency || 'AED')} {fmt(availableCredit)}
-              </div>
-              <div style={{ fontSize: '10.5px', color: 'var(--sb-success)' }}>
-                {alreadyApplied > moneyEpsilon()
-                  ? t('rcptOcean.credit_split', { payment: fmt(Number(existing?.amount ?? 0)), applied: fmt(alreadyApplied) })
-                  : t('rcptOcean.credit_unallocated')}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '10.5px', fontWeight: 600, color: 'var(--sb-success)', letterSpacing: 0 }}>
-                {t('rcptOcean.invoice_outstanding')}
-              </div>
-              <div style={{ marginTop: '2px', fontSize: '17px', fontWeight: 600, color: selectedInvoice ? '#065f46' : '#94a3b8', fontVariantNumeric: 'tabular-nums' }}>
-                {selectedInvoice
-                  ? `${ccyLabel(selectedInvoice.currency)} ${fmt(selectedInvoice.outstanding)}`
-                  : '—'}
-              </div>
-              <div style={{ fontSize: '10.5px', color: 'var(--sb-success)' }}>
-                {selectedInvoice ? selectedInvoice.invoice_number : t('rcptOcean.pick_invoice')}
-              </div>
-            </div>
-          </div>
-
-          <Select
-            label={t('payments.invoice')}
-            options={invoiceOpts}
-            value={applyInvId}
-            onChange={e => {
-              const next = e.target.value;
-              setApplyInvId(next);
-              // Phase 14.08b — auto-fill the amount with whichever is
-              // smaller: available credit or invoice outstanding. Saves the
-              // operator from mental arithmetic and is what they'd type 99%
-              // of the time.
-              const inv = applyTargets.find(i => i.id === next);
-              if (inv) {
-                setApplyAmt(Math.min(availableCredit, inv.outstanding).toFixed(moneyDp()));
-              } else {
-                setApplyAmt('');
-              }
-            }}
-          />
-          <div>
-            <Input
-              label={t('payments.apply_amount')}
-              type="number"
-              min="0"
-              max={Math.min(availableCredit, selectedInvoice?.outstanding ?? availableCredit).toFixed(moneyDp())}
-              step={moneyStep()}
-              value={applyAmt}
-              onChange={e => setApplyAmt(e.target.value)}
-            />
-            {selectedInvoice && parseFloat(applyAmt || '0') > 0 && (() => {
-              const amt = parseFloat(applyAmt) || 0;
-              const overCredit = amt > availableCredit + moneyEpsilon();
-              const overInvoice = amt > selectedInvoice.outstanding + moneyEpsilon();
-              if (overCredit) {
-                return (
-                  <p style={{ marginTop: '6px', fontSize: '11.5px', color: 'var(--sb-danger)', fontWeight: 500 }}>
-                    {t('rcptOcean.over_credit', { amount: `${ccyLabel(header.currency || 'AED')} ${fmt(availableCredit)}` })}
-                  </p>
-                );
-              }
-              if (overInvoice) {
-                return (
-                  <p style={{ marginTop: '6px', fontSize: '11.5px', color: 'var(--sb-danger)', fontWeight: 500 }}>
-                    {t('rcptOcean.over_invoice', { amount: `${ccyLabel(selectedInvoice.currency)} ${fmt(selectedInvoice.outstanding)}` })}
-                  </p>
-                );
-              }
-              const remaining = availableCredit - amt;
-              if (remaining > moneyEpsilon()) {
-                return (
-                  <p style={{ marginTop: '6px', fontSize: '11.5px', color: 'var(--sb-text-secondary)' }}>
-                    {t('rcptOcean.remaining', { amount: `${ccyLabel(header.currency || 'AED')} ${fmt(remaining)}` })}
-                  </p>
-                );
-              }
-              return (
-                <p style={{ marginTop: '6px', fontSize: '11.5px', color: 'var(--sb-success)', fontWeight: 500 }}>
-                  {t('rcptOcean.applying_full')}
-                </p>
-              );
-            })()}
-            <button
-              type="button"
-              onClick={() => setApplyAmt(suggestedApply.toFixed(moneyDp()))}
-              disabled={!selectedInvoice || suggestedApply <= 0}
-              style={{
-                marginTop: '6px',
-                fontSize: '11.5px',
-                fontWeight: 600,
-                color: !selectedInvoice || suggestedApply <= 0 ? '#94a3b8' : 'var(--sb-primary-dark)',
-                background: 'transparent',
-                border: 'none',
-                cursor: !selectedInvoice || suggestedApply <= 0 ? 'not-allowed' : 'pointer',
-                padding: 0,
-              }}
-            >
-              {selectedInvoice
-                ? t('rcptOcean.use_max', { amount: `${ccyLabel(header.currency || 'AED')} ${fmt(suggestedApply)}` })
-                : t('rcptOcean.pick_for_suggest')}
-            </button>
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setApplyModal(false)}>
-              {t('common.cancel')}
-            </Button>
-            <Button
-              size="sm"
-              disabled={
-                !applyInvId ||
-                !applyAmt ||
-                parseFloat(applyAmt) <= 0 ||
-                parseFloat(applyAmt) > availableCredit + moneyEpsilon() ||
-                (selectedInvoice && parseFloat(applyAmt) > selectedInvoice.outstanding + moneyEpsilon()) ||
-                applyMutation.isPending
-              }
-              onClick={() => applyMutation.mutate()}
-            >
-              {applyMutation.isPending ? '…' : t('payments.apply')}
-            </Button>
-          </div>
-        </div>
-      </Modal>
 
       {/* Activity log — every confirm/void writes an audit_logs row.
            Hidden for new payments (nothing to show yet). */}

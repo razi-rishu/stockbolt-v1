@@ -145,6 +145,8 @@ const RULES: Rule[] = [
   [/^amount .* (?:exceeds available balance)/i, 'over_available', (c) => amounts(c, 'over_available')],
   [/^amount .* is more than (?:invoice|bill)\b.* still owes/i, 'over_owed', (c) => (c.numbers[0] ? { a: c.numbers[0], ...doc(c) } : say('amount_high'))],
   [/^refund .* exceeds/i, 'over_refund', (c) => amounts(c, 'over_refund')],
+  [/same document is listed twice/i, 'listed_twice'],
+  [/^nothing to apply/i, 'nothing_to_apply'],
   [/amount must be (?:positive|> 0)/i, 'amount_zero'],
   [/quantity must be > 0/i, 'qty_zero'],
   [/unit_cost must be/i, 'cost_negative'],

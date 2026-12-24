@@ -1156,6 +1156,37 @@ export interface ApplyAdvanceResult {
   amount: number;
 }
 
+/** phase227 — money a contact has with us that can settle their documents:
+ *  a confirmed advance / overpayment with something left. Refunds never count. */
+export interface CreditSource {
+  id: string;
+  payment_number: string;
+  date: string;
+  currency: string;
+  amount: number;
+  /** amount − what is already applied from it */
+  money_left: number;
+}
+
+export interface CreditApplyLine {
+  doc_id: string;
+  amount: number;
+}
+
+export interface CreditApplyResult {
+  documents: number;
+  pieces: number;
+  amount: number;
+}
+
+export interface CreditsAPI {
+  /** Oldest first, only those with money left. */
+  listSources(company_id: string, contact_id: string, side: 'customer' | 'vendor'): Promise<CreditSource[]>;
+  /** All lines in one step, or none. Draws on the advances oldest first, or
+   *  only on payment_ids when given. Posting is the existing apply engine. */
+  apply(side: 'customer' | 'vendor', contact_id: string, lines: CreditApplyLine[], payment_ids?: string[] | null): Promise<CreditApplyResult>;
+}
+
 // Phase 4 report types
 export interface ProfitAndLossLine {
   account_code: string;
@@ -4091,6 +4122,7 @@ export interface DataAdapter {
   salesOrders: SalesOrdersAPI;           // phase219
   deliveryNotes: DeliveryNotesAPI;       // phase219
   payments: PaymentsAPI;
+  credits: CreditsAPI;                   // phase227 — apply credit to many documents
   backup: BackupAPI;
   bankAccounts: BankAccountsAPI;
   taxRates: TaxRatesAPI;

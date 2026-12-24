@@ -25,6 +25,7 @@ import { posApi } from './supabase/pos';
 import { purchaseOrdersApi, goodsReceiptsApi, vendorBillsApi, vendorPaymentsApi } from './supabase/purchasing';
 import { creditNotesApi, debitNotesApi, salesReturnsApi, purchaseReturnsApi } from './supabase/notes-and-returns';
 import { expensesApi } from './supabase/expenses';
+import { creditsApi } from './supabase/credits';
 import { bankAccountsApi, bankTransfersApi, pdcChequesApi, bankReconciliationsApi } from './supabase/banking';
 import { employeesApi, leaveApi } from './supabase/employees';
 import { payrollApi } from './supabase/payroll';
@@ -75,6 +76,7 @@ export function createSupabaseAdapter(
     backup: backupApi(ctx),
     bankAccounts: bankAccountsApi(ctx),
     invoices: invoicesApi(ctx),
+    credits: creditsApi(ctx),
     eInvoices: eInvoicesApi(ctx),
     fixedAssets: fixedAssetsApi(ctx),
     amortization: amortizationApi(ctx),

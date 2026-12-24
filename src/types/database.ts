@@ -11348,6 +11348,10 @@ export type Database = {
             Args: { p_dp: number; p_index: number; p_periods: number; p_total: number };
             Returns: number;
           };
+      _apply_credits: {
+        Args: { p_contact_id: string; p_lines: Json; p_payment_ids: string[]; p_side: string };
+        Returns: Json;
+      };
       _approval_confirm: {
         Args: {
           p_req: Omit<
@@ -11890,12 +11894,20 @@ export type Database = {
         Args: { p_amount: number; p_invoice_id: string; p_payment_id: string };
         Returns: Json;
       };
+      apply_customer_credits: {
+        Args: { p_customer_id: string; p_lines: Json; p_payment_ids?: string[] | null };
+        Returns: Json;
+      };
       apply_vendor_advance: {
         Args: { p_amount: number; p_bill_id: string; p_payment_id: string };
         Returns: Json;
       };
       apply_vendor_advance__dp3: {
         Args: { p_amount: number; p_bill_id: string; p_payment_id: string };
+        Returns: Json;
+      };
+      apply_vendor_credits: {
+        Args: { p_lines: Json; p_payment_ids?: string[] | null; p_supplier_id: string };
         Returns: Json;
       };
       approval_config: { Args: Record<PropertyKey, never>; Returns: Json };

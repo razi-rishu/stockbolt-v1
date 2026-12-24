@@ -489,6 +489,10 @@ export function createSelfHostedAdapter(): DataAdapter {
       getNextNumber: () => notImplemented('vendorBills.getNextNumber'),
       listOpenForSupplier: () => notImplemented('vendorBills.listOpenForSupplier'),
     },
+    credits: {
+      listSources: () => notImplemented('credits.listSources'),
+      apply:       () => notImplemented('credits.apply'),
+    },
     vendorPayments: {
       list:          () => notImplemented('vendorPayments.list'),
       getById:       () => notImplemented('vendorPayments.getById'),

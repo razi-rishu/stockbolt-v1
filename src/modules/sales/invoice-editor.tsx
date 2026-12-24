@@ -950,6 +950,7 @@ export default function InvoiceEditorPage() {
             {isConfirmed && (
               <ApplyAdvanceButton
                 side="customer"
+                docId={existing.id}
                 contactId={existing.contact_id}
                 outstanding={Number(existing.total_amount ?? 0) - (appliedMap[existing.id] ?? 0)}
               />

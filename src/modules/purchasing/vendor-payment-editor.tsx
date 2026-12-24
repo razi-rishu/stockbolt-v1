@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { ApprovalPanel } from '@/components/approvals/approval-panel';
 import { useApprovalGate, useDocApproval } from '@/components/approvals/use-approval';
-import { ccy as ccyLabel } from '@/lib/currency-display';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -114,9 +113,6 @@ export default function VendorPaymentEditorPage() {
   const [error, setError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const confirmLeave = useUnsavedChangesGuard(dirty);
-  const [applyModal, setApplyModal] = useState(false);
-  const [applyBillId, setApplyBillId] = useState('');
-  const [applyAmount, setApplyAmount] = useState('');
   // Phase 18 — edit a confirmed payment: reverse the posting + reopen as draft.
   const [reopenModal, setReopenModal] = useState(false);
   // Phase 19 — PDC: issue this payment as a post-dated cheque (posts to 2450
@@ -125,16 +121,13 @@ export default function VendorPaymentEditorPage() {
   const [chequeNumber, setChequeNumber] = useState('');
   const [chequeBank, setChequeBank] = useState('');
   const [chequeDueDate, setChequeDueDate] = useState('');
-  // Phase 14.08b — OpenVendorBill carries `outstanding`, so the modal can
-  // show what's actually left to pay on each bill (not the gross total).
-  const [openBills, setOpenBills] = useState<OpenVendorBill[]>([]);
-
-  // Phase 14.08 — auto-open the apply modal when arriving via ?apply=1.
+  // phase227 — old ?apply=1 links (and the supplier page used to send them)
+  // now open the Apply credit page with this payment's credit ticked.
   useEffect(() => {
     if (autoApply && existing?.status === 'confirmed') {
-      setApplyModal(true);
+      navigate(`/purchasing/apply-credit/${existing.contact_id}?payment=${existing.id}`, { replace: true });
     }
-  }, [autoApply, existing?.status]);
+  }, [autoApply, existing?.status, existing?.contact_id, existing?.id, navigate]);
 
   // ── Inline "Apply to Bills" panel state ──────────────────────────────────
   // Mirrors the customer payment editor: when classification === 'against_invoice'
@@ -229,15 +222,6 @@ export default function VendorPaymentEditorPage() {
     }
   }, [existing, existingAllocations, appliedSeed]);
 
-  // Phase 14.08b — pull only bills with positive outstanding for this
-  // supplier so the apply-to-bill picker doesn't surface anything that's
-  // already fully paid. Provides `outstanding` per row for the new UX.
-  useEffect(() => {
-    if (applyModal && existing) {
-      getAdapter().vendorBills.listOpenForSupplier(company_id!, existing.contact_id)
-        .then(setOpenBills);
-    }
-  }, [applyModal, existing, company_id]);
 
   // Build + persist the draft (create or update) and return the row. Shared by
   // the normal Save and the Phase 19 "Confirm as PDC" flow.
@@ -403,16 +387,6 @@ export default function VendorPaymentEditorPage() {
     onError: (e: Error) => { setReopenModal(false); setError(e.message); },
   });
 
-  const applyMutation = useMutation({
-    meta: { success: 'toastOk.applied' },
-    mutationFn: () => getAdapter().vendorPayments.applyAdvance(id!, applyBillId, Number(applyAmount)),
-    onSuccess: async () => {
-      setApplyModal(false); setApplyBillId(''); setApplyAmount('');
-      await invalidateBooks();
-      qc.invalidateQueries({ queryKey: ['vendor_payment_allocations', id] });
-    },
-    onError: (e: Error) => setError(e.message),
-  });
 
   const usedAmount = existingAllocations.reduce((s, a) => s + Number(a.amount_applied), 0);
   const available = (existing ? Number(existing.amount) : 0) - usedAmount;
@@ -451,17 +425,6 @@ export default function VendorPaymentEditorPage() {
     { value: 'advance', label: t('purchasing.advance') },
     { value: 'on_account', label: t('purchasing.on_account') },
   ];
-  // Phase 14.08b — show outstanding (what's left to pay) on each bill so the
-  // operator picks based on what's actually owed, not the gross.
-  const billOpts = [
-    { value: '', label: t('purchasing.select_bill') },
-    ...openBills.map(b => ({
-      value: b.id,
-      label: t('rcptOcean.inv_option', { no: b.bill_number, amount: fmt(b.outstanding) }),
-    })),
-  ];
-  const selectedBill = openBills.find(b => b.id === applyBillId);
-  const suggestedVendorApply = selectedBill ? Math.min(available, selectedBill.outstanding) : 0;
 
   // Phase 14.05 — view-mode renderer (Signature template).
   // Phase 14.08 — bypass when ?apply=1 so the editor hosts the modal.
@@ -497,6 +460,11 @@ export default function VendorPaymentEditorPage() {
             {existing?.status === 'confirmed' && !isReconciled && !approvalLocked && (
               <Button variant="ghost" size="sm" onClick={() => setReopenModal(true)}>
                 <Pencil size={15} aria-hidden="true" /> {t('common.edit') || 'Edit'}
+              </Button>
+            )}
+            {existing?.status === 'confirmed' && available > moneyEpsilon() && (
+              <Button variant="ghost" size="sm" onClick={() => navigate(`/purchasing/apply-credit/${existing.contact_id}?payment=${existing.id}`)}>
+                {t('customer360.apply_credit')}
               </Button>
             )}
             {existing?.id && (
@@ -577,8 +545,8 @@ export default function VendorPaymentEditorPage() {
             )
           )}
           {!isNew && existing?.status === 'confirmed' && available > 0 && (
-            <Button size="sm" variant="ghost" onClick={() => setApplyModal(true)}>
-              {t('purchasing.apply_advance')}
+            <Button size="sm" variant="ghost" onClick={() => navigate(`/purchasing/apply-credit/${existing.contact_id}?payment=${existing.id}`)}>
+              {t('customer360.apply_credit')}
             </Button>
           )}
         </div>
@@ -596,142 +564,6 @@ export default function VendorPaymentEditorPage() {
         </p>
       )}
 
-      <Modal open={applyModal} onClose={() => setApplyModal(false)} title={t('purchasing.apply_advance')}>
-          <div className="sb-ocean sb-form sb-modal-form">
-
-            {/* Phase 14.08b — available credit + selected bill outstanding,
-                 side by side so the operator can sanity-check the math
-                 without leaving the modal. */}
-            <div style={{
-              display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px',
-              padding: '12px 14px',
-              background: 'var(--sb-primary-soft)',
-              border: '1px solid var(--sb-primary-light)',
-              borderRadius: 'var(--sb-radius-md)',
-            }}>
-              <div>
-                <div style={{ fontSize: '10.5px', fontWeight: 600, color: 'var(--sb-success)', letterSpacing: 0 }}>
-                  {t('rcptOcean.available_credit')}
-                </div>
-                <div style={{ marginTop: '2px', fontSize: '17px', fontWeight: 600, color: 'var(--sb-success)', fontVariantNumeric: 'tabular-nums' }}>
-                  {ccyLabel(header.currency || 'AED')} {fmt(available)}
-                </div>
-                <div style={{ fontSize: '10.5px', color: 'var(--sb-success)' }}>
-                  {usedAmount > moneyEpsilon()
-                    ? t('rcptOcean.credit_split', { payment: fmt(Number(existing?.amount ?? 0)), applied: fmt(usedAmount) })
-                    : t('rcptOcean.credit_unallocated')}
-                </div>
-              </div>
-              <div>
-                <div style={{ fontSize: '10.5px', fontWeight: 600, color: 'var(--sb-success)', letterSpacing: 0 }}>
-                  {t('vpOcean.bill_outstanding')}
-                </div>
-                <div style={{ marginTop: '2px', fontSize: '17px', fontWeight: 600, color: selectedBill ? '#065f46' : '#94a3b8', fontVariantNumeric: 'tabular-nums' }}>
-                  {selectedBill ? `${ccyLabel(header.currency || 'AED')} ${fmt(selectedBill.outstanding)}` : '—'}
-                </div>
-                <div style={{ fontSize: '10.5px', color: 'var(--sb-success)' }}>
-                  {selectedBill ? selectedBill.bill_number : t('vpOcean.pick_bill')}
-                </div>
-              </div>
-            </div>
-
-            <Select
-              label={t('purchasing.select_bill')}
-              options={billOpts}
-              value={applyBillId}
-              onChange={e => {
-                const next = e.target.value;
-                setApplyBillId(next);
-                const bill = openBills.find(b => b.id === next);
-                if (bill) {
-                  // Auto-fill with min(available, outstanding) — what the
-                  // operator would type 99% of the time.
-                  setApplyAmount(Math.min(available, bill.outstanding).toFixed(moneyDp()));
-                } else {
-                  setApplyAmount('');
-                }
-              }}
-            />
-            <div>
-              <Input
-                label={t('purchasing.amount')}
-                type="number"
-                min="0"
-                max={Math.min(available, selectedBill?.outstanding ?? available).toFixed(moneyDp())}
-                step={moneyStep()}
-                value={applyAmount}
-                onChange={e => setApplyAmount(e.target.value)}
-              />
-              {selectedBill && parseFloat(applyAmount || '0') > 0 && (() => {
-                const amt = parseFloat(applyAmount) || 0;
-                if (amt > available + moneyEpsilon()) {
-                  return (
-                    <p style={{ marginTop: '6px', fontSize: '11.5px', color: 'var(--sb-danger)', fontWeight: 500 }}>
-                      {t('rcptOcean.over_credit', { amount: `${ccyLabel(header.currency || 'AED')} ${fmt(available)}` })}
-                    </p>
-                  );
-                }
-                if (amt > selectedBill.outstanding + moneyEpsilon()) {
-                  return (
-                    <p style={{ marginTop: '6px', fontSize: '11.5px', color: 'var(--sb-danger)', fontWeight: 500 }}>
-                      {t('vpOcean.over_bill', { amount: `${ccyLabel(header.currency || 'AED')} ${fmt(selectedBill.outstanding)}` })}
-                    </p>
-                  );
-                }
-                const remaining = available - amt;
-                if (remaining > moneyEpsilon()) {
-                  return (
-                    <p style={{ marginTop: '6px', fontSize: '11.5px', color: 'var(--sb-text-secondary)' }}>
-                      {t('rcptOcean.remaining', { amount: `${ccyLabel(header.currency || 'AED')} ${fmt(remaining)}` })}
-                    </p>
-                  );
-                }
-                return (
-                  <p style={{ marginTop: '6px', fontSize: '11.5px', color: 'var(--sb-success)', fontWeight: 500 }}>
-                    {t('rcptOcean.applying_full')}
-                  </p>
-                );
-              })()}
-              <button
-                type="button"
-                onClick={() => setApplyAmount(suggestedVendorApply.toFixed(moneyDp()))}
-                disabled={!selectedBill || suggestedVendorApply <= 0}
-                style={{
-                  marginTop: '6px',
-                  fontSize: '11.5px',
-                  fontWeight: 600,
-                  color: !selectedBill || suggestedVendorApply <= 0 ? '#94a3b8' : 'var(--sb-primary-dark)',
-                  background: 'transparent',
-                  border: 'none',
-                  cursor: !selectedBill || suggestedVendorApply <= 0 ? 'not-allowed' : 'pointer',
-                  padding: 0,
-                }}
-              >
-                {selectedBill
-                  ? t('rcptOcean.use_max', { amount: `${ccyLabel(header.currency || 'AED')} ${fmt(suggestedVendorApply)}` })
-                  : t('vpOcean.pick_bill_suggest')}
-              </button>
-            </div>
-
-            <div className="flex gap-2 justify-end">
-              <Button variant="ghost" size="sm" onClick={() => setApplyModal(false)}>{t('common.cancel')}</Button>
-              <Button
-                size="sm"
-                onClick={() => applyMutation.mutate()}
-                disabled={
-                  applyMutation.isPending ||
-                  !applyBillId ||
-                  !applyAmount ||
-                  parseFloat(applyAmount) <= 0 ||
-                  parseFloat(applyAmount) > available + moneyEpsilon() ||
-                  (selectedBill && parseFloat(applyAmount) > selectedBill.outstanding + moneyEpsilon())
-                }
-              >
-                {applyMutation.isPending ? t('common.saving') : t('common.apply')}
-              </Button>
-            </div>
-          </div>
-      </Modal>
 
       <div className="sb-card sb-form sb-doc-card">
         <h2 className="sb-doc-card-title">{t('purchasing.payment_details')}</h2>

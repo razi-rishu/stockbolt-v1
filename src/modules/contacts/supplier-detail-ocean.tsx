@@ -171,8 +171,8 @@ export function SupplierOverviewOcean(p: SupplierOverviewOceanProps) {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {applyTarget && hasOpenBill && (
                 <button type="button" className="sb-primary-btn" style={{ background: 'var(--sb-success)' }}
-                  onClick={() => navigate(`/purchasing/payments/${applyTarget.id}?apply=1`)}
-                  title={`${t('customer360.apply_credit')} — ${applyTarget.payment_number}`}>
+                  onClick={() => navigate(`/purchasing/apply-credit/${applyTarget.contact_id}`)}
+                  title={t('applyCredit.sources_hint')}>
                   {t('customer360.apply_credit')}
                 </button>
               )}
