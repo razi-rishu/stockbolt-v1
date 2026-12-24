@@ -116,8 +116,14 @@ function companyToInfo(c: CompanyRow | null | undefined): CompanyInfo {
   };
 }
 
-function contactToParty(c: ContactRow | null | undefined): PartyInfo {
+/** Links to the documents this one came from; empty ids are left out. */
+function related(...refs: Array<[string, string | null | undefined, (string | null)?]>): DocumentData['related'] {
+  return refs.filter(([, id]) => !!id).map(([type, id, number]) => ({ type, id: id!, number: number ?? null }));
+}
+
+function contactToParty(c: ContactRow | null | undefined, kind: 'customer' | 'supplier' = 'customer'): PartyInfo {
   return {
+    link:    c?.id ? { type: kind, id: c.id } : null,
     name:    c?.name ?? '—',
     name_ar: c?.name_ar ?? undefined,
     trn:     c?.tax_id ?? null,
@@ -194,6 +200,7 @@ export function invoiceToDocumentData({
   const lines: LineItem[] = items.map((it, i) => {
     const prod = it.product_id ? productById[it.product_id] : null;
     return {
+      link:        it.product_id ? { type: 'product', id: it.product_id } : null,
       index:        i + 1,
       sku:          prod?.sku ?? null,
       brand:        prod?.brand_name ?? null,
@@ -228,6 +235,7 @@ export function invoiceToDocumentData({
     date:   invoice.date as unknown as string,
     due_date: (invoice.due_date as unknown as string) ?? null,
     reference: invoice.reference ?? null,
+    related: related(['quote', invoice.source_quote_id], ['sales_order', invoice.source_order_id]),
     currency: invoice.currency ?? 'AED',
     warehouse_name:   warehouseName ?? null,
     salesperson_name: salespersonName ?? null,
@@ -299,6 +307,7 @@ export function vendorBillToDocumentData({
   const lines: LineItem[] = items.map((it, i) => {
     const prod = it.product_id ? productById[it.product_id] : null;
     return {
+      link:        it.product_id ? { type: 'product', id: it.product_id } : null,
       index:        i + 1,
       sku:          prod?.sku ?? null,
       brand:        prod?.brand_name ?? null,
@@ -327,11 +336,12 @@ export function vendorBillToDocumentData({
     date:   bill.date as unknown as string,
     due_date: (bill.due_date as unknown as string) ?? null,
     reference: bill.supplier_bill_number ?? bill.reference ?? null,
+    related: related(['goods_receipt', bill.linked_grn_id]),
     currency: bill.currency ?? 'AED',
     warehouse_name: warehouseName ?? null,
 
     company: companyToInfo(company),
-    bill_to: contactToParty(supplier),          // shown in the From-labelled slot
+    bill_to: contactToParty(supplier, 'supplier'),          // shown in the From-labelled slot
     ship_to: null,
 
     items: lines,
@@ -394,6 +404,7 @@ export function quoteToDocumentData({
   const lines: LineItem[] = items.map((it, i) => {
     const prod = it.product_id ? productById[it.product_id] : null;
     return {
+      link:        it.product_id ? { type: 'product', id: it.product_id } : null,
       index:       i + 1,
       sku:         prod?.sku ?? null,
       brand:       prod?.brand_name ?? null,
@@ -482,6 +493,7 @@ export function purchaseOrderToDocumentData({
   const lines: LineItem[] = items.map((it, i) => {
     const prod = it.product_id ? productById[it.product_id] : null;
     return {
+      link:        it.product_id ? { type: 'product', id: it.product_id } : null,
       index:       i + 1,
       sku:         prod?.sku ?? null,
       brand:       prod?.brand_name ?? null,
@@ -514,7 +526,7 @@ export function purchaseOrderToDocumentData({
     currency:  po.currency ?? 'AED',
 
     company: companyToInfo(company),
-    bill_to: contactToParty(supplier),          // supplier — rendered as "Bill to"
+    bill_to: contactToParty(supplier, 'supplier'),          // supplier — rendered as "Bill to"
     ship_to: null,
 
     items: lines,
@@ -569,6 +581,7 @@ export function creditNoteToDocumentData({
   const lines: LineItem[] = items.map((it, i) => {
     const prod = it.product_id ? productById[it.product_id] : null;
     return {
+      link:        it.product_id ? { type: 'product', id: it.product_id } : null,
       index:       i + 1,
       sku:         prod?.sku ?? null,
       brand:       prod?.brand_name ?? null,
@@ -607,6 +620,7 @@ export function creditNoteToDocumentData({
     due_date: null,
     reference: refBits.join(' · ') || null,
     reference_doc: linkedInvoiceNumber ?? null,
+    related: related(['invoice', creditNote.linked_invoice_id, linkedInvoiceNumber]),
     currency: creditNote.currency ?? 'AED',
 
     company: companyToInfo(company),
@@ -664,6 +678,7 @@ export function debitNoteToDocumentData({
   const lines: LineItem[] = items.map((it, i) => {
     const prod = it.product_id ? productById[it.product_id] : null;
     return {
+      link:        it.product_id ? { type: 'product', id: it.product_id } : null,
       index:       i + 1,
       sku:         prod?.sku ?? null,
       brand:       prod?.brand_name ?? null,
@@ -697,10 +712,11 @@ export function debitNoteToDocumentData({
     due_date: null,
     reference: refBits.join(' · ') || null,
     reference_doc: linkedBillNumber ?? null,
+    related: related(['vendor_bill', debitNote.linked_bill_id, linkedBillNumber]),
     currency: debitNote.currency ?? 'AED',
 
     company: companyToInfo(company),
-    bill_to: contactToParty(supplier),
+    bill_to: contactToParty(supplier, 'supplier'),
     ship_to: null,
 
     items: lines,
@@ -792,6 +808,7 @@ export function salesReturnToDocumentData({
     const prod = it.product_id ? productById[it.product_id] : null;
     const v    = computeReturnLine(input);
     return {
+      link:        it.product_id ? { type: 'product', id: it.product_id } : null,
       index:       i + 1,
       sku:         prod?.sku ?? null,
       brand:       prod?.brand_name ?? null,
@@ -828,6 +845,7 @@ export function salesReturnToDocumentData({
     due_date: null,
     reference: refBits.join(' · ') || null,
     reference_doc: linkedInvoiceNumber ?? null,
+    related: related(['invoice', salesReturn.invoice_id, linkedInvoiceNumber], ['credit_note', salesReturn.credit_note_id]),
     currency: currency ?? company?.base_currency ?? 'AED',
 
     company: companyToInfo(company),
@@ -887,6 +905,7 @@ export interface PaymentToDocInput {
 function buildAllocationsForReceipt(
   allocations: PaymentAllocationRow[],
   docs: PaymentToDocInput['invoices'],
+  docType: 'invoice' | 'vendor_bill',
 ): DocumentData['allocations'] {
   return allocations.map(a => {
     const ref = docs?.find(d => d.id === a.doc_id);
@@ -896,6 +915,7 @@ function buildAllocationsForReceipt(
       original_amount: ref?.total_amount ?? undefined,
       applied_amount:  Number(a.amount_applied ?? 0),
       discount_amount: Number(a.discount_amount ?? 0),
+      link:            a.doc_id ? { type: docType, id: a.doc_id } : null,
     };
   });
 }
@@ -935,7 +955,7 @@ export function paymentToDocumentData({
       ? `${bank.name}${bank.account_number ? ` · ${bank.account_number}` : ''}`
       : null,
 
-    allocations: buildAllocationsForReceipt(allocations, invoices),
+    allocations: buildAllocationsForReceipt(allocations, invoices, 'invoice'),
 
     qr_payload: null,
     banking: null,
@@ -950,6 +970,9 @@ export function paymentToDocumentData({
 export function vendorPaymentToDocumentData(input: PaymentToDocInput): DocumentData {
   const doc = paymentToDocumentData(input);
   doc.title = 'Vendor Payment';
+  // Paid to a supplier, against bills.
+  if (doc.bill_to.link) doc.bill_to.link = { ...doc.bill_to.link, type: 'supplier' };
+  doc.allocations = doc.allocations?.map(a => (a.link ? { ...a, link: { ...a.link, type: 'vendor_bill' } } : a));
   return doc;
 }
 
@@ -1050,7 +1073,7 @@ export function expenseToDocumentData({
 
     company: companyToInfo(company),
     // No supplier picked = the payee was never recorded; say so rather than "—".
-    bill_to: supplier ? contactToParty(supplier) : { ...contactToParty(null), name: 'Not recorded' },
+    bill_to: supplier ? contactToParty(supplier, 'supplier') : { ...contactToParty(null), name: 'Not recorded' },
     ship_to: null,
 
     items: lines,
@@ -1104,6 +1127,7 @@ export function grnToDocumentData({
     const qty  = Number(it.qty_received ?? 0);
     const cost = Number(it.unit_cost ?? 0);
     return {
+      link:        it.product_id ? { type: 'product', id: it.product_id } : null,
       index:       i + 1,
       sku:         prod?.sku ?? null,
       brand:       prod?.brand_name ?? null,
@@ -1131,12 +1155,13 @@ export function grnToDocumentData({
     due_date: null,
     reference: linkedPoNumber ? `Against PO: ${linkedPoNumber}` : null,
     reference_doc: linkedPoNumber ?? null,
+    related: related(['purchase_order', grn.purchase_order_id, linkedPoNumber]),
     // As above: no currency column on goods_receipts, so the company's
     // base currency rather than a hardcoded dirham.
     currency: company?.base_currency ?? 'AED',
 
     company: companyToInfo(company),
-    bill_to: contactToParty(supplier),
+    bill_to: contactToParty(supplier, 'supplier'),
     ship_to: null,
 
     items: lines,
@@ -1186,6 +1211,9 @@ export function toPaymentDetailRows(kind: PaymentTraceKind, lines: DocumentPayme
     reference: l.reference,
     amount: l.amount + (l.kind === 'payment' ? l.discount : 0),
     status: STATUS_LABEL[l.status] ?? '',
+    // Only receipts on an invoice and payments on a bill are documents with a page.
+    link: l.kind === 'payment' && (kind === 'invoice' || kind === 'vendor_bill')
+      ? { type: kind === 'invoice' ? 'customer_payment' : 'vendor_payment', id: l.id } : null,
   }));
 }
 
@@ -1234,6 +1262,7 @@ export function salesOrderToDocumentData({ order, items, warehouseName, ...rest 
   return {
     ...doc, type: 'tax_invoice', title: 'Sales Order',
     due_date: order.expected_delivery_date, valid_until: null, warehouse_name: warehouseName ?? null,
+    related: related(['quote', order.source_quote_id]),
   };
 }
 
@@ -1254,7 +1283,7 @@ export function deliveryFromInvoice(input: InvoiceToDocInput): DocumentData | nu
     warehouse_name: doc.warehouse_name, salesperson_name: doc.salesperson_name,
     party_label: 'Deliver To', company: doc.company, bill_to: doc.bill_to, ship_to: null,
     items: doc.items.map((l) => ({
-      index: l.index, sku: l.sku, brand: l.brand, description: l.description, description_ar: l.description_ar,
+      index: l.index, link: l.link, sku: l.sku, brand: l.brand, description: l.description, description_ar: l.description_ar,
       quantity: l.quantity, unit_code: l.unit_code, unit_price: 0, line_total: 0,
     })),
     subtotal: 0, tax_total: 0, shipping_total: 0, grand_total: 0, paid_amount: 0, balance_due: 0, vat_breakdown: [],
@@ -1274,12 +1303,12 @@ export function deliveryNoteToDocumentData({ note, items, contact, company, prod
     type: 'delivery_note', title: 'Delivery Note', hide_amounts: true,
     number: note.delivery_number, date: note.date, due_date: null,
     status: note.status === 'void' ? 'void' : note.status === 'delivered' ? 'confirmed' : 'draft',
-    reference: orderNumber, reference_doc: orderNumber, currency: company?.base_currency ?? '',
+    reference: orderNumber, reference_doc: orderNumber, related: related(['sales_order', note.sales_order_id, orderNumber]), currency: company?.base_currency ?? '',
     warehouse_name: warehouseName,
     party_label: 'Deliver To', company: companyToInfo(company), bill_to: contactToParty(contact), ship_to: null,
     items: items.map((it, i) => {
       const p = byId.get(it.product_id);
-      return { index: i + 1, sku: p?.sku ?? null, brand: p?.brand_name ?? null, description: it.description || p?.name || '—', description_ar: p?.name_ar ?? null,
+      return { index: i + 1, link: it.product_id ? { type: 'product', id: it.product_id } : null, sku: p?.sku ?? null, brand: p?.brand_name ?? null, description: it.description || p?.name || '—', description_ar: p?.name_ar ?? null,
                quantity: Number(it.quantity), unit_code: unitOf(it), unit_price: 0, line_total: 0 };
     }),
     subtotal: 0, tax_total: 0, shipping_total: 0, grand_total: 0, paid_amount: 0, balance_due: 0, vat_breakdown: [],

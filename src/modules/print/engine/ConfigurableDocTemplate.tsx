@@ -26,6 +26,7 @@ import { ElegantDocTemplate } from './ElegantDocTemplate';
 import { printLabels, printsArabic } from './print-arabic';
 import { ZatcaQrSvg } from './zatca-qr-svg';
 import { PaymentDetailsSection } from './payment-details';
+import { PaperLink, PaperLinksContext, RelatedDocs } from './paper-link';
 
 import { moneyEpsilon, moneyFractionDigits } from '@/lib/money';
 interface Props {
@@ -33,12 +34,22 @@ interface Props {
   template: PrintTemplate;
   /** Preview mode renders without the fixed A4 print geometry guards. */
   preview?: boolean;
+  /** Document pages only: names and numbers open their records (paper-link.tsx). */
+  links?: boolean;
 }
 
 const num = (n: number) =>
   (Number(n) || 0).toLocaleString('en-US', moneyFractionDigits());
 
-export function ConfigurableDocTemplate({ data, template }: Props) {
+export function ConfigurableDocTemplate({ links = false, ...props }: Props) {
+  return (
+    <PaperLinksContext.Provider value={links}>
+      <DocTemplate {...props} />
+    </PaperLinksContext.Provider>
+  );
+}
+
+function DocTemplate({ data, template }: Props) {
   const preset   = STYLE_PRESETS[template.template_style] ?? STYLE_PRESETS.classic;
   const s        = normalizeSettings(template.settings);
   if (s.layout === 'elegant') return <ElegantDocTemplate data={data} template={template} settings={s} />;
@@ -205,7 +216,7 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
     return (
       <div style={{ flex: 1 }}>
         <div style={labelStyle}>{label}</div>
-        <div style={{ fontSize: baseFont, fontWeight: 700, color: C.text, marginTop: 2 }}>{p.name}</div>
+        <div style={{ fontSize: baseFont, fontWeight: 700, color: C.text, marginTop: 2 }}><PaperLink link={p.link} text={p.name} /></div>
         {p.address && <div style={{ fontSize: baseFont * 0.85, color: C.secondary }}>
           {[p.address, p.city, p.country].filter(Boolean).join(', ')}
         </div>}
@@ -231,7 +242,7 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
     key: 'desc', head: L('Description'), align: 'start',
     render: (it) => (
       <div>
-        <span>{it.description}</span>
+        <span><PaperLink link={it.link} text={it.description} /></span>
         {s.showItemDescription && it.description_ar && (
           <div style={{ fontSize: baseFont * 0.78, color: C.secondary }} dir="rtl">{it.description_ar}</div>
         )}
@@ -352,7 +363,7 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
             <tbody>
               {allocs.map((a, i) => (
                 <tr key={i}>
-                  <td style={{ ...tdBase, borderBottom: `1px solid ${C.hairline}` }}>{a.doc_number}</td>
+                  <td style={{ ...tdBase, borderBottom: `1px solid ${C.hairline}` }}><PaperLink link={a.link} text={a.doc_number} /></td>
                   <td style={{ ...tdBase, borderBottom: `1px solid ${C.hairline}` }}>{a.doc_date ? formatDate(a.doc_date) : '—'}</td>
                   <td style={{ ...tdBase, textAlign: 'end', borderBottom: `1px solid ${C.hairline}` }}>{a.original_amount != null ? num(a.original_amount) : '—'}</td>
                   <td style={{ ...tdBase, textAlign: 'end', borderBottom: `1px solid ${C.hairline}` }}>{a.discount_amount ? num(a.discount_amount) : '0.00'}</td>
@@ -430,6 +441,7 @@ export function ConfigurableDocTemplate({ data, template }: Props) {
           <Party label={L('Ship To')} p={data.ship_to} />
         )}
       </div>
+      <RelatedDocs data={data} style={{ marginTop: 10, fontSize: baseFont * 0.85 }} />
 
       {/* Salesperson / Warehouse meta line (each behind its toggle) */}
       {((s.showSalesperson && data.salesperson_name) || (s.showWarehouse && data.warehouse_name)) && (

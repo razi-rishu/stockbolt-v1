@@ -24,6 +24,7 @@ import { amountInWords } from './amount-in-words';
 import { splitNoteDetails } from './note-details';
 import { FitToWidth } from '@/ui/fit-to-width';
 import { PaymentDetailsSection } from './payment-details';
+import { PaperLink, RelatedDocs } from './paper-link';
 import { printLabels, printsArabic } from './print-arabic';
 import { ZatcaQrSvg } from './zatca-qr-svg';
 
@@ -182,7 +183,7 @@ export function ElegantDocTemplate({ data, template, settings: s }: Props) {
     <div style={{ position: 'relative', zIndex: 3, margin: '0 12mm', background: panel, borderRadius: '4mm', padding: '4.5mm 7mm', display: 'flex', gap: '7mm', breakInside: 'avoid' }}>
       <div style={{ flex: 1.1, minWidth: 0 }}>
         <SectionHead>{data.party_label ? `${data.party_label}` : isPurchase ? 'Supplier Details' : L('Client Details')}</SectionHead>
-        <DetailRow icon={User} label={data.party_label ? 'Name' : isPurchase ? 'Supplier' : L('Client Name')} value={p.name} />
+        <DetailRow icon={User} label={data.party_label ? 'Name' : isPurchase ? 'Supplier' : L('Client Name')} value={<PaperLink link={p.link} text={p.name} />} />
         {p.phone && <DetailRow icon={Phone} label="Phone" value={p.phone} />}
         {p.email && <DetailRow icon={Mail} label="Email" value={p.email} />}
         {address && <DetailRow icon={Building2} label="Address" value={address} />}
@@ -210,7 +211,7 @@ export function ElegantDocTemplate({ data, template, settings: s }: Props) {
   // ── Items / allocations table ────────────────────────────────────────────
   type Col = { head: string; align: 'start' | 'center' | 'end'; width?: string; cell: (i: number) => ReactNode };
   const cols: Col[] = isPayment ? [
-    { head: 'Document', align: 'start', cell: i => data.allocations![i].doc_number },
+    { head: 'Document', align: 'start', cell: i => <PaperLink link={data.allocations![i].link} text={data.allocations![i].doc_number} /> },
     { head: 'Date', align: 'center', cell: i => { const d = data.allocations![i].doc_date; return d ? formatDate(d) : '—'; } },
     { head: `Amount (${cur})`, align: 'end', cell: i => { const a = data.allocations![i].original_amount; return a != null ? num(a) : '—'; } },
     { head: `Paid (${cur})`, align: 'end', cell: i => num(data.allocations![i].applied_amount) },
@@ -219,7 +220,7 @@ export function ElegantDocTemplate({ data, template, settings: s }: Props) {
       const it = data.items[i];
       return (
         <div>
-          <div style={{ fontWeight: 700 }}>{it.description}</div>
+          <div style={{ fontWeight: 700 }}><PaperLink link={it.link} text={it.description} /></div>
           {s.showItemSku && it.sku && <div style={{ fontSize: base * 0.75, color: C.muted }}>{it.sku}</div>}
           {s.showItemBrand && it.brand && <div style={{ fontSize: base * 0.75, color: C.muted }}>{it.brand}</div>}
           {s.showItemDescription && it.description_ar && <div style={{ fontSize: base * 0.78, color: C.muted }} dir="rtl">{it.description_ar}</div>}
@@ -410,6 +411,7 @@ export function ElegantDocTemplate({ data, template, settings: s }: Props) {
             {/* Page 1 starts flush with the paper edge; the spacer above only matters on later pages. */}
             <div style={{ marginTop: `-${TOP_GAP_MM}mm` }}>{Header}</div>
             {DetailsPanel}
+            <RelatedDocs data={data} style={{ margin: '3mm 12mm 0', fontSize: base * 0.85 }} />
             {Table}
             <div style={{ display: 'flex', gap: '5mm', margin: '4mm 12mm 0', alignItems: 'flex-start', justifyContent: 'flex-end', breakInside: 'avoid' }}>
               {SidePanel}

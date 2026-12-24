@@ -859,7 +859,7 @@ export default function VendorBillEditorPage() {
         )}
 
         <div className="signature-canvas sb-doc-canvas">
-          <ConfigurableDocTemplate data={doc} template={printTemplate} />
+          <ConfigurableDocTemplate links data={doc} template={printTemplate} />
         </div>
         {/* phase138 — who did what, and what followed (screen only). */}
         <DocumentActivity kind="vendor_bill" id={existing.id} />

@@ -466,7 +466,7 @@ export default function SalesReturnEditorPage() {
           />
         </div>
         <div className="signature-canvas" style={{ borderRadius: '12px', overflow: 'auto' }}>
-          <ConfigurableDocTemplate data={doc} template={printTemplate} />
+          <ConfigurableDocTemplate links data={doc} template={printTemplate} />
         </div>
       </div>
     );

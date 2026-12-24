@@ -513,7 +513,7 @@ export default function CreditNoteEditorPage() {
           currency={existing.currency ?? companyCurrency} />
         <ApprovalPanel docType="credit_note" docId={existing.id} isDraft={isDraft} onChanged={refreshNote} />
         <div className="signature-canvas sb-doc-canvas">
-          <ConfigurableDocTemplate data={doc} template={printTemplate} />
+          <ConfigurableDocTemplate links data={doc} template={printTemplate} />
         </div>
         {/* phase173 — e-credit note (screen only, never printed). */}
         {isConfirmed && (

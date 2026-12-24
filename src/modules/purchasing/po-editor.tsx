@@ -431,7 +431,7 @@ export default function POEditorPage() {
         </div>
         <ApprovalPanel docType="purchase_order" docId={existing.id} isDraft={existing.status === 'draft'} onChanged={refreshPo} packLines={packLines} />
         <div className="signature-canvas sb-doc-canvas">
-          <ConfigurableDocTemplate data={doc} template={printTemplate} />
+          <ConfigurableDocTemplate links data={doc} template={printTemplate} />
         </div>
         {/* phase138 — who did what, and what followed (screen only). */}
         <DocumentActivity kind="purchase_order" id={existing.id} />

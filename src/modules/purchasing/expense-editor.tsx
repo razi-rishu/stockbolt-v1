@@ -578,7 +578,7 @@ export default function ExpenseEditorPage() {
           <p data-print-hide className="sb-alert sb-alert-warn"><strong>{t('expOcean.void_reason')}</strong> {expense.void_reason}</p>
         )}
         <div className="signature-canvas sb-doc-canvas">
-          <ConfigurableDocTemplate data={doc} template={printTemplate} />
+          <ConfigurableDocTemplate links data={doc} template={printTemplate} />
         </div>
         {/* phase138 — who did what, and what followed (screen only). */}
         <DocumentActivity kind="expense" id={expense.id} />

@@ -11,6 +11,7 @@
 import type { CSSProperties } from 'react';
 import type { DocumentData } from '../_signature/types';
 import { formatDate } from '@/lib/locale';
+import { PaperLink } from './paper-link';
 
 export interface PaymentDetailsColors {
   text: string;
@@ -59,7 +60,7 @@ export function PaymentDetailsSection({ data, colors, baseFont, money, labelStyl
               <tr key={i} style={r.status ? { opacity: 0.6 } : undefined}>
                 <td style={td}>{r.kind}{r.status && <span style={{ marginInlineStart: 6, fontSize: baseFont * 0.7, fontWeight: 700, color: colors.muted }}>{r.status.toUpperCase()}</span>}</td>
                 <td style={td}>{r.date ? formatDate(r.date) : '—'}</td>
-                <td style={td}>{r.number ?? '—'}</td>
+                <td style={td}>{r.number ? <PaperLink link={r.link} text={r.number} /> : '—'}</td>
                 <td style={td}>{r.account ?? <span style={faint}>{NOT_RECORDED}</span>}</td>
                 <td style={td}>{r.method ?? <span style={faint}>{NOT_RECORDED}</span>}</td>
                 <td style={td}>{r.reference ?? '—'}</td>

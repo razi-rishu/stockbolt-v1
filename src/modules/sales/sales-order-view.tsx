@@ -123,7 +123,7 @@ export function SalesOrderView({ order, items, notice, onEdit }: Props) {
       {problem && <p data-print-hide className="sb-alert sb-alert-danger" role="alert">{problem}</p>}
       {order.source_quote_id && <p data-print-hide className="sb-info-note">{t('orders.from_quote')} <DocLink type="quote" id={order.source_quote_id} /></p>}
       {['confirmed', 'closed'].includes(order.status) && rows.length > 0 && <ProgressTable rows={rows} products={products} closed={order.status === 'closed'} />}
-      <div className="signature-canvas sb-doc-canvas"><ConfigurableDocTemplate data={doc} template={template} /></div>
+      <div className="signature-canvas sb-doc-canvas"><ConfigurableDocTemplate links data={doc} template={template} /></div>
       <DocumentActivity kind="sales_order" id={order.id} />
 
       <Modal size="dialog" open={!!asking} onClose={() => setAsking(null)} title={asking === 'delete' ? t('orders.delete_title') : t('orders.close_title')}>

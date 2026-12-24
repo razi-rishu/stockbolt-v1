@@ -28,7 +28,7 @@ describe('expense paid / due come from the posted bank-cash line', () => {
     expect(d.paid_amount).toBe(99);
     expect(d.balance_due).toBe(0);
     expect(d.payment_details).toEqual([{ kind: 'Paid', date: '2026-11-02', number: 'JE-9', account: 'Petty Cash (Cash)',
-      method: null, reference: null, amount: 99, status: '' }]);
+      method: null, reference: null, amount: 99, status: '', link: null }]);
   });
 
   it('a voided expense (entry + reversal) is NOT paid', () => {

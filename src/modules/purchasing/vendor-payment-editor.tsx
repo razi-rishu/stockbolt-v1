@@ -477,7 +477,7 @@ export default function VendorPaymentEditorPage() {
         {error && <p className="sb-alert sb-alert-danger" role="alert">{error}</p>}
         <ApprovalPanel docType="vendor_payment" docId={existing.id} isDraft={existing.status === 'draft'} onChanged={refreshPayment} />
         <div className="signature-canvas sb-doc-canvas">
-          <ConfigurableDocTemplate data={doc} template={printTemplate} />
+          <ConfigurableDocTemplate links data={doc} template={printTemplate} />
         </div>
         {/* phase138 — who did what, and what followed (screen only). */}
         <DocumentActivity kind="vendor_payment" id={existing.id} />

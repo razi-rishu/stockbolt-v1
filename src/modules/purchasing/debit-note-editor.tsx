@@ -455,7 +455,7 @@ export default function DebitNoteEditorPage() {
           currency={existing.currency ?? companyCurrency} />
         <ApprovalPanel docType="debit_note" docId={existing.id} isDraft={isDraft} onChanged={refreshNote} />
         <div className="signature-canvas sb-doc-canvas">
-          <ConfigurableDocTemplate data={doc} template={printTemplate} />
+          <ConfigurableDocTemplate links data={doc} template={printTemplate} />
         </div>
         {/* phase138 — who did what, and what followed (screen only). */}
         <DocumentActivity kind="debit_note" id={existing.id} />

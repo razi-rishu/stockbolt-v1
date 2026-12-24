@@ -1024,7 +1024,7 @@ export default function InvoiceEditorPage() {
 
         {/* The A4 document, floating on the canvas */}
         <div className="signature-canvas sb-doc-canvas">
-          <ConfigurableDocTemplate data={asDelivery ? delivery : doc} template={asDelivery ? deliveryTemplate : printTemplate} />
+          <ConfigurableDocTemplate links data={asDelivery ? delivery : doc} template={asDelivery ? deliveryTemplate : printTemplate} />
         </div>
         {/* phase138 — who did what, and what followed (screen only). */}
         <DocumentActivity kind="invoice" id={existing.id} />

@@ -214,7 +214,7 @@ function DeliveryView({ note, items, order, onEdit }: { note: DeliveryNoteRow; i
       </div>
       <VoidedNote doc={note} />
       {deliver.error && <p data-print-hide className="sb-alert sb-alert-danger" role="alert">{deliver.error.message}</p>}
-      <div className="signature-canvas sb-doc-canvas"><ConfigurableDocTemplate data={doc} template={template} /></div>
+      <div className="signature-canvas sb-doc-canvas"><ConfigurableDocTemplate links data={doc} template={template} /></div>
       <DocumentActivity kind="delivery_note" id={note.id} />
     </div>
   );

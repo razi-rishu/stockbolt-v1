@@ -22,6 +22,11 @@ export type DocumentStatus =
   | 'draft' | 'confirmed' | 'sent' | 'accepted'
   | 'paid'  | 'partially_paid' | 'overdue' | 'void';
 
+/** A record a document points at (customer, product, invoice…). Rendered
+ *  as a link on screen only; print, PDF and email show plain text. The type
+ *  is a key of DOC_REGISTRY in src/lib/doc-links.ts. */
+export interface DocRef { type: string; id: string }
+
 export interface CompanyInfo {
   name:      string;
   name_ar?:  string;
@@ -45,6 +50,8 @@ export interface PartyInfo {
   address?:    string | null;
   city?:       string | null;
   country?:    string | null;
+  /** The customer or supplier record. */
+  link?:       DocRef | null;
 }
 
 export interface LineItem {
@@ -63,6 +70,8 @@ export interface LineItem {
   tax_rate?:     number;             // % e.g. 5 for UAE VAT
   tax_amount?:   number;
   line_total:    number;             // inclusive of tax
+  /** The product record. */
+  link?:         DocRef | null;
 }
 
 export interface BankingDetails {
@@ -160,7 +169,11 @@ export interface DocumentData {
     original_amount?:number;            // outstanding before this payment
     applied_amount:  number;
     discount_amount?:number;
+    link?:           DocRef | null;
   }>;
+  /** Documents this one came from or settles (quote → order → invoice,
+   *  PO → GRN → bill, note → invoice/bill). Shown on screen only. */
+  related?: Array<{ type: string; id: string; number?: string | null }>;
 }
 
 /** One row of the "Payment details" section. */
@@ -176,4 +189,6 @@ export interface PaymentDetailRow {
   amount:    number;
   /** '' when normal; 'Void' / 'Reversed' / 'Reversal' otherwise. */
   status:    string;
+  /** The receipt or payment record, when it is one. */
+  link?:     DocRef | null;
 }

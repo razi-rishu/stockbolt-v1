@@ -352,7 +352,7 @@ export default function GRNEditorPage() {
         </div>
         <VoidedNote doc={existing} />
         <div className="signature-canvas sb-doc-canvas">
-          <ConfigurableDocTemplate data={doc} template={printTemplate} />
+          <ConfigurableDocTemplate links data={doc} template={printTemplate} />
         </div>
         <ApprovalPanel docType="goods_receipt" docId={existing.id} isDraft={false} onChanged={refreshGrn} />
         {/* phase138 — who did what, and what followed (screen only). */}

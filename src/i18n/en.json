@@ -8336,5 +8336,8 @@
     "no_credit": "There is no credit on account to apply.",
     "no_bills": "This supplier has no open bills to settle.",
     "no_invoices": "This customer has no open invoices to settle."
+  },
+  "paperLinks": {
+    "linked": "Linked:"
   }
 }

@@ -404,7 +404,7 @@ export default function QuoteEditorPage() {
         </div>
         <ApprovalPanel docType="sales_quote" docId={existing.id} isDraft={existing.status === 'draft'} onChanged={refreshQuote} packLines={packLines} />
         <div className="signature-canvas sb-doc-canvas">
-          <ConfigurableDocTemplate data={doc} template={printTemplate} />
+          <ConfigurableDocTemplate links data={doc} template={printTemplate} />
         </div>
         {/* phase138 — who did what, and what followed (screen only). */}
         <DocumentActivity kind="quote" id={existing.id} />
